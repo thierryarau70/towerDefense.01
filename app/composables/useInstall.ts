@@ -1,6 +1,9 @@
 /** medido ao abrir: depois, a tela cheia da partida pareceria um aplicativo instalado */
 const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || (navigator as { standalone?: boolean }).standalone === true
 
+/** versão que o servidor respondeu por último */
+const newest = shallowRef<string>()
+
 /** Situação da instalação como aplicativo e das atualizações do service worker. */
 export function useInstall() {
   const pwa = usePWA()
@@ -12,29 +15,27 @@ export function useInstall() {
   /** existe prompt nativo de verdade (nunca no iOS) */
   const canPrompt = computed(() => !ios && pwa?.showInstallPrompt === true)
   const install = () => pwa?.install()
-  const update = computed(() => pwa?.needRefresh === true)
-  const offline = computed(() => pwa?.offlineReady === true || pwa?.swActivated === true)
-  const applyUpdate = () => pwa?.updateServiceWorker(true)
-  /**
-   * Às vezes o navegador deixa a versão nova esperando para sempre. Descarta o service worker preso
-   * e recarrega da rede; o progresso está no IndexedDB e não é afetado. Só uma vez por sessão.
-   */
-  const forceUpdate = async () => {
-    if (!navigator.onLine || sessionStorage.getItem('eb-forcou')) return false
-    try {
-      // confirma que o servidor responde antes de abrir mão da cópia offline
-      if (!(await fetch(`/sw.js?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(6000) })).ok) return false
-      sessionStorage.setItem('eb-forcou', '1')
-      await (await navigator.serviceWorker.getRegistration())?.unregister()
-      location.reload()
-      return true
-    } catch {
-      return false
-    }
-  }
-  /** Pergunta ao servidor se há versão nova: sozinho, o navegador pode levar horas para conferir. */
+  /** Pergunta ao servidor qual versão está no ar. Não depende do service worker, que pode estar atrasado. */
   const checkUpdate = async () => {
-    try { await (await navigator.serviceWorker?.getRegistration())?.update() } catch { /* sem rede: tenta na próxima */ }
+    if (import.meta.dev || !navigator.onLine) return
+    try {
+      const r = await fetch(`/?v=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) })
+      const v = r.ok ? (await r.text()).match(/version:"([^"]+)"/)?.[1] : undefined
+      if (v) newest.value = v
+      await (await navigator.serviceWorker?.getRegistration())?.update()
+    } catch { /* sem rede: tenta na próxima */ }
   }
-  return { ios, android, safari, installed, canPrompt, install, update, offline, applyUpdate, forceUpdate, checkUpdate }
+  const mine = String(useRuntimeConfig().public.version)
+  const update = computed(() => !!newest.value && newest.value !== mine)
+  /** já tentou abrir esta versão nesta sessão e continuou na antiga */
+  const tried = () => sessionStorage.getItem('eb-versao') === newest.value
+  /** Recarrega na versão nova. O progresso está no IndexedDB e não é afetado; `clean` descarta antes o service worker. */
+  const applyUpdate = async (clean = false) => {
+    sessionStorage.setItem('eb-versao', newest.value!)
+    if (clean) for (const r of await navigator.serviceWorker?.getRegistrations() ?? []) await r.unregister().catch(() => {})
+    location.reload()
+  }
+  /** Imagens e sons são guardados em segundo plano, para jogar sem rede. */
+  const saveOffline = async () => { (await navigator.serviceWorker?.ready)?.active?.postMessage({ type: 'GUARDAR' }) }
+  return { ios, android, safari, installed, canPrompt, install, update, checkUpdate, applyUpdate, tried, saveOffline }
 }

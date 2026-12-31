@@ -60,7 +60,7 @@ export default defineNuxtConfig({
     },
   },
   pwa: {
-    // "prompt": a nova versão espera a pessoa aceitar, e a interface só oferece isso fora de combate
+    // "prompt": o plugin nunca recarrega sozinho; quem troca de versão é o menu (UpdateNotice.vue)
     registerType: 'prompt',
     injectRegister: false,
     manifest: {
@@ -83,15 +83,12 @@ export default defineNuxtConfig({
         { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
       ],
     },
-    workbox: {
+    strategies: 'build-sw',
+    buildSW: {
+      swSrc: 'service-worker/sw.js',
       globPatterns: ['**/*.{js,css,html,woff2,webp,png,mp3}'],
-      // 200.html e 404.html são cópias da página inicial; um único endereço ausente faria a instalação falhar
-      globIgnores: ['splash/**', '**/*.woff', '200.html', '404.html'],
-      navigateFallback: '/',
-      cleanupOutdatedCaches: true,
-      clientsClaim: false,
-      skipWaiting: false,
-      runtimeCaching: [{ urlPattern: /\/splash\/.*\.jpg$/, handler: 'CacheFirst', options: { cacheName: 'aberturas', expiration: { maxEntries: 4 } } }],
+      // 200.html e 404.html são cópias da página inicial
+      globIgnores: ['splash/**', '**/*.woff', '200.html', '404.html', 'sw.js'],
     },
     client: { installPrompt: true, periodicSyncForUpdates: 3600 },
     devOptions: { enabled: false },

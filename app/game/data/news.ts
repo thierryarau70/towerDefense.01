@@ -2,6 +2,11 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 3, title: 'Atualização sem travar', items: [
+      ['cloud-upload', 'Versão nova sempre', 'O jogo agora abre direto na versão mais recente, mesmo com bloqueador de anúncios. Uma partida aberta nunca é interrompida.'],
+    ],
+  },
+  {
     id: 2, title: 'Exército maior e combate vivo', items: [
       ['running-ninja', 'Personagens mais soltos', 'Passadas, golpes e tiros refeitos. Cada unidade alterna três ataques, dobra o joelho, gira o tronco e avança no golpe.'],
       ['visored-helm', 'Bonecos revisados um a um', 'Capuz, ombros, armaduras, capas e cavalos refeitos. Armas longas agora são seguradas com as duas mãos.'],

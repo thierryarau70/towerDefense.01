@@ -588,19 +588,24 @@ const scenarios = {
     await p.click('[data-teste=menu-instalar]')
     await p.click('[data-teste=instalar-nativo]')
     ok(await p.evaluate(() => window.__asked === true), 'o prompt nativo não foi chamado')
-    // offline de verdade, com partida nova
-    await p.evaluate(() => navigator.serviceWorker.ready)
-    await p.waitForFunction(async () => { for (const k of await caches.keys()) if ((await (await caches.open(k)).keys()).length > 100) return true; return false }, null, { timeout: 20000 })
-    await p.reload()
-    await menu(p)
-    await t.ctx.setOffline(true)
-    await p.reload()
-    await menu(p)
-    await light(p)
-    await begin(p)
-    await skip(p, 5)
-    ok(await p.evaluate(() => fetch('/audio/sfx/clique.mp3').then(r => r.ok)), 'os sons não estão disponíveis offline')
-    await t.ctx.setOffline(false)
+    // offline de verdade: servidor próprio, desligado depois da primeira visita
+    const own = await serve(OUT, 0)
+    try {
+      await p.goto(`http://localhost:${own.address().port}/?debug=1`)
+      await menu(p)
+      await light(p)
+      await p.waitForFunction(async () => { const c = await caches.open('eb-midia'); return (await c.keys()).length > 150 }, null, { timeout: 40000 })
+      own.closeAllConnections()
+      await new Promise(done => own.close(done))
+      await p.reload()
+      await menu(p)
+      await light(p)
+      await begin(p)
+      await skip(p, 5)
+      ok(await p.evaluate(() => fetch('/audio/sfx/clique.mp3').then(r => r.ok)), 'os sons não estão disponíveis offline')
+    } finally { own.close() }
+    // sem servidor, só a pergunta pela versão pode falhar
+    t.errors = t.errors.filter(e => !/ERR_CONNECTION_REFUSED/.test(e))
     return t
   },
 
@@ -628,29 +633,38 @@ const scenarios = {
       await light(p)
       await begin(p)
       await p.evaluate(() => { window.__same = true })
+      // versão nova com um arquivo que o navegador não consegue baixar (bloqueador, proteção contra robôs)
+      const page = join(dir, 'index.html')
       const f = join(dir, 'sw.js')
-      writeFileSync(f, readFileSync(f, 'utf8') + '\n// versão nova\n')
-      await p.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update() })
-      await p.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration()).waiting, null, { timeout: 15000 })
-      await p.waitForTimeout(800)
+      const release = (v) => {
+        writeFileSync(page, readFileSync(page, 'utf8').replace(/version:"[^"]+"/, `version:"${v}"`))
+        writeFileSync(f, `${readFileSync(f, 'utf8')}\n// ${v}\n`)
+      }
+      const version = () => p.evaluate(() => window.__NUXT__.config.public.version)
+      rmSync(join(dir, 'img/artes/grito.webp'))
+      release('nova-1')
+      await p.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); document.dispatchEvent(new Event('visibilitychange')) })
+      await p.waitForTimeout(4000)
       ok(await p.evaluate(() => window.__same === true), 'a página recarregou durante a batalha')
       ok(!(await p.$('[data-teste=atualizando]')), 'o aviso de atualização apareceu na batalha')
-      await p.keyboard.press('p')
+      // voltar à aba já abre o menu de pausa
       await p.click('[data-teste=sair]')
       // no menu a versão nova entra sozinha
-      await p.waitForFunction(() => !window.__same, null, { timeout: 15000 })
+      await p.waitForFunction(() => !window.__same, null, { timeout: 30000 })
       await menu(p)
+      await light(p)
+      ok(await version() === 'nova-1', 'o menu recarregou na versão antiga')
       ok(await p.$('[data-teste=continuar]'), 'a partida sumiu depois da atualização')
-      // quem só reabre o jogo também recebe a versão nova, sem tocar em nada
+      // quem só reabre o jogo recebe a versão nova de primeira, sem recarregar outra vez
+      release('nova-2')
       let loads = 0
       p.on('load', () => loads++)
-      writeFileSync(f, readFileSync(f, 'utf8') + '\n// outra versão\n')
       await p.reload()
-      for (let i = 0; i < 300 && loads < 2; i++) await p.waitForTimeout(100)
-      ok(loads === 2, `reabrir o jogo não trouxe a versão nova (${loads})`)
       await menu(p)
-      await p.waitForTimeout(2500)
-      ok(loads === 2, 'a página ficou recarregando')
+      await light(p)
+      ok(await version() === 'nova-2', 'reabrir o jogo não trouxe a versão nova')
+      await p.waitForTimeout(3000)
+      ok(loads === 1, `a página ficou recarregando (${loads})`)
       return t
     } finally {
       s.closeAllConnections?.()
