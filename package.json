@@ -17,7 +17,9 @@
     "test:watch": "vitest",
     "test:e2e": "node tests/e2e/run.mjs",
     "assets:icons": "node scripts/build-icons.mjs",
-    "assets:audio": "node scripts/build-audio.mjs"
+    "assets:audio": "node scripts/build-audio.mjs",
+    "gallery": "vite --config tests/visual/vite.config.ts",
+    "assets:images": "node scripts/build-images.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya-sans": "^6.0.2",

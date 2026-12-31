@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import { BALANCE } from '~/game/data/balance'
+import { HEROES } from '~/game/data/heroes'
+import type { ClassId } from '~/game/data/types'
+const g = useGameStore()
+const a = useAccountStore()
+const ids = Object.keys(HEROES) as ClassId[]
+const cls = ref<ClassId>(a.account.lastClass)
+const h = computed(() => HEROES[cls.value])
+const R = { ataque: 'Ataque', defesa: 'Defesa', mobilidade: 'Mobilidade', suporte: 'Suporte' } as const
+</script>
+<template>
+  <Janela title="Heróis" wide @close="g.page = null">
+    <template #top><div class="flex flex-wrap justify-center gap-3 pb-3"><button v-for="id in ids" :key="id" class="btn btn-peq" :class="cls === id && 'btn-ouro ligado'" @click="cls = id"><GIcon v-if="!a.classes.includes(id)" name="padlock" size="1rem" />{{ HEROES[id].name }}</button></div></template>
+    <div class="grid gap-4 landscape:grid-cols-[20rem_1fr]">
+      <div class="cova flex items-end justify-center p-2" :style="{ background: `radial-gradient(circle at 50% 40%, ${h.color}88, #0b0704b3 70%)` }"><img :src="`/img/retratos/heroi-${cls}-0.webp`" alt="Aparência inicial" class="h-[12rem] w-1/3 object-contain"><img :src="`/img/retratos/heroi-${cls}-2.webp`" alt="Aparência no nível 12" class="h-[15rem] w-1/3 object-contain"><img :src="`/img/retratos/heroi-${cls}-4.webp`" alt="Aparência lendária" class="h-[18rem] w-1/3 object-contain"></div>
+      <div>
+        <h3 class="text-[1.5rem] text-ouro">{{ h.name }}, {{ h.title }}</h3><p class="my-1.5 text-[1.05rem]">{{ h.desc }}</p>
+        <div class="grid grid-cols-2 gap-x-6 gap-y-1"><div v-for="(n, k) in R" :key="k" class="flex items-center gap-2"><span class="w-[6rem] text-areia">{{ n }}</span><span class="flex gap-1"><i v-for="i in 5" :key="i" class="h-3 w-5 rounded-sm" :class="i <= h.ratings[k] ? 'bg-ouro' : 'bg-[#0008]'" /></span></div></div>
+        <p class="papel mb-2 mt-3 px-3 py-2"><b>Passiva.</b> {{ h.passive }}</p>
+        <ul class="m-0 grid list-none gap-2 p-0 lg:grid-cols-2"><li v-for="s in h.skills" :key="s.id" class="cova flex gap-3 p-2.5"><span class="selo shrink-0" style="--d: 3.4rem; --k: #5b2c1c"><GIcon :name="s.icon" size="62%" /></span><span class="leading-tight"><b class="titulo text-[1rem] text-[#fff1cd]">{{ s.name }}</b> <span class="tecla">{{ s.slot.toUpperCase() }}</span><br>{{ s.desc }}<br><small class="num text-areia">Nível {{ BALANCE.hero.skillUnlock[s.slot] }}, {{ s.mana }} de mana, recarga {{ s.cd }} s</small></span></li></ul>
+      </div>
+    </div>
+  </Janela>
+</template>

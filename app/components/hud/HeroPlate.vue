@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import type { Hud } from '~/game/core/hud'
+defineProps<{ h: Hud }>()
+const BLESS = { furia: 'Fúria', vida: 'Vida', vento: 'Vento' }
+</script>
+<template>
+  <div class="flex items-start gap-2">
+    <div class="relative shrink-0">
+      <div class="moldura size-[4.6rem] !rounded-full" :class="!h.hero.alive && 'grayscale'"><img :src="`/img/retratos/heroi-${h.hero.cls}.webp`" alt="" class="size-full scale-110 object-cover" draggable="false"></div>
+      <span class="num absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-md bg-[#23180d] px-2 text-[.95rem] leading-snug text-ouro shadow-[0_0_0_.1rem_#c79a45]" :aria-label="`Nível ${h.hero.level}`">{{ h.hero.level }}</span>
+    </div>
+    <div class="w-[13.5rem] pt-0.5 max-[700px]:w-[10.5rem]">
+      <div class="titulo mb-1 truncate text-[.92rem] leading-none text-[#fff1cd] [text-shadow:0_.1rem_.2rem_#000,0_0_.4rem_#000]">{{ h.hero.name }}</div>
+      <Barra class="h-[1.25rem] text-[.82rem]" :v="h.hero.hp" :max="h.hero.maxHp" color="#c4342e" echo :label="`${fmt(h.hero.hp)} / ${fmt(h.hero.maxHp)}`">
+        <i v-if="h.hero.shield > 1" :style="{ '--k': '#dbeeffb0', transform: `scaleX(${Math.min(1, h.hero.shield / h.hero.maxHp)})`, height: '30%' }" />
+      </Barra>
+      <Barra class="mt-[.38rem] h-[.85rem] text-[.66rem]" :v="h.hero.mana" :max="h.hero.maxMana" color="#2f74d0" :label="fmt(h.hero.mana)" />
+      <Barra class="mt-[.36rem] h-[.42rem]" :v="h.hero.xp" :max="h.hero.need" color="#e2b23f" />
+      <Barra class="mt-[.32rem] h-[.3rem] w-3/5" :v="h.hero.energy" :max="1" color="#6fbf5a" />
+      <div v-if="h.blessing" class="mt-1 inline-flex items-center gap-1 rounded bg-[#0a1a20cc] px-1.5 text-[.8rem] font-bold text-[#a8ecff]"><GIcon name="sun-radiations" size="1rem" />Bênção da {{ BLESS[h.blessing.id] }} {{ Math.ceil(h.blessing.t) }}s</div>
+    </div>
+  </div>
+</template>

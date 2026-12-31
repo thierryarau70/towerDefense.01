@@ -1,0 +1,77 @@
+<script setup lang="ts">
+import { BALANCE } from '~/game/data/balance'
+import { upgradeCost } from '~/game/entities/Building'
+import { discount, maxLevelFor, repairBuilding, repairCost, sellBuilding, sellValueOf, upgradeBuilding } from '~/game/systems/ConstructionSystem'
+import { tradePrice, trade } from '~/game/systems/EconomySystem'
+import { tierOf } from '~/game/graphics/models/buildings'
+const g = useGameStore()
+const w = computed(() => g.engine!.world!)
+const b = computed(() => { void g.hud; void g.rev; return g.selected !== null ? w.value.buildingById.get(g.selected) ?? null : null })
+const info = computed(() => {
+  const x = b.value
+  if (!x) return null
+  void g.hud
+  const castle = x === w.value.castle
+  const max = maxLevelFor(w.value, x)
+  const a = x.def.attack
+  const dmg = (l: number) => Math.round((castle ? BALANCE.castle.dmg(l) : (a?.dmg ?? 0) * BALANCE.building.levelStat(l)) * (1 + (w.value.mods.towerDmgPct ?? 0) / 100))
+  return {
+    castle, name: w.value.buildingName(x), level: x.level, hp: x.hp, maxHp: x.maxHp, busy: x.buildT > 0 ? Math.ceil(x.buildT) : 0, max: x.level >= max, cap: x.level >= x.def.maxLevel && !castle,
+    up: upgradeCost(x.type, x.level, discount(w.value)), rep: x.hp < x.maxHp ? repairCost(x) : null, sell: castle ? null : sellValueOf(x), desc: x.def.desc,
+    dmg: a ? [dmg(x.level), dmg(x.level + 1)] : null, range: a ? (a.range + (x.level - 1) * 0.6).toFixed(1) : null,
+    img: castle && x.level > 1 ? `castelo-${Math.min(5, x.level)}` : x.type, next: castle && x.level < 5 ? BALANCE.castle.names[x.level] : null, tier: tierOf(x.type, x.level), market: x.type === 'mercado' && x.buildT <= 0,
+  }
+})
+const sure = ref(false)
+watch(() => g.selected, () => { sure.value = false })
+watch(b, (v) => { if (!v) g.closePanel() })
+const KINDS = ['wood', 'stone', 'crystals'] as const
+function upgrade() {
+  g.act(() => upgradeBuilding(w.value, b.value!.id))
+  g.engine?.select(b.value?.id ?? null)
+}
+function sell() {
+  if (!sure.value) { sure.value = true; return }
+  const id = b.value!.id
+  g.closePanel()
+  g.act(() => sellBuilding(w.value, id), 'Construção vendida')
+}
+</script>
+<template>
+  <section v-if="info" class="placa pointer-events-auto flex max-h-full w-[21rem] max-w-full flex-col p-3 pt-0" role="dialog" :aria-label="info.name">
+    <header class="relative z-10 -mt-3 mb-2 flex justify-center"><h2 class="fita !px-7 text-[1.1rem]">{{ info.name }}</h2>
+      <button class="selo absolute -right-6 -top-1" style="--d: 2.9rem; --k: #7d2022" aria-label="Fechar" @click="g.closePanel()"><GIcon name="cross-mark" size="1.2rem" /></button></header>
+    <div class="rolagem min-h-0 flex-1 pb-2">
+      <div class="papel flex gap-3 p-2.5">
+        <img :src="`/img/retratos/${info.img}.webp`" alt="" class="size-[5.6rem] shrink-0 object-contain">
+        <div class="min-w-0 text-[.94rem] leading-tight">
+          <div class="num text-[1.05rem]">Nível {{ info.level }}<span v-if="info.busy" class="text-[#8a5a14]"> em obras, {{ info.busy }} s</span></div>
+          <p class="my-1">{{ info.desc }}</p>
+          <div v-if="info.dmg" class="num">Dano {{ info.dmg[0] }}<span v-if="!info.max" class="text-[#3d6d1c]"> → {{ info.dmg[1] }}</span></div>
+          <div v-if="info.range" class="num">Alcance {{ info.range }} m</div>
+        </div>
+      </div>
+      <Barra class="mx-1 mt-3 h-5 text-[.86rem]" :v="info.hp" :max="info.maxHp" color="#4f8f3c" :label="`${fmt(info.hp)} / ${fmt(info.maxHp)}`" />
+      <div class="mt-4 flex flex-col gap-3.5 px-1.5">
+        <button class="btn btn-ouro w-full flex-col !gap-0.5 !py-1.5" :disabled="info.max || !!info.busy" data-teste="evoluir" @click="upgrade()">
+          <span>{{ info.max ? (info.cap ? 'Nível máximo' : 'Evolua o castelo primeiro') : info.next ? `Evoluir para ${info.next}` : `Evoluir ao nível ${info.level + 1}` }}</span>
+          <CostTag v-if="!info.max" :cost="info.up" :have="g.hud!.res" />
+        </button>
+        <div class="flex gap-4">
+          <button class="btn btn-azul flex-1 flex-col !gap-0 text-[.9rem]" :disabled="!info.rep" @click="g.act(() => repairBuilding(w, b!.id), 'Reparo concluído')"><span>Reparar</span><CostTag v-if="info.rep" :cost="info.rep" :have="g.hud!.res" /></button>
+          <button v-if="info.sell" class="btn btn-rubro flex-1 flex-col !gap-0 text-[.9rem]" @click="sell()"><span>{{ sure ? 'Confirmar venda' : 'Vender' }}</span><CostTag :cost="info.sell" /></button>
+        </div>
+        <button v-if="info.castle" class="btn w-full" @click="g.openPanel('exercito')"><GIcon name="rally-the-troops" />Recrutar tropas</button>
+        <button v-if="b!.type === 'ferreiro'" class="btn w-full" @click="g.openPanel('inventario')"><GIcon name="hammer-nails" />Abrir a forja</button>
+      </div>
+      <div v-if="info.market" class="papel mt-4 p-2.5">
+        <h3 class="text-[1rem]">Comércio</h3>
+        <div v-for="k in KINDS" :key="k" class="mt-1.5 flex items-center gap-2 text-[.9rem]">
+          <GIcon :name="RES[k].icon" size="1.3rem" /><b class="flex-1">{{ RES[k].name }}</b>
+          <button class="btn btn-peq btn-verde" @click="g.act(() => trade(w, k, 'comprar') ? null : 'Ouro insuficiente')">Comprar {{ tradePrice(w, k).lot }} por {{ tradePrice(w, k).buy }}</button>
+          <button class="btn btn-peq" @click="g.act(() => trade(w, k, 'vender') ? null : 'Quantidade insuficiente')">Vender por {{ tradePrice(w, k).sell }}</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>

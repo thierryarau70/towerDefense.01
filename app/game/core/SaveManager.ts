@@ -159,6 +159,16 @@ export class SaveManager {
     return list[0].data
   }
 
+  /** Apaga tudo o que o jogo guardou neste aparelho. */
+  async wipe() {
+    await this.queue
+    try {
+      await (await this.open()).clear('dados')
+    } catch {
+      this.onError('indisponivel')
+    }
+  }
+
   async clearRun() {
     await this.queue
     try {

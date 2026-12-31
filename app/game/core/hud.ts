@@ -1,0 +1,45 @@
+import { BALANCE } from '../data/balance'
+import { BOSSES } from '../data/enemies'
+import type { SkillSlot } from '../data/types'
+import { income } from '../systems/EconomySystem'
+import { skillReady } from '../systems/HeroSystem'
+import { earlyBonus, queued, remaining } from '../systems/WaveSystem'
+import type { GameEngine } from './GameEngine'
+
+/** Fotografia pequena e imutável do que a interface mostra, tirada ~10 vezes por segundo. */
+export function buildHud(e: GameEngine) {
+  const w = e.world!
+  const h = w.hero
+  const p = w.wave.plan
+  const boss = e.bossInfo()
+  const count: Record<string, number> = {}
+  for (const s of w.soldiers) count[s.def] = (count[s.def] ?? 0) + 1
+  return {
+    hero: {
+      cls: h.cls, name: h.def.name, level: h.level, hp: h.hp, maxHp: h.maxHp, shield: h.shield, mana: h.mana, maxMana: h.stats.mana, energy: h.energy / BALANCE.hero.energyMax,
+      xp: h.xp, need: BALANCE.hero.xpForLevel(h.level), alive: h.alive, respawn: Math.max(0, h.respawnT), canDodge: h.energy >= BALANCE.hero.dodgeCost, danger: h.alive && h.hp < h.maxHp * 0.28,
+    },
+    skills: h.def.skills.map(s => ({
+      slot: s.slot as SkillSlot, name: s.name, icon: s.icon, mana: s.mana, desc: s.desc, state: skillReady(w, s.slot), cd: h.cds[s.slot], max: s.cd * (1 - h.stats.cdr), unlock: BALANCE.hero.skillUnlock[s.slot],
+    })),
+    castle: { hp: w.castle.hp, max: w.castle.maxHp, level: w.castle.level, name: w.buildingName(w.castle) },
+    wave: {
+      n: w.wave.n, phase: w.wave.phase, timer: Math.max(0, w.wave.timer), left: remaining(w), queued: queued(w), total: p.total, next: p.wave, title: p.title, event: p.event, boss: p.boss ? BOSSES[p.boss].name : '',
+      counts: p.counts, sides: p.sides, bonus: earlyBonus(w),
+    },
+    res: { ...w.res },
+    inc: income(w),
+    army: { count, used: w.popUsed, max: w.popMax, n: w.soldiers.length },
+    command: w.command,
+    formation: w.formation,
+    boss: boss && { ...boss, name: BOSSES[boss.id].name, title: BOSSES[boss.id].title, color: BOSSES[boss.id].color },
+    blessing: w.blessing ? { ...w.blessing } : null,
+    near: e.nearby(),
+    speed: e.speed,
+    build: e.build ? { ...e.build } : null,
+    time: w.time,
+    bag: w.bag.length,
+    kills: w.stats.kills,
+  }
+}
+export type Hud = ReturnType<typeof buildHud>
