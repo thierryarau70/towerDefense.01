@@ -3,6 +3,7 @@ import { saver } from '~/stores/account'
 const emit = defineEmits<{ close: [] }>()
 const g = useGameStore()
 const a = useAccountStore()
+const cloud = useCloudStore()
 const s = a.settings
 const Q = [['auto', 'Automática'], ['baixa', 'Baixa'], ['media', 'Média'], ['alta', 'Alta']] as const
 const T = [['autoAttack', 'Ataque automático'], ['autoSkills', 'Habilidades automáticas'], ['shake', 'Tremor de câmera'], ['numbers', 'Números de dano'], ['dayNight', 'Ciclo de dia e noite'], ['weather', 'Clima dinâmico'], ['fps30', 'Limitar a 30 FPS (economiza bateria)'], ['leftHanded', 'Controles para canhotos'], ...(g.ui.touch ? [['cleanHud', 'Tela limpa (menos botões)'], ['minimap', 'Mostrar minimapa'], ['landscape', 'Pedir a tela deitada']] as const : [])] as const
@@ -44,6 +45,7 @@ async function imp(e: Event) {
 }
 async function reset() {
   if (!wipe.value) { wipe.value = true; return }
+  await cloud.forget()
   await saver.wipe()
   await a.load()
   wipe.value = false
@@ -59,7 +61,7 @@ async function reset() {
       <section class="papel p-3"><h3 class="mb-1 text-[1.08rem]">Jogo</h3><div class="grid gap-x-6 sm:grid-cols-2"><label v-for="t in T" :key="t[0]" class="flex min-h-[2.7rem] cursor-pointer items-center justify-between gap-3 border-b border-[#6b431a33] font-bold"><span>{{ t[1] }}</span><input v-model="s[t[0]]" type="checkbox" class="size-6 shrink-0 accent-[#4c7a2c]" @change="set()"></label></div>
         <div v-if="g.ui.touch" class="mt-2 flex flex-wrap items-center gap-3 px-1 pb-1.5"><b class="mr-1">Joystick</b><button v-for="j in J" :key="j[0]" class="btn btn-peq" :class="s.joystick === j[0] && 'btn-ouro ligado'" :aria-pressed="s.joystick === j[0]" :data-teste="`joystick-${j[0]}`" @click="s.joystick = j[0]; set()">{{ j[1] }}</button></div>
         <label class="mt-1 flex items-center gap-3 py-1.5"><span class="font-bold">Tamanho da interface</span><input v-model.number="s.hudScale" type="range" min="0.8" max="1.25" step="0.05" class="h-8 flex-1 touch-pan-y accent-[#8a5a1c]" @change="set()"><b class="num w-12 text-right">{{ Math.round(s.hudScale * 100) }}%</b></label></section>
-      <section class="papel p-3"><h3 class="mb-1 text-[1.08rem]">Progresso</h3><p class="m-0 mb-3 text-[.98rem]">Tudo fica guardado neste aparelho. Exporte um arquivo para ter uma cópia ou levar o progresso para outro.</p>
+      <section class="papel p-3"><h3 class="mb-1 text-[1.08rem]">Progresso</h3><p class="m-0 mb-3 text-[.98rem]">{{ cloud.meta?.token ? `Guardado neste aparelho e na conta de ${cloud.meta.nick}.` : 'Tudo fica guardado neste aparelho. Crie uma conta no menu inicial para jogar em outros, ou exporte um arquivo.' }}</p>
         <div class="flex flex-wrap gap-4 px-1 pb-1.5"><button class="btn btn-peq btn-azul" data-teste="exportar" @click="exp()"><GIcon name="cloud-upload" size="1.2rem" />Exportar</button><template v-if="g.screen === 'menu'"><button class="btn btn-peq btn-azul" @click="file?.click()"><GIcon name="cloud-download" size="1.2rem" />Importar</button><button class="btn btn-peq btn-rubro" @click="reset()">{{ wipe ? 'Confirmar: apagar tudo' : 'Apagar progresso' }}</button></template><input ref="file" type="file" accept="application/json,.json" class="hidden" data-teste="importar" @change="imp"></div>
         <p v-if="msg" class="m-0 mt-2 font-bold" role="status">{{ msg }}</p></section>
       <section class="px-1 text-[.92rem] text-areia">Ícones: game-icons.net (CC BY 3.0), por Lorc, Delapouite e outros autores. Fontes Cinzel e Alegreya Sans (OFL). Modelos, músicas e efeitos feitos para este jogo. <span class="whitespace-nowrap">Versão {{ $config.public.version }}.</span></section>

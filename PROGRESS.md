@@ -7,6 +7,9 @@
 - Eventos de mundo, construtores que reparam sozinhos, soldados que saem da muralha contra quem ataca de longe, recrutas que acompanham o avanço das waves.
 - Obra em nível alto: o painel de construção oferece erguer no nível do castelo, pelo custo somado das evoluções.
 - 29 conquistas, liberadas durante a partida.
+- 75 cartas de melhoria, 15 delas exclusivas de um ou dois heróis, e 17 combinações.
+- Tutorial na primeira partida: sete passos que se cumprem jogando, com Pular; a horda espera. Volta por Como jogar.
+- Conta opcional com progresso em vários aparelhos.
 - Renderização: unidades instanciadas e animadas na GPU, mapa com rio, pontes, florestas e ruínas, dia e noite, clima, partículas, telegrafia dos golpes, câmera com enquadramento de chefes, três níveis de qualidade e modo automático.
 - Interface: menu com o castelo ao fundo, HUD, construção com prévia, exército, inventário, cartas, pausa, fim de partida, configurações e ajuda.
 - Celular: manche fixo ou móvel, tela limpa, aviso para deitar o aparelho, ataque com mira automática, habilidades, pinça, paisagem e retrato, opção para canhotos.
@@ -14,7 +17,12 @@
 
 ## Decisões técnicas
 
-- **Sem Supabase.** O jogo funciona inteiro com IndexedDB. Ranking e conta são locais.
+- **IndexedDB primeiro, nuvem opcional.** `stores/cloud.ts` só copia; a nuvem escreve no aparelho apenas no menu e nunca por cima de algo não enviado sem perguntar.
+- **Contas próprias, não o Auth do Supabase.** O projeto é compartilhado com o Agenda Emi; um jogador no Auth viraria usuário autenticado da clínica. O papel `eternal_bastion_app` só enxerga o schema do jogo.
+- **`api.ts` roda igual no Deno e no Node.** Os testes usam a migração e a API reais sobre um Postgres embutido (PGlite).
+- **Vale de 300 m.** `BALANCE.map.size` define tudo; além de `marchFrom` a horda corre, para a espera não crescer. Partidas do mapa de 200 m são deslocadas ao abrir (`grid` no salvamento). Pontos novos do mapa entram sempre no fim da lista, para os números antigos valerem.
+- **Árvore de longe tem a mesma silhueta da de perto**, sem as folhas soltas, com folga na troca; o efeito que abre as copas em volta do herói some com o zoom afastado.
+- **Service worker preso.** Às vezes a versão nova fica esperando para sempre; depois de 5 s `forceUpdate` descarta o registro e recarrega da rede.
 - **Simulação separada da tela.** `World.step` roda sem DOM; por isso os testes jogam partidas inteiras no Node.
 - **Retratos feitos dos modelos.** Mudou um modelo? Rode `npm run assets:images`.
 - **Ícones extraídos por uso.** Usou um nome novo de game-icons? Rode `npm run assets:icons`.
@@ -37,4 +45,4 @@
 
 1. Jogar em um iPhone e em um Android intermediário e ajustar `app/game/graphics/quality.ts`.
 2. Ajustar o equilíbrio das waves 20 em diante com partidas de pessoas, não só do jogador automático.
-3. Ranking on-line, se desejado: esquema `eternal_bastion` isolado, com RLS própria, enviado só ao fim da partida.
+3. Ranking on-line, se desejado, no mesmo servidor das contas.

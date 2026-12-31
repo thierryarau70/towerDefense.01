@@ -48,6 +48,9 @@ export const newAccount = (): Account => ({
   v: 1, points: 0, legacy: {}, stats: { ...EMPTY_STATS }, achievements: [], stash: [], loadout: {}, ranking: [], lastClass: 'guerreiro', lastMap: 'esmeralda', tutorial: false,
 })
 
+/** Vínculo deste aparelho com a conta na nuvem. */
+export interface CloudMeta { token: string; nick: string; rev: number; dirty: boolean; changed: number; sent: number }
+
 interface Boxed<T> { sum: number; at: number; data: T }
 interface Schema extends DBSchema {
   dados: { key: string; value: unknown }
@@ -88,6 +91,9 @@ export class SaveManager {
   /** chamado quando o armazenamento falha (cota cheia, modo privado) */
   onError: (kind: 'cota' | 'indisponivel') => void = () => {}
 
+  /** chamado quando a conta ou a partida guardadas mudam */
+  onChange: () => void = () => {}
+
   private open() {
     this.db ??= openDB<Schema>('eternal-bastion', 1, {
       upgrade(db) {
@@ -100,6 +106,7 @@ export class SaveManager {
 
   private put(key: string, data: unknown): Promise<boolean> {
     // cópia imediata: o jogo continua mudando enquanto a gravação espera na fila
+    if (key === 'conta' || key.startsWith('partida')) this.onChange()
     const box: Boxed<unknown> = { sum: checksum(data), at: Date.now(), data: JSON.parse(JSON.stringify(data)) }
     const job = this.queue.then(async () => {
       try {
@@ -150,6 +157,14 @@ export class SaveManager {
     return { ...DEFAULT_SETTINGS, ...(matchMedia?.('(pointer: coarse)').matches ? { autoAttack: true } : {}), ...(s?.data ?? {}) }
   }
 
+  async loadCloud(): Promise<CloudMeta | null> {
+    return (await this.get<CloudMeta | null>('nuvem'))?.data ?? null
+  }
+
+  saveCloud(m: CloudMeta | null) {
+    return this.put('nuvem', m)
+  }
+
   saveSettings(s: Settings) {
     return this.put('ajustes', s)
   }
@@ -178,6 +193,7 @@ export class SaveManager {
   }
 
   async clearRun() {
+    this.onChange()
     await this.queue
     try {
       const db = await this.open()

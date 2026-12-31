@@ -56,7 +56,16 @@ A simulação (`World`) é TypeScript puro, roda a 30 passos por segundo e não 
 
 O progresso fica no IndexedDB do aparelho, em duas cópias alternadas com soma de verificação. A partida é gravada a cada 20 segundos, a cada wave, ao pausar e ao sair do aplicativo. Em Configurações dá para exportar e importar um arquivo.
 
-Não há servidor nem login. O Supabase do Agenda Emi não foi tocado: o jogo não precisa de banco para funcionar.
+## Conta opcional
+
+Quem quiser cria uma conta com apelido e senha (sem e-mail) para levar o progresso a outros aparelhos. Sem conta, ou sem internet, o jogo funciona do mesmo jeito.
+
+- O aparelho continua sendo a fonte do jogo. A nuvem recebe cópias numeradas ao pausar, ao fim da partida, ao voltar ao menu, ao sair do aplicativo e, em batalha, no máximo a cada dois minutos.
+- Se dois aparelhos mudaram, o jogo pergunta qual progresso manter.
+- O servidor é a Edge Function `eternal-bastion` (`supabase/functions`), no projeto Supabase do Agenda Emi, com as tabelas no schema `eternal_bastion` (`supabase/migrations`).
+- O isolamento da clínica: o jogo não usa o login do Supabase, o schema não aparece na API pública, e a função troca, em toda transação, para o papel `eternal_bastion_app`, que não tem permissão em nenhuma outra tabela. Senhas, sessões e códigos ficam só como hash. Nenhuma chave vai para o navegador.
+- Para publicar uma mudança na função: `supabase functions deploy eternal-bastion --no-verify-jwt`.
+- Para desligar o login, deixe `runtimeConfig.public.cloud` vazio em `nuxt.config.ts`.
 
 ## Publicar na Vercel
 

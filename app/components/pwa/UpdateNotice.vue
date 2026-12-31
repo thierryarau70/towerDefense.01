@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const g = useGameStore()
-const { update, applyUpdate, checkUpdate } = useInstall()
+const { update, applyUpdate, forceUpdate, checkUpdate } = useInstall()
 const busy = ref(false)
 const failed = ref(false)
 let timer = 0
@@ -9,7 +9,11 @@ async function go() {
   busy.value = true
   failed.value = false
   // a página recarrega sozinha; se não recarregar, o menu volta e o aviso fica como botão
-  timer = window.setTimeout(() => { busy.value = false; failed.value = true }, 10000)
+  timer = window.setTimeout(async () => {
+    if (await forceUpdate()) return
+    busy.value = false
+    failed.value = true
+  }, 5000)
   await applyUpdate()
 }
 // este componente só existe no menu: a batalha nunca é interrompida, e a partida já está salva aqui

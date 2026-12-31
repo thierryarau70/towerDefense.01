@@ -1,6 +1,12 @@
 <script setup lang="ts">
 const g = useGameStore()
 const a = useAccountStore()
+const c = useCloudStore()
+// a nuvem só mexe no progresso local com o menu aberto, e espaça os envios durante a batalha
+watchEffect(() => {
+  c.menu = g.screen === 'menu'
+  c.battle = g.screen === 'jogo' && !g.result && g.panel !== 'pausa'
+})
 const cv = ref<HTMLCanvasElement>()
 const slow = ref(false)
 onMounted(async () => {
@@ -10,6 +16,7 @@ onMounted(async () => {
   await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)))
   g.init(cv.value!)
   setTimeout(() => document.getElementById('abertura')?.remove(), 50)
+  void c.load()
   setTimeout(() => { slow.value = true }, 400)
 })
 onBeforeUnmount(() => g.engine?.dispose())
@@ -31,10 +38,11 @@ const reload = () => location.reload()
       <Transition name="some"><MainMenu v-if="!g.page" /></Transition>
       <Transition name="sobe">
         <div v-if="g.page" :key="g.page" class="absolute inset-0 grid place-items-center overflow-hidden bg-[#070b0999] pb-[max(.8rem,var(--sb))] pl-[max(1.2rem,var(--sl))] pr-[max(1.2rem,var(--sr))] pt-[max(1.5rem,var(--st))] [grid-template-rows:minmax(0,1fr)]">
-          <ClassSelect v-if="g.page === 'classe'" /><HeroesPage v-else-if="g.page === 'herois'" /><ArmyPage v-else-if="g.page === 'exercito'" /><StashPage v-else-if="g.page === 'inventario'" /><LegacyPage v-else-if="g.page === 'legado'" /><AchievementsPage v-else-if="g.page === 'conquistas'" /><RankingPage v-else-if="g.page === 'ranking'" /><SettingsPage v-else-if="g.page === 'ajustes'" @close="close" /><InstallGuide v-else-if="g.page === 'instalar'" /><HelpPage v-else-if="g.page === 'ajuda'" @close="close" />
+          <ClassSelect v-if="g.page === 'classe'" /><HeroesPage v-else-if="g.page === 'herois'" /><ArmyPage v-else-if="g.page === 'exercito'" /><StashPage v-else-if="g.page === 'inventario'" /><LegacyPage v-else-if="g.page === 'legado'" /><AchievementsPage v-else-if="g.page === 'conquistas'" /><RankingPage v-else-if="g.page === 'ranking'" /><SettingsPage v-else-if="g.page === 'ajustes'" @close="close" /><InstallGuide v-else-if="g.page === 'instalar'" /><HelpPage v-else-if="g.page === 'ajuda'" @close="close" /><ContaPage v-else-if="g.page === 'conta'" />
         </div>
       </Transition>
       <UpdateNotice />
+      <EscolhaProgresso v-if="c.conflict" />
     </template>
 
     <template v-if="g.screen === 'jogo'">

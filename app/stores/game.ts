@@ -15,7 +15,7 @@ import { damage } from '~/game/systems/CombatSystem'
 import { chooseCard, rerollCards } from '~/game/systems/ProgressionSystem'
 import { startWave } from '~/game/systems/WaveSystem'
 
-export type MenuPage = null | 'classe' | 'herois' | 'exercito' | 'inventario' | 'legado' | 'conquistas' | 'ranking' | 'ajustes' | 'instalar' | 'ajuda'
+export type MenuPage = null | 'classe' | 'herois' | 'exercito' | 'inventario' | 'legado' | 'conquistas' | 'ranking' | 'ajustes' | 'instalar' | 'ajuda' | 'conta'
 export type Panel = null | 'pausa' | 'construir' | 'exercito' | 'inventario' | 'construcao' | 'ajustes' | 'ajuda' | 'conquistas'
 export interface Notice { id: number; text: string; tone: string; icon?: string }
 

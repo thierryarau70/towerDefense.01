@@ -3,11 +3,12 @@ import type { MenuPage } from '~/stores/game'
 import { HEROES } from '~/game/data/heroes'
 const g = useGameStore()
 const a = useAccountStore()
+const c = useCloudStore()
 const { installed } = useInstall()
 const side = computed(() => [
   { id: 'herois', name: 'Heróis', icon: 'visored-helm' }, { id: 'exercito', name: 'Exército', icon: 'rally-the-troops' }, { id: 'inventario', name: 'Inventário', icon: 'knapsack' },
   { id: 'legado', name: 'Árvore de habilidades', icon: 'laurels' }, { id: 'conquistas', name: 'Conquistas', icon: 'trophy-cup' }, { id: 'ranking', name: 'Ranking', icon: 'podium' },
-  { id: 'ajustes', name: 'Configurações', icon: 'cog' }, ...(installed.value ? [] : [{ id: 'instalar', name: 'Instalar aplicativo', icon: 'cloud-download' }]),
+  { id: 'ajustes', name: 'Configurações', icon: 'cog' }, ...(c.url ? [{ id: 'conta', name: c.meta?.token ? c.meta.nick : 'Entrar na conta', icon: 'cloud-upload' }] : []), ...(installed.value ? [] : [{ id: 'instalar', name: 'Instalar aplicativo', icon: 'cloud-download' }]),
 ] as { id: MenuPage; name: string; icon: string }[])
 const open = (p: MenuPage) => { g.page = p; g.click() }
 </script>

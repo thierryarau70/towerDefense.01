@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, cpSync, rmSync } fr
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { serve } from '../../scripts/serve.mjs'
+import { localCloud } from '../helpers/cloud.ts'
 const { chromium, devices } = createRequire(import.meta.url)('playwright')
 
 const root = new URL('../..', import.meta.url).pathname
@@ -32,6 +33,15 @@ const light = async (page) => {
     P.render = function (a, d) { dt += d; if (n++ % 6 === 0) { draw.call(this, a, dt); dt = 0 } }
   })
 }
+
+/** liga a página ao servidor de contas embutido, no lugar do verdadeiro */
+const CLOUD = '**/functions/v1/eternal-bastion**'
+const wire = async (page, cloud, log = []) => page.route(CLOUD, async (r) => {
+  const body = r.request().postData()
+  log.push(JSON.parse(body).acao)
+  const a = await cloud.fetch(new Request('http://nuvem/', { method: 'POST', body }))
+  await r.fulfill({ status: a.status, headers: Object.fromEntries(a.headers), body: await a.text() })
+})
 
 async function boot(url, o = {}) {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
@@ -245,6 +255,96 @@ const scenarios = {
     return t
   },
 
+  async 'conta: progresso em dois aparelhos'(url) {
+    const cloud = await localCloud()
+    const log = []
+    const t = await boot(url)
+    const p = t.page
+    await wire(p, cloud, log)
+    const sign = async (p, mode, nick, pass) => {
+      await p.click('[data-teste=menu-conta]')
+      await p.click(`[data-teste=modo-${mode}]`)
+      await p.fill('[data-teste=campo-apelido]', nick)
+      await p.fill('[data-teste=campo-senha]', pass)
+      await p.click('[data-teste=enviar-conta]')
+    }
+    const synced = (p, x = 'Tudo salvo') => p.waitForFunction(x => document.querySelector('[data-teste=situacao]')?.textContent.includes(x), x, { timeout: 15000 })
+    const saved = async () => JSON.parse((await cloud.pg.query('select data from eternal_bastion.saves')).rows[0]?.data ?? 'null')
+    await sign(p, 'criar', 'Defensor', 'senha-do-forte')
+    const code = await p.textContent('[data-teste=codigo]')
+    if (shots) await p.screenshot({ path: join(shots, 'conta-codigo.png') })
+    await p.click('[data-teste=guardei]')
+    await synced(p)
+    if (shots) await p.screenshot({ path: join(shots, 'conta.png') })
+    await p.click('[aria-label=Fechar]')
+    // luta: vários salvamentos locais, no máximo um envio; ao voltar ao menu, a partida sobe
+    await begin(p)
+    log.length = 0
+    await world(p, (w) => { w.wave.n = 5; w.res.gold = 777 })
+    for (let i = 0; i < 4; i++) { await world(p, (_w, e) => e.hooks.save()); await p.waitForTimeout(1500) }
+    ok(log.filter(x => x === 'enviar').length <= 1, `envios demais durante a batalha: ${log}`)
+    await world(p, (_w, _e, s) => s.openPanel('pausa'))
+    await p.click('[data-teste=sair]')
+    for (let i = 0; (await saved())?.run?.wave.n !== 5; i++) { ok(i < 60, 'a partida não chegou à nuvem'); await p.waitForTimeout(250) }
+    // segundo aparelho, vazio: recebe tudo sem perguntar
+    const u = await boot(url, phone('iPhone 13 landscape'))
+    const q = u.page
+    await wire(q, cloud)
+    await sign(q, 'entrar', 'defensor', 'senha-errada')
+    await q.waitForSelector('[data-teste=erro-conta]')
+    if (shots) await q.screenshot({ path: join(shots, 'conta-celular.png') })
+    await q.fill('[data-teste=campo-senha]', 'senha-do-forte')
+    await q.click('[data-teste=enviar-conta]')
+    await synced(q)
+    await q.click('[aria-label=Fechar]')
+    await q.click('[data-teste=continuar]')
+    await until(q, w => w.wave.n === 5 && w.res.gold >= 777, 'a partida do outro aparelho')
+    await world(q, (w) => { w.wave.n = 6 }) // continuar já abre a pausa
+    await q.click('[data-teste=sair]')
+    for (let i = 0; (await saved())?.run?.wave.n !== 6; i++) { ok(i < 60, 'o segundo aparelho não enviou'); await q.waitForTimeout(250) }
+    // o primeiro mudou sem saber: pergunta qual manter, e reabrir não perde a pergunta
+    await p.click('[data-teste=continuar]')
+    await until(p, w => w.wave.n === 5, 'continuar no primeiro')
+    await world(p, (w) => { w.wave.n = 9 }) // continuar já abre a pausa
+    await p.click('[data-teste=sair]')
+    await p.waitForSelector('[data-teste=manter-nuvem]', { timeout: 15000 })
+    if (shots) await p.screenshot({ path: join(shots, 'conta-escolha.png') })
+    await p.waitForFunction(() => document.querySelector('[aria-label^=Escolha]')?.textContent.includes('na wave 9'))
+    ok((await saved()).run.wave.n === 6, 'o conflito gravou por cima')
+    await p.click('[data-teste=manter-nuvem]')
+    await p.waitForSelector('[data-teste=manter-nuvem]', { state: 'detached' })
+    ok((await p.textContent('[data-teste=continuar]')).includes('wave 6'), 'a escolha da nuvem não entrou')
+    // sem rede o jogo segue; quando volta, envia sozinho. A sessão sobrevive a recarregar.
+    await p.unroute(CLOUD)
+    await p.route(CLOUD, r => r.abort())
+    await p.reload()
+    await menu(p)
+    await light(p)
+    await p.click('[data-teste=continuar]')
+    await until(p, w => w.wave.n === 6, 'jogar sem o servidor')
+    await world(p, (w) => { w.wave.n = 7 }) // continuar já abre a pausa
+    await p.click('[data-teste=sair]')
+    await p.click('[data-teste=menu-conta]')
+    await synced(p, 'Sem conexão')
+    await p.unroute(CLOUD)
+    await wire(p, cloud)
+    await p.evaluate(() => window.dispatchEvent(new Event('online')))
+    await synced(p)
+    ok((await saved()).run.wave.n === 7, 'não enviou quando a rede voltou')
+    // sair mantém o progresso local; o código recupera a conta
+    await p.click('[data-teste=sair-conta]')
+    await p.click('[data-teste=esqueci]')
+    await p.fill('[data-teste=campo-apelido]', 'Defensor')
+    await p.fill('[data-teste=campo-codigo]', code)
+    await p.fill('[data-teste=campo-senha]', 'senha-nova-forte')
+    await p.click('[data-teste=enviar-conta]')
+    await p.waitForSelector('[data-teste=codigo]')
+    ok(await p.textContent('[data-teste=codigo]') !== code, 'o código não foi trocado')
+    t.errors = t.errors.filter(e => !/Failed to load resource/.test(e))
+    ok(!u.errors.filter(e => !/Failed to load resource/.test(e)).length, `erros no segundo aparelho: ${u.errors.join(' | ')}`)
+    await u.browser.close()
+    return t
+  },
   async 'tutorial da primeira partida'(url) {
     for (const mobile of [false, true]) {
       const t = await boot(url, mobile ? { ...phone('iPhone 13 landscape') } : {})

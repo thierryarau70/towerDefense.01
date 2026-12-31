@@ -52,7 +52,13 @@ export default defineNuxtConfig({
       noscript: [{ innerHTML: 'Eternal Bastion precisa de JavaScript para funcionar.' }],
     },
   },
-  runtimeConfig: { public: { version } },
+  runtimeConfig: {
+    public: {
+      version,
+      // contas dos jogadores; vazio esconde o login. A região fixa deixa a função ao lado do banco
+      cloud: 'https://mdsgzthzgxwhjldzfrtf.supabase.co/functions/v1/eternal-bastion?forceFunctionRegion=sa-east-1',
+    },
+  },
   pwa: {
     // "prompt": a nova versão espera a pessoa aceitar, e a interface só oferece isso fora de combate
     registerType: 'prompt',
