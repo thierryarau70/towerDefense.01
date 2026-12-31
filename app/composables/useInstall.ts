@@ -1,3 +1,6 @@
+/** medido ao abrir: depois, a tela cheia da partida pareceria um aplicativo instalado */
+const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || (navigator as { standalone?: boolean }).standalone === true
+
 /** Situação da instalação como aplicativo e das atualizações do service worker. */
 export function useInstall() {
   const pwa = usePWA()
@@ -5,7 +8,6 @@ export function useInstall() {
   const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   const android = /Android/.test(ua)
   const safari = ios && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|Instagram|FBAN|FBAV/.test(ua)
-  const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || (navigator as { standalone?: boolean }).standalone === true
   const installed = computed(() => standalone || (!ios && pwa?.isPWAInstalled === true))
   /** existe prompt nativo de verdade (nunca no iOS) */
   const canPrompt = computed(() => !ios && pwa?.showInstallPrompt === true)
