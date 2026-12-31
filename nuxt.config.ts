@@ -76,7 +76,6 @@ export default defineNuxtConfig({
       globPatterns: ['**/*.{js,css,html,woff2,webp,png,mp3}'],
       // 200.html e 404.html são cópias da página inicial; um único endereço ausente faria a instalação falhar
       globIgnores: ['splash/**', '**/*.woff', '200.html', '404.html'],
-      maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
       navigateFallback: '/',
       cleanupOutdatedCaches: true,
       clientsClaim: false,
