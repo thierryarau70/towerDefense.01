@@ -193,7 +193,7 @@ if (gNear > 0.) normal = eBump(normal, -vViewPosition, gH, gNear);
 
 /** Faixa de água (ou gelo, ou lava) acompanhando o leito do rio. */
 export function createRiver(map: WorldMap) {
-  const seg = 120
+  const seg = 164
   const w = 7
   const pos: number[] = []
   const uv: number[] = []

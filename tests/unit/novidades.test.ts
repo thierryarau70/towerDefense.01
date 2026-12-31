@@ -31,7 +31,7 @@ describe('dia e noite', () => {
   it('a noite chega, muda as regras e termina', () => {
     const w = calm()
     const tower = w.buildings.find(b => b.type === 'torre_arqueiros')!
-    const far = new Building('torre_arqueiros', 62, 50, 0)
+    const far = new Building('torre_arqueiros', 87, 75, 0)
     w.addBuilding(far)
     w.time = nightTime - 4
     steps(w, 0.5)
@@ -40,7 +40,7 @@ describe('dia e noite', () => {
     steps(w, 2)
     expect(w.night).toBe(true)
     expect(towerRange(w, far)).toBeLessThan(day)
-    w.addBuilding(new Building('braseiro', 60, 50, 0))
+    w.addBuilding(new Building('braseiro', 85, 75, 0))
     expect(towerRange(w, far)).toBe(day)
     expect(tower.alive).toBe(true)
     w.time = (DAY.dawn - DAY.start) * DAY.length - 0.2
@@ -176,10 +176,10 @@ describe('muralha que cresce', () => {
     const s = JSON.parse(JSON.stringify(serialize(w)))
     delete s.ring
     s.buildings = s.buildings.filter((b: { g: boolean; t: string }) => !(b.g && (b.t === 'muralha' || b.t === 'portao')))
-    for (let i = 39; i <= 60; i++) if (i < 48 || i > 51) for (const z of [39, 60]) s.buildings.push({ t: 'muralha', cx: i, cz: z, r: 0, l: 3, hp: 100, b: 0, g: true })
+    for (let i = 64; i <= 85; i++) if (i < 73 || i > 76) for (const z of [64, 85]) s.buildings.push({ t: 'muralha', cx: i, cz: z, r: 0, l: 3, hp: 100, b: 0, g: true })
     const c = deserialize(s)
     const b = ringBounds(c)
-    expect(c.buildings.some(x => x.ring && x.type === 'muralha' && x.cz === 39 && x.cx > b.x0 && x.cx < b.x1 && b.z0 !== 39)).toBe(false)
+    expect(c.buildings.some(x => x.ring && x.type === 'muralha' && x.cz === 64 && x.cx > b.x0 && x.cx < b.x1 && b.z0 !== 64)).toBe(false)
     expect(c.buildings.filter(x => x.ring && x.cx === b.x0).length).toBeGreaterThan(10)
   })
 })

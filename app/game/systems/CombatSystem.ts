@@ -72,6 +72,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
       v *= 1 - Math.min(0.3, Math.floor(n / 3) * 0.1)
     }
     if (h.buffT > 0 && h.cls === 'paladino') v *= 0.8
+    if (h.hp < h.maxHp * 0.35) v *= 1 - 0.3 * Math.min(2, w.effect('guard'))
   } else if (a.kind === 'soldier') {
     if (w.hero.alive && w.hero.cls === 'paladino') {
       const dx = a.x - w.hero.x
@@ -166,7 +167,12 @@ function onHeroDeath(w: World) {
   const B = BALANCE.hero
   h.deaths++
   const temple = w.bestLevel('templo')
-  h.respawnTotal = h.respawnT = Math.min(B.respawnMax, B.respawnBase + B.respawnPerDeath * (h.deaths - 1)) * (1 - temple * 0.08)
+  const phoenix = w.effect('phoenix') > 0
+  h.respawnTotal = h.respawnT = Math.min(B.respawnMax, B.respawnBase + B.respawnPerDeath * (h.deaths - 1)) * (1 - temple * 0.08) * (phoenix ? 0.5 : 1)
+  if (phoenix) {
+    w.emit({ t: 'pillar', x: h.x, z: h.z, r: 5, color: 0xff8a3a })
+    explode(w, h.x, h.z, 9, h.stats.dmg * 6, 'fogo', { hero: true, dot: true }, true)
+  }
   h.shield = 0
   h.dashT = h.dodgeT = 0
   h.windup = -1
@@ -182,6 +188,14 @@ function onEnemyKilled(w: World, u: Unit, src: DamageSource) {
   const k = src.tower && !src.hero ? BALANCE.economy.towerXpRatio : 1
   gainXp(w, u.xpValue * k * (w.night ? NIGHT.loot : 1))
   dropLoot(w, u)
+  if (src.hero && w.hero.alive) {
+    const reap = w.effect('reap')
+    if (reap) {
+      heal(w, w.hero, w.hero.maxHp * 0.02 * reap, false)
+      w.hero.mana = Math.min(w.hero.stats.mana, w.hero.mana + 3 * reap)
+    }
+    if (w.effect('rush')) w.hero.rushT = 3
+  }
   // experiência para quem deu o golpe e para os soldados ao redor
   const n = w.hash.query(u.x, u.z, 9, ALLY, tmp)
   for (let i = 0; i < n; i++) {
@@ -304,9 +318,14 @@ export function heroHit(w: World, a: Actor, mul: number, opts: { type?: DamageTy
   let v = s.dmg * mul * (crit ? s.critDmg : 1) * (opts.skill ? s.skill : 1)
   if (h.buffT > 0 && h.cls === 'guerreiro') v *= 1.35
   const u = a as Unit
+  const low = 1 - h.hp / h.maxHp
+  v *= 1 + 0.5 * w.effect('berserk') * low + 0.3 * w.effect('overload') * (h.mana / Math.max(1, s.mana))
+  if (w.night) v *= 1 + 0.3 * w.effect('nightblade')
+  if (u.boss) v *= 1 + 0.3 * w.effect('giantslayer')
+  if (a.hp > a.maxHp * 0.9) v *= 1 + 0.4 * w.effect('opener')
   const dealt = damage(w, a, v, { type: opts.type ?? 'fisico', from: h, hero: true, skill: opts.skill, crit, melee: false, ox: opts.ox ?? h.x, oz: opts.oz ?? h.z })
   if (crit) w.emit({ t: 'shake', v: 0.06 })
-  if (s.lifesteal > 0 && dealt > 0) heal(w, h, dealt * s.lifesteal, false)
+  if (s.lifesteal > 0 && dealt > 0) heal(w, h, dealt * s.lifesteal * (low > 0.5 && w.synergies.has('sangria') ? 2 : 1), false)
   const proc = opts.proc ?? 1
   if (w.effect('flame')) applyEffect(w, a, 'fogo', w.effect('flame') * proc, s.dmg)
   if (w.effect('frost')) applyEffect(w, a, 'gelo', w.effect('frost'), s.dmg)
@@ -315,6 +334,14 @@ export function heroHit(w: World, a: Actor, mul: number, opts: { type?: DamageTy
   if (shock && w.rng.chance((0.17 + shock * 0.08) * proc * (w.synergies.has('tempestade') ? 2 : 1))) {
     const next = w.hash.nearest(a.x, a.z, 7, FOE, o => o !== a)
     if (next) chainLightning(w, { x: a.x, y: 1.3, z: a.z }, next, w.synergies.has('corrente') ? 4 : 0, s.dmg * (0.5 + shock * 0.12), { hero: true, dot: true })
+  }
+  const ric = w.effect('ricochet')
+  if (ric && w.rng.chance((0.15 + 0.2 * ric) * proc)) {
+    const next = w.hash.nearest(a.x, a.z, 7, FOE, o => o !== a)
+    if (next) {
+      w.emit({ t: 'beam', pts: [a.x, 1.3, a.z, next.x, 1.3, next.z], color: 0xd8ffb0 })
+      damage(w, next, s.dmg * mul * 0.6, { type: 'fisico', from: h, hero: true, dot: true })
+    }
   }
   const exe = w.effect('execute')
   if (exe && u.alive && !u.boss && u.hp < u.maxHp * (BALANCE.combat.executeThreshold + exe * 0.03)) {

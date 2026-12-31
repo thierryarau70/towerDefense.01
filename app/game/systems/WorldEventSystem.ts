@@ -15,6 +15,7 @@ export const merchantPrice = (w: World) => Math.round((70 + w.wave.n * 16) * (1 
 export function updateWorldEvents(w: World, dt: number) {
   const e = w.event
   if (!e) {
+    if (w.hold) return
     w.eventT -= dt
     if (w.eventT > 0) return
     const boss = w.enemies.some(u => u.boss)

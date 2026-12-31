@@ -6,7 +6,7 @@ export const CELL = BALANCE.map.cell
 export const GRID = BALANCE.map.size / CELL
 export const HALF = BALANCE.map.size / 2
 /** Alcance do mapa de alturas (o terreno visual ultrapassa a área jogável). */
-export const EXT = 150
+export const EXT = HALF + 54
 const HRES = 1.5
 const HN = Math.round((EXT * 2) / HRES) + 1
 
@@ -81,7 +81,7 @@ export class WorldMap {
     // trilha de flanco ligando a estrada leste à margem norte por uma segunda ponte
     const s = Math.sign(this.def.riverOffset) || -1
     const side: { x: number; z: number }[] = []
-    for (let t = 0; t <= 1; t += 0.02) side.push({ x: 46 + Math.sin(t * 5) * 3, z: s * (t * 84) })
+    for (let t = 0; t <= 1; t += 0.0125) side.push({ x: 46 + Math.sin(t * 8) * 3, z: s * (t * (HALF - 16)) })
     this.roads.push(side)
     const d = HALF - 26
     for (const [sx, sz] of [[1, -1], [1, 1], [-1, 1], [-1, -1]] as const) this.spawns.push({ x: sx * d, z: sz * d })
@@ -141,7 +141,7 @@ export class WorldMap {
     let h = n * 5 * smoothstep(40, 72, r)
     // montanhas na borda, abertas onde passam as estradas
     const edge = Math.max(Math.abs(x), Math.abs(z)) * 0.72 + r * 0.32
-    const m = smoothstep(84, 118, edge + (this.noise(x * 0.05, z * 0.05, 2) - 0.5) * 16)
+    const m = smoothstep(HALF - 16, HALF + 18, edge + (this.noise(x * 0.05, z * 0.05, 2) - 0.5) * 16)
     if (m > 0) {
       const open = smoothstep(5, 17, this.roadDist(x, z))
       const ridge = this.noise(x * 0.045 + 9, z * 0.045 + 3, 3)
@@ -202,6 +202,20 @@ export class WorldMap {
     }
   }
 
+  /** Abre as células que uma construção de partida antiga já ocupa: a árvore ou pedra que nasceu ali sai. */
+  clearFor(cx: number, cz: number, w: number, d: number) {
+    for (let j = 0; j < d; j++) {
+      for (let i = 0; i < w; i++) {
+        const k = cellIndex(cx + i, cz + j)
+        const t = this.treeCell[k]
+        if (t) this.trees[t - 1]!.s = 0
+        if (this.terrain[k] === T_ROCK) for (const r of this.rocks) if (Math.abs(r.x - cellCenter(cx + i)) < CELL && Math.abs(r.z - cellCenter(cz + j)) < CELL) r.s = 0
+        this.treeCell[k] = 0
+        this.terrain[k] = T_FREE
+      }
+    }
+  }
+
   isTerrainSolid(x: number, z: number) {
     if (Math.abs(x) >= HALF - 1 || Math.abs(z) >= HALF - 1) return true
     return this.terrain[cellIndex(toCell(x), toCell(z))] !== T_FREE
@@ -245,6 +259,14 @@ export class WorldMap {
     place('acampamento', 'Acampamento de bandidos', 54, 78, 22, 6)
     place('acampamento', 'Acampamento de bandidos', 60, 86, 22, 6)
     for (let i = 0; i < 6; i++) place('bau', 'Baú esquecido', 34, 88, 14, 2.5)
+    // terras distantes: sempre depois dos antigos, para as partidas salvas manterem os números
+    const far = HALF - 18
+    place('mina', 'Mina abandonada', 92, far)
+    place('lenha', 'Acampamento de lenhadores', 88, far)
+    place('pedreira', 'Pedreira antiga', 88, far)
+    place('santuario', 'Santuário das ruínas', 96, far, 17, 6)
+    for (let i = 0; i < 3; i++) place('acampamento', 'Acampamento de bandidos', 92, far, 26, 6)
+    for (let i = 0; i < 8; i++) place('bau', 'Baú esquecido', 90, far + 8, 18, 2.5)
   }
 
   /** Bolsões cercados por árvores ou rochas viram sólidos: toda célula livre alcança o castelo. */
@@ -306,9 +328,9 @@ export class WorldMap {
       }
     }
     // moldura de árvores fora da área jogável
-    for (let i = 0; i < 260 * forest; i++) {
+    for (let i = 0; i < 420 * forest; i++) {
       const a = rng.range(0, 6.283)
-      const r = rng.range(100, 138)
+      const r = rng.range(HALF, HALF + 42)
       const x = Math.cos(a) * r
       const z = Math.sin(a) * r
       if (Math.max(Math.abs(x), Math.abs(z)) < HALF || this.roadDist(x, z) < 6 || this.riverDist(x, z) < 7) continue

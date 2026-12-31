@@ -1,6 +1,7 @@
 import type { EnemyId, BossId, TroopId } from '../data/types'
 import { Building, buildingMaxHp } from '../entities/Building'
-import { bumpId } from '../entities/Actor'
+import { ALLY, bumpId, FOE } from '../entities/Actor'
+import { GRID } from './WorldMap'
 import { makeBoss } from '../entities/Boss'
 import { makeEnemy } from '../entities/Enemy'
 import { UPGRADE_MAP } from '../data/upgrades'
@@ -41,6 +42,8 @@ export interface RunSnapshot {
   stats: World['stats']
   /** campos novos: ausentes em partidas salvas por versões antigas */
   ring?: number
+  /** células por lado do mapa em que foi salva (100 antes do vale crescer) */
+  grid?: number
   event?: World['event']
   eventT?: number
   lastEvent?: World['lastEvent']
@@ -63,7 +66,7 @@ export function serialize(w: World): RunSnapshot {
     pois: w.pois.map(p => ({ ...p })), cards: { ...w.cards }, synergies: [...w.synergies], equipped: JSON.parse(JSON.stringify(w.equipped)), bag: JSON.parse(JSON.stringify(w.bag)),
     blessing: w.blessing ? { ...w.blessing } : null, pendingLevels: w.pendingLevels, choices: w.cardChoices?.map(c => c.id) ?? null,
     command: w.command, formation: w.formation, rally: { ...w.rally }, stats: { ...w.stats },
-    ring: 2, event: w.event ? { ...w.event } : null, eventT: w.eventT, lastEvent: w.lastEvent, builders: w.builders.length, autoRepair: w.autoRepair, earned: [...w.earned],
+    ring: 2, grid: GRID, event: w.event ? { ...w.event } : null, eventT: w.eventT, lastEvent: w.lastEvent, builders: w.builders.length, autoRepair: w.autoRepair, earned: [...w.earned],
   }
 }
 
@@ -95,8 +98,10 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   w.night = isNight(clockAt(w.time))
   const h = w.hero
   h.level = s.hero.level
+  const shift = (GRID - (s.grid ?? 100)) / 2
   for (const b of s.buildings) {
-    const n = b.t === 'castelo' ? w.castle : new Building(b.t, b.cx, b.cz, b.r)
+    const n = b.t === 'castelo' ? w.castle : new Building(b.t, b.cx + shift, b.cz + shift, b.r)
+    if (n !== w.castle) w.map.clearFor(n.cx, n.cz, n.w, n.d)
     n.level = b.l
     n.ring = b.g
     w.addBuilding(n)
@@ -118,9 +123,13 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   w.castle.hp = Math.min(w.castle.maxHp, c.hp)
   Object.assign(h, { xp: s.hero.xp, mana: s.hero.mana, energy: s.hero.energy, cds: { ...s.hero.cds }, respawnT: s.hero.respawnT, respawnTotal: s.hero.respawnTotal, deaths: s.hero.deaths, secondCd: s.hero.secondCd, alive: s.hero.alive })
   h.hp = Math.min(h.maxHp, s.hero.hp)
-  h.setPos(s.hero.x, s.hero.z)
+  // o vale antigo tinha outra mata: quem ficou dentro de uma árvore vai para o lado
+  const spot = (x: number, z: number, team: number = ALLY) => shift ? w.nav.nearestFree(x, z, team) : { x, z }
+  const hp = spot(s.hero.x, s.hero.z)
+  h.setPos(hp.x, hp.z)
   for (const q of s.soldiers) {
-    const u = w.addSoldier(q.d, q.x, q.z)
+    const p = spot(q.x, q.z)
+    const u = w.addSoldier(q.d, p.x, p.z)
     u.level = q.l
     u.xp = q.xp
     applySoldierStats(u, w.army)
@@ -129,7 +138,8 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   }
   for (const q of s.enemies) {
     const u = q.b ? makeBoss(q.d as BossId, q.w, w.map.def.enemyHp) : makeEnemy(q.d as EnemyId, q.w, w.map.def.enemyHp, q.e)
-    u.setPos(q.x, q.z)
+    const p = spot(q.x, q.z, FOE)
+    u.setPos(p.x, p.z)
     u.maxHp = q.mx
     u.hp = q.hp
     u.camp = q.c

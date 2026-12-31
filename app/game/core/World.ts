@@ -33,7 +33,7 @@ import { initWaves, updateWaves, type WaveState } from '../systems/WaveSystem'
 import type { GameEvent, SfxId } from './events'
 import { Rng } from './math'
 import { SpatialHash } from './SpatialHash'
-import { WorldMap } from './WorldMap'
+import { GRID, WorldMap } from './WorldMap'
 
 export type CommandId = 'seguir' | 'castelo' | 'atacar' | 'manter' | 'recuar' | 'proteger' | 'ponto'
 
@@ -84,6 +84,8 @@ export class World {
   dayT = 0
   event: WorldEventState | null = null
   eventT = 70
+  /** o tutorial segura a horda e os eventos até terminar */
+  hold = false
   lastEvent: WorldEventId | null = null
   builders: Worker[] = []
   autoRepair = true
@@ -142,7 +144,7 @@ export class World {
     this.map = new WorldMap(MAPS[opts.map] ?? MAPS.esmeralda!)
     this.nav = new Navigation(this.map)
     this.hero = new Hero(opts.cls)
-    this.castle = new Building('castelo', 47, 47, 0)
+    this.castle = new Building('castelo', GRID / 2 - 3, GRID / 2 - 3, 0)
     this.pois = initPois(this.map)
     this.wave = initWaves(this)
     if (fresh) this.setupFresh()
@@ -164,7 +166,7 @@ export class World {
     this.equipped = { ...(this.opts.loadout ?? {}) }
     this.addBuilding(this.castle)
     createCastleRing(this)
-    this.addBuilding(new Building('torre_arqueiros', 53, 43, 0))
+    this.addBuilding(new Building('torre_arqueiros', GRID / 2 + 3, GRID / 2 - 7, 0))
     this.recalc()
     this.castle.hp = this.castle.maxHp
     this.hero.setPos(0, 12)

@@ -50,6 +50,7 @@ export const useGameStore = defineStore('jogo', () => {
   const cine = ref(false)
   /** nível das obras novas; vazio acompanha o nível do castelo */
   const buildLevel = ref<number | null>(null)
+  const tutorial = ref(false)
   const unlocked = shallowRef<AchievementDef | null>(null)
   const queue: AchievementDef[] = []
   let checkT = 0
@@ -171,6 +172,7 @@ export const useGameStore = defineStore('jogo', () => {
   }
 
   function toMenu() {
+    tutorial.value = false
     result.value = null
     panel.value = null
     cards.value = null
@@ -217,10 +219,33 @@ export const useGameStore = defineStore('jogo', () => {
     refresh()
     await autosave()
     if (!account.account.tutorial) {
-      account.account.tutorial = true
-      void account.save()
-      openPanel('ajuda')
+      startTutorial()
     }
+  }
+
+  function startTutorial() {
+    const w = engine.value?.world
+    if (!w || w.wave.phase !== 'prep') return toast('Vença esta wave para rever o tutorial', 'info')
+    closePanel()
+    w.hold = true
+    tutorial.value = true
+  }
+
+  /** Concluído ou pulado: não aparece mais sozinho e a horda volta a contar. */
+  function endTutorial() {
+    if (!tutorial.value) return
+    tutorial.value = false
+    if (engine.value?.world) engine.value.world.hold = false
+    account.account.tutorial = true
+    void account.save()
+  }
+
+  /** Pela ajuda do menu: a próxima partida começa com o guia. */
+  function replayTutorial() {
+    if (screen.value === 'jogo') return startTutorial()
+    account.account.tutorial = false
+    void account.save()
+    page.value = 'classe'
   }
 
   async function resume() {
@@ -343,7 +368,7 @@ export const useGameStore = defineStore('jogo', () => {
   }
 
   return {
-    engine, screen, page, panel, hud, cards, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, ui, cine, unlocked, buildLevel,
+    engine, screen, page, panel, hud, cards, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, ui, cine, unlocked, buildLevel, tutorial, endTutorial, replayTutorial,
     nextUnlocked, init, refresh, toast, toMenu, quit, start, resume, abandon, openPanel, closePanel, openBuilding, applySettings, toggleAuto, toggleSpeed, pick, reroll, build, callWave, click, act, autosave,
   }
 })

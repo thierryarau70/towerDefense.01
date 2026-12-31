@@ -96,6 +96,7 @@ export function updateWaves(w: World, dt: number) {
     checkCamps(w)
   }
   if (s.phase === 'prep') {
+    if (w.hold) return
     s.timer -= dt
     if (s.timer <= 0) startWave(w)
     return

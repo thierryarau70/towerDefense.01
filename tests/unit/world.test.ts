@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { deserialize, isSnapshot, serialize } from '../../app/game/core/Serializer'
 import { cellIndex, toCell } from '../../app/game/core/WorldMap'
 import { MAP_IDS } from '../../app/game/data/maps'
-import { UPGRADE_MAP, UPGRADES } from '../../app/game/data/upgrades'
+import { SYNERGIES, UPGRADE_MAP, UPGRADES } from '../../app/game/data/upgrades'
 import type { ClassId, SkillSlot } from '../../app/game/data/types'
 import { damage, heroHit } from '../../app/game/systems/CombatSystem'
 import { buildCost, placeBuilding, repairBuilding, ringBounds, sellBuilding, snap, upgradeBuilding, validatePlacement } from '../../app/game/systems/ConstructionSystem'
@@ -170,7 +170,7 @@ describe('base e economia', () => {
     let blocked = false
     // o traçado da muralha muda com o nível do castelo: usa as aberturas do anel atual
     const r = ringBounds(w)
-    const at = (c: number) => c * 2 - 99
+    const at = (c: number) => c * 2 - 149
     for (const [x, z, t] of [[0, at(r.z0), 0], [0, at(r.z1), 0], [at(r.x0), 0, 1], [at(r.x1), 0, 1]] as const) {
       for (let i = 0; i < 4; i++) {
         const o = -3 + i * 2
@@ -208,7 +208,7 @@ describe('progressão', () => {
       w.cardChoices = [UPGRADE_MAP[u.id]!]
       chooseCard(w, u.id)
     }
-    expect(w.synergies.size).toBe(10)
+    expect(w.synergies.size).toBe(SYNERGIES.length)
     w.hero.setPos(0, 30)
     for (let i = 0; i < 6; i++) spawnFoe(w, 'orc', i - 3, 34)
     w.step()

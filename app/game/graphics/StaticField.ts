@@ -8,6 +8,8 @@ export class StaticField {
   private mats: Float32Array
   private pos: Float32Array
   private n = 0
+  /** guarda qual modelo está em uso: a troca tem folga, para não oscilar na fronteira */
+  private isFar: Uint8Array
 
   constructor(parent: THREE.Object3D, geo: THREE.BufferGeometry, farGeo: THREE.BufferGeometry | null, mats: MaterialSet, cap: number, readonly r: number, shadow: boolean, readonly maxDist = 1e9, readonly farDist = 46) {
     this.mats = new Float32Array(cap * 16)
@@ -23,7 +25,8 @@ export class StaticField {
       return m
     }
     this.near = mk(geo, shadow)
-    this.far = farGeo ? mk(farGeo, false) : null
+    this.far = farGeo ? mk(farGeo, shadow) : null
+    this.isFar = new Uint8Array(cap)
   }
 
   add(m: THREE.Matrix4) {
@@ -38,9 +41,10 @@ export class StaticField {
     let b = 0
     const A = this.near.instanceMatrix.array as Float32Array
     const B = this.far ? (this.far.instanceMatrix.array as Float32Array) : null
-    const md = this.maxDist * this.maxDist
-    const fd = (this.farDist / far) ** 2
-    const keep = this.maxDist < 1e8 ? Math.max(3, Math.round(16 / far)) : 16
+    const md = (this.maxDist * far) ** 2
+    const f0 = (this.farDist / far) ** 2
+    const f1 = f0 * 1.35
+    const keep = this.maxDist < 1e8 ? Math.max(3, Math.round(16 / (far * far))) : 16
     const pl = fr.planes
     outer: for (let i = 0; i < this.n; i++) {
       const x = this.pos[i * 3]!
@@ -52,7 +56,8 @@ export class StaticField {
         const p = pl[k]!
         if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -this.r) continue outer
       }
-      if (B && d > fd) {
+      if (B) this.isFar[i] = d > (this.isFar[i] ? f0 : f1) ? 1 : 0
+      if (B && this.isFar[i]) {
         for (let k = 0; k < 16; k++) B[b * 16 + k] = this.mats[i * 16 + k]!
         b++
       } else {

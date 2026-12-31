@@ -69,7 +69,7 @@ const begin = async (p, cls = 'guerreiro') => {
   await p.click('[data-teste=jogar]')
   await p.click(`[data-teste=classe-${cls}]`)
   await p.click('[data-teste=comecar]')
-  if (await p.waitForSelector('[data-teste=entendi]', { timeout: 6000 }).catch(() => null)) await p.click('[data-teste=entendi]')
+  if (await p.waitForSelector('[data-teste=pular-tutorial]', { timeout: 6000 }).catch(() => null)) await p.click('[data-teste=pular-tutorial]')
   await until(p, (_w, e) => e.mode === 'jogo' && !e.paused, 'partida iniciada')
 }
 
@@ -245,6 +245,77 @@ const scenarios = {
     return t
   },
 
+  async 'tutorial da primeira partida'(url) {
+    for (const mobile of [false, true]) {
+      const t = await boot(url, mobile ? { ...phone('iPhone 13 landscape') } : {})
+      const p = t.page
+      const title = async (x) => { await p.waitForFunction(x => document.querySelector('[data-teste=tutorial] .titulo')?.textContent.includes(x), x) ; if (shots) await p.screenshot({ path: `${shots}/tutorial-${mobile ? 'cel' : 'pc'}-${x.split(' ')[0]}.png` }) }
+      const tap = s => mobile ? p.tap(s) : p.click(s)
+      const go = async () => { await tap('[data-teste=jogar]'); await tap('[data-teste=classe-guerreiro]'); await tap('[data-teste=comecar]') }
+      await go()
+      await title('Proteja')
+      const timer = await world(p, w => w.wave.timer)
+      await tap('[data-teste=proximo-tutorial]')
+      await title('Ande')
+      if (mobile) await world(p, (w) => { w.hero.setPos(w.hero.x + 6, w.hero.z) })
+      else { await p.keyboard.down('d'); await title('Ataque'); await p.keyboard.up('d') }
+      await title('Ataque')
+      const atk = mobile ? await p.locator('[data-teste=atacar]').boundingBox() : { x: 500, y: 330, width: 60, height: 60 }
+      if (mobile) await p.locator('[data-teste=atacar]').dispatchEvent('pointerdown')
+      else { await p.mouse.move(atk.x, atk.y); await p.mouse.down() }
+      await title('Use')
+      if (mobile) await p.locator('[data-teste=atacar]').dispatchEvent('pointerup')
+      else await p.mouse.up()
+      await tap('[data-teste=habilidade-q]')
+      await title('Erga')
+      await tap('[data-teste=construir]')
+      await p.waitForFunction(() => document.querySelector('[data-teste=tutorial] p')?.textContent.includes('Torre de Arqueiros'))
+      if (shots) await p.screenshot({ path: `${shots}/tutorial-${mobile ? 'cel' : 'pc'}-obras.png` })
+      await tap('[data-teste=obra-torre_arqueiros]')
+      if (mobile) {
+        for (const [dx, dz] of [[0, 0], [8, 0], [0, 8], [-8, 4], [8, 10]]) {
+          await world(p, (w, e, _s, [dx, dz]) => { e.build.x = w.hero.x + dx; e.build.z = w.hero.z + dz }, [dx, dz])
+          await p.waitForTimeout(350)
+          if (await p.locator('[data-teste=confirmar]:not([disabled])').count()) break
+        }
+        await tap('[data-teste=confirmar]')
+      } else {
+        for (const [x, y] of [[704, 336], [336, 376], [704, 416], [320, 264], [600, 440]]) {
+          await p.mouse.move(x, y)
+          await p.waitForTimeout(300)
+          if (await world(p, (_w, e) => e.build && !e.build.err)) { await p.mouse.click(x, y); break }
+        }
+      }
+      await title('Conheça')
+      ok(Math.abs(await world(p, w => w.wave.timer) - timer) < 0.01, 'a horda não esperou o tutorial')
+      await tap('[data-teste=exercito]')
+      await until(p, (_w, _e, s) => s.panel.value === 'exercito', 'painel do exército')
+      await p.waitForTimeout(400)
+      await world(p, (_w, _e, s) => s.openPanel('exercito'))
+      await title('Chame')
+      await tap('[data-teste=chamar-wave]')
+      await p.waitForSelector('[data-teste=tutorial]', { state: 'detached' })
+      ok(await world(p, w => !w.hold && w.wave.phase === 'combate'), 'a wave não começou depois do tutorial')
+      // na segunda partida não aparece; pela ajuda volta, e Pular encerra na hora
+      await world(p, (_w, _e, s) => s.toMenu())
+      await menu(p)
+      await go()
+      await tap('[data-teste=comecar]')
+      await until(p, (_w, e) => e.mode === 'jogo' && !e.paused, 'segunda partida')
+      await p.waitForTimeout(700)
+      ok(!(await p.locator('[data-teste=tutorial]').count()), 'o tutorial apareceu de novo sozinho')
+      await world(p, (_w, _e, s) => s.openPanel('ajuda'))
+      await tap('[data-teste=rever-tutorial]')
+      await title('Proteja')
+      await tap('[data-teste=pular-tutorial]')
+      await p.waitForSelector('[data-teste=tutorial]', { state: 'detached' })
+      const a = await world(p, w => w.wave.timer)
+      await until(p, `w => w.wave.timer < ${a}`, 'contagem da horda depois de pular')
+      if (mobile) return t
+      ok(!t.errors.length, `erros no console: ${t.errors.join(' | ')}`)
+      await t.browser.close()
+    }
+  },
   async 'novidades: dicas, noite, eventos, construtor, conquistas e chefe'(url) {
     const t = await boot(url)
     const p = t.page

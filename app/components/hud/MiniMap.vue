@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { HALF } from '~/game/core/WorldMap'
+import { GRID, HALF } from '~/game/core/WorldMap'
 import { poiActive } from '~/game/systems/PoiSystem'
 defineProps<{ slim?: boolean }>()
 const g = useGameStore()
@@ -18,10 +18,10 @@ function paint() {
   const x = c.getContext('2d')!
   x.fillStyle = p.grassB
   x.fillRect(0, 0, S, S)
-  const k = S / 100
-  for (let j = 0; j < 100; j++) {
-    for (let i = 0; i < 100; i++) {
-      const n = j * 100 + i
+  const k = S / GRID
+  for (let j = 0; j < GRID; j++) {
+    for (let i = 0; i < GRID; i++) {
+      const n = j * GRID + i
       const t = w.map.terrain[n]
       x.fillStyle = t === 1 ? p.water : t === 2 ? p.rock : w.map.treeCell[n] ? p.leafA : w.map.road[n] ? p.dirt : ''
       if (t || w.map.treeCell[n] || w.map.road[n]) x.fillRect(i * k, j * k, k, k)

@@ -36,6 +36,11 @@ export class Hero extends Actor {
   summonCd = 6
   meteorCd = 5
   secondCd = 0
+  novaCd = 3
+  thunderCd = 3
+  familiarCd = 1
+  /** segundos restantes do Embalo */
+  rushT = 0
   respawnT = 0
   respawnTotal = 1
   deaths = 0

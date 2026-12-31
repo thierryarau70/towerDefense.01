@@ -5,7 +5,8 @@
 export const BALANCE = {
   tick: 1 / 30,
 
-  map: { size: 200, cell: 2, baseRadius: 25 },
+  /** `marchFrom`/`march`: longe do castelo a horda corre, para o vale grande não alongar a espera */
+  map: { size: 300, cell: 2, baseRadius: 25, marchFrom: 88, march: 1.8 },
 
   start: { gold: 150, wood: 120, stone: 60, crystals: 0, soldiers: 3 },
 
@@ -93,8 +94,8 @@ export const BALANCE = {
     },
     names: ['Acampamento', 'Vila', 'Fortaleza', 'Cidadela', 'Castelo Real'],
     /** células mínima e máxima da muralha no nível 1; cada nível afasta os quatro lados */
-    ringMin: 39,
-    ringMax: 60,
+    ringMin: 64,
+    ringMax: 85,
     ringStep: 2,
     regen: 0.0015,
   },

@@ -227,7 +227,8 @@ export function createCastleRing(w: World) {
     e.hp = e.maxHp
   }
   if (L > 5) return
-  const inRoad = (i: number) => i >= 48 && i <= 51
+  const mid = GRID / 2 - 2
+  const inRoad = (i: number) => i >= mid && i <= mid + 3
   const near = (i: number, a: number, b: number) => (L === 1 ? i - a <= 4 || b - i <= 4 : true)
   for (let i = x0; i <= x1; i++) {
     if (inRoad(i) || !near(i, x0, x1)) continue
@@ -240,10 +241,10 @@ export function createCastleRing(w: World) {
     place('muralha', x1, i)
   }
   if (L >= 3) {
-    place('portao', 48, z0, 0)
-    place('portao', 48, z1, 0)
-    place('portao', x0, 48, 1)
-    place('portao', x1, 48, 1)
+    place('portao', mid, z0, 0)
+    place('portao', mid, z1, 0)
+    place('portao', x0, mid, 1)
+    place('portao', x1, mid, 1)
   }
   if (L === 2) place('torre_arqueiros', x0 + 2, z1 - 3)
   if (L === 3) {

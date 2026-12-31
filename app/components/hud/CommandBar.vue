@@ -7,7 +7,7 @@ const open = ref(false)
 </script>
 <template>
   <div class="pointer-events-auto flex items-end gap-1.5">
-    <button class="selo quadrado" style="--d: 3.5rem; --k: #27488a" aria-label="Exército" v-dica="{ title: 'Exército', text: 'Recrute tropas, contrate construtores e escolha a formação.', rows: [['Tecla', 'T']] }" @click="g.openPanel('exercito')">
+    <button class="selo quadrado" style="--d: 3.5rem; --k: #27488a" aria-label="Exército" data-teste="exercito" v-dica="{ title: 'Exército', text: 'Recrute tropas, contrate construtores e escolha a formação.', rows: [['Tecla', 'T']] }" @click="g.openPanel('exercito')">
       <GIcon name="rally-the-troops" size="66%" /><span class="num absolute -right-1.5 -top-2 rounded-md bg-[#23180d] px-1.5 text-[.8rem] text-ouro shadow-[0_0_0_.09rem_#c79a45]">{{ h.army.used }}/{{ h.army.max }}</span><span class="tecla">T</span>
     </button>
     <div v-if="!g.ui.touch || open" class="placa-ferro flex gap-1.5 p-1.5" :class="g.ui.touch && 'absolute bottom-[4.4rem] left-0 z-20'">

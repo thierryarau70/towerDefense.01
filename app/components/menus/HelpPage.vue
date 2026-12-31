@@ -11,6 +11,6 @@ const tips = [['castle', 'Proteja o castelo', 'A partida só termina quando ele 
       <div class="flex flex-col gap-2"><div v-for="t in tips" :key="t[0]" class="papel flex items-center gap-3 p-2.5"><GIcon :name="t[0]!" size="2.6rem" /><div class="leading-tight"><b class="titulo text-[1.05rem]">{{ t[1] }}</b><p class="m-0 mt-0.5 text-[1.02rem]">{{ t[2] }}</p></div></div></div>
       <div class="cova p-3"><h3 class="mb-1.5 text-ouro">Controles</h3><div v-for="k in g.ui.touch ? touch : keys" :key="k[0]" class="flex items-center gap-3 border-b border-[#ffffff14] py-1"><b class="w-[9.5rem] shrink-0 text-[#fff1cd]">{{ k[0] }}</b><span>{{ k[1] }}</span></div></div>
     </div>
-    <template #footer><button class="btn btn-verde" data-teste="entendi" @click="emit('close')">{{ g.screen === 'jogo' ? 'Para a batalha' : 'Entendi' }}</button></template>
+    <template #footer><button class="btn btn-azul" data-teste="rever-tutorial" @click="g.replayTutorial()">Fazer o tutorial</button><button class="btn btn-verde" data-teste="entendi" @click="emit('close')">{{ g.screen === 'jogo' ? 'Para a batalha' : 'Entendi' }}</button></template>
   </Janela>
 </template>

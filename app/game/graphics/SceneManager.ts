@@ -8,7 +8,7 @@ import { clockAt, NIGHT } from '../data/daynight'
 import { towerRange } from '../systems/DaySystem'
 import { DepthPass } from './DepthPass'
 import { LightPools } from './LightPools'
-import { Rng } from '../core/math'
+import { Rng, smoothstep } from '../core/math'
 import { CELL, HALF, type Poi } from '../core/WorldMap'
 import { BUILDINGS } from '../data/buildings'
 import type { BuildingId } from '../data/types'
@@ -93,14 +93,14 @@ export class GameScene {
     for (let k = 0; k < 6; k++) {
       const list = map.trees.filter(t => t.kind === k)
       if (!list.length) continue
-      const f = new StaticField(this.scene, treeGeo(k, map.def.palette, hi), hi ? treeGeo(k, map.def.palette, false) : null, this.mats, list.length, 5.5, shadow)
+      const f = new StaticField(this.scene, treeGeo(k, map.def.palette, hi), hi ? treeGeo(k, map.def.palette, true, false) : null, this.mats, list.length, 10, shadow)
       for (const t of list) f.add(M.compose(P.set(t.x, map.groundHeight(t.x, t.z) - 0.1, t.z), Q.setFromAxisAngle(up, t.rot), S.set(t.s, t.s * (0.92 + (t.rot % 1) * 0.2), t.s)))
       this.fields.push(f)
     }
     for (let k = 0; k < 3; k++) {
       const list = map.rocks.filter(t => t.kind === k)
       if (!list.length) continue
-      const f = new StaticField(this.scene, rockGeo(k, map.def.palette, hi), hi ? rockGeo(k, map.def.palette, false) : null, this.mats, list.length, 3, shadow)
+      const f = new StaticField(this.scene, rockGeo(k, map.def.palette, hi), null, this.mats, list.length, 4, shadow)
       for (const t of list) f.add(M.compose(P.set(t.x, map.groundHeight(t.x, t.z), t.z), Q.setFromAxisAngle(up, t.rot), S.setScalar(t.s)))
       this.fields.push(f)
     }
@@ -171,7 +171,7 @@ export class GameScene {
     let made = 0
     for (let t = 0; t < n * 5 && made < n; t++) {
       // três em cada quatro tufos ficam perto da fortaleza, onde a luta acontece
-      const L = made % 4 ? 58 : 104
+      const L = made % 4 ? 58 : HALF + 4
       const x = rng.range(-L, L)
       const z = rng.range(-L, L)
       const r = Math.hypot(x, z)
@@ -204,12 +204,12 @@ export class GameScene {
     const Q = new THREE.Quaternion()
     const up = new THREE.Vector3(0, 1, 0)
     const geos = [bushGeo(map.def.palette, 0), bushGeo(map.def.palette, 1), clutterGeo(0, map.def.palette), clutterGeo(1, map.def.palette), clutterGeo(1, map.def.palette)]
-    const per = 190
+    const per = 380
     const fs = geos.map((g, i) => new StaticField(this.scene, g, null, this.mats, per, 1.5, this.q.shadow > 0 && i < 3, 70))
     fs.forEach((f) => {
-      for (let i = 0, t = 0; i < per && t < 900; t++) {
-        const x = rng.range(-98, 98)
-        const z = rng.range(-98, 98)
+      for (let i = 0, t = 0; i < per && t < 1800; t++) {
+        const x = rng.range(2 - HALF, HALF - 2)
+        const z = rng.range(2 - HALF, HALF - 2)
         const r = Math.hypot(x, z)
         if (r < 24 || map.roadDist(x, z) < 3.8 || map.riverDist(x, z) < 5.4 || map.groundHeight(x, z) > 9) continue
         if (map.pois.some(p => Math.hypot(p.x - x, p.z - z) < 5)) continue
@@ -297,7 +297,9 @@ export class GameScene {
     SHARED.uHero.value.copy(this.units.heroPos)
     SHARED.uHero.value.y += 1.2
     SHARED.uOcc.value = star || !(this.menu || !h.alive || this.camera.inCinematic) ? 1 : 0
-    SHARED.uOccR.value = star ? 2.4 : 1
+    // de longe as árvores ficam sólidas: abrir o buraco em volta do herói faria a mata piscar
+    SHARED.uOccR.value = star ? 2.4 : 1 - smoothstep(38, 60, this.camera.zoom)
+    if (!star && SHARED.uOccR.value < 0.02) SHARED.uOcc.value = 0
     if (star) SHARED.uHero.value.set(star.x, star.y, star.z)
     const yard = 9 + Math.min(6, w.castle.level) * 2.2
     this.yard = this.yard ? this.yard + (yard - this.yard) * Math.min(1, dt * 1.5) : yard

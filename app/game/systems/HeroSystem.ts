@@ -4,7 +4,7 @@ import { BALANCE } from '../data/balance'
 import type { SkillSlot } from '../data/types'
 import { ALLY, FOE, type Actor } from '../entities/Actor'
 import type { Unit } from '../entities/Unit'
-import { addZone, applyEffect, damage, explode, heal, heroHit, knock } from './CombatSystem'
+import { addZone, applyEffect, chainLightning, damage, explode, heal, heroHit, knock } from './CombatSystem'
 import { resolveCollision } from './CollisionSystem'
 
 export function skillReady(w: World, slot: SkillSlot): 'ok' | 'nivel' | 'recarga' | 'mana' {
@@ -57,6 +57,7 @@ export function updateHero(w: World, dt: number) {
     h.x += h.dvx * dt
     h.z += h.dvz * dt
     if (h.dashKind === 'investida') dashHits(w)
+    if (h.dashT <= 0 && h.dashKind === 'investida' && w.effect('charge')) quake(w, 4.5, 1.2 + 0.6 * w.effect('charge'), 1.2)
     if (h.dashT <= 0 && h.dashKind === 'esquiva' && w.effect('dodgeblast')) {
       explode(w, h.x, h.z, 4, st.dmg * 0.8 * w.effect('dodgeblast'), 'arcano', { hero: true, dot: true })
     }
@@ -75,6 +76,7 @@ export function updateHero(w: World, dt: number) {
 
   // mira
   const reach = h.def.attack.kind === 'melee' ? st.range + 2.6 : st.range
+  h.rushT = Math.max(0, h.rushT - dt)
   const near = w.hash.nearest(h.x, h.z, reach + 1.5, FOE)
   let aim: { x: number; z: number } | null = inp.aim
   if (!aim && near) aim = near
@@ -90,8 +92,9 @@ export function updateHero(w: World, dt: number) {
     h.windup -= dt
     if (h.windup < 0) strike(w)
   } else if (wants && h.atkCd <= 0 && h.dashT <= 0) {
-    h.atkCd = st.interval
-    h.attackDur = Math.min(0.5, st.interval * 0.95)
+    const gap = h.rushT > 0 ? st.interval / (1 + 0.25 * w.effect('rush')) : st.interval
+    h.atkCd = gap
+    h.attackDur = Math.min(0.5, gap * 0.95)
     h.windup = h.attackDur * 0.32
     h.attackAnim = 1
     h.combo++
@@ -140,6 +143,40 @@ function passives(w: World, dt: number) {
       }
     }
   }
+  const awake = (a: Actor) => !(a as Unit).camp || !!(a as Unit).target
+  const nv = w.effect('nova')
+  if (nv && (h.novaCd -= dt) <= 0 && w.hash.nearest(h.x, h.z, 7, FOE, awake)) {
+    h.novaCd = 8
+    w.emit({ t: 'ring', x: h.x, z: h.z, r: 7, color: 0x9fe6ff })
+    w.emit({ t: 'boom', x: h.x, z: h.z, r: 6, type: 'gelo' })
+    w.sfx('gelo', h.x, h.z)
+    const l: Actor[] = []
+    w.hash.query(h.x, h.z, 7, FOE, l)
+    for (const a of l) {
+      damage(w, a, h.stats.dmg * (0.6 + 0.4 * nv), { type: 'gelo', from: h, hero: true, dot: true })
+      if (!a.alive) continue
+      applyEffect(w, a, 'gelo', 1 + nv, h.stats.dmg)
+      if (w.synergies.has('inverno') && !(a as Unit).boss) (a as Unit).freezeT = Math.max((a as Unit).freezeT, 1.5)
+    }
+  }
+  const th = w.effect('thunder')
+  if (th && (h.thunderCd -= dt) <= 0) {
+    const t = w.hash.nearest(h.x, h.z, 13, FOE, awake)
+    if (t) {
+      h.thunderCd = 5
+      chainLightning(w, { x: h.x, y: 9, z: h.z }, t, w.synergies.has('trovoada') ? 5 : 2, h.stats.dmg * (1.2 + 0.8 * th), { hero: true, from: h, dot: true })
+    }
+  }
+  const fm = w.effect('familiar')
+  if (fm && (h.familiarCd -= dt) <= 0) {
+    const t = w.hash.nearest(h.x, h.z, h.stats.range + 1, FOE, awake)
+    if (t) {
+      h.familiarCd = 2.4 / fm
+      shoot(w, angleTo(t.x - h.x, t.z - h.z), 0.6, { size: 0.8, splash: 0 })
+    }
+  }
+  const md = w.effect('mend')
+  if (md) for (const b of w.buildings) if (b.ready) b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.004 * md * dt)
   const mt = w.effect('meteor')
   if (mt) {
     h.meteorCd -= dt
@@ -151,6 +188,23 @@ function passives(w: World, dt: number) {
         for (let i = 0; i < n; i++) addZone(w, 'meteoro', t.x + w.rng.range(-3, 3) * i, t.z + w.rng.range(-3, 3) * i, 3.6, 0.9 + i * 0.25, 9, 2.4, 'fogo')
       }
     }
+  }
+}
+
+/** Onda no chão ao redor do herói: fere e atordoa quem não voa. */
+function quake(w: World, r: number, mul: number, stun: number) {
+  const h = w.hero
+  w.emit({ t: 'ring', x: h.x, z: h.z, r, color: 0xc9a06a })
+  w.emit({ t: 'dust', x: h.x, z: h.z, n: 14 })
+  w.emit({ t: 'shake', v: 0.2 })
+  w.sfx('terremoto', h.x, h.z)
+  const l: Actor[] = []
+  w.hash.query(h.x, h.z, r, FOE, l)
+  for (const a of l) {
+    const u = a as Unit
+    if (u.flying) continue
+    damage(w, a, h.stats.dmg * mul, { type: 'fisico', from: h, hero: true, dot: true })
+    if (!u.boss) u.stunT = Math.max(u.stunT, stun)
   }
 }
 
@@ -218,6 +272,27 @@ function strike(w: World) {
       w.emit({ t: 'spark', x: a.x, y: 1.3 * ((a as Unit).scale || 1), z: a.z, type: h.cls === 'paladino' ? 'sagrado' : 'fisico' })
     }
     if (n) w.sfx('impacto', h.x, h.z)
+    const qk = w.effect('quake')
+    if (n && qk && h.combo % 5 === 0) quake(w, w.synergies.has('cataclismo') ? 6.6 : 4.4, 0.6 + 0.5 * qk, 0.8)
+    const sm = w.effect('smite')
+    if (n && sm && h.combo % 3 === 0) {
+      const x = h.x + Math.sin(h.aimRot) * 1.8
+      const z = h.z + Math.cos(h.aimRot) * 1.8
+      w.emit({ t: 'pillar', x, z, r: 2, color: 0xffeaa0 })
+      explode(w, x, z, 3.4, st.dmg * (0.5 + 0.4 * sm), 'sagrado', { hero: true, dot: true })
+      if (w.synergies.has('juizo')) {
+        const l: Actor[] = []
+        w.hash.query(h.x, h.z, 8, ALLY, l)
+        for (const a of l) if (a.kind !== 'building') heal(w, a, st.dmg * 0.4, false)
+      }
+    }
+    return
+  }
+  const mark = w.effect('mark')
+  if (mark && h.combo % 5 === 0) {
+    shoot(w, h.aimRot, (1.9 + 0.6 * mark) * (w.synergies.has('cacada') ? st.critDmg : 1), { pierce: 4 + w.effect('pierce'), size: 2, speed: at.speed! * 1.3 })
+    w.emit({ t: 'shake', v: 0.08 })
+    w.sfx('flecha', h.x, h.z)
     return
   }
   const shots = 1 + w.effect('multishot')
@@ -254,6 +329,13 @@ function shoot(w: World, rot: number, mul: number, o: { pierce?: number; size?: 
   else if (p.kind === 'arcano') p.effect = 'arcano'
 }
 
+/** Cura de habilidade; com Mãos Santas, deixa também um escudo. */
+function mendAlly(w: World, a: Actor, v: number) {
+  heal(w, a, v)
+  const bl = w.effect('bless')
+  if (bl && a.kind !== 'building') a.shield = Math.max(a.shield, a.maxHp * 0.1 * bl)
+}
+
 /** Lança uma habilidade. `target` é o ponto mirado ou o inimigo mais próximo. */
 export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: number } | null) {
   const h = w.hero
@@ -268,8 +350,15 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
     w.notice('Nenhum soldado tombou recentemente', 'info', 'angel-wings')
     return
   }
-  h.mana -= sk.mana
-  h.cds[slot] = sk.cd * (1 - st.cdr)
+  const echo = w.effect('echo') * 0.2 * (w.synergies.has('ressonancia') ? 2 : 1)
+  if (echo && w.rng.chance(Math.min(0.75, echo))) {
+    // Eco Arcano: sai de graça, com meio segundo de folga para não disparar duas vezes no mesmo toque
+    h.cds[slot] = 0.5
+    w.emit({ t: 'pillar', x: h.x, z: h.z, r: 1.4, color: 0xc08aff })
+  } else {
+    h.mana -= sk.mana
+    h.cds[slot] = sk.cd * (1 - st.cdr)
+  }
   h.castAnim = 1
   h.attackAnim = 1
   h.attackDur = 0.45
@@ -337,7 +426,14 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
       w.sfx('flecha', h.x, h.z)
       break
     case 'armadilha':
-      for (let i = -1; i <= 1; i++) addZone(w, 'armadilha', h.x + Math.sin(rot + i * 0.7) * 3.4, h.z + Math.cos(rot + i * 0.7) * 3.4, 3.4, 22, 0.8, 2, 'fisico')
+      {
+        const tr = w.effect('trapper')
+        const n = 3 + tr * 2
+        for (let i = 0; i < n; i++) {
+          const a = rot + (i - (n - 1) / 2) * Math.min(0.7, 5.6 / n)
+          addZone(w, 'armadilha', h.x + Math.sin(a) * 3.4, h.z + Math.cos(a) * 3.4, 3.4, 22, 0.8, 2 * (1 + 0.4 * tr), 'fisico')
+        }
+      }
       w.sfx('construir', h.x, h.z)
       break
     case 'leque':
@@ -395,7 +491,7 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
         heroHit(w, a, 1.9, { skill: true, type: 'sagrado' })
         knock(a, h.x, h.z, 7)
       }
-      for (const a of allies(9)) heal(w, a, (18 + st.dmg * 0.7) * st.skill)
+      for (const a of allies(9)) mendAlly(w, a, (18 + st.dmg * 0.7) * st.skill)
       break
     }
     case 'protecao':
@@ -405,7 +501,7 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
       w.sfx('escudo', h.x, h.z)
       break
     case 'cura':
-      for (const a of allies(12)) heal(w, a, (40 + st.dmg * 1.2 + a.maxHp * 0.12) * st.skill)
+      for (const a of allies(12)) mendAlly(w, a, (40 + st.dmg * 1.2 + a.maxHp * 0.12) * st.skill)
       w.emit({ t: 'pillar', x: h.x, z: h.z, r: 4, color: 0xb8ffb0 })
       w.sfx('cura', h.x, h.z)
       break

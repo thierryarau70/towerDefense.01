@@ -1,5 +1,6 @@
 import type { World } from '../core/World'
 import { HALF } from '../core/WorldMap'
+import { BALANCE } from '../data/balance'
 import { angleTo, lerpAngle } from '../core/math'
 import type { Actor } from '../entities/Actor'
 import type { Unit } from '../entities/Unit'
@@ -42,6 +43,8 @@ function moveUnit(w: World, u: Unit, dt: number) {
       dx /= d
       dz /= d
       sp = u.speed * u.slowF * (u.hasteT > 0 ? 1.35 : 1) * (u.chargeT > 0 ? 1.85 : 1)
+      const M = BALANCE.map
+      if (u.kind === 'enemy' && !u.camp && u.x * u.x + u.z * u.z > M.marchFrom * M.marchFrom) sp *= M.march
       if (w.night && u.team === 1) sp *= NIGHT.foeSpeed
       if (u.boss && u.boss.rageT > 0) sp *= 1.35
       if (u.team === 0) {

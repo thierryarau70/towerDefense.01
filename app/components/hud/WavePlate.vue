@@ -16,7 +16,7 @@ const pct = computed(() => p.h.castle.hp / p.h.castle.max)
           <template v-else><GIcon name="crossed-swords" size="1rem" class="text-[#ff8a78]" />{{ h.wave.left }} {{ h.wave.left === 1 ? 'inimigo' : 'inimigos' }}</template>
         </div>
       </div>
-      <button v-if="prep" class="btn btn-rubro btn-peq pointer-events-auto" @click="g.callWave()">Chamar<span class="num inline-flex items-center text-[.8rem]"><GIcon name="coins" size="1rem" class="text-ouro" />+{{ h.wave.bonus }}</span><span class="tecla">N</span></button>
+      <button v-if="prep" class="btn btn-rubro btn-peq pointer-events-auto" data-teste="chamar-wave" @click="g.callWave()">Chamar<span class="num inline-flex items-center text-[.8rem]"><GIcon name="coins" size="1rem" class="text-ouro" />+{{ h.wave.bonus }}</span><span class="tecla">N</span></button>
     </div>
    </div>
     <div v-if="prep && (!slim || h.wave.boss)" class="mt-1 rounded bg-[#0b0704b0] px-2 text-[.82rem]"><b class="text-ouro">Wave {{ h.wave.next }}:</b> {{ h.wave.boss ? `${h.wave.boss} se aproxima` : h.wave.title }}</div>
