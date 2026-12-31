@@ -1,0 +1,691 @@
+import * as THREE from 'three'
+import { BALANCE } from '../data/balance'
+import { BOSSES } from '../data/enemies'
+import type { BossId, BuildingId, SkillSlot } from '../data/types'
+import { GameScene } from '../graphics/SceneManager'
+import { guessQuality, QUALITY, type QualityId } from '../graphics/quality'
+import { Building } from '../entities/Building'
+import { createCastleRing, placeBuilding, snap, validatePlacement } from '../systems/ConstructionSystem'
+import { COMMANDS, FORMATIONS, setCommand } from '../systems/FormationSystem'
+import { skillReady } from '../systems/HeroSystem'
+import { openCards } from '../systems/ProgressionSystem'
+import { poiAction, usePoi } from '../systems/PoiSystem'
+import { startWave } from '../systems/WaveSystem'
+import { AudioManager } from './AudioManager'
+import type { GameEvent } from './events'
+import { InputManager, type KeyAction } from './InputManager'
+import type { Settings } from './SaveManager'
+import { deserialize, serialize, type RunSnapshot } from './Serializer'
+import { World, type WorldOptions } from './World'
+
+export type PauseReason = 'pausa' | 'painel' | 'cartas' | 'cena' | 'oculto' | 'contexto' | 'fim' | 'tutorial'
+export interface Diagnostics { fps: number; ms: number; sim: number; calls: number; tris: number; entities: number; queued: number; mem: number; quality: QualityId; scale: number; geometries: number }
+export interface EngineHooks {
+  event: (e: GameEvent) => void
+  action: (a: KeyAction) => void
+  hud: () => void
+  interact: (kind: 'building', id: number) => void
+  save: () => void
+  context: (lost: boolean) => void
+}
+export type Interactable = { kind: 'poi' | 'building'; id: number; label: string } | null
+
+const TICK = BALANCE.tick
+
+/**
+ * Orquestra simulação, cena, entrada e áudio. Não conhece Vue:
+ * a interface recebe avisos pelos ganchos e lê o estado algumas vezes por segundo.
+ */
+export class GameEngine {
+  readonly renderer: THREE.WebGLRenderer
+  readonly input: InputManager
+  readonly audio = new AudioManager()
+  world: World | null = null
+  scene: GameScene | null = null
+  mode: 'menu' | 'jogo' | 'vazio' = 'vazio'
+  speed = 1
+  quality: QualityId
+  settings: Settings
+  build: { type: BuildingId; turn: number; cx: number; cz: number; err: string | null } | null = null
+  hooks: EngineHooks
+  readonly pauses = new Set<PauseReason>()
+  readonly diag: Diagnostics = { fps: 60, ms: 16, sim: 0, calls: 0, tris: 0, entities: 0, queued: 0, mem: 0, quality: 'media', scale: 1, geometries: 0 }
+  private acc = 0
+  private last = 0
+  private raf = 0
+  private hudT = 0
+  private saveT = 0
+  private fpsT = 0
+  private frames = 0
+  private skip = 0
+  private scale = 1
+  private slow = 0
+  private wantLower = false
+  private menuT = 0
+  private stepT = 0
+  private ray = new THREE.Raycaster()
+  private disposed = false
+  private ro: ResizeObserver
+  private ac = new AbortController()
+
+  constructor(readonly canvas: HTMLCanvasElement, settings: Settings, hooks: EngineHooks) {
+    this.settings = settings
+    this.hooks = hooks
+    this.quality = settings.quality === 'auto' ? guessQuality() : settings.quality
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: this.quality !== 'baixa', powerPreference: 'high-performance', stencil: false })
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping
+    this.renderer.toneMappingExposure = 1.02
+    this.renderer.shadowMap.type = THREE.PCFShadowMap
+    this.renderer.info.autoReset = false
+    this.input = new InputManager(canvas)
+    this.input.onAction = a => this.action(a)
+    this.input.onZoom = k => this.mode === 'jogo' && this.scene?.camera.addZoom(k)
+    this.input.onYaw = (d) => {
+      if (this.mode === 'jogo' && this.scene) this.scene.camera.yawGoal += d
+    }
+    this.input.onDrag = (x, y) => this.dragBuild(x, y)
+    const o = { signal: this.ac.signal }
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault()
+      this.pause('contexto')
+      this.hooks.save()
+      this.hooks.context(true)
+    }, o)
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.rebuildScene()
+      this.resume('contexto')
+      this.hooks.context(false)
+    }, o)
+    document.addEventListener('visibilitychange', () => this.visibility(document.hidden), o)
+    window.addEventListener('pagehide', () => this.hooks.save(), o)
+    this.ro = new ResizeObserver(() => this.resize())
+    this.ro.observe(canvas.parentElement ?? canvas)
+    this.applySettings(settings)
+    this.last = performance.now()
+    this.raf = requestAnimationFrame(t => this.frame(t))
+  }
+
+  /* ------------------------------------------------------------ ciclo de vida */
+
+  private setWorld(w: World) {
+    this.scene?.dispose()
+    this.scene = null
+    this.world = w
+    this.renderer.shadowMap.enabled = QUALITY[this.quality].shadow > 0
+    this.scene = new GameScene(this.renderer, w, this.quality)
+    this.build = null
+    this.input.placing = false
+    this.acc = 0
+    this.applySettings(this.settings)
+    this.resize()
+  }
+
+  /** Cena do menu: castelo completo com soldados em patrulha. */
+  startMenu(map: string) {
+    const w = new World({ cls: 'guerreiro', map, seed: 4, legacy: {} } as WorldOptions)
+    w.time = 1
+    for (const l of [3, 4, 5]) {
+      w.castle.level = l
+      createCastleRing(w)
+    }
+    const put: [BuildingId, number, number, number][] = [['torre_magica', 43, 43, 5], ['quartel', 56, 53, 5], ['templo', 42, 54, 5], ['mercado', 55, 47, 4], ['ferreiro', 45, 57, 4]]
+    for (const [t, x, z, l] of put) {
+      const b = new Building(t, x, z, 0)
+      b.level = l
+      w.addBuilding(b)
+    }
+    for (const b of w.buildings) b.buildT = 0
+    w.soldiers = []
+    const kinds = ['cavaleiro', 'guarda', 'espadachim', 'lanceiro', 'montado', 'arqueiro'] as const
+    for (let i = 0; i < 26; i++) {
+      const s = w.addSoldier(kinds[i % 6 === 4 && i > 12 ? 1 : i % 6]!, 0, 0)
+      s.slot = i
+      s.spawnAnim = 0
+    }
+    w.recalc()
+    this.pauses.clear()
+    this.mode = 'menu'
+    this.setWorld(w)
+    this.scene!.menu = true
+    this.patrol(0)
+    this.audio.playMusic('menu')
+    this.audio.ambient(false)
+  }
+
+  private patrol(dt: number) {
+    const w = this.world!
+    const path = (d: number, r: number): [number, number, number] => {
+      const side = r * 2
+      const t = ((d % (side * 4)) + side * 4) % (side * 4)
+      const k = Math.floor(t / side)
+      const u = t - k * side - r
+      return k === 0 ? [u, r, Math.PI / 2] : k === 1 ? [r, -u, Math.PI] : k === 2 ? [-u, -r, -Math.PI / 2] : [-r, u, 0]
+    }
+    for (const s of w.soldiers) {
+      const squad = Math.floor(s.slot / 6)
+      const inner = squad % 2 === 0
+      const v = inner ? 1.7 : -1.5
+      const d = this.menuT * v + squad * 34 - Math.floor((s.slot % 6) / 2) * 1.9
+      const [x, z, r] = path(d, inner ? 12.5 + (s.slot % 2) * 1.4 : 26 + (s.slot % 2) * 1.5)
+      s.px = s.x
+      s.pz = s.z
+      s.prot = s.rot
+      s.x = x
+      s.z = z
+      s.rot = inner ? r : r + Math.PI
+      if (dt === 0) s.setPos(x, z)
+      s.move = 0.45
+      s.walk += dt * 4.6
+    }
+  }
+
+  startRun(o: WorldOptions) {
+    this.begin(new World({ ...o, maxActive: QUALITY[this.quality].maxActive }))
+  }
+
+  resumeRun(s: RunSnapshot) {
+    this.begin(deserialize(s, QUALITY[this.quality].maxActive))
+  }
+
+  private begin(w: World) {
+    this.pauses.clear()
+    this.speed = 1
+    this.mode = 'jogo'
+    this.setWorld(w)
+    this.input.reset()
+    this.saveT = 0
+    this.audio.playMusic(w.enemies.some(e => e.boss) ? 'chefe' : 'batalha')
+    this.audio.ambient(true)
+    if (w.cardChoices) this.pause('cartas')
+    if (document.hidden) this.pause('oculto')
+    this.hooks.hud()
+  }
+
+  snapshot(): RunSnapshot | null {
+    return this.mode === 'jogo' && this.world && !this.world.over ? serialize(this.world) : null
+  }
+
+  pause(r: PauseReason) {
+    this.pauses.add(r)
+    this.input.enabled = !(this.pauses.has('pausa') || this.pauses.has('painel') || this.pauses.has('cartas') || this.pauses.has('fim'))
+    this.input.attack = false
+  }
+
+  resume(r: PauseReason) {
+    this.pauses.delete(r)
+    this.input.enabled = !(this.pauses.has('pausa') || this.pauses.has('painel') || this.pauses.has('cartas') || this.pauses.has('fim'))
+    this.last = performance.now()
+  }
+
+  get paused() { return this.pauses.size > 0 }
+
+  private visibility(hidden: boolean) {
+    this.audio.suspend(hidden)
+    if (hidden) {
+      this.hooks.save()
+      this.input.reset()
+      this.pause('oculto')
+    } else {
+      this.resume('oculto')
+      // volta com o menu de pausa aberto: ninguém retorna direto para o meio da horda
+      if (this.mode === 'jogo' && !this.paused && this.world && !this.world.over) this.hooks.action({ a: 'pause' })
+    }
+  }
+
+  applySettings(s: Settings) {
+    this.settings = s
+    this.audio.setVolumes(s.music, s.sfx)
+    const sc = this.scene
+    if (sc) {
+      sc.camera.shakeScale = s.shake ? 1 : 0
+      sc.overlay.showNumbers = s.numbers
+      sc.light.cycle = s.dayNight
+      sc.weather.enabled = s.weather
+    }
+    const q = s.quality === 'auto' ? this.quality : s.quality
+    if (q !== this.quality) this.setQuality(q)
+  }
+
+  setQuality(q: QualityId) {
+    this.quality = q
+    this.scale = 1
+    if (this.world) {
+      this.world.opts.maxActive = QUALITY[q].maxActive
+      this.rebuildScene()
+    }
+  }
+
+  private rebuildScene() {
+    if (!this.world) return
+    const c = this.scene?.camera
+    const keep = c ? { z: c.zoomGoal, y: c.yawGoal } : null
+    const menu = this.scene?.menu ?? false
+    const b = this.build
+    this.setWorld(this.world)
+    this.scene!.menu = menu
+    if (keep) {
+      const n = this.scene!.camera
+      n.zoomGoal = n.zoom = keep.z
+      n.yawGoal = n.yaw = keep.y
+    }
+    if (b) this.beginBuild(b.type)
+  }
+
+  resize() {
+    const p = this.canvas.parentElement ?? this.canvas
+    const w = Math.max(1, p.clientWidth)
+    const h = Math.max(1, p.clientHeight)
+    const pr = Math.min(window.devicePixelRatio || 1, QUALITY[this.quality].pixelRatio) * this.scale
+    this.renderer.setPixelRatio(pr)
+    this.renderer.setSize(w, h, false)
+    this.scene?.resize(w, h, pr)
+  }
+
+  dispose() {
+    this.disposed = true
+    cancelAnimationFrame(this.raf)
+    this.ro.disconnect()
+    this.ac.abort()
+    this.input.dispose()
+    this.audio.dispose()
+    this.scene?.dispose()
+    this.scene = null
+    this.world = null
+    this.renderer.dispose()
+  }
+
+  /* ------------------------------------------------------------ laço principal */
+
+  private frame(now: number) {
+    if (this.disposed) return
+    this.raf = requestAnimationFrame(t => this.frame(t))
+    if (this.pauses.has('oculto') || this.pauses.has('contexto')) return
+    const idle = this.pauses.has('pausa') || this.pauses.has('painel')
+    // economia de bateria: metade dos quadros com 30 FPS, um terço com menus abertos
+    const every = idle ? 3 : this.settings.fps30 ? 2 : 1
+    if (++this.skip % every) return
+    const raw = (now - this.last) / 1000
+    this.last = now
+    const dt = Math.min(0.1, Math.max(0, raw))
+    const t0 = performance.now()
+    let alpha = 1
+    if (this.world && this.scene) {
+      if (this.mode === 'menu') {
+        this.acc += dt
+        while (this.acc >= TICK) {
+          this.acc -= TICK
+          this.menuT += TICK
+          this.patrol(TICK)
+        }
+        alpha = this.acc / TICK
+      } else {
+        if (!this.paused) {
+          this.sampleInput(dt)
+          // construir desacelera o tempo; assim dá para posicionar com calma no celular
+          this.acc += dt * this.speed * (this.build ? 0.35 : 1)
+          let n = 0
+          while (this.acc >= TICK && n < 6) {
+            this.world.step(TICK)
+            this.acc -= TICK
+            n++
+            if (this.world.over) break
+          }
+          if (n === 6) this.acc = 0
+          if (this.world.pendingLevels > 0 && !this.world.cardChoices && !this.scene.camera.inCinematic) {
+            openCards(this.world)
+            this.pause('cartas')
+            this.hooks.hud()
+          }
+        }
+        alpha = this.paused ? 1 : this.acc / TICK
+        this.consume()
+        if (this.pauses.has('cena') && !this.scene.camera.inCinematic) this.resume('cena')
+      }
+      this.diag.sim = performance.now() - t0
+      const s = this.scene
+      if (s.menu) {
+        const portrait = s.camera.cam.aspect < 1
+        s.camera.orbit(this.menuT + 8, 0, 0, portrait ? 5 : 8, portrait ? 66 : 46, 0.38)
+      }
+      this.renderer.info.reset()
+      s.render(alpha, idle ? 0 : dt)
+      this.world.events.length = 0
+    }
+    this.measure(dt, now)
+    this.hudT -= dt
+    if (this.mode === 'jogo' && this.hudT <= 0) {
+      this.hudT = 0.1
+      this.hooks.hud()
+    }
+    if (this.mode === 'jogo' && !this.paused && (this.saveT += dt) > 20) {
+      this.saveT = 0
+      this.hooks.save()
+    }
+  }
+
+  private consume() {
+    const w = this.world!
+    const s = this.scene!
+    this.audio.setListener(w.hero.alive ? w.hero.x : w.castle.x, w.hero.alive ? w.hero.z : w.castle.z, s.camera.yaw)
+    for (const e of w.events) {
+      switch (e.t) {
+        case 'sfx': this.audio.play(e.id, e.x, e.z); break
+        case 'boss': {
+          const d = BOSSES[e.id]
+          s.camera.cinematic(e.x, w.map.height(e.x, e.z) + (d.flying ? 3 : 0), e.z, 3, 13 + d.scale * 3)
+          this.pause('cena')
+          this.audio.playMusic('chefe')
+          break
+        }
+        case 'castleup':
+          s.camera.cinematic(0, 2, 0, 2.6, 34)
+          this.pause('cena')
+          s.camera.shake(0.3)
+          this.audio.play('vitoria')
+          break
+        case 'levelup': s.refreshHero(); break
+        case 'waveclear':
+          this.audio.playMusic('batalha')
+          this.audio.play('vitoria')
+          if (this.wantLower) this.lowerQuality()
+          break
+        case 'gameover':
+          this.audio.playMusic(null)
+          this.audio.play('derrota')
+          this.audio.ambient(false)
+          break
+        case 'checkpoint': this.hooks.save(); break
+      }
+      this.hooks.event(e)
+    }
+    const h = w.hero
+    if (!this.paused && h.alive && h.move > 0.4 && (this.stepT -= h.move * 0.02 * this.speed) <= 0) {
+      this.stepT = 0.36
+      this.audio.play('passo')
+    }
+  }
+
+  private measure(dt: number, now: number) {
+    this.frames++
+    this.fpsT += dt
+    if (this.fpsT < 1) return
+    const d = this.diag
+    d.fps = Math.round(this.frames / this.fpsT)
+    d.ms = +((this.fpsT / this.frames) * 1000).toFixed(1)
+    this.frames = 0
+    this.fpsT = 0
+    const i = this.renderer.info
+    const w = this.world
+    d.calls = i.render.calls
+    d.tris = i.render.triangles
+    d.geometries = i.memory.geometries
+    d.entities = w ? w.enemies.length + w.soldiers.length + w.buildings.length + w.projectiles.filter(p => p.active).length : 0
+    d.queued = w && w.wave.phase === 'combate' ? w.wave.plan.spawns.length - w.wave.cursor : 0
+    d.mem = Math.round(((performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576)
+    d.quality = this.quality
+    d.scale = this.scale
+    if (this.settings.quality === 'auto' && !this.paused && now > 4000) this.adapt(d.fps)
+  }
+
+  /** Modo Automático: primeiro reduz a resolução; se não bastar, desce um nível entre as waves. */
+  private adapt(fps: number) {
+    const goal = this.settings.fps30 ? 27 : 48
+    if (fps < goal) {
+      this.slow++
+      if (this.slow >= 2) {
+        this.slow = 0
+        if (this.scale > 0.62) {
+          this.scale = Math.max(0.6, this.scale - 0.12)
+          this.resize()
+        } else if (fps < goal * 0.75) {
+          this.wantLower = true
+          if (this.mode === 'menu') this.lowerQuality()
+        }
+      }
+    } else {
+      this.slow = Math.max(-6, this.slow - 1)
+      if (this.slow <= -6 && this.scale < 1 && fps > goal + 8) {
+        this.slow = 0
+        this.scale = Math.min(1, this.scale + 0.08)
+        this.resize()
+      }
+    }
+  }
+
+  private lowerQuality() {
+    this.wantLower = false
+    if (this.quality === 'baixa') return
+    this.setQuality(this.quality === 'alta' ? 'media' : 'baixa')
+  }
+
+  /* ------------------------------------------------------------ entrada */
+
+  private sampleInput(dt: number) {
+    const w = this.world!
+    const cam = this.scene!.camera
+    this.input.sample()
+    if (this.input.rotate) cam.yawGoal += this.input.rotate * dt * 1.8
+    const s = Math.sin(cam.yaw)
+    const c = Math.cos(cam.yaw)
+    const { moveX: x, moveY: y } = this.input
+    w.input.mx = x * c - y * s
+    w.input.mz = -x * s - y * c
+    const hold = this.input.attack && !this.build
+    w.input.attack = hold || this.touchAttack
+    w.input.autoAttack = this.settings.autoAttack && !this.build
+    const p = this.input.pointer
+    // com ataque automático ligado, o mouse só mira enquanto o botão está pressionado
+    w.input.aim = p && !this.build && (hold || !this.settings.autoAttack || this.castAim > 0) ? this.pick(p.x, p.y, w.map.height(w.hero.x, w.hero.z)) : null
+    this.castAim = Math.max(0, this.castAim - dt)
+    if (this.settings.autoSkills && w.hero.alive && w.time % 0.5 < dt) this.autoSkill()
+  }
+
+  private castAim = 0
+  touchAttack = false
+
+  private autoSkill() {
+    const w = this.world!
+    if (!w.hash.nearest(w.hero.x, w.hero.z, 8, 1)) return
+    for (const s of ['q', 'e', 'c'] as SkillSlot[]) {
+      if (skillReady(w, s) === 'ok' && w.hero.mana > w.hero.stats.mana * 0.35) {
+        w.input.skills.push(s)
+        return
+      }
+    }
+  }
+
+  /** Converte um ponto da tela em um ponto do terreno. */
+  pick(sx: number, sy: number, y0: number): { x: number; z: number } | null {
+    const r = this.canvas.getBoundingClientRect()
+    this.ray.setFromCamera(new THREE.Vector2(((sx - r.left) / r.width) * 2 - 1, -((sy - r.top) / r.height) * 2 + 1), this.scene!.camera.cam)
+    const { origin: o, direction: d } = this.ray.ray
+    if (d.y > -0.02) return null
+    let y = y0
+    let x = 0
+    let z = 0
+    for (let i = 0; i < 4; i++) {
+      const t = (y - o.y) / d.y
+      x = o.x + d.x * t
+      z = o.z + d.z * t
+      y = this.world!.map.height(x, z)
+    }
+    return { x, z }
+  }
+
+  private action(a: KeyAction) {
+    if (a.a === 'debug') return this.hooks.action(a)
+    if (this.mode !== 'jogo' || !this.world || !this.scene) return
+    if (this.pauses.has('cena')) {
+      this.scene.camera.skipCinematic()
+      return
+    }
+    const w = this.world
+    if (a.a === 'click') return this.click(a.x, a.y)
+    if (this.build && (a.a === 'cancel' || a.a === 'escape')) return this.cancelBuild()
+    if (this.build && a.a === 'rotate') return this.rotateBuild()
+    if (!this.paused) {
+      switch (a.a) {
+        case 'skill': return this.cast(a.slot)
+        case 'dodge': w.input.dodge = true; return
+        case 'interact': return this.interact()
+        case 'command': return this.command(COMMANDS[a.i]!.id)
+        case 'formation': w.formation = FORMATIONS[a.i]!.id; this.hooks.hud(); return
+        case 'wave': startWave(w, true); this.hooks.hud(); return
+      }
+    }
+    this.hooks.action(a)
+  }
+
+  cast(slot: SkillSlot) {
+    const w = this.world
+    if (!w || this.paused || !w.hero.alive) return
+    const r = skillReady(w, slot)
+    if (r === 'ok') {
+      this.castAim = 0.15
+      const p = this.input.pointer
+      if (p) w.input.aim = this.pick(p.x, p.y, w.map.height(w.hero.x, w.hero.z))
+      w.input.skills.push(slot)
+    } else {
+      this.audio.play('erro')
+      if (r === 'mana') w.notice('Mana insuficiente', 'ruim', 'sparkles')
+    }
+  }
+
+  dodge() {
+    if (this.world && !this.paused) this.world.input.dodge = true
+  }
+
+  command(id: World['command']) {
+    if (!this.world) return
+    setCommand(this.world, id)
+    this.hooks.hud()
+  }
+
+  /** O que está ao alcance do botão de interagir. */
+  nearby(): Interactable {
+    const w = this.world
+    if (!w || !w.hero.alive) return null
+    const h = w.hero
+    let best: Interactable = null
+    let bd: number = BALANCE.hero.interactRadius
+    for (const p of w.map.pois) {
+      const d = Math.hypot(p.x - h.x, p.z - h.z)
+      if (d >= bd) continue
+      const label = poiAction(w, p)
+      if (label) {
+        bd = d
+        best = { kind: 'poi', id: p.id, label }
+      }
+    }
+    if (best) return best
+    const b = w.nearestBuilding(h.x, h.z, 3.2, q => q.type !== 'muralha') ?? w.nearestBuilding(h.x, h.z, 1.8)
+    return b ? { kind: 'building', id: b.id, label: w.buildingName(b) } : null
+  }
+
+  interact() {
+    const n = this.nearby()
+    const w = this.world
+    if (!n || !w) return
+    if (n.kind === 'poi') {
+      usePoi(w, w.map.pois.find(p => p.id === n.id)!)
+      this.scene!.refreshHero()
+      this.hooks.hud()
+    } else this.hooks.interact('building', n.id)
+  }
+
+  private click(x: number, y: number) {
+    const w = this.world!
+    if (this.build) {
+      if (!this.input.touch) this.confirmBuild()
+      return
+    }
+    if (this.paused) return
+    const p = this.pick(x, y, 0)
+    if (!p || w.hash.nearest(p.x, p.z, 3.5, 1)) return
+    // a silhueta das torres sobe na tela: testa também alguns metros à frente do clique
+    const cam = this.scene!.camera
+    for (const k of [0, 1.5, 3, 5]) {
+      const b = w.nearestBuilding(p.x + Math.sin(cam.yaw) * k, p.z + Math.cos(cam.yaw) * k, 0.4, q => q.def.height >= k * 0.9)
+      if (b) return this.hooks.interact('building', b.id)
+    }
+  }
+
+  /* ------------------------------------------------------------ construção */
+
+  beginBuild(type: BuildingId) {
+    const w = this.world
+    if (!w) return
+    const h = w.hero
+    const s = Math.sin(this.scene!.camera.yaw)
+    const c = Math.cos(this.scene!.camera.yaw)
+    this.build = { type, turn: 0, cx: 0, cz: 0, err: null }
+    this.input.placing = true
+    this.input.attack = false
+    const p = this.input.pointer && !this.input.touch ? this.pick(this.input.pointer.x, this.input.pointer.y, 0) : null
+    this.moveBuild(p?.x ?? h.x - s * 6, p?.z ?? h.z - c * 6)
+    this.hooks.hud()
+  }
+
+  private dragBuild(x: number, y: number) {
+    if (!this.build) return
+    // no toque, a construção aparece acima do dedo
+    const p = this.pick(x, this.input.touch ? y - 60 : y, 0)
+    if (p) this.moveBuild(p.x, p.z)
+  }
+
+  private moveBuild(x: number, z: number) {
+    const b = this.build!
+    const c = snap(b.type, b.turn, x, z)
+    b.cx = c.cx
+    b.cz = c.cz
+    this.checkBuild()
+  }
+
+  checkBuild() {
+    const b = this.build
+    if (!b || !this.world || !this.scene) return
+    b.err = validatePlacement(this.world, b.type, b.cx, b.cz, b.turn)
+    this.scene.ghost = { ...b, ok: !b.err }
+  }
+
+  rotateBuild() {
+    if (!this.build) return
+    this.build.turn = (this.build.turn + 1) % 4
+    this.checkBuild()
+  }
+
+  confirmBuild(): boolean {
+    const b = this.build
+    if (!b || !this.world) return false
+    const err = placeBuilding(this.world, b.type, b.cx, b.cz, b.turn)
+    if (err) {
+      this.audio.play('erro')
+      this.world.notice(err, 'ruim', 'hammer-nails')
+      return false
+    }
+    // muralhas continuam em mãos para erguer uma linha inteira
+    if (b.type === 'muralha' || b.type === 'espinhos' || b.type === 'barricada') this.checkBuild()
+    else this.cancelBuild()
+    this.hooks.hud()
+    return true
+  }
+
+  cancelBuild() {
+    this.build = null
+    this.input.placing = false
+    if (this.scene) this.scene.ghost = null
+    this.hooks.hud()
+  }
+
+  select(id: number | null) {
+    if (this.scene) this.scene.selected = id
+  }
+
+  bossInfo() {
+    const w = this.world
+    if (!w) return null
+    let best = null as World['enemies'][number] | null
+    for (const e of w.enemies) if (e.boss && e.alive && (!best || e.maxHp > best.maxHp)) best = e
+    return best ? { id: best.def as BossId, hp: best.hp, max: best.maxHp, phase: best.boss!.phase, cast: best.boss!.castT > 0 ? best.boss!.castName : '' } : null
+  }
+}

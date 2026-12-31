@@ -1,0 +1,194 @@
+import type { SkillSlot } from '../data/types'
+import { FORMATIONS } from '../systems/FormationSystem'
+
+export type KeyAction =
+  | { a: 'skill'; slot: SkillSlot } | { a: 'dodge' } | { a: 'interact' } | { a: 'build' } | { a: 'inventory' } | { a: 'pause' } | { a: 'troops' }
+  | { a: 'command'; i: number } | { a: 'formation'; i: number } | { a: 'rotate' } | { a: 'wave' } | { a: 'auto' } | { a: 'speed' } | { a: 'debug' } | { a: 'escape' }
+  | { a: 'click'; x: number; y: number } | { a: 'cancel' }
+
+const EDITABLE = /^(INPUT|TEXTAREA|SELECT)$/
+
+/** Teclado, mouse e toque. Guarda o estado contínuo e dispara ações discretas por `onAction`. */
+export class InputManager {
+  /** direção na tela: x para a direita, y para cima */
+  moveX = 0
+  moveY = 0
+  attack = false
+  /** última posição do ponteiro em pixels; null quando se joga por toque */
+  pointer: { x: number; y: number } | null = null
+  touch = false
+  rotate = 0
+  onAction: (a: KeyAction) => void = () => {}
+  onZoom: (k: number) => void = () => {}
+  onYaw: (d: number) => void = () => {}
+  onDrag: (x: number, y: number) => void = () => {}
+  /** quando verdadeiro, toques na tela posicionam a construção */
+  placing = false
+  enabled = true
+  private keys = new Set<string>()
+  private joy = { x: 0, y: 0 }
+  private pts = new Map<number, { x: number; y: number; sx: number; sy: number; t: number }>()
+  private pinch = 0
+  private twist = 0
+  private orbit: { x: number } | null = null
+  private down: { x: number; y: number; t: number } | null = null
+  private ac = new AbortController()
+
+  constructor(private el: HTMLElement) {
+    const o = { signal: this.ac.signal }
+    window.addEventListener('keydown', e => this.key(e), o)
+    window.addEventListener('keyup', e => this.keys.delete(e.code), o)
+    window.addEventListener('blur', () => this.reset(), o)
+    el.addEventListener('contextmenu', e => e.preventDefault(), o)
+    el.addEventListener('pointerdown', e => this.pd(e), o)
+    window.addEventListener('pointermove', e => this.pm(e), o)
+    window.addEventListener('pointerup', e => this.pu(e), o)
+    window.addEventListener('pointercancel', e => this.pu(e, true), o)
+    el.addEventListener('wheel', (e) => {
+      e.preventDefault()
+      this.onZoom(e.deltaY > 0 ? 1.1 : 0.91)
+    }, { signal: this.ac.signal, passive: false })
+    // iOS: impede o zoom da página por gesto
+    document.addEventListener('gesturestart', e => e.preventDefault(), o)
+  }
+
+  setJoystick(x: number, y: number) {
+    this.joy.x = x
+    this.joy.y = y
+  }
+
+  reset() {
+    this.keys.clear()
+    this.attack = false
+    this.joy.x = this.joy.y = 0
+    this.orbit = null
+    this.pts.clear()
+  }
+
+  private key(e: KeyboardEvent) {
+    if (EDITABLE.test((e.target as HTMLElement)?.tagName ?? '') || e.ctrlKey || e.metaKey || e.altKey) return
+    const c = e.code
+    if (c === 'F3') {
+      e.preventDefault()
+      return this.onAction({ a: 'debug' })
+    }
+    if (c === 'Escape' && !e.repeat) return this.onAction({ a: 'escape' })
+    if (!this.enabled) {
+      // painéis abertos: só as teclas que os fecham continuam valendo
+      if (!e.repeat && c === 'KeyI') this.onAction({ a: 'inventory' })
+      if (!e.repeat && c === 'KeyP') this.onAction({ a: 'pause' })
+      return
+    }
+    if (c.startsWith('Arrow') || c === 'Space') e.preventDefault()
+    this.keys.add(c)
+    if (e.repeat) return
+    const s = ({ KeyQ: 'q', KeyE: 'e', KeyR: 'r', KeyC: 'c' } as Record<string, SkillSlot>)[c]
+    if (c === 'KeyR' && this.placing) return this.onAction({ a: 'rotate' })
+    if (s) return this.onAction({ a: 'skill', slot: s })
+    const n = /^Digit(\d)$/.exec(c)
+    if (n) {
+      const i = Number(n[1]) - 1
+      if (e.shiftKey) {
+        if (i >= 0 && i < FORMATIONS.length) this.onAction({ a: 'formation', i })
+      } else if (i >= 0 && i < 7) this.onAction({ a: 'command', i })
+      return
+    }
+    switch (c) {
+      case 'Space': return this.onAction({ a: 'dodge' })
+      case 'KeyF': return this.onAction({ a: 'interact' })
+      case 'KeyB': return this.onAction({ a: 'build' })
+      case 'KeyI': return this.onAction({ a: 'inventory' })
+      case 'KeyP': return this.onAction({ a: 'pause' })
+      case 'KeyT': return this.onAction({ a: 'troops' })
+      case 'KeyN': return this.onAction({ a: 'wave' })
+      case 'KeyV': return this.onAction({ a: 'auto' })
+      case 'KeyG': return this.onAction({ a: 'speed' })
+    }
+  }
+
+  private pd(e: PointerEvent) {
+    this.touch = e.pointerType === 'touch'
+    if (e.pointerType === 'touch') {
+      this.pointer = null
+      this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() })
+      if (this.pts.size === 2) this.startPinch()
+      if (this.placing && this.pts.size === 1) this.onDrag(e.clientX, e.clientY)
+      return
+    }
+    this.pointer = { x: e.clientX, y: e.clientY }
+    if (e.button === 0) {
+      this.down = { x: e.clientX, y: e.clientY, t: performance.now() }
+      if (!this.placing && this.enabled) this.attack = true
+    } else if (e.button === 2 && this.placing) this.onAction({ a: 'cancel' })
+    else if (e.button === 1 || e.button === 2) this.orbit = { x: e.clientX }
+  }
+
+  private pair() {
+    const [a, b] = [...this.pts.values()]
+    return [Math.hypot(a!.x - b!.x, a!.y - b!.y), Math.atan2(b!.y - a!.y, b!.x - a!.x)] as const
+  }
+
+  private startPinch() {
+    [this.pinch, this.twist] = this.pair()
+  }
+
+  private pm(e: PointerEvent) {
+    if (e.pointerType === 'touch') {
+      const p = this.pts.get(e.pointerId)
+      if (!p) return
+      p.x = e.clientX
+      p.y = e.clientY
+      if (this.pts.size === 2) {
+        const [d, a] = this.pair()
+        if (this.pinch > 0) this.onZoom(this.pinch / Math.max(20, d))
+        let t = a - this.twist
+        if (t > Math.PI) t -= Math.PI * 2
+        if (t < -Math.PI) t += Math.PI * 2
+        this.onYaw(t)
+        this.pinch = d
+        this.twist = a
+      } else if (this.placing) this.onDrag(p.x, p.y)
+      return
+    }
+    this.pointer = { x: e.clientX, y: e.clientY }
+    if (this.orbit) {
+      this.onYaw((this.orbit.x - e.clientX) * 0.006)
+      this.orbit.x = e.clientX
+    }
+    if (this.placing) this.onDrag(e.clientX, e.clientY)
+  }
+
+  private pu(e: PointerEvent, cancel = false) {
+    if (e.pointerType === 'touch') {
+      const p = this.pts.get(e.pointerId)
+      this.pts.delete(e.pointerId)
+      if (p && !cancel && !this.placing && performance.now() - p.t < 260 && Math.hypot(p.x - p.sx, p.y - p.sy) < 12) this.onAction({ a: 'click', x: p.x, y: p.y })
+      return
+    }
+    if (e.button === 0) {
+      this.attack = false
+      const d = this.down
+      this.down = null
+      if (d && !cancel && performance.now() - d.t < 280 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) this.onAction({ a: 'click', x: e.clientX, y: e.clientY })
+    } else this.orbit = null
+  }
+
+  /** Combina teclado e joystick virtual. */
+  sample() {
+    const k = this.keys
+    let x = this.joy.x
+    let y = this.joy.y
+    if (k.has('KeyA') || k.has('ArrowLeft')) x -= 1
+    if (k.has('KeyD') || k.has('ArrowRight')) x += 1
+    if (k.has('KeyW') || k.has('ArrowUp')) y += 1
+    if (k.has('KeyS') || k.has('ArrowDown')) y -= 1
+    const l = Math.hypot(x, y)
+    this.moveX = l > 1 ? x / l : x
+    this.moveY = l > 1 ? y / l : y
+    this.rotate = (k.has('KeyZ') ? 1 : 0) - (k.has('KeyX') ? 1 : 0)
+  }
+
+  dispose() {
+    this.ac.abort()
+  }
+}

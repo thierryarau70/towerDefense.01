@@ -1,0 +1,341 @@
+import * as THREE from 'three'
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import type { World } from '../core/World'
+import { Rng } from '../core/math'
+import { CELL, HALF, type Poi } from '../core/WorldMap'
+import { BUILDINGS } from '../data/buildings'
+import type { BuildingId } from '../data/types'
+import { footprint } from '../entities/Building'
+import { poiActive } from '../systems/PoiSystem'
+import { BuildingRenderer } from './BuildingRenderer'
+import { CameraController } from './CameraController'
+import { SHAPE } from './Decals'
+import { EffectsRenderer } from './EffectsRenderer'
+import { LightingManager, metalEnv } from './LightingManager'
+import { createMaterials, SHARED, type MaterialSet } from './materials'
+import { bridgeGeo, bushGeo, clutterGeo, flowerGeo, grassGeo, poiGeo, rockGeo, treeGeo } from './models/props'
+import { OverlayRenderer } from './OverlayRenderer'
+import { ParticleManager } from './ParticleManager'
+import { QUALITY, type QualityId } from './quality'
+import { StaticField } from './StaticField'
+import { createRiver, createTerrain } from './TerrainGenerator'
+import { heroLook, UnitRenderer } from './UnitRenderer'
+import { WeatherManager } from './WeatherManager'
+
+export interface Ghost { type: BuildingId; cx: number; cz: number; turn: number; ok: boolean }
+
+/** Uma cena por partida: monta o mapa, os renderizadores e tudo que precisa ser descartado depois. */
+export class GameScene {
+  readonly scene = new THREE.Scene()
+  readonly camera: CameraController
+  readonly mats: MaterialSet
+  readonly particles: ParticleManager
+  readonly units: UnitRenderer
+  readonly buildings: BuildingRenderer
+  readonly effects: EffectsRenderer
+  readonly overlay: OverlayRenderer
+  readonly light: LightingManager
+  readonly weather: WeatherManager
+  ghost: Ghost | null = null
+  selected: number | null = null
+  menu = false
+  private fields: StaticField[] = []
+  private pois: { p: Poi; mesh: THREE.Mesh }[] = []
+  private owned: { dispose: () => void }[] = []
+  private composer: EffectComposer | null = null
+  private bloom: UnrealBloomPass | null = null
+  private cullKey = ''
+  private frustum = new THREE.Frustum()
+  private vp = new THREE.Matrix4()
+  private ghostKey = ''
+  private poiT = 0
+  readonly q
+
+  constructor(private renderer: THREE.WebGLRenderer, readonly world: World, readonly quality: QualityId) {
+    const q = this.q = QUALITY[quality]
+    const map = world.map
+    this.camera = new CameraController()
+    this.mats = createMaterials()
+    this.light = new LightingManager(this.scene, map.def, q)
+    const env = metalEnv(renderer, map.def)
+    this.scene.environment = env.texture
+    this.scene.environmentIntensity = 0.42
+    this.owned.push(env)
+
+    const ground = createTerrain(map, Math.min(q.ground, renderer.capabilities.maxTextureSize), q.terrainStep)
+    const river = createRiver(map)
+    this.scene.add(ground, river)
+    for (const m of [ground, river]) this.owned.push(m.geometry, m.material as THREE.Material)
+    this.owned.push((ground.material as THREE.MeshStandardMaterial).map!)
+
+    const hi = q.lodNear > 0
+    const shadow = q.shadow > 0
+    const M = new THREE.Matrix4()
+    const Q = new THREE.Quaternion()
+    const up = new THREE.Vector3(0, 1, 0)
+    const P = new THREE.Vector3()
+    const S = new THREE.Vector3()
+    for (let k = 0; k < 6; k++) {
+      const list = map.trees.filter(t => t.kind === k)
+      if (!list.length) continue
+      const f = new StaticField(this.scene, treeGeo(k, map.def.palette, hi), hi ? treeGeo(k, map.def.palette, false) : null, this.mats, list.length, 5.5, shadow)
+      for (const t of list) f.add(M.compose(P.set(t.x, map.groundHeight(t.x, t.z) - 0.1, t.z), Q.setFromAxisAngle(up, t.rot), S.set(t.s, t.s * (0.92 + (t.rot % 1) * 0.2), t.s)))
+      this.fields.push(f)
+    }
+    for (let k = 0; k < 3; k++) {
+      const list = map.rocks.filter(t => t.kind === k)
+      if (!list.length) continue
+      const f = new StaticField(this.scene, rockGeo(k, map.def.palette, hi), null, this.mats, list.length, 3, shadow)
+      for (const t of list) f.add(M.compose(P.set(t.x, map.groundHeight(t.x, t.z), t.z), Q.setFromAxisAngle(up, t.rot), S.setScalar(t.s)))
+      this.fields.push(f)
+    }
+    if (q.grass) this.addGrass(q.grass)
+    this.addClutter()
+
+    for (const b of map.bridges) {
+      const m = new THREE.Mesh(bridgeGeo(b.len, b.width), this.mats.prop)
+      m.position.set(b.x, b.y, b.z)
+      m.rotation.y = b.rot
+      this.addProp(m, shadow)
+    }
+    for (const p of map.pois) {
+      const m = new THREE.Mesh(poiGeo(p.kind), this.mats.prop)
+      m.position.set(p.x, map.groundHeight(p.x, p.z), p.z)
+      m.rotation.y = p.rot
+      this.addProp(m, shadow)
+      this.pois.push({ p, mesh: m })
+    }
+
+    this.particles = new ParticleManager(quality === 'alta' ? 4200 : quality === 'media' ? 2400 : 1000)
+    this.particles.density = q.particles
+    this.scene.add(this.particles.group)
+    this.units = new UnitRenderer(this.scene, this.mats, q)
+    this.buildings = new BuildingRenderer(this.scene, this.mats, q, this.particles)
+    this.effects = new EffectsRenderer(this.scene, world, this.mats, this.particles)
+    this.overlay = new OverlayRenderer(this.scene)
+    this.weather = new WeatherManager(this.scene, map.def, q.weather)
+    this.weather.onThunder = () => this.light.lightning()
+    this.refreshHero()
+    this.camera.snapTo(world.hero.x, map.height(world.hero.x, world.hero.z), world.hero.z)
+
+    if (q.bloom) {
+      const size = renderer.getSize(new THREE.Vector2())
+      const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 })
+      this.composer = new EffectComposer(renderer, rt)
+      this.composer.addPass(new RenderPass(this.scene, this.camera.cam))
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.38, 0.55, 0.92)
+      this.composer.addPass(this.bloom)
+      this.composer.addPass(new OutputPass())
+    }
+  }
+
+  private addProp(m: THREE.Mesh, shadow: boolean) {
+    m.castShadow = shadow
+    m.receiveShadow = true
+    m.customDepthMaterial = this.mats.propDepth
+    m.updateMatrix()
+    m.matrixAutoUpdate = false
+    this.scene.add(m)
+    this.owned.push(m.geometry)
+  }
+
+  private addGrass(n: number) {
+    const map = this.world.map
+    const rng = new Rng(map.def.seed + 991)
+    const M = new THREE.Matrix4()
+    const Q = new THREE.Quaternion()
+    const up = new THREE.Vector3(0, 1, 0)
+    const P = new THREE.Vector3()
+    const S = new THREE.Vector3()
+    const g = new StaticField(this.scene, grassGeo(map.def.palette), null, this.mats, n, 1, false, 52)
+    const colors = map.def.id === 'cinzas' ? ['#a0452a', '#6a5a80'] : map.def.id === 'gelida' ? ['#cfe6ff', '#8fb8e8'] : ['#f2f0dd', '#e8b43a', '#9a6fd0']
+    const fl = colors.map(c => new StaticField(this.scene, flowerGeo(c), null, this.mats, Math.ceil(n / 14), 1, false, 48))
+    const cnt = colors.map(() => 0)
+    let made = 0
+    for (let t = 0; t < n * 5 && made < n; t++) {
+      const x = rng.range(-104, 104)
+      const z = rng.range(-104, 104)
+      const r = Math.hypot(x, z)
+      if (r < 24 && rng.next() > (r - 9) / 26) continue
+      // tufos em manchas, não espalhados por igual
+      if (rng.next() > 0.25 + Math.max(0, Math.sin(x * 0.19 + z * 0.07) + Math.sin(z * 0.23 - x * 0.05)) * 0.6) continue
+      if (map.riverDist(x, z) < 5.6 || map.roadDist(x, z) < 3.4) continue
+      const h = map.groundHeight(x, z)
+      if (h > 9) continue
+      const s = rng.range(0.7, 1.55)
+      M.compose(P.set(x, h - 0.03, z), Q.setFromAxisAngle(up, rng.range(0, 6.28)), S.set(s, s * rng.range(0.8, 1.25), s))
+      g.add(M)
+      made++
+      if (made % 16 === 0) {
+        const c = rng.int(0, colors.length - 1)
+        if (cnt[c]! < Math.ceil(n / 14)) {
+          cnt[c]!++
+          fl[c]!.add(M.setPosition(x + 0.4, h - 0.02, z + 0.3))
+        }
+      }
+    }
+    this.fields.push(g, ...fl)
+  }
+
+  /** Arbustos, tocos e pedrinhas sem colisão, para o campo não parecer vazio. */
+  private addClutter() {
+    const map = this.world.map
+    const rng = new Rng(map.def.seed + 12)
+    const M = new THREE.Matrix4()
+    const Q = new THREE.Quaternion()
+    const up = new THREE.Vector3(0, 1, 0)
+    const geos = [bushGeo(map.def.palette, 0), bushGeo(map.def.palette, 1), clutterGeo(0, map.def.palette), clutterGeo(1, map.def.palette), clutterGeo(1, map.def.palette)]
+    const per = 190
+    const fs = geos.map((g, i) => new StaticField(this.scene, g, null, this.mats, per, 1.5, this.q.shadow > 0 && i < 3, 70))
+    fs.forEach((f) => {
+      for (let i = 0, t = 0; i < per && t < 900; t++) {
+        const x = rng.range(-98, 98)
+        const z = rng.range(-98, 98)
+        const r = Math.hypot(x, z)
+        if (r < 17 || map.roadDist(x, z) < 3.8 || map.riverDist(x, z) < 5.4 || map.groundHeight(x, z) > 9) continue
+        if (map.pois.some(p => Math.hypot(p.x - x, p.z - z) < 5)) continue
+        const s = rng.range(0.7, 1.4)
+        f.add(M.compose(new THREE.Vector3(x, map.groundHeight(x, z) - 0.04, z), Q.setFromAxisAngle(up, rng.range(0, 6.28)), new THREE.Vector3(s, s, s)))
+        i++
+      }
+      this.fields.push(f)
+    })
+  }
+
+  refreshHero() {
+    const w = this.world
+    return this.units.setHero(heroLook(w.hero.cls, w.hero.level, w.equipped))
+  }
+
+  resize(w: number, h: number, pr: number) {
+    this.camera.resize(w, h)
+    this.particles.setScale(h * pr, this.camera.cam.fov)
+    this.weather.setPixel((h * pr) / 900)
+    if (this.composer) {
+      this.composer.setPixelRatio(pr)
+      this.composer.setSize(w, h)
+      this.bloom!.resolution.set((w * pr) / 2, (h * pr) / 2)
+    }
+  }
+
+  /** Raio de visão aproximado em metros, usado para descartar o que está fora da tela. */
+  get view() {
+    return this.camera.zoom * (this.camera.cam.aspect > 1.4 ? 1.35 : 1.15) + 12
+  }
+
+  private updateGhost() {
+    const g = this.ghost
+    const key = g ? `${g.type}${g.cx},${g.cz},${g.turn}` : this.selected !== null ? `s${this.selected}:${this.world.buildingById.get(this.selected)?.level}` : ''
+    if (key === this.ghostKey) return
+    this.ghostKey = key
+    this.effects.range.mesh.visible = this.effects.grid.mesh.visible = this.effects.mark.mesh.visible = false
+    if (g) {
+      const [fw, fd] = footprint(g.type, g.turn)
+      const x = (g.cx + fw / 2) * CELL - HALF
+      const z = (g.cz + fd / 2) * CELL - HALF
+      this.effects.grid.place(SHAPE.grade, x, z, 0, 13, { color: '#f0e2b0', inner: fw % 2, alpha: 0.8 })
+      const r = BUILDINGS[g.type].attack?.range
+      if (r) this.effects.range.place(SHAPE.alcance, x, z, 0, r, { color: '#ffe08a', alpha: 0.9 })
+    } else if (this.selected !== null) {
+      const b = this.world.buildingById.get(this.selected)
+      if (!b) return
+      this.effects.mark.place(SHAPE.selecao, b.x, b.z, 0, b.radius + 0.9, { color: '#ffd76a', alpha: 0.9 })
+      const r = b.def.attack?.range
+      if (r) this.effects.range.place(SHAPE.alcance, b.x, b.z, 0, r + (b.level - 1) * 0.6, { color: '#ffe08a', alpha: 0.9 })
+    }
+  }
+
+  /** Desenha um quadro. `a` é a fração entre o passo de simulação anterior e o atual. */
+  render(a: number, dt: number) {
+    const w = this.world
+    SHARED.uTime.value += dt
+    const events = w.events
+    for (const e of events) {
+      this.effects.handle(e, this.overlay)
+      if (e.t === 'death') this.units.onDeath(w, e.unit)
+      else if (e.t === 'collapse') this.buildings.onCollapse(e.b)
+      else if (e.t === 'shake') this.camera.shake(e.v)
+    }
+
+    const h = w.hero
+    if (!this.menu) {
+      // com o herói caído, a câmera volta para a fortaleza
+      const hx = h.alive ? h.px + (h.x - h.px) * a : w.castle.x
+      const hz = h.alive ? h.pz + (h.z - h.pz) * a : w.castle.z + 5
+      this.camera.update(dt, hx, w.map.height(hx, hz), hz, h.alive ? { x: h.vx * 0.16, z: h.vz * 0.16 - 1 } : { x: 0, z: 0 })
+    }
+    const cam = this.camera.cam
+    cam.updateMatrixWorld()
+    const tg = this.camera.target
+    const view = this.view
+    this.units.update(w, a, dt, tg.x, tg.z, this.menu ? 200 : view, !this.menu)
+    this.buildings.update(w, dt, this.ghost)
+    this.effects.update(a, dt)
+    this.overlay.update(w, a, tg.x, tg.z, view)
+    this.updateGhost()
+    SHARED.uHero.value.copy(this.units.heroPos)
+    SHARED.uHero.value.y += 1.2
+    SHARED.uOcc.value = this.menu || !h.alive || this.camera.inCinematic ? 0 : 1
+    this.light.update(dt, this.menu ? 0.38 * 300 : w.time, this.units.heroPos, tg, this.camera.zoom, this.weather.haze)
+    this.weather.update(dt, tg)
+    this.ambient(dt)
+    this.particles.update()
+
+    this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
+    const key = `${cam.position.x.toFixed(0)},${cam.position.y.toFixed(0)},${cam.position.z.toFixed(0)},${this.camera.yaw.toFixed(1)}`
+    if (key !== this.cullKey) {
+      this.cullKey = key
+      this.frustum.setFromProjectionMatrix(this.vp)
+      for (const f of this.fields) f.cull(this.frustum, tg.x, tg.z)
+    }
+    if (this.composer) this.composer.render(dt)
+    else this.renderer.render(this.scene, cam)
+  }
+
+  private ambient(dt: number) {
+    const w = this.world
+    this.poiT -= dt
+    if (this.poiT <= 0) {
+      this.poiT = 0.4
+      for (const { p, mesh } of this.pois) {
+        const on = poiActive(w, p)
+        if (p.kind === 'bau') mesh.visible = on
+        else if (p.kind === 'santuario' && on) this.particles.ember(p.x, mesh.position.y + 1.6, p.z, 'gelo')
+        else if (p.kind === 'acampamento') this.particles.smoke(p.x, mesh.position.y + 1, p.z, 0.8)
+        else if (p.kind === 'lenha' && on) this.particles.smoke(p.x, mesh.position.y + 1, p.z, 0.6)
+      }
+    }
+    const h = w.hero
+    if (h.alive && !this.menu) {
+      if (h.dodgeT > 0 || h.dashT > 0) this.particles.dust(h.x, this.units.heroPos.y, h.z, 1)
+      else if (h.move > 0.6 && Math.random() < dt * 7) this.particles.dust(h.x, this.units.heroPos.y, h.z, 1, 0.6)
+    }
+    for (const list of [w.enemies, w.soldiers]) {
+      for (const u of list) {
+        if (u.burnT > 0 && Math.random() < dt * 9) this.particles.ember(u.x, w.map.height(u.x, u.z) + 1, u.z)
+        else if (u.poisonT > 0 && Math.random() < dt * 5) this.particles.ember(u.x, w.map.height(u.x, u.z) + 1, u.z, 'veneno')
+        if (u.chargeT > 0 && Math.random() < dt * 14) this.particles.dust(u.x, w.map.height(u.x, u.z), u.z, 1)
+      }
+    }
+  }
+
+  dispose() {
+    for (const f of this.fields) f.dispose()
+    for (const o of this.owned) o.dispose()
+    this.units.dispose()
+    this.buildings.dispose()
+    this.effects.dispose()
+    this.overlay.dispose()
+    this.particles.dispose()
+    this.weather.dispose()
+    this.light.dispose()
+    for (const m of Object.values(this.mats)) (m as THREE.Material).dispose()
+    this.composer?.renderTarget1.dispose()
+    this.composer?.renderTarget2.dispose()
+    this.bloom?.dispose()
+    this.scene.clear()
+  }
+}

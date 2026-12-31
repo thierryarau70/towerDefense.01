@@ -1,0 +1,168 @@
+import * as THREE from 'three'
+import type { World } from '../core/World'
+import { lerp } from '../core/math'
+import { SHARED } from './materials'
+
+const BAR_CAP = 220
+const GLYPHS = '0123456789+-!kM'
+const GLYPH_CAP = 420
+
+/** Barras de vida e números de dano, tudo em dois draw calls. */
+export class OverlayRenderer {
+  private bars: THREE.InstancedMesh
+  private bPos: THREE.InstancedBufferAttribute
+  private bDat: THREE.InstancedBufferAttribute
+  private nums: THREE.InstancedMesh
+  private gA: THREE.InstancedBufferAttribute
+  private gB: THREE.InstancedBufferAttribute
+  private gC: THREE.InstancedBufferAttribute
+  private gi = 0
+  private tex: THREE.CanvasTexture
+  showNumbers = true
+
+  constructor(private parent: THREE.Object3D) {
+    const quad = new THREE.PlaneGeometry(1, 1)
+    this.bPos = new THREE.InstancedBufferAttribute(new Float32Array(BAR_CAP * 4), 4)
+    this.bDat = new THREE.InstancedBufferAttribute(new Float32Array(BAR_CAP * 4), 4)
+    const bg = quad.clone()
+    bg.setAttribute('aP', this.bPos)
+    bg.setAttribute('aD', this.bDat)
+    this.bars = new THREE.InstancedMesh(bg, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, depthTest: false,
+      vertexShader: `attribute vec4 aP; attribute vec4 aD; varying vec2 vU; varying vec4 vD; varying float vW;
+void main(){ vU = uv; vD = aD; vW = aP.w; vec4 mv = viewMatrix * vec4(aP.xyz, 1.); float h = aD.y > 2.5 ? .26 : .17; mv.xy += position.xy * vec2(aP.w, h); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `varying vec2 vU; varying vec4 vD; varying float vW;
+void main(){ float h = vD.y > 2.5 ? .26 : .17; vec2 px = vec2(vU.x*vW, vU.y*h); float b = .035; bool e = px.x < b || px.y < b || px.x > vW-b || px.y > h-b;
+vec3 c = vD.y < .5 ? vec3(.36,.72,1.) : vD.y < 1.5 ? vec3(.95,.24,.2) : vD.y < 2.5 ? vec3(.95,.78,.36) : vec3(.42,.92,.42);
+if (e) { gl_FragColor = vec4(vec3(.05,.035,.02), .85); }
+else { float f = step(vU.x, vD.x); float sh = step(vU.x, vD.z) * (1.-f); vec3 k = mix(vec3(.1,.08,.07), c*(.75+.45*vU.y), f); k = mix(k, vec3(.85,.93,1.), max(sh, step(vU.x, vD.z)*.35)); gl_FragColor = vec4(k, .92); }
+#include <colorspace_fragment>
+}`,
+    }), BAR_CAP)
+    this.setup(this.bars, 10)
+
+    const cv = document.createElement('canvas')
+    cv.width = 64 * GLYPHS.length
+    cv.height = 80
+    const g = cv.getContext('2d')!
+    g.font = '900 62px Cinzel, Georgia, serif'
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.lineJoin = 'round'
+    for (let i = 0; i < GLYPHS.length; i++) {
+      g.lineWidth = 12
+      g.strokeStyle = '#000'
+      g.strokeText(GLYPHS[i]!, i * 64 + 32, 42)
+      g.fillStyle = '#fff'
+      g.fillText(GLYPHS[i]!, i * 64 + 32, 42)
+    }
+    this.tex = new THREE.CanvasTexture(cv)
+    this.tex.generateMipmaps = false
+    this.tex.minFilter = THREE.LinearFilter
+    const mk = (n: number) => {
+      const a = new THREE.InstancedBufferAttribute(new Float32Array(GLYPH_CAP * n), n)
+      a.setUsage(THREE.DynamicDrawUsage)
+      return a
+    }
+    this.gA = mk(4)
+    this.gB = mk(4)
+    this.gC = mk(4)
+    ;(this.gB.array as Float32Array).fill(-100)
+    const ng = quad.clone()
+    ng.setAttribute('aA', this.gA)
+    ng.setAttribute('aB', this.gB)
+    ng.setAttribute('aC', this.gC)
+    this.nums = new THREE.InstancedMesh(ng, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, depthTest: false, uniforms: { uTime: SHARED.uTime, uT: { value: this.tex } },
+      vertexShader: `attribute vec4 aA; attribute vec4 aB; attribute vec4 aC; uniform float uTime; varying vec2 vU; varying vec4 vC;
+void main(){ float k = (uTime - aB.x) / aB.y; if (k < 0. || k > 1.) { gl_Position = vec4(2.,2.,2.,1.); return; }
+float s = aB.z * (k < .14 ? mix(.5, 1.45, k/.14) : mix(1.45, 1., smoothstep(.14,.3,k))) ;
+vec3 p = aA.xyz; p.y += 2.1*k*(2.-k)*.8; vec4 mv = viewMatrix * vec4(p, 1.); mv.xy += (position.xy*vec2(.8,1.) + vec2(aA.w*.56, 0.)) * s; gl_Position = projectionMatrix * mv;
+vU = vec2((aB.w + uv.x) / ${GLYPHS.length}., uv.y); vC = vec4(aC.rgb, 1. - smoothstep(.62, 1., k)); }`,
+      fragmentShader: `uniform sampler2D uT; varying vec2 vU; varying vec4 vC; void main(){ vec4 t = texture2D(uT, vU); gl_FragColor = vec4(vC.rgb * t.r, t.a * vC.a); }`,
+    }), GLYPH_CAP)
+    this.nums.count = GLYPH_CAP
+    this.setup(this.nums, 11)
+  }
+
+  private setup(m: THREE.InstancedMesh, order: number) {
+    m.frustumCulled = false
+    m.renderOrder = order
+    this.parent.add(m)
+  }
+
+  number(x: number, y: number, z: number, v: number, color: number, size: number, prefix = '', suffix = '') {
+    if (!this.showNumbers) return
+    const r = Math.max(1, Math.round(v))
+    const s = prefix + (r >= 1e6 ? `${Math.round(r / 1e6)}M` : r >= 10000 ? `${Math.round(r / 1000)}k` : String(r)) + suffix
+    const ox = (Math.random() - 0.5) * 0.9
+    const A = this.gA.array as Float32Array
+    const B = this.gB.array as Float32Array
+    const C = this.gC.array as Float32Array
+    for (let i = 0; i < s.length; i++) {
+      const k = this.gi * 4
+      A[k] = x + ox
+      A[k + 1] = y
+      A[k + 2] = z
+      A[k + 3] = i - (s.length - 1) / 2
+      B[k] = SHARED.uTime.value
+      B[k + 1] = 0.85
+      B[k + 2] = size
+      B[k + 3] = GLYPHS.indexOf(s[i]!)
+      C[k] = ((color >> 16) & 255) / 255
+      C[k + 1] = ((color >> 8) & 255) / 255
+      C[k + 2] = (color & 255) / 255
+      this.gi = (this.gi + 1) % GLYPH_CAP
+    }
+    this.gA.needsUpdate = this.gB.needsUpdate = this.gC.needsUpdate = true
+  }
+
+  update(w: World, a: number, tx: number, tz: number, view: number) {
+    let n = 0
+    const P = this.bPos.array as Float32Array
+    const D = this.bDat.array as Float32Array
+    const put = (x: number, y: number, z: number, width: number, r: number, kind: number, shield: number) => {
+      if (n >= BAR_CAP) return
+      const k = n++ * 4
+      P[k] = x
+      P[k + 1] = y
+      P[k + 2] = z
+      P[k + 3] = width
+      D[k] = r
+      D[k + 1] = kind
+      D[k + 2] = shield
+    }
+    const v2 = view * view
+    const h = w.hero
+    if (h.alive) put(lerp(h.px, h.x, a), w.map.height(h.x, h.z) + 3.1, lerp(h.pz, h.z, a), 1.9, h.hp / h.maxHp, 3, Math.min(1, h.shield / h.maxHp))
+    for (const list of [w.enemies, w.soldiers]) {
+      for (const u of list) {
+        if (!u.alive || u.boss || (u.hp >= u.maxHp * 0.999 && !u.elite && u.shield <= 0)) continue
+        const x = lerp(u.px, u.x, a)
+        const z = lerp(u.pz, u.z, a)
+        if ((x - tx) ** 2 + (z - tz) ** 2 > v2) continue
+        put(x, w.map.height(x, z) + (u.flying ? 5 : 2.55 * u.scale), z, Math.min(2.4, 0.85 + u.radius * 0.7), u.hp / u.maxHp, u.team === 0 ? 0 : u.elite ? 2 : 1, Math.min(1, u.shield / u.maxHp))
+      }
+    }
+    for (const b of w.buildings) {
+      if (b.hp >= b.maxHp * 0.995 || b === w.castle || (b.x - tx) ** 2 + (b.z - tz) ** 2 > v2) continue
+      put(b.x, w.map.groundHeight(b.x, b.z) + b.def.height + 0.7, b.z, Math.min(3, b.hw * 1.5), b.hp / b.maxHp, 0, 0)
+    }
+    this.bars.count = n
+    this.bars.visible = n > 0
+    for (const q of [this.bPos, this.bDat]) {
+      q.clearUpdateRanges()
+      q.addUpdateRange(0, n * 4)
+      q.needsUpdate = true
+    }
+  }
+
+  dispose() {
+    for (const m of [this.bars, this.nums]) {
+      m.geometry.dispose()
+      ;(m.material as THREE.Material).dispose()
+      m.dispose()
+    }
+    this.tex.dispose()
+  }
+}

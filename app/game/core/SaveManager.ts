@@ -1,0 +1,190 @@
+import { type DBSchema, type IDBPDatabase, openDB } from 'idb'
+import { ACHIEVEMENTS, EMPTY_STATS, type AccountStats } from '../data/achievements'
+import type { EquipSlot, Item } from '../data/equipment'
+import type { ClassId } from '../data/types'
+import { LEGACY_MAP } from '../data/legacy'
+import { isSnapshot, type RunSnapshot } from './Serializer'
+
+export interface RunRecord { wave: number; cls: ClassId; map: string; level: number; kills: number; time: number; at: number; points: number }
+export interface Account {
+  v: 1
+  points: number
+  legacy: Record<string, number>
+  stats: AccountStats
+  achievements: string[]
+  stash: Item[]
+  loadout: Partial<Record<EquipSlot, Item>>
+  ranking: RunRecord[]
+  lastClass: ClassId
+  lastMap: string
+  tutorial: boolean
+}
+export interface Settings {
+  quality: 'auto' | 'baixa' | 'media' | 'alta'
+  music: number
+  sfx: number
+  shake: boolean
+  numbers: boolean
+  autoAttack: boolean
+  autoSkills: boolean
+  dayNight: boolean
+  weather: boolean
+  fps30: boolean
+  leftHanded: boolean
+  hudScale: number
+}
+export const DEFAULT_SETTINGS: Settings = {
+  quality: 'auto', music: 0.6, sfx: 0.8, shake: true, numbers: true, autoAttack: false, autoSkills: false, dayNight: true, weather: true, fps30: false, leftHanded: false, hudScale: 1,
+}
+export const newAccount = (): Account => ({
+  v: 1, points: 0, legacy: {}, stats: { ...EMPTY_STATS }, achievements: [], stash: [], loadout: {}, ranking: [], lastClass: 'guerreiro', lastMap: 'esmeralda', tutorial: false,
+})
+
+interface Boxed<T> { sum: number; at: number; data: T }
+interface Schema extends DBSchema {
+  dados: { key: string; value: unknown }
+}
+export interface ExportFile { app: 'eternal-bastion'; v: 1; at: number; sum: number; account: Account; run: RunSnapshot | null }
+
+/** FNV-1a: detecta gravações truncadas ou arquivos editados com erro. */
+export function checksum(o: unknown): number {
+  const s = JSON.stringify(o)
+  let h = 0x811c9dc5
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193)
+  return h >>> 0
+}
+
+/** Aceita contas de versões anteriores ou parciais sem perder o que já existe. */
+export function normalizeAccount(raw: unknown): Account {
+  const a = (raw && typeof raw === 'object' ? raw : {}) as Partial<Account>
+  const b = newAccount()
+  const legacy: Record<string, number> = {}
+  for (const [k, v] of Object.entries(a.legacy ?? {})) if (LEGACY_MAP[k] && typeof v === 'number') legacy[k] = Math.max(0, Math.min(LEGACY_MAP[k]!.max, Math.floor(v)))
+  return {
+    ...b, ...a, v: 1,
+    points: Math.max(0, Math.floor(Number(a.points) || 0)), legacy,
+    stats: { ...b.stats, ...(a.stats ?? {}) },
+    achievements: Array.isArray(a.achievements) ? a.achievements.filter(x => ACHIEVEMENTS.some(d => d.id === x)) : [],
+    stash: Array.isArray(a.stash) ? a.stash : [], loadout: a.loadout ?? {}, ranking: Array.isArray(a.ranking) ? a.ranking : [],
+  }
+}
+
+/**
+ * Persistência local (IndexedDB). A partida é gravada em dois compartimentos alternados:
+ * se o sistema matar o aplicativo no meio de uma gravação, o outro continua íntegro.
+ */
+export class SaveManager {
+  private db: Promise<IDBPDatabase<Schema>> | null = null
+  private slot: 'a' | 'b' = 'a'
+  private queue: Promise<unknown> = Promise.resolve()
+  /** chamado quando o armazenamento falha (cota cheia, modo privado) */
+  onError: (kind: 'cota' | 'indisponivel') => void = () => {}
+
+  private open() {
+    this.db ??= openDB<Schema>('eternal-bastion', 1, {
+      upgrade(db) {
+        db.createObjectStore('dados')
+      },
+      terminated: () => { this.db = null },
+    })
+    return this.db
+  }
+
+  private put(key: string, data: unknown): Promise<boolean> {
+    // cópia imediata: o jogo continua mudando enquanto a gravação espera na fila
+    const box: Boxed<unknown> = { sum: checksum(data), at: Date.now(), data: JSON.parse(JSON.stringify(data)) }
+    const job = this.queue.then(async () => {
+      try {
+        await (await this.open()).put('dados', box, key)
+        return true
+      } catch (e) {
+        this.onError((e as DOMException)?.name === 'QuotaExceededError' ? 'cota' : 'indisponivel')
+        return false
+      }
+    })
+    this.queue = job
+    return job
+  }
+
+  private async get<T>(key: string): Promise<Boxed<T> | null> {
+    try {
+      const b = (await (await this.open()).get('dados', key)) as Boxed<T> | undefined
+      return b && checksum(b.data) === b.sum ? b : null
+    } catch {
+      this.onError('indisponivel')
+      return null
+    }
+  }
+
+  /** Pede ao navegador para não apagar os dados sob pressão de espaço. */
+  async persist() {
+    try {
+      return (await navigator.storage?.persist?.()) ?? false
+    } catch {
+      return false
+    }
+  }
+
+  async loadAccount(): Promise<Account> {
+    const main = await this.get<Account>('conta')
+    const back = main ? null : await this.get<Account>('conta-copia')
+    return normalizeAccount((main ?? back)?.data)
+  }
+
+  async saveAccount(a: Account) {
+    const ok = await this.put('conta', a)
+    if (ok) await this.put('conta-copia', a)
+    return ok
+  }
+
+  async loadSettings(): Promise<Settings> {
+    const s = await this.get<Partial<Settings>>('ajustes')
+    return { ...DEFAULT_SETTINGS, ...(matchMedia?.('(pointer: coarse)').matches ? { autoAttack: true } : {}), ...(s?.data ?? {}) }
+  }
+
+  saveSettings(s: Settings) {
+    return this.put('ajustes', s)
+  }
+
+  saveRun(r: RunSnapshot) {
+    this.slot = this.slot === 'a' ? 'b' : 'a'
+    return this.put(`partida-${this.slot}`, r)
+  }
+
+  async loadRun(): Promise<RunSnapshot | null> {
+    const [a, b] = await Promise.all([this.get<RunSnapshot>('partida-a'), this.get<RunSnapshot>('partida-b')])
+    const list = [a, b].filter((x): x is Boxed<RunSnapshot> => !!x && isSnapshot(x.data)).sort((x, y) => y.at - x.at)
+    if (!list[0]) return null
+    this.slot = list[0] === a ? 'a' : 'b'
+    return list[0].data
+  }
+
+  async clearRun() {
+    await this.queue
+    try {
+      const db = await this.open()
+      await Promise.all([db.delete('dados', 'partida-a'), db.delete('dados', 'partida-b')])
+    } catch {
+      this.onError('indisponivel')
+    }
+  }
+
+  exportFile(account: Account, run: RunSnapshot | null): Blob {
+    const body = { account, run }
+    const f: ExportFile = { app: 'eternal-bastion', v: 1, at: Date.now(), sum: checksum(body), ...body }
+    return new Blob([JSON.stringify(f)], { type: 'application/json' })
+  }
+
+  /** Valida um arquivo exportado. Lança erro com mensagem legível se ele não servir. */
+  parseFile(text: string): { account: Account; run: RunSnapshot | null } {
+    let f: ExportFile
+    try {
+      f = JSON.parse(text)
+    } catch {
+      throw new Error('Este arquivo não é um progresso do Eternal Bastion.')
+    }
+    if (f?.app !== 'eternal-bastion' || !f.account) throw new Error('Este arquivo não é um progresso do Eternal Bastion.')
+    if (checksum({ account: f.account, run: f.run }) !== f.sum) throw new Error('O arquivo está incompleto ou foi alterado.')
+    return { account: normalizeAccount(f.account), run: isSnapshot(f.run) ? f.run : null }
+  }
+}

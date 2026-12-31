@@ -1,0 +1,233 @@
+import * as THREE from 'three'
+import { makeNoise, Rng } from '../core/math'
+import { EXT, type WorldMap } from '../core/WorldMap'
+import { SHARED } from './materials'
+
+/** Pinta o chão (grama, estradas, margens, clareiras) em um canvas: barato e com aparência ilustrada. */
+function paintGround(map: WorldMap, size: number): THREE.CanvasTexture {
+  const p = map.def.palette
+  const cv = document.createElement('canvas')
+  cv.width = cv.height = size
+  const g = cv.getContext('2d')!
+  const S = size / (EXT * 2)
+  const X = (v: number) => (v + EXT) * S
+
+  const n = 256
+  const base = document.createElement('canvas')
+  base.width = base.height = n
+  const bg = base.getContext('2d')!
+  const img = bg.createImageData(n, n)
+  const noise = makeNoise(map.def.seed + 31)
+  const A = new THREE.Color(p.grassA).convertLinearToSRGB()
+  const B = new THREE.Color(p.grassB).convertLinearToSRGB()
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const x = (i / n) * EXT * 2 - EXT
+      const z = (j / n) * EXT * 2 - EXT
+      const a = noise(x * 0.05, z * 0.05, 3)
+      const f = noise(x * 0.036 + 200, z * 0.036 + 200, 2)
+      const t = Math.min(1, Math.max(0, (a - 0.3) * 1.7)) * 0.75 + (f > 0.5 ? Math.min(0.5, (f - 0.5) * 3) : 0)
+      const v = 0.93 + noise(x * 0.5, z * 0.5) * 0.14
+      const k = (j * n + i) * 4
+      img.data[k] = (A.r + (B.r - A.r) * t) * v * 255
+      img.data[k + 1] = (A.g + (B.g - A.g) * t) * v * 255
+      img.data[k + 2] = (A.b + (B.b - A.b) * t) * v * 255
+      img.data[k + 3] = 255
+    }
+  }
+  bg.putImageData(img, 0, 0)
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(base, 0, 0, size, size)
+
+  const rng = new Rng(map.def.seed + 3)
+  const speck = (count: number, r0: number, r1: number, colors: string[], alpha: number, where?: () => [number, number]) => {
+    g.globalAlpha = alpha
+    for (let i = 0; i < count; i++) {
+      g.fillStyle = colors[i % colors.length]!
+      const [x, z] = where ? where() : [rng.range(-EXT, EXT), rng.range(-EXT, EXT)]
+      const r = rng.range(r0, r1) * S
+      g.beginPath()
+      g.ellipse(X(x), X(z), r, r * rng.range(0.5, 1), rng.range(0, 3), 0, 6.3)
+      g.fill()
+    }
+    g.globalAlpha = 1
+  }
+  speck(3200, 0.4, 2.2, [p.grassA, p.grassB, p.leafB, p.leafC], 0.13)
+
+  // margens do rio
+  const river = (w: number, c: string, a: number) => {
+    g.globalAlpha = a
+    g.strokeStyle = c
+    g.lineWidth = w * S
+    g.lineJoin = g.lineCap = 'round'
+    g.beginPath()
+    for (let x = -EXT; x <= EXT; x += 2) g[x === -EXT ? 'moveTo' : 'lineTo'](X(x), X(map.riverZ(x)))
+    g.stroke()
+    g.globalAlpha = 1
+  }
+  river(17, p.sand, 0.28)
+  river(14, p.sand, 0.5)
+  river(11.5, p.sand, 0.9)
+  river(8.5, p.rock, 0.8)
+
+  // estradas com bordas irregulares e sulcos de roda
+  const road = (w: number, c: string, a: number, off = 0) => {
+    g.globalAlpha = a
+    g.strokeStyle = c
+    g.lineWidth = w * S
+    for (const r of (map as unknown as { roads: { x: number; z: number }[][] }).roads) {
+      g.beginPath()
+      r.forEach((q, i) => {
+        const nx = r[Math.min(i + 1, r.length - 1)]!
+        const pv = r[Math.max(0, i - 1)]!
+        const dx = nx.x - pv.x
+        const dz = nx.z - pv.z
+        const l = Math.hypot(dx, dz) || 1
+        g[i ? 'lineTo' : 'moveTo'](X(q.x + (-dz / l) * off + Math.sin(i * 1.7) * 0.25), X(q.z + (dx / l) * off + Math.cos(i * 1.3) * 0.25))
+      })
+      g.stroke()
+    }
+    g.globalAlpha = 1
+  }
+  road(7.6, p.dirt, 0.22)
+  road(6.2, p.dirt, 0.4)
+  road(5, p.dirt, 0.95)
+  road(0.55, '#000000', 0.1, 1)
+  road(0.55, '#000000', 0.1, -1)
+  road(1.1, '#ffffff', 0.05)
+
+  // pátio da base e clareiras dos pontos de interesse
+  const patch = (x: number, z: number, r: number, c: string, a: number) => {
+    const q = g.createRadialGradient(X(x), X(z), r * S * 0.35, X(x), X(z), r * S)
+    q.addColorStop(0, c)
+    q.addColorStop(1, `${c}00`)
+    g.globalAlpha = a
+    g.fillStyle = q
+    g.fillRect(X(x - r), X(z - r), r * 2 * S, r * 2 * S)
+    g.globalAlpha = 1
+  }
+  patch(0, 0, 27, p.dirt, 0.72)
+  patch(0, 0, 15, p.sand, 0.5)
+  for (const q of map.pois) patch(q.x, q.z, q.kind === 'bau' ? 2.6 : 8, p.dirt, 0.75)
+  for (const r of map.rocks) patch(r.x, r.z, 2.6, p.dirt, 0.45)
+  for (const t of map.trees) if (t.solid) patch(t.x, t.z, 2.4, '#1c2410', 0.38)
+  speck(620, 0.07, 0.2, [p.rock, p.rockTop, p.dirt], 0.5, () => {
+    const a = rng.range(0, 6.28)
+    const r = rng.range(3, 26)
+    return [Math.cos(a) * r, Math.sin(a) * r]
+  })
+  const t = new THREE.CanvasTexture(cv)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 4
+  return t
+}
+
+export function createTerrain(map: WorldMap, texSize: number, step: number) {
+  const n = Math.round((EXT * 2) / step)
+  const geo = new THREE.PlaneGeometry(EXT * 2, EXT * 2, n, n)
+  geo.rotateX(-Math.PI / 2)
+  const pos = geo.getAttribute('position') as THREE.BufferAttribute
+  for (let i = 0; i < pos.count; i++) pos.setY(i, map.groundHeight(pos.getX(i), pos.getZ(i)))
+  geo.computeVertexNormals()
+  const tex = paintGround(map, texSize)
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.96, metalness: 0, flatShading: true })
+  const rockA = new THREE.Color(map.def.palette.rock)
+  const rockB = new THREE.Color(map.def.palette.rockTop)
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.uRockA = { value: rockA }
+    s.uniforms.uRockB = { value: rockB }
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTp; varying float vSl;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTp = position; vSl = normal.y;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vTp; varying float vSl; uniform vec3 uRockA; uniform vec3 uRockB;
+float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x), mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x), f.y); }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+float dt = n2(vTp.xz*3.1)*.6 + n2(vTp.xz*9.7)*.4;
+diffuseColor.rgb *= .86 + dt*.28;
+float rk = smoothstep(.93, .74, vSl) * smoothstep(1.2, 4., vTp.y);
+rk = max(rk, smoothstep(13., 19., vTp.y + dt*4.));
+diffuseColor.rgb = mix(diffuseColor.rgb, mix(uRockA, uRockB, smoothstep(7., 20., vTp.y + dt*5.)) * (.8 + dt*.4), rk);`)
+  }
+  const mesh = new THREE.Mesh(geo, mat)
+  mesh.receiveShadow = true
+  mesh.renderOrder = -10
+  mesh.matrixAutoUpdate = false
+  return mesh
+}
+
+/** Faixa de água (ou gelo, ou lava) acompanhando o leito do rio. */
+export function createRiver(map: WorldMap) {
+  const seg = 120
+  const w = 7
+  const pos: number[] = []
+  const uv: number[] = []
+  const idx: number[] = []
+  for (let i = 0; i <= seg; i++) {
+    const x = -EXT + (i / seg) * EXT * 2
+    const z = map.riverZ(x)
+    const s = (map.riverZ(x + 1) - map.riverZ(x - 1)) / 2
+    const l = Math.hypot(1, s)
+    for (const k of [-1, 1]) {
+      pos.push(x + (-s / l) * w * k, -0.62, z + (1 / l) * w * k)
+      uv.push(x, k)
+    }
+    if (i < seg) {
+      const a = i * 2
+      idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3)
+    }
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  geo.setIndex(idx)
+  const kind = { agua: 0, gelo: 1, lava: 2 }[map.def.riverKind]
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    fog: true,
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uCol: { value: new THREE.Color(map.def.palette.water) }, uKind: { value: kind }, uLight: { value: 1 } }]),
+    vertexShader: `varying vec2 vUv; varying vec3 vP;
+#include <fog_pars_vertex>
+void main(){ vUv = uv; vP = position; vec4 mvPosition = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * mvPosition;
+#include <fog_vertex>
+}`,
+    fragmentShader: `varying vec2 vUv; varying vec3 vP; uniform float uTime; uniform vec3 uCol; uniform float uKind; uniform float uLight;
+#include <fog_pars_fragment>
+float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x), mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x), f.y); }
+void main(){
+  float edge = abs(vUv.y);
+  float sp = uKind < .5 ? 1. : uKind < 1.5 ? 0. : .25;
+  vec2 q = vec2(vUv.x*.35 - uTime*sp*.9, vUv.y*1.7);
+  float a = n2(q*1.6 + n2(q*2.3 + uTime*.2*sp)*1.5);
+  float b = n2(vec2(vUv.x*1.4 - uTime*sp*1.9, vUv.y*5.));
+  vec3 c; float al = 1.;
+  if (uKind < .5) {
+    c = mix(uCol*.55, uCol*1.35, a);
+    float bank = edge + (b - .5)*.09 + (a - .5)*.05;
+    c = mix(c, uCol*1.5 + vec3(.05,.12,.1), smoothstep(.55, .9, edge)*.6);
+    float foam = smoothstep(.87, .9, bank) * smoothstep(.96, .92, bank);
+    float spark = smoothstep(.62, .74, a*b*1.5);
+    c += (foam*.45 + spark*.22) * vec3(.85,.95,1.);
+    c *= uLight; al = .9 * smoothstep(1., .9, edge);
+  } else if (uKind < 1.5) {
+    float cr = smoothstep(.03, .0, abs(n2(vP.xz*.55)-.5)) + smoothstep(.02, .0, abs(n2(vP.xz*1.3+9.)-.5))*.6;
+    c = mix(uCol, vec3(.92,.98,1.), a*.6 + cr*.6) * uLight; al = .95 * smoothstep(1., .9, edge);
+  } else {
+    float cr = smoothstep(.35, .75, a);
+    c = mix(vec3(.18,.05,.03), uCol*1.7, cr) + vec3(1.,.7,.2)*smoothstep(.7,.95,a)*.9; al = smoothstep(1., .9, edge);
+  }
+  gl_FragColor = vec4(c, al);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+#include <fog_fragment>
+}`,
+  })
+  mat.uniforms.uTime = SHARED.uTime
+  const m = new THREE.Mesh(geo, mat)
+  m.renderOrder = -9
+  m.frustumCulled = false
+  return m
+}
