@@ -1,18 +1,33 @@
 <script setup lang="ts">
 const g = useGameStore()
-const { update, applyUpdate } = useInstall()
-const later = ref(false)
+const { update, applyUpdate, checkUpdate } = useInstall()
 const busy = ref(false)
+const failed = ref(false)
+let timer = 0
 async function go() {
+  if (busy.value) return
   busy.value = true
-  await g.autosave()
+  failed.value = false
+  // a página recarrega sozinha; se não recarregar, o menu volta e o aviso fica como botão
+  timer = window.setTimeout(() => { busy.value = false; failed.value = true }, 10000)
   await applyUpdate()
 }
+// este componente só existe no menu: a batalha nunca é interrompida, e a partida já está salva aqui
+watch(() => update.value && !g.page, (v) => { if (v && !failed.value) void go() }, { immediate: true })
+const seen = () => { if (!document.hidden) void checkUpdate() }
+onMounted(() => {
+  void navigator.serviceWorker?.ready.then(checkUpdate)
+  document.addEventListener('visibilitychange', seen)
+})
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  document.removeEventListener('visibilitychange', seen)
+})
 </script>
 <template>
-  <!-- só no menu: uma batalha nunca é interrompida para atualizar -->
-  <div v-if="update && !later && g.screen === 'menu'" class="placa pointer-events-auto absolute bottom-[max(1rem,var(--sb))] right-[max(1rem,var(--sr))] z-40 flex max-w-[24rem] flex-col gap-3 p-4" role="status" data-teste="atualizacao">
-    <div><b class="titulo text-ouro">Nova versão disponível</b><p class="m-0 mt-1">Seu progresso e a partida salva serão mantidos.</p></div>
-    <div class="flex gap-4 px-1 pb-1"><button class="btn btn-verde btn-peq flex-1" :disabled="busy" @click="go()">Atualizar agora</button><button class="btn btn-peq" @click="later = true">Depois</button></div>
+  <div v-if="busy" class="vinheta absolute inset-0 z-50 grid place-items-center" role="status" data-teste="atualizando"><div class="placa p-6 text-center"><b class="titulo text-[1.3rem] text-ouro">Atualizando o reino</b><p class="m-0 mt-1">Seu progresso e a partida salva serão mantidos.</p></div></div>
+  <div v-else-if="update && failed" class="placa pointer-events-auto absolute bottom-[max(1rem,var(--sb))] right-[max(1rem,var(--sr))] z-40 flex max-w-[24rem] flex-col gap-3 p-4" role="status">
+    <div><b class="titulo text-ouro">Nova versão disponível</b><p class="m-0 mt-1">Feche as outras abas do jogo e toque em atualizar.</p></div>
+    <button class="btn btn-verde btn-peq" @click="go()">Atualizar agora</button>
   </div>
 </template>

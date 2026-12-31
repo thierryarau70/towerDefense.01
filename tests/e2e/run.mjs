@@ -20,16 +20,7 @@ const IGNORE = /ReadPixels|GPU stall|Service Worker registration blocked/
 const ok = (v, msg) => { if (!v) throw new Error(msg) }
 const phone = (name) => { const { defaultBrowserType: _, ...d } = devices[name]; return { ...d, deviceScaleFactor: 1 } }
 
-async function boot(url, o = {}) {
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
-  const ctx = await browser.newContext({ viewport: { width: 1024, height: 576 }, locale: 'pt-BR', serviceWorkers: 'block', ...o })
-  const page = await ctx.newPage()
-  page.setDefaultTimeout(12000)
-  const errors = []
-  page.on('pageerror', e => errors.push(e.message))
-  page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !IGNORE.test(m.text())) errors.push(m.text()) })
-  await page.goto(`${url}/?debug=1`)
-  await menu(page)
+const light = async (page) => {
   // sem placa de vídeo, a qualidade baixa mantém o teste em tempo real
   await page.evaluate(() => {
     __EB.engine.applySettings({ ...__EB.engine.settings, quality: 'baixa' })
@@ -40,6 +31,19 @@ async function boot(url, o = {}) {
     let dt = 0
     P.render = function (a, d) { dt += d; if (n++ % 6 === 0) { draw.call(this, a, dt); dt = 0 } }
   })
+}
+
+async function boot(url, o = {}) {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+  const ctx = await browser.newContext({ viewport: { width: 1024, height: 576 }, locale: 'pt-BR', serviceWorkers: 'block', ...o })
+  const page = await ctx.newPage()
+  page.setDefaultTimeout(12000)
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !IGNORE.test(m.text())) errors.push(m.text()) })
+  await page.goto(`${url}/?debug=1`)
+  await menu(page)
+  await light(page)
   return { browser, ctx, page, errors, url }
 }
 const menu = p => p.waitForFunction(() => window.__EB?.store.screen.value === 'menu', null, { timeout: 30000 })
@@ -146,6 +150,7 @@ const scenarios = {
     await p.waitForSelector('[data-teste=continuar]')
     await p.reload()
     await menu(p)
+    await light(p)
     await p.click('[data-teste=continuar]')
     await p.click('[data-teste=retomar]')
     const after = await world(p, w => ({ n: w.wave.n, l: w.hero.level, b: w.buildings.length, c: Object.keys(w.cards).length }))
@@ -368,6 +373,7 @@ const scenarios = {
       await p.evaluate(() => navigator.serviceWorker.ready)
       await p.reload()
       await menu(p)
+      await light(p)
       await begin(p)
       await p.evaluate(() => { window.__same = true })
       const f = join(dir, 'sw.js')
@@ -376,14 +382,23 @@ const scenarios = {
       await p.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration()).waiting, null, { timeout: 15000 })
       await p.waitForTimeout(800)
       ok(await p.evaluate(() => window.__same === true), 'a página recarregou durante a batalha')
-      ok(!(await p.$('[data-teste=atualizacao]')), 'o aviso de atualização apareceu na batalha')
+      ok(!(await p.$('[data-teste=atualizando]')), 'o aviso de atualização apareceu na batalha')
       await p.keyboard.press('p')
       await p.click('[data-teste=sair]')
-      await p.waitForSelector('[data-teste=atualizacao]')
-      await p.click('[data-teste=atualizacao] button')
+      // no menu a versão nova entra sozinha
       await p.waitForFunction(() => !window.__same, null, { timeout: 15000 })
       await menu(p)
       ok(await p.$('[data-teste=continuar]'), 'a partida sumiu depois da atualização')
+      // quem só reabre o jogo também recebe a versão nova, sem tocar em nada
+      let loads = 0
+      p.on('load', () => loads++)
+      writeFileSync(f, readFileSync(f, 'utf8') + '\n// outra versão\n')
+      await p.reload()
+      for (let i = 0; i < 150 && loads < 2; i++) await p.waitForTimeout(100)
+      ok(loads === 2, `reabrir o jogo não trouxe a versão nova (${loads})`)
+      await menu(p)
+      await p.waitForTimeout(2500)
+      ok(loads === 2, 'a página ficou recarregando')
       return t
     } finally {
       s.closeAllConnections?.()

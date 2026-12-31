@@ -13,5 +13,9 @@ export function useInstall() {
   const update = computed(() => pwa?.needRefresh === true)
   const offline = computed(() => pwa?.offlineReady === true || pwa?.swActivated === true)
   const applyUpdate = () => pwa?.updateServiceWorker(true)
-  return { ios, android, safari, installed, canPrompt, install, update, offline, applyUpdate }
+  /** Pergunta ao servidor se há versão nova: sozinho, o navegador pode levar horas para conferir. */
+  const checkUpdate = async () => {
+    try { await (await navigator.serviceWorker?.getRegistration())?.update() } catch { /* sem rede: tenta na próxima */ }
+  }
+  return { ios, android, safari, installed, canPrompt, install, update, offline, applyUpdate, checkUpdate }
 }

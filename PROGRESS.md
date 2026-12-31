@@ -10,7 +10,7 @@
 - Renderização: unidades instanciadas e animadas na GPU, mapa com rio, pontes, florestas e ruínas, dia e noite, clima, partículas, telegrafia dos golpes, câmera com enquadramento de chefes, três níveis de qualidade e modo automático.
 - Interface: menu com o castelo ao fundo, HUD, construção com prévia, exército, inventário, cartas, pausa, fim de partida, configurações e ajuda.
 - Celular: manche fixo ou móvel, tela limpa, aviso para deitar o aparelho, ataque com mira automática, habilidades, pinça, paisagem e retrato, opção para canhotos.
-- PWA: manifesto, ícones, telas de abertura, cache offline, guia de instalação do iPhone, prompt nativo onde existe, atualização oferecida só no menu.
+- PWA: manifesto, ícones, telas de abertura, cache offline, guia de instalação do iPhone, prompt nativo onde existe, atualização verificada a cada abertura e aplicada sozinha, só no menu.
 
 ## Decisões técnicas
 
@@ -23,6 +23,7 @@
 
 - **Personagens em duas versões.** `humanoid.ts` gera um modelo detalhado (até 18 mil triângulos) e um simples; `lodNear` e o zoom decidem qual aparece. A qualidade baixa usa só o simples.
 - **Shaders presos entre cenas.** `keepShaders` evita recompilar tudo ao trocar de partida.
+- **Verificação de versão explícita.** O navegador pode levar horas para conferir o `sw.js`; `checkUpdate` pergunta ao abrir o menu e ao voltar ao aplicativo.
 - **Áudio.** Mudou um som? Rode `node scripts/build-audio.mjs [filtro]`.
 
 ## Ainda não verificado

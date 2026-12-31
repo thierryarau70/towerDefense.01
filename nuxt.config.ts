@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process'
 import tailwindcss from '@tailwindcss/vite'
 import { SPLASH } from './app/utils/splash'
 
@@ -5,6 +6,9 @@ const splashLinks = SPLASH.flatMap(([w, h, d]) => (['portrait', 'landscape'] as 
   const [a, b] = o === 'portrait' ? [w * d, h * d] : [h * d, w * d]
   return { rel: 'apple-touch-startup-image' as const, href: `/splash/${a}x${b}.jpg`, media: `(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${d}) and (orientation: ${o})` }
 }))
+
+/** commit da versão, mostrado nas configurações */
+const version = (process.env.VERCEL_GIT_COMMIT_SHA ?? (() => { try { return execSync('git rev-parse HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString() } catch { return 'local' } })()).slice(0, 7)
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
@@ -48,6 +52,7 @@ export default defineNuxtConfig({
       noscript: [{ innerHTML: 'Eternal Bastion precisa de JavaScript para funcionar.' }],
     },
   },
+  runtimeConfig: { public: { version } },
   pwa: {
     // "prompt": a nova versão espera a pessoa aceitar, e a interface só oferece isso fora de combate
     registerType: 'prompt',

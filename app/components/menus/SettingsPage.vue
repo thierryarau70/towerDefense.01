@@ -62,7 +62,7 @@ async function reset() {
       <section class="papel p-3"><h3 class="mb-1 text-[1.08rem]">Progresso</h3><p class="m-0 mb-3 text-[.98rem]">Tudo fica guardado neste aparelho. Exporte um arquivo para ter uma cópia ou levar o progresso para outro.</p>
         <div class="flex flex-wrap gap-4 px-1 pb-1.5"><button class="btn btn-peq btn-azul" data-teste="exportar" @click="exp()"><GIcon name="cloud-upload" size="1.2rem" />Exportar</button><template v-if="g.screen === 'menu'"><button class="btn btn-peq btn-azul" @click="file?.click()"><GIcon name="cloud-download" size="1.2rem" />Importar</button><button class="btn btn-peq btn-rubro" @click="reset()">{{ wipe ? 'Confirmar: apagar tudo' : 'Apagar progresso' }}</button></template><input ref="file" type="file" accept="application/json,.json" class="hidden" data-teste="importar" @change="imp"></div>
         <p v-if="msg" class="m-0 mt-2 font-bold" role="status">{{ msg }}</p></section>
-      <section class="px-1 text-[.92rem] text-areia">Ícones: game-icons.net (CC BY 3.0), por Lorc, Delapouite e outros autores. Fontes Cinzel e Alegreya Sans (OFL). Modelos, músicas e efeitos feitos para este jogo.</section>
+      <section class="px-1 text-[.92rem] text-areia">Ícones: game-icons.net (CC BY 3.0), por Lorc, Delapouite e outros autores. Fontes Cinzel e Alegreya Sans (OFL). Modelos, músicas e efeitos feitos para este jogo. <span class="whitespace-nowrap">Versão {{ $config.public.version }}.</span></section>
     </div>
   </Janela>
 </template>
