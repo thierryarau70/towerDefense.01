@@ -2,6 +2,8 @@
 
 Jogo 3D de navegador que mistura Tower Defense, Action RPG, estratégia e roguelite. Você controla um herói, comanda tropas, ergue uma fortaleza e segura ondas infinitas de inimigos. Tudo em português do Brasil, instalável como aplicativo e jogável sem internet.
 
+Vai assumir o projeto? Comece pelo [HANDOFF.md](HANDOFF.md).
+
 ## Rodar
 
 Requer Node 22 ou mais novo.
@@ -46,6 +48,7 @@ app/game/systems    regras: combate, waves, chefes, economia, construção, recr
 app/game/graphics   Three.js: modelos, terreno, câmera, luz, partículas, efeitos
 app/stores          conta e estado da interface (Pinia)
 app/components      menus, HUD, painéis, controles de toque, PWA
+service-worker      offline e troca de versão
 scripts             geração de ícones, imagens, músicas e efeitos
 tests               unidade, ponta a ponta e galeria visual
 ```
