@@ -2,12 +2,15 @@
 
 ## Pronto
 
-- Simulação completa: 4 heróis, 12 tropas, 7 ordens, 6 formações, 18 inimigos, 9 chefes, 20 construções, 5 fases do castelo (a muralha se afasta a cada fase) e melhorias sem fim, waves infinitas, cartas com raridades e combinações, 10 espaços de equipamento, conjuntos, forja, árvore permanente, conquistas e ranking local.
+- Simulação completa: 4 heróis, 12 tropas, 7 ordens, 6 formações, 18 inimigos, 9 chefes, 20 construções, 10 níveis de castelo com aparência própria (a muralha se afasta até o oitavo) e melhorias sem fim, quartel até o nível 15 e exército de até 120 soldados, waves infinitas, cartas com raridades e combinações, 10 espaços de equipamento, conjuntos, forja, árvore permanente, conquistas e ranking local.
 - Dia e noite com regras próprias: à noite as torres enxergam menos, os inimigos ficam mais fortes e pagam mais; braseiros iluminam e devolvem o alcance.
 - Eventos de mundo, construtores que reparam sozinhos, soldados que saem da muralha contra quem ataca de longe, recrutas que acompanham o avanço das waves.
 - Obra em nível alto: o painel de construção oferece erguer no nível do castelo, pelo custo somado das evoluções.
 - 29 conquistas, liberadas durante a partida.
 - 75 cartas de melhoria, 15 delas exclusivas de um ou dois heróis, e 17 combinações.
+- Personagens com passada, três golpes por arma, armas longas seguradas com as duas mãos e modelos revisados de perto em seis ângulos.
+- Telas de carregamento animadas na abertura, ao começar, ao continuar e ao voltar para o menu.
+- Habilidades em cartas pintadas; janela "O que mudou" uma vez por atualização; venda da mochila inteira ou só dos itens comuns e incomuns.
 - Tutorial na primeira partida: sete passos que se cumprem jogando, com Pular; a horda espera. Volta por Como jogar.
 - Conta opcional com progresso em vários aparelhos.
 - Renderização: unidades instanciadas e animadas na GPU, mapa com rio, pontes, florestas e ruínas, dia e noite, clima, partículas, telegrafia dos golpes, câmera com enquadramento de chefes, três níveis de qualidade e modo automático.
@@ -25,6 +28,10 @@
 - **Service worker preso.** Às vezes a versão nova fica esperando para sempre; depois de 5 s `forceUpdate` descarta o registro e recarrega da rede.
 - **Simulação separada da tela.** `World.step` roda sem DOM; por isso os testes jogam partidas inteiras no Node.
 - **Retratos feitos dos modelos.** Mudou um modelo? Rode `npm run assets:images`.
+- **Pinturas das habilidades.** São cenas do próprio jogo com filtro de pincel. Mudou um efeito? Rode `node scripts/build-artes.mjs [filtro]`.
+- **Novidades.** Cada versão publicada ganha uma entrada no topo de `data/news.ts`, com `id` maior; `settings.news` guarda a última vista.
+- **Boneco com defeito?** A galeria `tests/visual/gallery.html?m=perto&s=h:mago:2,i:troll` mostra cada um de frente, de lado, de costas, correndo e atacando (`npx vite --config tests/visual/vite.config.ts`).
+- **Bichos de quatro patas não se inclinam.** No shader, a cabeça com pivô à frente do corpo (`bp`) ignora o balanço dos bípedes; sem isso a cabeça do dragão se solta.
 - **Ícones extraídos por uso.** Usou um nome novo de game-icons? Rode `npm run assets:icons`.
 - **`200.html` e `404.html` ficam fora do cache do service worker.** Um endereço ausente na lista impede a instalação inteira.
 - **Redimensionar redesenha na hora.** Mudar o tamanho do canvas o apaga; sem isso a tela pisca.

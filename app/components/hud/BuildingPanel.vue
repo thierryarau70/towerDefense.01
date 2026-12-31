@@ -22,8 +22,9 @@ const info = computed(() => {
     castle, name: w.value.buildingName(x), level: x.level, hp: x.hp, maxHp: x.maxHp, busy: x.buildT > 0 ? Math.ceil(x.buildT) : 0, max: x.level >= max, cap: x.level >= x.def.maxLevel && !castle,
     up: upgradeCost(x.type, x.level, discount(w.value)), rep: x.hp < x.maxHp ? repairCost(x) : null, sell: castle ? null : sellValueOf(x), desc: x.def.desc,
     dmg: a ? [dmg(x.level), dmg(x.level + 1)] : null, range: a ? towerRange(w.value, x).toFixed(1) : null, dark: !!a && w.value.night && !isLit(w.value, x),
+    pop: castle ? [BALANCE.castle.pop(x.level), BALANCE.castle.pop(x.level + 1)] : x.type === 'quartel' ? [x.level * 3, x.level * 3 + 3] : x.type === 'fazenda' ? [x.level * 2, x.level * 2 + 2] : null,
     grow: castle && x.level < 5 ? side(x.level + 1) - side(x.level) : 0,
-    img: castle && x.level > 1 ? `castelo-${Math.min(5, x.level)}` : x.type, next: castle && x.level < 5 ? BALANCE.castle.names[x.level] : null, tier: tierOf(x.type, x.level), market: x.type === 'mercado' && x.buildT <= 0,
+    img: castle && x.level > 1 ? `castelo-${Math.min(10, x.level)}` : x.type, next: castle && x.level < 10 ? BALANCE.castle.names[x.level] : null, tier: tierOf(x.type, x.level), market: x.type === 'mercado' && x.buildT <= 0,
   }
 })
 const sure = ref(false)
@@ -53,6 +54,7 @@ function sell() {
           <p class="my-1">{{ info.desc }}</p>
           <div v-if="info.dmg" class="num">Dano {{ info.dmg[0] }}<span v-if="!info.max" class="text-[#3d6d1c]"> → {{ info.dmg[1] }}</span></div>
           <div v-if="info.range" class="num">Alcance {{ info.range }} m<span v-if="info.dark" class="text-[#8e1f1f]"> no escuro: construa um Braseiro perto</span></div>
+          <div v-if="info.pop" class="num">Soldados +{{ info.pop[0] }}<span v-if="!info.max" class="text-[#3d6d1c]"> → +{{ info.pop[1] }}</span></div>
           <div v-if="info.grow" class="font-bold text-[#3d6d1c]">Evoluir afasta a muralha e aumenta o espaço da base</div>
         </div>
       </div>

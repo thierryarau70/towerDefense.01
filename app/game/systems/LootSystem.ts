@@ -115,6 +115,18 @@ export function sellItem(w: World, uid: string): boolean {
   return true
 }
 
+/** Vende vários itens da mochila de uma vez (os equipados ficam). Devolve o ouro recebido. */
+export function sellMany(w: World, uids: readonly string[]): number {
+  const out = new Set(uids)
+  const gone = w.bag.filter(b => out.has(b.uid))
+  if (!gone.length) return 0
+  const gold = gone.reduce((t, it) => t + sellValue(it), 0)
+  w.bag = w.bag.filter(b => !out.has(b.uid))
+  w.gain({ gold })
+  w.sfx('moeda')
+  return gold
+}
+
 export function findItem(w: World, uid: string): Item | undefined {
   return w.bag.find(b => b.uid === uid) ?? Object.values(w.equipped).find(b => b?.uid === uid)
 }

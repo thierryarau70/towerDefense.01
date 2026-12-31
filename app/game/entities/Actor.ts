@@ -20,6 +20,12 @@ export class Actor {
   pz = 0
   rot = 0
   prot = 0
+  /** pose no passo anterior (passada, andar e golpe), para a tela interpolar */
+  pwalk = 0
+  pmove = 0
+  patk = 0
+  /** golpes já dados: a animação alterna entre três */
+  swings = 0
   radius = 0.5
   hp = 1
   maxHp = 1

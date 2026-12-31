@@ -10,6 +10,8 @@ export class Worker {
   prot = 0
   move = 0
   walk = 0
+  pwalk = 0
+  pswing = 0
   /** golpe de martelo (1 → 0) */
   swing = 0
   target = 0

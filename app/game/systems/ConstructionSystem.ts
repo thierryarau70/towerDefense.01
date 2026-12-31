@@ -5,7 +5,7 @@ import { BALANCE } from '../data/balance'
 import { BUILDINGS } from '../data/buildings'
 import type { BuildingId, Cost } from '../data/types'
 import { FOE, type Actor } from '../entities/Actor'
-import { Building, buildingMaxHp, footprint, scaleCost, upgradeCost } from '../entities/Building'
+import { Building, buildingMaxHp, footprint, growth, scaleCost, upgradeCost } from '../entities/Building'
 import type { Unit } from '../entities/Unit'
 import { towerRange } from './DaySystem'
 import { applyEffect, chainLightning, damage, launch } from './CombatSystem'
@@ -111,7 +111,7 @@ export function upgradeBuilding(w: World, id: number): string | null {
     b.armor = BALANCE.castle.armor(b.level)
     createCastleRing(w)
     w.emit({ t: 'castleup', level: b.level })
-    w.notice(b.level <= 5 ? `Sua base agora é: ${w.buildingName(b)}` : `Castelo Real aprimorado ao nível ${b.level}`, 'epico', 'castle')
+    w.notice(b.level <= BALANCE.castle.names.length ? `Sua base agora é: ${w.buildingName(b)}` : `${w.buildingName(b)} aprimorado ao nível ${b.level}`, 'epico', 'castle')
     w.emit({ t: 'shake', v: 0.5 })
     w.emit({ t: 'pillar', x: b.x, z: b.z, r: 9, color: 0xffd76a })
   } else {
@@ -126,7 +126,7 @@ export function upgradeBuilding(w: World, id: number): string | null {
 }
 
 export function repairCost(b: Building): Cost {
-  const base = b.type === 'castelo' ? { gold: 200 * b.level, wood: 120 * b.level, stone: 80 * b.level } : scaleCost(b.def.cost, BALANCE.building.levelCost(b.level) + 1)
+  const base = b.type === 'castelo' ? { gold: 200 * b.level, wood: 120 * b.level, stone: 80 * b.level } : scaleCost(b.def.cost, BALANCE.building.levelCost(growth(b.type, b.level)) + 1)
   return scaleCost(base, Math.max(0.02, 1 - b.hp / b.maxHp) * BALANCE.building.repairCostRatio)
 }
 
@@ -153,7 +153,7 @@ export function repairAll(w: World): string | null {
 
 export function sellValueOf(b: Building): Cost {
   let k = 1
-  for (let l = 1; l < b.level; l++) k += BALANCE.building.levelCost(l)
+  for (let l = 1; l < b.level; l++) k += BALANCE.building.levelCost(growth(b.type, l))
   return scaleCost(b.def.cost, k * BALANCE.building.sellRatio * (b.hp / b.maxHp))
 }
 
@@ -171,7 +171,8 @@ export function sellBuilding(w: World, id: number): string | null {
 
 /**
  * Anel de proteção do castelo. Evolui com a base:
- * 1 cercas nos cantos · 2 paliçada completa · 3 muralha de pedra com portões · 4 e 5 muralhas maiores.
+ * 1 cercas nos cantos · 2 paliçada completa · 3 muralha de pedra com portões · 4 e 5 muralhas maiores ·
+ * 6 a 10 a mesma muralha, reforçada de graça.
  * A cada nível a muralha se afasta e a área protegida cresce; o traçado antigo é desmontado.
  */
 export function ringBounds(w: World, level = w.castle.level) {
@@ -221,7 +222,7 @@ export function createCastleRing(w: World) {
   if (w.time > 0) w.nav.rebuild(w.buildings, w.castle)
   for (const e of w.buildings) {
     if (!e.ring) continue
-    e.level = Math.max(e.level, Math.min(L, 5))
+    e.level = Math.max(e.level, Math.min(L, e.type === 'muralha' || e.type === 'portao' ? 10 : 5))
     e.maxHp = buildingMaxHp(e.type, e.level)
     e.armor = e.def.armor + (e.level - 1) * 4
     e.hp = e.maxHp

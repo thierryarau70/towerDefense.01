@@ -39,10 +39,12 @@ export interface Settings {
   minimap: boolean
   /** celular: pede a tela deitada */
   landscape: boolean
+  /** última lista de novidades vista neste aparelho */
+  news: number
 }
 export const DEFAULT_SETTINGS: Settings = {
   quality: 'auto', music: 0.6, sfx: 0.8, shake: true, numbers: true, autoAttack: false, autoSkills: false, dayNight: true, weather: true, fps30: false, leftHanded: false, hudScale: 1,
-  joystick: 'fixo', cleanHud: true, minimap: true, landscape: true,
+  joystick: 'fixo', cleanHud: true, minimap: true, landscape: true, news: 0,
 }
 export const newAccount = (): Account => ({
   v: 1, points: 0, legacy: {}, stats: { ...EMPTY_STATS }, achievements: [], stash: [], loadout: {}, ranking: [], lastClass: 'guerreiro', lastMap: 'esmeralda', tutorial: false,

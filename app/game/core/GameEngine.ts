@@ -21,7 +21,9 @@ import type { Settings } from './SaveManager'
 import { deserialize, serialize, type RunSnapshot } from './Serializer'
 import { World, type WorldOptions } from './World'
 
-export type PauseReason = 'pausa' | 'painel' | 'cartas' | 'cena' | 'oculto' | 'contexto' | 'fim' | 'girar'
+/** Pausas em que o teclado, o toque e o mouse não comandam o herói. */
+const DEAF: PauseReason[] = ['pausa', 'painel', 'cartas', 'fim', 'girar', 'carga']
+export type PauseReason = 'pausa' | 'painel' | 'cartas' | 'cena' | 'oculto' | 'contexto' | 'fim' | 'girar' | 'carga'
 export interface Diagnostics { fps: number; ms: number; sim: number; calls: number; tris: number; entities: number; queued: number; mem: number; quality: QualityId; scale: number; geometries: number }
 export interface EngineHooks {
   event: (e: GameEvent) => void
@@ -206,6 +208,8 @@ export class GameEngine {
       s.px = s.x
       s.pz = s.z
       s.prot = s.rot
+      s.pwalk = s.walk
+      s.pmove = s.move
       s.x = x
       s.z = z
       s.rot = inner ? r : r + Math.PI
@@ -215,15 +219,12 @@ export class GameEngine {
     }
   }
 
-  startRun(o: WorldOptions) {
-    this.begin(new World({ ...o, maxActive: QUALITY[this.quality].maxActive }))
-  }
+  /* criar o mundo e montar a cena são passos separados: a tela de carregamento respira entre eles */
+  newWorld(o: WorldOptions) { return new World({ ...o, maxActive: QUALITY[this.quality].maxActive }) }
+  savedWorld(s: RunSnapshot) { return deserialize(s, QUALITY[this.quality].maxActive) }
 
-  resumeRun(s: RunSnapshot) {
-    this.begin(deserialize(s, QUALITY[this.quality].maxActive))
-  }
-
-  private begin(w: World) {
+  /** Monta a cena da partida. O tempo só corre depois de `resume('carga')`. */
+  begin(w: World) {
     this.pauses.clear()
     this.speed = 1
     this.mode = 'jogo'
@@ -235,6 +236,7 @@ export class GameEngine {
     this.score(true)
     if (w.cardChoices) this.pause('cartas')
     if (document.hidden) this.pause('oculto')
+    this.pause('carga')
     this.hooks.hud()
   }
 
@@ -245,13 +247,13 @@ export class GameEngine {
   pause(r: PauseReason) {
     this.pauses.add(r)
     if (r === 'cena') this.hooks.cine(true)
-    this.input.enabled = !(this.pauses.has('pausa') || this.pauses.has('painel') || this.pauses.has('cartas') || this.pauses.has('fim') || this.pauses.has('girar'))
+    this.input.enabled = !DEAF.some(k => this.pauses.has(k))
     this.input.attack = false
   }
 
   resume(r: PauseReason) {
     if (this.pauses.delete(r) && r === 'cena') this.hooks.cine(false)
-    this.input.enabled = !(this.pauses.has('pausa') || this.pauses.has('painel') || this.pauses.has('cartas') || this.pauses.has('fim') || this.pauses.has('girar'))
+    this.input.enabled = !DEAF.some(k => this.pauses.has(k))
     this.last = performance.now()
   }
 

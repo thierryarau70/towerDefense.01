@@ -7,6 +7,11 @@ import { deserialize } from '~/game/core/Serializer'
 import type { GameEvent } from '~/game/core/events'
 import type { KeyAction } from '~/game/core/InputManager'
 import { ACHIEVEMENTS, type AchievementDef } from '~/game/data/achievements'
+import { HEROES } from '~/game/data/heroes'
+import { MAPS } from '~/game/data/maps'
+import { LATEST_NEWS } from '~/game/data/news'
+import { TIPS } from '~/game/data/tips'
+import type { World } from '~/game/core/World'
 import { WORLD_EVENTS } from '~/game/data/worldEvents'
 import { BOSSES } from '~/game/data/enemies'
 import type { BossId, BuildingId, ClassId } from '~/game/data/types'
@@ -15,7 +20,7 @@ import { damage } from '~/game/systems/CombatSystem'
 import { chooseCard, rerollCards } from '~/game/systems/ProgressionSystem'
 import { startWave } from '~/game/systems/WaveSystem'
 
-export type MenuPage = null | 'classe' | 'herois' | 'exercito' | 'inventario' | 'legado' | 'conquistas' | 'ranking' | 'ajustes' | 'instalar' | 'ajuda' | 'conta'
+export type MenuPage = null | 'classe' | 'herois' | 'exercito' | 'inventario' | 'legado' | 'conquistas' | 'ranking' | 'ajustes' | 'instalar' | 'ajuda' | 'conta' | 'novidades'
 export type Panel = null | 'pausa' | 'construir' | 'exercito' | 'inventario' | 'construcao' | 'ajustes' | 'ajuda' | 'conquistas'
 export interface Notice { id: number; text: string; tone: string; icon?: string }
 
@@ -51,6 +56,8 @@ export const useGameStore = defineStore('jogo', () => {
   /** nível das obras novas; vazio acompanha o nível do castelo */
   const buildLevel = ref<number | null>(null)
   const tutorial = ref(false)
+  const load = ref<null | { title: string; sub?: string; art: string; tip: string; pct: number; ms: number }>(null)
+  const newsFrom = ref(0)
   const unlocked = shallowRef<AchievementDef | null>(null)
   const queue: AchievementDef[] = []
   let checkT = 0
@@ -171,6 +178,60 @@ export const useGameStore = defineStore('jogo', () => {
     if (s) await account.saveRun(s)
   }
 
+  /* ------------------------------------------------------------ carregamento */
+  /** Mostra a tela de carregamento, executa os passos com um respiro entre eles e só sai com a cena desenhada. */
+  async function veil(o: { title: string; sub?: string; art: string }, steps: (() => unknown)[]) {
+    if (load.value) return
+    const t0 = performance.now()
+    const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
+    // com a aba escondida não há quadros: o relógio garante que o passo anda
+    const beat = () => Promise.race([wait(400), new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r())))])
+    const im = new Image()
+    im.src = `/img/artes/${o.art}.webp`
+    await Promise.race([im.decode().catch(() => {}), wait(500)])
+    load.value = { ...o, art: im.src, tip: TIPS[Math.floor(Math.random() * TIPS.length)]!, pct: 0.05, ms: 200 }
+    try {
+      await beat()
+      for (let i = 0; i < steps.length; i++) {
+        // a barra anda sozinha até perto do fim do passo enquanto ele ocupa o aparelho
+        load.value = { ...load.value, pct: (i + 0.85) / steps.length, ms: 1800 }
+        await beat()
+        await steps[i]!()
+      }
+      load.value = { ...load.value, pct: 1, ms: 260 }
+      await beat()
+      await wait(Math.max(260, 900 - (performance.now() - t0)))
+    } finally {
+      load.value = null
+    }
+  }
+  const anyArt = () => {
+    const h = Object.values(HEROES)
+    return h[Math.floor(Math.random() * h.length)]!.skills[Math.floor(Math.random() * 4)]!.id
+  }
+
+  /** Volta ao menu com a tela de carregamento. */
+  async function leave(to: MenuPage = null) {
+    await veil({ title: 'Voltando ao castelo', art: anyArt() }, [autosave, () => { toMenu(); page.value = to }])
+  }
+
+  /* --------------------------------------------------------------- novidades */
+  /** Abre sozinha uma vez por atualização; quem está começando agora não precisa ver. */
+  function checkNews() {
+    const seen = account.settings.news
+    newsFrom.value = seen
+    if (seen >= LATEST_NEWS) return
+    const { stats, tutorial, points } = account.account
+    if (account.run || stats.runs || tutorial || points) page.value = 'novidades'
+    else closeNews()
+  }
+  function closeNews() {
+    if (page.value === 'novidades') page.value = null
+    if (account.settings.news === LATEST_NEWS) return
+    account.settings.news = LATEST_NEWS
+    void account.saveSettings()
+  }
+
   function toMenu() {
     tutorial.value = false
     result.value = null
@@ -187,10 +248,7 @@ export const useGameStore = defineStore('jogo', () => {
     engine.value?.startMenu('esmeralda')
   }
 
-  async function quit() {
-    await autosave()
-    toMenu()
-  }
+  const quit = () => leave()
 
   /** Tela cheia e deitada onde o aparelho permitir; onde não permitir, RotateNotice pede para girar. */
   async function goLandscape() {
@@ -205,19 +263,29 @@ export const useGameStore = defineStore('jogo', () => {
   async function start(cls: ClassId, map: string) {
     const e = engine.value!
     void goLandscape()
-    const old = account.run ? await saver.loadRun() : null
-    if (old) await account.finishRun(deserialize(old))
-    account.account.lastClass = cls
-    account.account.lastMap = map
-    void account.save()
-    void saver.persist()
-    result.value = null
-    page.value = null
-    castleHp = 0
-    screen.value = 'jogo'
-    e.startRun({ cls, map, seed: (Math.random() * 1e9) | 0, legacy: { ...account.account.legacy }, loadout: JSON.parse(JSON.stringify(account.account.loadout)) })
-    refresh()
-    await autosave()
+    if (load.value) return
+    let w: World
+    await veil({ title: HEROES[cls].name, sub: MAPS[map]?.name, art: HEROES[cls].skills[Math.floor(Math.random() * 4)]!.id }, [
+      async () => {
+        const old = account.run ? await saver.loadRun() : null
+        if (old) await account.finishRun(deserialize(old))
+        account.account.lastClass = cls
+        account.account.lastMap = map
+        void account.save()
+        void saver.persist()
+        w = e.newWorld({ cls, map, seed: (Math.random() * 1e9) | 0, legacy: { ...account.account.legacy }, loadout: JSON.parse(JSON.stringify(account.account.loadout)) })
+      },
+      () => {
+        result.value = null
+        page.value = null
+        castleHp = 0
+        screen.value = 'jogo'
+        e.begin(w)
+        refresh()
+      },
+      autosave,
+    ])
+    e.resume('carga')
     if (!account.account.tutorial) {
       startTutorial()
     }
@@ -255,11 +323,20 @@ export const useGameStore = defineStore('jogo', () => {
       account.setRun(null)
       return toast('Não há partida salva para continuar', 'ruim')
     }
-    castleHp = 0
-    page.value = null
-    screen.value = 'jogo'
-    engine.value!.resumeRun(r)
-    refresh()
+    if (load.value) return
+    const e = engine.value!
+    let w: World
+    await veil({ title: HEROES[r.opts.cls].name, sub: `De volta à wave ${r.wave.n}`, art: HEROES[r.opts.cls].skills[Math.floor(Math.random() * 4)]!.id }, [
+      () => { w = e.savedWorld(r) },
+      () => {
+        castleHp = 0
+        page.value = null
+        screen.value = 'jogo'
+        e.begin(w)
+        refresh()
+      },
+    ])
+    e.resume('carga')
     if (!engine.value!.world!.cardChoices) openPanel('pausa')
   }
 
@@ -369,6 +446,6 @@ export const useGameStore = defineStore('jogo', () => {
 
   return {
     engine, screen, page, panel, hud, cards, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, ui, cine, unlocked, buildLevel, tutorial, endTutorial, replayTutorial,
-    nextUnlocked, init, refresh, toast, toMenu, quit, start, resume, abandon, openPanel, closePanel, openBuilding, applySettings, toggleAuto, toggleSpeed, pick, reroll, build, callWave, click, act, autosave,
+    nextUnlocked, init, refresh, toast, toMenu, leave, quit, load, newsFrom, checkNews, closeNews, start, resume, abandon, openPanel, closePanel, openBuilding, applySettings, toggleAuto, toggleSpeed, pick, reroll, build, callWave, click, act, autosave,
   }
 })

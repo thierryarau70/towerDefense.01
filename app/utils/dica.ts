@@ -1,6 +1,8 @@
 import { reactive, type Directive } from 'vue'
 
-export interface Dica { title: string; text?: string; rows?: [string, string][]; warn?: string }
+export interface Dica { title: string; text?: string; rows?: [string, string][]; warn?: string
+  /** carta ilustrada: pintura em public/img/artes, selos e números; o texto fica para leitores de tela */
+  art?: string; tags?: [icon: string, text: string][]; stats?: { icon: string; v: string; bad?: boolean }[]; key?: string; lock?: string }
 /** Dica visível no momento. Uma só na tela, desenhada por DicaCaixa.vue. */
 export const dica = reactive({ show: null as Dica | null, x: 0, y: 0, below: false })
 

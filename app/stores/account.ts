@@ -105,6 +105,12 @@ export const useAccountStore = defineStore('conta', {
       this.account.stash.splice(i, 1)
       void this.save()
     },
+    meltMany(uids: readonly string[]) {
+      const out = new Set(uids)
+      this.account.points += this.account.stash.reduce((t, it) => t + (out.has(it.uid) ? meltValue(it) : 0), 0)
+      this.account.stash = this.account.stash.filter(it => !out.has(it.uid))
+      void this.save()
+    },
     /* ---------------------------------------------------------- conquistas */
     /** Totais da conta com a partida em andamento por cima. */
     liveStats(w: World | null): AccountStats {

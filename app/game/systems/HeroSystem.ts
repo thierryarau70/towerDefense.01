@@ -97,6 +97,7 @@ export function updateHero(w: World, dt: number) {
     h.attackDur = Math.min(0.5, gap * 0.95)
     h.windup = h.attackDur * 0.32
     h.attackAnim = 1
+    h.swings++
     h.combo++
   }
 

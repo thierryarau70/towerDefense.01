@@ -5,7 +5,7 @@ import { buildCost, lockedReason, maxBuildLevel, repairAll } from '~/game/system
 const g = useGameStore()
 const CATS = [{ id: 'defesa', name: 'Torres' }, { id: 'barreira', name: 'Barreiras' }, { id: 'militar', name: 'Militar' }, { id: 'economia', name: 'Economia' }] as const
 const cat = ref<(typeof CATS)[number]['id']>('defesa')
-const top = computed(() => Math.min(10, g.hud?.castle.level ?? 1))
+const top = computed(() => Math.min(15, g.hud?.castle.level ?? 1))
 const want = computed(() => Math.min(top.value, g.buildLevel ?? top.value))
 /** encostar no teto volta a acompanhar o castelo */
 const step = (d: number) => {

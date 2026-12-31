@@ -69,6 +69,8 @@ export function updateBuilders(w: World, dt: number) {
     k.px = k.x
     k.pz = k.z
     k.prot = k.rot
+    k.pwalk = k.walk
+    k.pswing = k.swing
     k.swing = Math.max(0, k.swing - dt * 2.2)
     k.thinkT -= dt
     let b = k.target ? w.buildingById.get(k.target) : undefined

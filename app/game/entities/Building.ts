@@ -50,9 +50,12 @@ export function footprint(type: BuildingId, turn: number): [number, number] {
   return turn % 2 === 0 ? [d.w, d.d] : [d.d, d.w]
 }
 
+/** Do nível 6 em diante o quartel fica caro e resistente mais devagar: são quinze níveis para crescer o exército. */
+export const growth = (type: BuildingId, level: number) => (type === 'quartel' && level > 6 ? 6 + (level - 6) * 0.5 : level)
+
 export function buildingMaxHp(type: BuildingId, level: number, castlePct = 0): number {
   if (type === 'castelo') return Math.round(BALANCE.castle.hp(level) * (1 + castlePct / 100))
-  return Math.round(BUILDINGS[type].hp * BALANCE.building.levelStat(level))
+  return Math.round(BUILDINGS[type].hp * BALANCE.building.levelStat(growth(type, level)))
 }
 
 const KEYS: ResourceKey[] = ['gold', 'wood', 'stone', 'crystals']
@@ -65,7 +68,7 @@ export function scaleCost(cost: Cost, k: number): Cost {
 /** Custo para subir do nível atual para o próximo. */
 export function upgradeCost(type: BuildingId, level: number, discount = 0): Cost {
   if (type === 'castelo') return scaleCost(BALANCE.castle.upgradeCost(level), 1 - discount / 100)
-  const c = scaleCost(BUILDINGS[type].cost, BALANCE.building.levelCost(level) * (1 - discount / 100))
+  const c = scaleCost(BUILDINGS[type].cost, BALANCE.building.levelCost(growth(type, level)) * (1 - discount / 100))
   if (level >= 5) c.crystals = (c.crystals ?? 0) + (type === 'muralha' ? 0 : level - 4)
   return c
 }

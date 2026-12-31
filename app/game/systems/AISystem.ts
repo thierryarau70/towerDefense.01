@@ -91,6 +91,7 @@ export function act(w: World, u: Unit, dt: number) {
     u.attackDur = Math.min(0.75, Math.max(0.35, interval * 0.75))
     u.windup = u.attackDur * 0.45
     u.attackAnim = 1
+    u.swings++
     u.windTarget = t
   }
 }

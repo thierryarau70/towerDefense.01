@@ -1,5 +1,6 @@
 /**
  * Gera retratos, texturas da interface, ícones do PWA e telas de abertura a partir dos modelos do jogo.
+ * `node scripts/build-images.mjs retratos` refaz só os retratos.
  * Requer Playwright com Chromium disponível na máquina (não é dependência do projeto).
  */
 import { createRequire } from 'node:module'
@@ -27,7 +28,9 @@ for (const c of ['guerreiro', 'arqueiro', 'mago', 'paladino']) {
 for (const i of [...ids.troops, ...ids.enemies]) save(`img/retratos/${i}.webp`, (await shot('unidade', i, 0, 200, 'busto')).u)
 for (const i of ids.bosses) save(`img/retratos/${i}.webp`, (await shot('unidade', i, 0, 200, 'busto')).u)
 for (const i of ids.buildings) save(`img/retratos/${i}.webp`, (await shot('construcao', i, i === 'castelo' ? 1 : 2, 200, 'corpo')).u)
-for (const t of [2, 3, 4, 5]) save(`img/retratos/castelo-${t}.webp`, (await shot('construcao', 'castelo', t, 256, 'corpo')).u)
+for (const t of [2, 3, 4, 5, 6, 7, 8, 9, 10]) save(`img/retratos/castelo-${t}.webp`, (await shot('construcao', 'castelo', t, 256, 'corpo')).u)
+save('img/castelo-real.webp', (await shot('construcao', 'castelo', 10, 640, 'corpo')).u)
+if (process.argv[2] === 'retratos') process.exit(0)
 const castle = (await shot('construcao', 'castelo', 5, 1024, 'corpo')).png
 const knight = (await shot('heroi', 'guerreiro', 2, 1024, 'corpo')).png
 
@@ -124,7 +127,6 @@ const splash = (w, h) => { const m = Math.min(w, h); return `<style>${font}</sty
 const dev = [[440, 956, 3], [402, 874, 3], [430, 932, 3], [393, 852, 3], [390, 844, 3], [428, 926, 3], [414, 896, 3], [414, 896, 2], [375, 812, 3], [375, 667, 2], [768, 1024, 2], [810, 1080, 2], [820, 1180, 2], [834, 1194, 2], [1024, 1366, 2]]
 for (const [w, h, d] of dev) for (const [a, b] of [[w, h], [h, w]]) await render(splash(a * d, b * d), a * d, b * d, `splash/${a * d}x${b * d}.jpg`, true)
 writeFileSync(join(root, 'app/utils/splash.ts'), `// Gerado por scripts/build-images.mjs: [largura, altura, densidade] em pontos.\nexport const SPLASH: [number, number, number][] = ${JSON.stringify(dev)}\n`)
-save('img/castelo-real.webp', (await shot('construcao', 'castelo', 5, 640, 'corpo')).u)
 await browser.close()
 await server.close()
 void knight

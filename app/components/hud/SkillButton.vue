@@ -4,9 +4,9 @@ const p = defineProps<{ s: Hud['skills'][number]; size?: string; touch?: boolean
 const g = useGameStore()
 const pct = computed(() => (p.s.state === 'nivel' ? 1 : p.s.cd > 0 ? p.s.cd / p.s.max : 0))
 const tip = computed(() => ({
-  title: p.s.name, text: p.s.desc,
-  rows: [['Mana', String(p.s.mana)], ['Recarga', `${dec(p.s.max)} s`], ...(g.ui.touch ? [] : [['Tecla', p.s.slot.toUpperCase()]])] as [string, string][],
-  warn: p.s.state === 'nivel' ? `Liberada no nível ${p.s.unlock} do herói` : p.s.state === 'mana' ? 'Mana insuficiente' : undefined,
+  title: p.s.name, text: p.s.desc, art: p.s.id, tags: p.s.tags, key: g.ui.touch ? undefined : p.s.slot.toUpperCase(),
+  stats: [{ icon: 'water-drop', v: p.s.state === 'mana' ? `${p.s.mana}, falta mana` : String(p.s.mana), bad: p.s.state === 'mana' }, { icon: 'hourglass', v: `${dec(p.s.max)} s` }],
+  lock: p.s.state === 'nivel' ? `Nível ${p.s.unlock}` : undefined,
 }))
 </script>
 <template>

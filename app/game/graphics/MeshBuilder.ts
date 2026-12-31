@@ -4,7 +4,7 @@ import { SURF } from './materials'
 /** Identificadores de "osso" interpretados no vertex shader (ver materials.ts). */
 export const BONE = {
   corpo: 0, cabeca: 1, bracoE: 2, bracoD: 3, pernaE: 4, pernaD: 5, capa: 6, asaE: 7, asaD: 8, roda: 9, catapulta: 10, tronco: 11,
-  cauda: 12, canelaE: 14, canelaD: 15, anteE: 16, anteD: 17, quadril: 18,
+  cauda: 12, canelaE: 14, canelaD: 15, anteE: 16, anteD: 17, escudo: 18, arma: 19,
   bandeira: 20, folha: 21, giro: 22, chama: 23, torreta: 24, flutua: 25,
 } as const
 
@@ -212,7 +212,6 @@ export class MeshBuilder {
       if (len < 1e-7) continue
       vn.divideScalar(len)
       const f = 1 + (this.rnd() - 0.5) * 2 * jit
-      const under = vn.y < -0.3 ? 0.72 : 1
       // eixo dominante no espaço da peça define o plano da textura
       const j = i * 9
       const lx = (tri[j + 4]! - tri[j + 1]!) * (tri[j + 8]! - tri[j + 2]!) - (tri[j + 5]! - tri[j + 2]!) * (tri[j + 7]! - tri[j + 1]!)
@@ -244,7 +243,6 @@ export class MeshBuilder {
         const y = tri[j + q * 3 + 1]!
         const z = tri[j + q * 3 + 2]!
         const t = (y - y0) / h
-        const a = f * under * (1 - ao * (1 - t))
         this.pos.push(P[j + q * 3]!, P[j + q * 3 + 1]!, P[j + q * 3 + 2]!)
         if (o.radial) va.set(P[j + q * 3]! - o.radial[0], P[j + q * 3 + 1]! - o.radial[1], P[j + q * 3 + 2]! - o.radial[2]).normalize()
         else if (smooth) {
@@ -263,6 +261,9 @@ export class MeshBuilder {
           va.normalize()
         } else va.copy(vn)
         this.nor.push(va.x, va.y, va.z)
+        // a sombra de baixo acompanha a curva, sem escurecer uma face inteira de uma vez
+        const down = Math.min(1, Math.max(0, (-va.y - 0.2) / 0.5))
+        const a = f * (1 - 0.28 * down * down * (3 - 2 * down)) * (1 - ao * (1 - t))
         this.col.push((colA.r + (colB.r - colA.r) * t) * a, (colA.g + (colB.g - colA.g) * t) * a, (colA.b + (colB.b - colA.b) * t) * a)
         this.bon.push(this.pivot[0], this.pivot[1], this.pivot[2], this.boneId)
         this.pv2.push(this.pivot2[0], this.pivot2[1], this.pivot2[2])

@@ -21,7 +21,7 @@ export function buildHud(e: GameEngine) {
       xp: h.xp, need: BALANCE.hero.xpForLevel(h.level), alive: h.alive, respawn: Math.max(0, h.respawnT), canDodge: h.energy >= BALANCE.hero.dodgeCost, danger: h.alive && h.hp < h.maxHp * 0.28,
     },
     skills: h.def.skills.map(s => ({
-      slot: s.slot as SkillSlot, name: s.name, icon: s.icon, mana: s.mana, desc: s.desc, state: skillReady(w, s.slot), cd: h.cds[s.slot], max: s.cd * (1 - h.stats.cdr), unlock: BALANCE.hero.skillUnlock[s.slot],
+      id: s.id, tags: s.tags, slot: s.slot as SkillSlot, name: s.name, icon: s.icon, mana: s.mana, desc: s.desc, state: skillReady(w, s.slot), cd: h.cds[s.slot], max: s.cd * (1 - h.stats.cdr), unlock: BALANCE.hero.skillUnlock[s.slot],
     })),
     castle: { hp: w.castle.hp, max: w.castle.maxHp, level: w.castle.level, name: w.buildingName(w.castle) },
     wave: {

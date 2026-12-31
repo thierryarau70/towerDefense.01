@@ -118,10 +118,12 @@ varying vec4 vFx;
 void ebRotX(inout vec3 p, inout vec3 n, vec3 pv, float a){ float c=cos(a), s=sin(a); p-=pv; p.yz=vec2(p.y*c-p.z*s, p.y*s+p.z*c); p+=pv; n.yz=vec2(n.y*c-n.z*s, n.y*s+n.z*c); }
 void ebRotY(inout vec3 p, inout vec3 n, vec3 pv, float a){ float c=cos(a), s=sin(a); p-=pv; p.xz=vec2(p.x*c+p.z*s, -p.x*s+p.z*c); p+=pv; n.xz=vec2(n.x*c+n.z*s, -n.x*s+n.z*c); }
 void ebRotZ(inout vec3 p, inout vec3 n, vec3 pv, float a){ float c=cos(a), s=sin(a); p-=pv; p.xy=vec2(p.x*c-p.y*s, p.x*s+p.y*c); p+=pv; n.xy=vec2(n.x*c-n.y*s, n.x*s+n.y*c); }
+/* golpe em quatro tempos: preparo que desacelera, descida que acelera, passagem do ponto e volta à guarda. O acerto cai em q = .5 */
 float ebCurve(float q, float peak, float hit){
-  if (q < .45) return mix(0., peak, smoothstep(0., .45, q));
-  if (q < .62) return mix(peak, hit, (q-.45)/.17);
-  return mix(hit, 0., smoothstep(.62, 1., q));
+  if (q < .36) { float t = 1. - q / .36; return peak * (1. - t*t); }
+  if (q < .54) { float t = (q - .36) / .18; return mix(peak, hit * 1.1, t*t*(1.6 - .6*t)); }
+  if (q < .7) return mix(hit * 1.1, hit, (q - .54) / .16);
+  return hit * (1. - smoothstep(.7, 1., q));
 }
 void ebPose(inout vec3 p, inout vec3 n){
   float id = floor(aBone.w + .5);
@@ -138,54 +140,136 @@ void ebPose(inout vec3 p, inout vec3 n){
     return;
   }
 #if defined(EB_ANIM) && !defined(EB_STATIC)
-  float ph = iAnim.x, mv = iAnim.y, q = 1. - iAnim.z, st = iAnim.w;
-  float sw = sin(ph) * mv;
-  float idle = sin(uTime*1.9 + ph) * (1. - mv);
+  float ph = iAnim.x, mv = max(0., iAnim.y), dead = max(0., -iAnim.y), q = 1. - iAnim.z;
+  /* parte inteira: estilo da arma; fração: qual dos três golpes */
+  float st = floor(iAnim.w + .01), vr = floor(fract(iAnim.w + .01) * 4. + .3);
+  float on = step(.0001, iAnim.z);
+  float env = on * smoothstep(0., .14, q) * (1. - smoothstep(.72, 1., q));
+  float run = smoothstep(.55, 1., mv), rest = 1. - mv;
+  float sw = sin(ph) * mv, cw = cos(ph) * mv;
   if (id > 8.5 && id < 9.5) { ebRotX(p, n, pv, ph * .9); return; }
-  if (id > 9.5 && id < 10.5) { ebRotX(p, n, pv, iAnim.z > 0. ? ebCurve(q, .25, -1.75) : 0.); return; }
-  if (id > 10.5 && id < 11.5) { p.z += iAnim.z > 0. ? ebCurve(q, -.8, .9) : 0.; return; }
+  if (id > 9.5 && id < 10.5) { ebRotX(p, n, pv, on * ebCurve(q, .25, -1.75)); return; }
+  if (id > 10.5 && id < 11.5) { p.z += on * ebCurve(q, -.8, .9); return; }
   if (id > 6.5 && id < 8.5) {
     float sd = id < 7.5 ? 1. : -1.; float d = abs(p.x - pv.x);
     float fl = sin(uTime*5.2 + ph*.3 - d*.45);
     ebRotZ(p, n, pv, sd * (fl * .55 + .18)); p.y += sin(uTime*5.2) * -.12; return;
   }
   if (id > 11.5 && id < 12.5) { float d = length(p.xz - pv.xz); ebRotY(p, n, pv, sin(uTime*1.8 - d*.5) * .1 * (1. + d*.25)); return; }
+  float melee = st < .5 || (st > 2.5 && st < 4.5) ? 1. : 0.;
+  float hitK = on * ebCurve(q, -.35, 1.) * melee;
+  float breath = sin(uTime*1.9 + ph), shift = sin(uTime*.62 + ph*1.7) * rest;
+  /* sobe e desce duas vezes por passada: caminhando é mais alto na passagem, correndo é mais alto no salto */
+  float bob = cos(ph*2.) * mv * mix(.03, -.05, run) - .02*run;
   bool leg = (id > 3.5 && id < 5.5) || (id > 13.5 && id < 15.5);
   if (leg) {
-    float sd = (id < 4.5 || (id > 13.5 && id < 14.5)) ? 1. : -1.;
-    float a = -sw * sd * .78;
-    if (id > 13.5) { ebRotX(p, n, pv, max(0., sin(ph*1. + (sd > 0. ? 1.9 : 5.04))) * 1.15 * mv + .06); pv = aPivot2; }
-    ebRotX(p, n, pv, a);
-    p.y += abs(cos(ph)) * .07 * mv;
+    bool shin = id > 13.5;
+    float sd = (id < 4.5 || (shin && id < 14.5)) ? 1. : -1.;
+    vec3 hip = shin ? aPivot2 : pv;
+    /* bípedes avançam a perna no golpe e flexionam o joelho; montarias só andam */
+    float bi = 1. - step(.2, abs(hip.z));
+    float gait = abs(hip.z) > .03 && bi > .5 ? .5 : 1.;
+    float step1 = hitK * bi * rest * gait;
+    float dip = max(0., step1) * .3 + dead * .9 + env * .12 * bi;
+    float a = -sin(ph)*sd * mv * gait * mix(.62, .82, run) - .1*mv - dip*.55 - step1 * (sd > 0. ? .42 : -.34);
+    if (shin) {
+      float c = max(0., cos(ph + .35) * sd);
+      ebRotX(p, n, pv, c*sqrt(c) * mv * gait * mix(.85, 1.6, run) + .16*mv + .05 + dip*1.15 + max(0., step1) * (sd > 0. ? .5 : .1));
+    }
+    ebRotX(p, n, hip, a);
+    ebRotZ(p, n, hip, sd * .035 * rest * bi);
+    p.y += bob - max(0., step1) * .06;
+    p.x += (-cw * .025 + shift * .012) * bi;
     return;
   }
-  bool armL = (id > 1.5 && id < 2.5) || (id > 15.5 && id < 16.5);
-  bool armR = (id > 2.5 && id < 3.5) || (id > 16.5 && id < 17.5);
-  float twist = 0.;
+  bool held = id > 17.5 && id < 19.5;
+  bool armL = (id > 1.5 && id < 2.5) || (id > 15.5 && id < 16.5) || (id > 17.5 && id < 18.5);
+  bool armR = (id > 2.5 && id < 3.5) || (id > 16.5 && id < 17.5) || (id > 18.5 && id < 19.5);
   if (armL || armR) {
-    vec3 sh = id > 15.5 ? aPivot2 : pv;
-    float a = (armL ? sw : -sw) * .55 + idle * .035;
-    float el = -.38 - .25*mv - idle*.03;
-    float az = armL ? .1 : -.1;
-    if (iAnim.z > 0.) {
-      if (st < .5) { if (armR) { a = ebCurve(q, -2.75, -.35) ; el = ebCurve(q, -1.1, -.05) - .15; } else a -= .35; }
-      else if (st < 1.5) { if (armL) { a = -1.5; el = -.05; } else { a = -1.35 ; el = -.4 - 1.5 * smoothstep(0., .4, q) * (1. - smoothstep(.45, .52, q)); } }
-      else if (st < 2.5) { a = ebCurve(q, -2.2, -1.35); el = -.3; }
-      else if (st < 3.5) { if (armR) { a = ebCurve(q, .35, -1.25); el = ebCurve(q, -1.5, -.1); } else a -= .3; }
-      else { a = ebCurve(q, -2.9, -.3); el = ebCurve(q, -.9, -.1); }
-    } else if (st > 3.5) { a = armR ? -.55 : -.7; el = -.75; }
-    if (id > 15.5) ebRotX(p, n, pv, el);
+    bool fore = id > 15.5;
+    vec3 sh = fore ? aPivot2 : pv;
+    float sd = armL ? 1. : -1.;
+    /* o antebraço chega um pouco depois do braço */
+    float a = sin(ph) * sd * mv * mix(.42, .75, run) - (armL ? .14 : .2) * rest + breath * .025;
+    float el = -.5*rest - (.5 + .6*run + .3*sin(ph*1. - .55) * -sd) * mv - breath * .03;
+    float az = sd * (.09 + .05*run + breath*.012), ay = 0.;
+    /* armas longas: as duas mãos no cabo */
+    if (st > 3.5 && st < 4.5 && abs(sh.x) < .52) { a = mix(a, armR ? -.6 : -1.05, .9); el = mix(el, armR ? -.8 : -.75, .9); ay = armR ? .5 : -.66; az = 0.; }
+    if (on > .5) {
+      float ta = a, te = el, ty = 0., tz = az;
+      if (st < .5) {
+        if (armR) {
+          if (vr < .5) { ta = ebCurve(q, -2.75, -.5); te = ebCurve(q, -1.25, -.12) - .08; tz = ebCurve(q, -.25, .22); }
+          else if (vr < 1.5) { ta = -1.32; te = ebCurve(q, -1.25, -.1) - .08; ty = ebCurve(q, -1.35, 1.); }
+          else { ta = -1.15 + ebCurve(q, .25, -.3); te = ebCurve(q, -1.5, -.1) - .08; ty = ebCurve(q, 1.05, -1.1); }
+        } else { ta = -.6 + ebCurve(q, -.35, .35); te = -.95; ty = .15; }
+      } else if (st < 1.5) {
+        float pull = smoothstep(.04, .42, q) * (1. - smoothstep(.49, .54, q)), kick = smoothstep(.49, .54, q) * (1. - smoothstep(.56, .85, q));
+        if (armL) { ta = -1.52 + kick*.12; te = -.05; ty = .5; }
+        else { ta = -1.4 + kick*.35; te = -.35 - 1.65*pull; ty = .5 - .45*pull; tz = -.1 - .35*pull; }
+      } else if (st < 2.5) {
+        if (armR) { ta = ebCurve(q, -2.5, -1.35); te = ebCurve(q, -.9, -.12) - .1; }
+        else { ta = ebCurve(q, -1.1, -1.5); te = ebCurve(q, -1.3, -.15) - .1; tz = .1 + ebCurve(q, .5, .1); }
+      } else if (st < 3.5) {
+        if (armR) { ta = ebCurve(q, .5, -1.3); te = ebCurve(q, -1.7, -.08); } else { ta = -.75 + ebCurve(q, .15, -.55); te = -.75 + ebCurve(q, -.2, .5); }
+      } else if (st < 4.5) {
+        if (vr < 1.5) { ta = ebCurve(q, -2.85, -.45) - (armL ? .2 : 0.); te = ebCurve(q, -1., -.2); }
+        else { ta = -1.25 - (armL ? .12 : 0.); te = ebCurve(q, -.9, -.25); ty = ebCurve(q, -1.1, .95); }
+        ty -= sd*.52; tz = -sd*.38*cos(ta + te*.5);
+      } else { ta = armL ? -1.45 : .35; te = armL ? -.75 : -1.2; ty = armL ? -.35 : 0.; }
+      a = mix(a, ta, env); el = mix(el, te, env); ay = mix(ay, ty, env); az = mix(az, tz, env);
+    }
+    /* caindo: os braços se soltam */
+    a = mix(a, -2.1 - sd*.35, dead); el = mix(el, -.35, dead); az += sd * .7 * dead;
+    if (held) {
+      /* punho: elevação que a arma deve ter no golpe (0 = deitada para a frente); escudo e arco ficam em pé */
+      float t;
+      if (armL) t = (a + el) * .3 * (1. - env);
+      else {
+        float e0 = st > 1.5 && st < 3.5 ? 1.3 : .95, e1 = e0;
+        if (st < .5 || (st > 3.5 && st < 4.5)) e1 = vr < .5 || (st > 3.5 && vr < 1.5) ? e0 + ebCurve(q, 1.7, -1.1) : .08 + (e0 - .08) * smoothstep(.72, 1., q);
+        else if (st < 2.5) e1 = e0 + ebCurve(q, .55, -.7);
+        else e1 = .06;
+        t = mix(.45 - e0, a + el, .3 * (1. - env));
+        t = mix(t, .45 - e1, env);
+      }
+      t = mix(t, a + el, dead);
+      ebRotX(p, n, vec3(pv.x, pv.y + (pv.y - sh.y) * 1.074, pv.z), t - a - el);
+      /* parada, a lâmina abre para fora e não cobre o rosto */
+      if (armR && st < 3.5) ebRotZ(p, n, vec3(pv.x, pv.y + (pv.y - sh.y) * 1.074, pv.z), (st < 1.5 ? .3 : .14) * (1. - env) * (1. - dead));
+    }
+    if (fore) ebRotX(p, n, pv, el);
     ebRotX(p, n, sh, a);
+    ebRotY(p, n, sh, ay);
     ebRotZ(p, n, sh, az);
   }
-  if (iAnim.z > 0. && (st < .5 || st > 2.5)) twist = ebCurve(q, -.55, .5);
-  if (id > 5.5 && id < 6.5) { float d = clamp((pv.y - p.y) / 1.1, 0., 1.4); ebRotX(p, n, pv, (.12 + .62*mv + sin(uTime*3.4 + ph*.5 + p.x*2.) * (.05 + .07*mv)) * (.35 + .75*d)); }
-  if (id > .5 && id < 1.5) ebRotX(p, n, pv, idle*.04 + (iAnim.z > 0. ? ebCurve(q, -.12, .22) : 0.) - .1*mv);
-  if (id < 17.5) {
-    ebRotY(p, n, vec3(0.), twist);
-    ebRotX(p, n, vec3(0., pv.y > 0. ? .8 : .8, 0.), .13*mv);
+  float up = 1.;
+  if (id < .5) up = pv.y > .1 ? smoothstep(pv.y - .12, pv.y + .42, p.y) : 0.;
+  /* cabeça de montaria e de dragão fica presa ao corpo, que não se inclina */
+  float bp = id > .5 && id < 1.5 ? 1. - step(.2, abs(pv.z)) : 1.;
+  up *= bp;
+  float lean = .1*mv + .16*run, flinch = max(0., iFx.x - .3) * .4;
+  float twist = sin(ph) * mv * .17 + shift * .05, pitch = lean + breath*.014 - flinch;
+  if (on > .5) {
+    if (melee > .5) { float wide = vr > .5 ? (vr < 1.5 ? 1.25 : (st < .5 ? -1.05 : 1.2)) : 1.; twist += ebCurve(q, -.62, .55) * wide; pitch += ebCurve(q, -.16, .3); }
+    else if (st < 1.5) { twist -= .5*env; pitch -= .05*env; }
+    else if (st < 2.5) pitch += ebCurve(q, -.2, .24);
+    else pitch += .42*env;
   }
-  p.y += abs(cos(ph)) * .07 * mv + idle * .012 * step(.9, p.y);
+  if (id > 5.5 && id < 6.5) { float d = clamp((pv.y - p.y) / 1.1, 0., 1.4); ebRotX(p, n, pv, (.1 + .26*mv + .26*run + max(0., hitK)*.35 + sin(uTime*3.4 + ph*.5 + p.x*2.) * (.05 + .08*mv) - bob*2.) * (.4 + .55*d) - lean*.6); ebRotY(p, n, pv, (-twist*.55 + sin(ph - .8)*.1*mv) * d); }
+  if (id > .5 && id < 1.5) {
+    /* a cabeça olha em volta parada e se mantém na linha do horizonte correndo */
+    ebRotY(p, n, pv, -twist*.7*bp + sin(uTime*.47 + ph*2.3) * sin(uTime*.21 + ph) * mix(.22, .6, bp) * rest * (1. - env));
+    ebRotX(p, n, pv, (-lean*.75 - flinch*.8 - .5*dead)*bp + breath*.02 + bob*.9);
+  }
+  if (id < 19.5) {
+    vec3 hp = vec3(0., .92, 0.);
+    ebRotY(p, n, vec3(0.), twist * up - sin(ph)*mv*.07*(1. - up) * step(.1, pv.y) * bp);
+    ebRotX(p, n, hp, pitch * up);
+    ebRotZ(p, n, hp, (cw*.045 - shift*.03) * up);
+  }
+  p.x += (-cw*.025 + shift*.012) * step(.1, pv.y) * bp;
+  p.y += bob - max(0., hitK) * rest * .06 * step(.1, pv.y) * bp + breath * .007 * up;
 #endif
 }
 `

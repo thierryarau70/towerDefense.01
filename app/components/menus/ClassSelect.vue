@@ -34,6 +34,6 @@ async function go() {
         <span class="mb-2 block h-3 rounded" :style="{ background: `linear-gradient(90deg, ${m.palette.grassA} 40%, ${m.palette.water} 44% 56%, ${m.palette.leafA} 60%)` }" /><b class="titulo text-[1.08rem]">{{ m.name }}</b><p class="m-0 mt-0.5 text-[.96rem]">{{ a.maps.includes(m.id) ? m.desc : `Libere na árvore de habilidades por ${price('unlockMap', m.id)?.cost(0)} pontos.` }}</p>
       </button>
     </div>
-    <template #footer><p v-if="sure" class="m-0 w-full text-center font-bold text-[#ffb39a]">Você tem uma partida em andamento. Ela será encerrada e os pontos de legado dela serão seus.</p><button class="btn btn-verde !min-h-[3.6rem] !px-10 text-[1.4rem]" :disabled="busy" data-teste="comecar" @click="go()">{{ busy ? 'Preparando o reino...' : sure ? 'Encerrar e começar outra' : 'Defender o reino' }}</button></template>
+    <template #footer><p v-if="sure" class="m-0 w-full text-center font-bold text-[#ffb39a]">Você tem uma partida em andamento. Ela será encerrada e os pontos de legado dela serão seus.</p><button class="btn btn-verde !min-h-[3.6rem] !px-10 text-[1.4rem]" :disabled="busy" data-teste="comecar" @click="go()"><Roda v-if="busy" />{{ busy ? 'Preparando o reino...' : sure ? 'Encerrar e começar outra' : 'Defender o reino' }}</button></template>
   </Janela>
 </template>

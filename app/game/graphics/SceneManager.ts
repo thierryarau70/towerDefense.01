@@ -301,7 +301,7 @@ export class GameScene {
     SHARED.uOccR.value = star ? 2.4 : 1 - smoothstep(38, 60, this.camera.zoom)
     if (!star && SHARED.uOccR.value < 0.02) SHARED.uOcc.value = 0
     if (star) SHARED.uHero.value.set(star.x, star.y, star.z)
-    const yard = 9 + Math.min(6, w.castle.level) * 2.2
+    const yard = 9 + Math.min(8, w.castle.level) * 2.1
     this.yard = this.yard ? this.yard + (yard - this.yard) * Math.min(1, dt * 1.5) : yard
     SHARED.uYard.value = this.yard
     const ev = this.menu ? null : w.event

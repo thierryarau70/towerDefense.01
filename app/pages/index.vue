@@ -4,7 +4,7 @@ const a = useAccountStore()
 const c = useCloudStore()
 // a nuvem só mexe no progresso local com o menu aberto, e espaça os envios durante a batalha
 watchEffect(() => {
-  c.menu = g.screen === 'menu'
+  c.menu = g.screen === 'menu' && !g.load
   c.battle = g.screen === 'jogo' && !g.result && g.panel !== 'pausa'
 })
 const cv = ref<HTMLCanvasElement>()
@@ -15,7 +15,13 @@ onMounted(async () => {
   // deixa a tela de abertura aparecer antes do trabalho pesado de montar a cena
   await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)))
   g.init(cv.value!)
-  setTimeout(() => document.getElementById('abertura')?.remove(), 50)
+  if (!g.ui.error) g.checkNews()
+  // a abertura fica até a cena do menu ter sido desenhada
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const el = document.getElementById('abertura')
+    el?.classList.add('sai')
+    setTimeout(() => el?.remove(), 500)
+  }))
   void c.load()
   setTimeout(() => { slow.value = true }, 400)
 })
@@ -28,9 +34,7 @@ const reload = () => location.reload()
     <canvas ref="cv" class="absolute inset-0 size-full touch-none" aria-label="Campo de batalha" />
 
     <Transition name="some">
-      <div v-if="g.screen === 'carregando' && !g.ui.error" class="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_50%_40%,#2b5240,#101512_70%)]">
-        <div class="flex flex-col items-center gap-3"><img src="/img/castelo-real.webp" alt="" class="h-[42vh] object-contain"><h1 class="dourado text-[3.4rem]">Eternal Bastion</h1><p class="m-0 text-areia">Erguendo as muralhas...</p></div>
-      </div>
+      <Carregando v-if="g.load" v-bind="g.load" />
     </Transition>
     <div v-if="g.ui.error" class="absolute inset-0 grid place-items-center p-6"><div class="placa max-w-[34rem] p-6 text-center text-[1.15rem]">{{ g.ui.error }}</div></div>
 
@@ -38,7 +42,7 @@ const reload = () => location.reload()
       <Transition name="some"><MainMenu v-if="!g.page" /></Transition>
       <Transition name="sobe">
         <div v-if="g.page" :key="g.page" class="absolute inset-0 grid place-items-center overflow-hidden bg-[#070b0999] pb-[max(.8rem,var(--sb))] pl-[max(1.2rem,var(--sl))] pr-[max(1.2rem,var(--sr))] pt-[max(1.5rem,var(--st))] [grid-template-rows:minmax(0,1fr)]">
-          <ClassSelect v-if="g.page === 'classe'" /><HeroesPage v-else-if="g.page === 'herois'" /><ArmyPage v-else-if="g.page === 'exercito'" /><StashPage v-else-if="g.page === 'inventario'" /><LegacyPage v-else-if="g.page === 'legado'" /><AchievementsPage v-else-if="g.page === 'conquistas'" /><RankingPage v-else-if="g.page === 'ranking'" /><SettingsPage v-else-if="g.page === 'ajustes'" @close="close" /><InstallGuide v-else-if="g.page === 'instalar'" /><HelpPage v-else-if="g.page === 'ajuda'" @close="close" /><ContaPage v-else-if="g.page === 'conta'" />
+          <ClassSelect v-if="g.page === 'classe'" /><HeroesPage v-else-if="g.page === 'herois'" /><ArmyPage v-else-if="g.page === 'exercito'" /><StashPage v-else-if="g.page === 'inventario'" /><LegacyPage v-else-if="g.page === 'legado'" /><AchievementsPage v-else-if="g.page === 'conquistas'" /><RankingPage v-else-if="g.page === 'ranking'" /><SettingsPage v-else-if="g.page === 'ajustes'" @close="close" /><InstallGuide v-else-if="g.page === 'instalar'" /><HelpPage v-else-if="g.page === 'ajuda'" @close="close" /><ContaPage v-else-if="g.page === 'conta'" /><NovidadesPage v-else-if="g.page === 'novidades'" />
         </div>
       </Transition>
       <UpdateNotice />

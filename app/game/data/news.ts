@@ -1,0 +1,26 @@
+/** O que mudou em cada atualização, da mais nova para a mais antiga. `id` só cresce: é ele que diz o que o jogador já viu. */
+export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
+export const NEWS: News[] = [
+  {
+    id: 2, title: 'Exército maior e combate vivo', items: [
+      ['running-ninja', 'Personagens mais soltos', 'Passadas, golpes e tiros refeitos. Cada unidade alterna três ataques, dobra o joelho, gira o tronco e avança no golpe.'],
+      ['visored-helm', 'Bonecos revisados um a um', 'Capuz, ombros, armaduras, capas e cavalos refeitos. Armas longas agora são seguradas com as duas mãos.'],
+      ['castle', 'Castelo até o nível 10', 'Cinco castelos novos depois do Castelo Real, terminando no Bastião Eterno.'],
+      ['barracks', 'Quartel até o nível 15', 'Três vagas por nível. O limite do exército passou de 60 para 120.'],
+      ['paint-brush', 'Habilidades em cartas pintadas', 'Passe o mouse ou segure o dedo para ver uma pintura da habilidade.'],
+      ['castle-ruins', 'Carregamento animado', 'O jogo abre, começa e volta ao menu com telas animadas.'],
+      ['swap-bag', 'Vender tudo', 'Venda a mochila inteira ou só os itens comuns e incomuns.'],
+      ['scroll-unfurled', 'O que mudou', 'Esta janela aparece uma vez depois de cada atualização.'],
+    ],
+  },
+  {
+    id: 1, title: 'Reino maior e conta', items: [
+      ['treasure-map', 'Mapa maior', 'O vale cresceu e a câmera se afasta mais.'],
+      ['card-pickup', '75 cartas de melhoria', 'Novas cartas para todos os heróis.'],
+      ['cloud-upload', 'Conta opcional', 'Entre para guardar o progresso e continuar em outro aparelho.'],
+      ['open-book', 'Tutorial', 'Um guia curto na primeira partida, que pode ser pulado.'],
+      ['pine-tree', 'Árvores firmes', 'As árvores não somem mais ao afastar a câmera.'],
+    ],
+  },
+]
+export const LATEST_NEWS = NEWS[0]!.id

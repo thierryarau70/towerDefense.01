@@ -18,8 +18,8 @@ const BLUE = '#2f55b0'
 const DARK = '#2a211a'
 
 registerSurfaces(SURF.madeira, WOOD, WOOD2, PLANK)
-registerSurfaces(SURF.pedra, STONE, STONE2, STONE3, '#b9b6aa', '#a19f97', '#9b978b')
-registerSurfaces(SURF.telha, ROOF_B, ROOF_R)
+registerSurfaces(SURF.pedra, STONE, STONE2, STONE3, '#b9b6aa', '#a19f97', '#9b978b', '#b3b0a5', '#e2dccb', '#d0cabb')
+registerSurfaces(SURF.telha, ROOF_B, ROOF_R, '#7a2436', '#5b3a8c')
 registerSurfaces(SURF.palha, THATCH)
 registerSurfaces(SURF.pano, BLUE, '#d8c79e', '#4a6bb0', '#c9b487')
 
@@ -200,9 +200,13 @@ function castle(b: MeshBuilder, tier: number) {
   }
   // Níveis 3 a 5: castelo de pedra que cresce em altura, torres e ornamentos
   const L = tier - 3
-  const H = 5 + L * 1.2
-  const c = L === 2 ? '#b9b6aa' : L === 1 ? '#a19f97' : STONE
-  const roof = ROOF_B
+  const G = Math.min(L, 2)
+  const X = L - G
+  const H = 5 + G * 1.2 + X * 0.42
+  const c = X >= 4 ? '#e2dccb' : X >= 2 ? '#d0cabb' : G === 2 ? '#b9b6aa' : G === 1 ? '#a19f97' : STONE
+  // acima do Castelo Real os telhados mudam: vinho, violeta e, por fim, ouro
+  const roof = X >= 5 ? '#d9a93c' : X >= 3 ? '#5b3a8c' : X >= 1 ? '#7a2436' : ROOF_B
+  const spire = X >= 3 ? GOLD : roof
   b.box(11.4, 0.5, 11.4, { c: STONE2, p: [0, 0.25, 0] })
   b.box(10.6, 0.3, 10.6, { c: '#9b978b', p: [0, 0.62, 0] })
   // corpo baixo
@@ -212,19 +216,19 @@ function castle(b: MeshBuilder, tier: number) {
   b.box(W + 0.5, 0.35, W + 0.5, { c: STONE2, p: [0, H * 0.62 + 0.7, 0] })
   battlements(b, W + 0.2, H * 0.62 + 0.85, 8, c, 0.44)
   // torreão
-  const kw = 4.2 - L * 0.1
+  const kw = 4.2 - G * 0.1
   const kh = H * 1.32
   b.box(kw, kh, kw, { c, p: [0, kh / 2 + 0.6, 0], ao: 0.3, jitter: 0.06 })
   b.box(kw + 0.5, 0.35, kw + 0.5, { c: STONE2, p: [0, kh + 0.7, 0] })
   battlements(b, kw + 0.2, kh + 0.85, 5, c, 0.42)
-  b.cyl(0.05, (kw * 0.86) / Math.SQRT2 * 1.25, 2.6 + L * 0.9, 4, { c: roof, p: [0, kh + 2.1 + L * 0.45, 0], r: [0, Math.PI / 4, 0], jitter: 0.1 })
+  b.cyl(0.05, (kw * 0.86) / Math.SQRT2 * 1.25, 2.6 + G * 0.9, 4, { c: spire, metal: X >= 3 ? 0.8 : 0, p: [0, kh + 2.1 + G * 0.45, 0], r: [0, Math.PI / 4, 0], jitter: 0.1 })
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2
     windowLit(b, [Math.sin(a) * (kw / 2 + 0.03), kh * 0.82, Math.cos(a) * (kw / 2 + 0.03)], [0, a, 0], 0.42, 0.9)
     for (const s of [-1, 1]) windowLit(b, [Math.sin(a) * (W / 2 + 0.03) + Math.cos(a) * 2.3 * s, H * 0.4, Math.cos(a) * (W / 2 + 0.03) - Math.sin(a) * 2.3 * s], [0, a, 0], 0.34, 0.7)
   }
   // quatro torres de canto
-  for (const x of [-1, 1]) for (const z of [-1, 1]) roundTower(b, [x * (W / 2 + 0.35), 0.4, z * (W / 2 + 0.35)], 1.1 + L * 0.08, H * (0.86 + (x === z ? 0.08 : 0)), c, roof)
+  for (const x of [-1, 1]) for (const z of [-1, 1]) roundTower(b, [x * (W / 2 + 0.35), 0.4, z * (W / 2 + 0.35)], 1.1 + G * 0.08, H * (0.86 + (x === z ? 0.08 : 0)), c, roof)
   // portal
   b.box(2.7, 3, 0.8, { c: STONE2, p: [0, 2, W / 2 + 0.25] })
   door(b, [0, 0.6, W / 2 + 0.62], [0, 0, 0], 1.6, 2.2)
@@ -235,7 +239,7 @@ function castle(b: MeshBuilder, tier: number) {
     b.box(0.85, 2.3, 0.05, { c: BLUE, p: [2.25 * s, H * 0.42 + 0.4, W / 2 + 0.06] })
     b.plate([[0, -0.22], [0.18, 0], [0, 0.22], [-0.18, 0]], 0.05, { c: GOLD, metal: 0.7, p: [2.25 * s, H * 0.45 + 0.4, W / 2 + 0.09] })
   }
-  flag(b, [0, kh + 3.2 + L * 0.9, 0], 2.1, BLUE, 1.5, 0.85)
+  flag(b, [0, kh + 3.2 + G * 0.9, 0], 2.1, BLUE, 1.5, 0.85)
   if (L >= 1) {
     for (const x of [-1, 1]) for (const z of [-1, 1]) flag(b, [x * (W / 2 + 0.35), H * 0.9 + 3.6, z * (W / 2 + 0.35)], 1.4, x === z ? BLUE : '#7a2f8a')
     b.bone(BONE.giro, [0, kh * 0.55, 0])
@@ -259,6 +263,50 @@ function castle(b: MeshBuilder, tier: number) {
       b.ball(0.24, { c: GOLD, metal: 0.85, p: [2.6 * s, 3, W / 2 + 1.4] })
       b.box(0.08, 1.6, 0.08, { c: GOLD, metal: 0.9, p: [2.6 * s, 2.2, W / 2 + 1.75] })
     }
+  }
+  const R = W / 2 + 0.55
+  const sides = [0, 1, 2, 3].map(i => (i * Math.PI) / 2)
+  if (X >= 1) {
+    // 6: torres no meio dos lados e guaritas sobre o portal
+    for (const a of [sides[1]!, sides[2]!, sides[3]!]) roundTower(b, [Math.sin(a) * R, 0.4, Math.cos(a) * R], 0.95, H * 0.74, c, roof)
+    for (const s of [1, -1]) roundTower(b, [1.75 * s, 0.4, W / 2 + 0.55], 0.62, H * 0.6, c, roof)
+  }
+  if (X >= 2) {
+    // 7: segundo corpo entre o pátio e o torreão, com ameias próprias
+    const m = kw + 1.5
+    b.box(m, H * 0.36, m, { c, p: [0, H * 0.8 + 0.7, 0], ao: 0.3, jitter: 0.05 })
+    b.box(m + 0.4, 0.3, m + 0.4, { c: STONE2, p: [0, H * 0.98 + 0.75, 0] })
+    battlements(b, m + 0.1, H * 0.98 + 0.88, 6, c, 0.38)
+    for (const x of [-1, 1]) for (const z of [-1, 1]) roundTower(b, [x * (m / 2), H * 0.62, z * (m / 2)], 0.62, H * 0.52, c, roof)
+  }
+  if (X >= 3) {
+    // 8: frisos e placas de ouro nas quatro faces
+    for (const a of sides) {
+      const f = (r: number, y: number, o = 0): V3 => [Math.sin(a) * r + Math.cos(a) * o, y, Math.cos(a) * r - Math.sin(a) * o]
+      for (const o of [-1, 1]) b.box(0.3, H * 0.6, 0.16, { c: GOLD, metal: 0.92, p: f(W / 2 + 0.06, H * 0.31 + 0.6, 2.95 * o), r: [0, a, 0] })
+      b.torus(0.62, 0.11, 18, { c: GOLD, metal: 0.95, p: f(kw / 2 + 0.06, kh * 0.95), r: [0, a, 0] })
+      b.ball(0.34, { c: '#ffe6a0', glow: 1.7, p: f(kw / 2 + 0.05, kh * 0.95), s: [1, 1, 0.4] })
+    }
+  }
+  if (X >= 4) {
+    // 9: cristais celestes nas torres de canto e um anel que gira em volta do torreão
+    for (const x of [-1, 1]) for (const z of [-1, 1]) {
+      const y = H * (0.86 + (x === z ? 0.08 : 0)) + 4.5
+      b.ball(0.36, { c: '#8fd0ff', glow: 2.2, p: [x * R * 0.985, y, z * R * 0.985], s: [0.7, 1.9, 0.7] }, 0)
+    }
+    b.bone(BONE.giro, [0, kh * 0.8, 0])
+    b.torus(3.5, 0.09, 40, { c: GOLD, metal: 0.95, p: [0, kh * 0.8, 0], r: [Math.PI / 2 + 0.12, 0, 0] })
+    for (let i = 0; i < 8; i++) b.ball(0.2, { c: '#bfe4ff', glow: 2.4, p: [Math.sin(i * 0.785) * 3.5, kh * 0.8 + Math.cos(i * 0.785) * 0.42, Math.cos(i * 0.785) * 3.5], s: [0.7, 1.7, 0.7] }, 0)
+    b.bone(BONE.corpo)
+  }
+  if (X >= 5) {
+    // 10: sol de ouro suspenso sobre o torreão
+    const y = kh + 6.9
+    b.ball(0.85, { c: '#ffd76a', glow: 2.6, p: [0, y, 0] })
+    b.bone(BONE.giro, [0, y, 0])
+    b.torus(1.5, 0.1, 30, { c: GOLD, metal: 0.95, p: [0, y, 0], r: [Math.PI / 2 - 0.3, 0, 0] })
+    for (let i = 0; i < 12; i++) b.cyl(0, 0.13, i % 2 ? 0.8 : 1.3, 4, { c: '#ffe49a', glow: 1.6, p: [Math.sin(i * 0.5236) * (i % 2 ? 1.95 : 2.2), y, Math.cos(i * 0.5236) * (i % 2 ? 1.95 : 2.2)], r: [Math.PI / 2, 0, -i * 0.5236] })
+    b.bone(BONE.corpo)
   }
 }
 
@@ -526,6 +574,13 @@ const OTHERS: Partial<Record<BuildingId, (b: MeshBuilder, t: number) => void>> =
     b.ball(0.2, { c: THATCH, p: [1.8, 1.55, 2.3] })
     b.box(1.1, 0.12, 0.12, { c: WOOD, p: [1.8, 1.15, 2.3] })
     flag(b, [0, 4.6, 0.8], 1.6)
+    if (t >= 5) for (const s of [1, -1]) roundTower(b, [2.45 * s, 0, -2.1], 0.6, 2.6 + (t - 5) * 0.35, STONE, roofOf(t))
+    if (t >= 6) for (const s of [1, -1]) {
+      b.box(4.9, 0.16, 0.16, { c: GOLD, metal: 0.92, p: [0, 2.72, s > 0 ? 1.4 : -2.4] })
+      flag(b, [2.45 * s, 4.9 + (t - 5) * 0.35, -2.1], 1.1, '#7a2f8a', 0.9, 0.5)
+    }
+    if (t >= 7) for (const s of [1, -1]) roundTower(b, [2.45 * s, 0, 1.1], 0.52, 2.4 + (t - 7) * 0.3, '#b9b6aa', roofOf(t))
+    if (t >= 8) for (const s of [1, -1]) b.ball(0.3, { c: '#ffe6a0', glow: 1.8, p: [2.45 * s, 4.75, 1.1] })
   },
   hospital: (b, t) => {
     house(b, [0, 0, -0.3], 0, 4, 3.8, 2 + t * 0.1, '#b9c4c9', t >= 3)
@@ -638,6 +693,6 @@ export function buildBuilding(type: BuildingId, tier: number, hi: boolean, post 
   else (TOWERS[type] ?? OTHERS[type])!(b, tier)
   return b.build()
 }
-/** Modelo exibido para um nível: 5 aparências, uma a cada dois níveis (muralhas e castelo: uma por nível). */
+/** Modelo exibido para um nível: 5 aparências, uma a cada dois níveis (muralha: uma por nível até 5; castelo: até 10; quartel: até o 15). */
 export const tierOf = (type: BuildingId, level: number) =>
-  type === 'castelo' || type === 'muralha' || type === 'portao' ? Math.min(5, level) : Math.min(5, 1 + Math.floor(level / 2))
+  type === 'castelo' ? Math.min(10, level) : type === 'muralha' || type === 'portao' ? Math.min(5, level) : Math.min(type === 'quartel' ? 8 : 5, 1 + Math.floor(level / 2))

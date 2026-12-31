@@ -13,10 +13,7 @@ onMounted(() => {
   requestAnimationFrame(f)
 })
 const again = () => g.start(a.account.lastClass, a.account.lastMap)
-function legacy() {
-  g.toMenu()
-  g.page = 'legado'
-}
+const legacy = () => g.leave('legado')
 </script>
 <template>
   <div class="vinheta pointer-events-auto absolute inset-0 grid place-items-center overflow-hidden p-4" role="dialog" aria-label="Fim da partida">
@@ -29,7 +26,7 @@ function legacy() {
         <div v-for="c in r.achievements" :key="c.id" class="cova mt-2 flex items-center gap-3 p-2"><GIcon :name="c.icon" size="2rem" class="text-ouro" /><div class="flex-1 leading-tight"><b>{{ c.name }}</b><div class="text-[.92rem] text-areia">{{ c.desc }}</div></div><b class="num text-ouro">+{{ c.reward }}</b></div>
         <p v-if="r.items" class="mb-0 mt-2 text-center text-areia">Seu equipamento voltou para o inventário da conta.</p>
       </div>
-      <footer class="flex flex-wrap justify-center gap-4 pb-1 pt-4"><button class="btn btn-verde" data-teste="denovo" @click="again()">Jogar de novo</button><button class="btn btn-ouro" @click="legacy()">Gastar legado</button><button class="btn" @click="g.toMenu()">Menu principal</button></footer>
+      <footer class="flex flex-wrap justify-center gap-4 pb-1 pt-4"><button class="btn btn-verde" data-teste="denovo" @click="again()">Jogar de novo</button><button class="btn btn-ouro" @click="legacy()">Gastar legado</button><button class="btn" @click="g.leave()">Menu principal</button></footer>
     </section>
   </div>
 </template>

@@ -67,7 +67,8 @@ export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
   const legX = 0.105 * (0.55 + k * 0.45)
   for (const s of [1, -1]) {
     const x = legX * s
-    const hip: V3 = [x, HIP + my, 0]
+    // o deslocamento em z avisa o shader que há túnica por cima: passada curta
+    const hip: V3 = [x, HIP + my, o.robe ? 0.05 : 0]
     const knee: V3 = [x * 1.06, KNEE + my, 0.012]
     const legC = plate ? metal : sk ? bone : o.bare || A === 0 ? o.cloth2 : A === 1 ? '#3a2616' : MAIL
     const lm = plate ? M : 0
@@ -93,8 +94,8 @@ export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
         // tassetas acompanham a coxa
         if (b.hi && plate) {
           for (let i = 0; i < 3; i++) {
-            b.push([x * 1.25, 0.87 - i * 0.075, 0.118 * k + i * 0.012], [-0.16, s * 0.28, 0])
-            b.curved(0.115, v => (0.1 - i * 0.007) * k * (1 - v * v * 0.12), 0.045, { c: metal, metal: 0.88, ao: 0.35 }, -1, 1, 0, 1, false)
+            b.push([x * 1.25, 0.87 - i * 0.075, 0.138 * k + i * 0.017], [-0.24, s * 0.34, 0])
+            b.curved(0.115, v => (0.084 - i * 0.005) * k * (v < 0.6 ? 1 : 1 - Math.pow((v - 0.6) / 0.4, 2) * 0.55), 0.12, { c: metal, metal: 0.88, ao: 0.35 }, -1, 1, 0, 1, false)
             b.pop()
           }
         }
@@ -132,7 +133,7 @@ export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
   }
 
   /* ------------------------------------------------------------ tronco */
-  b.bone(BONE.corpo, [0, HIP, 0])
+  b.bone(BONE.corpo, [0, HIP + my, 0])
   const lean = o.hunch ?? 0
   b.push([0, HIP, 0], [lean, 0, 0])
   b.push([0, -HIP, 0])
@@ -146,10 +147,12 @@ export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
       { y: 1.07, w: 0.292 * k * grow, d: 0.2 * k, z: 0.004 },
       { y: 1.21, w: 0.36 * k, d: 0.24 * k, z: 0.012 },
       { y: 1.34, w: 0.415 * k, d: 0.262 * k, z: 0.014 },
-      { y: 1.44, w: 0.38 * k, d: 0.225 * k },
-      { y: 1.51, w: 0.23 * k, d: 0.17 * k, z: -0.008 },
+      { y: 1.44, w: 0.41 * k, d: 0.228 * k },
+      { y: 1.5, w: 0.29 * k, d: 0.18 * k, z: -0.008 },
       { y: 1.555, w: 0.14, d: 0.14, z: -0.004 },
     ], { c: base, surf: A === 2 && !o.bare ? SURF.malha : undefined, metal: A === 2 && !o.bare ? 0.45 : 0, ao: 0.3 })
+    // músculo do ombro: liga o braço ao tronco em qualquer pose
+    for (const s of [1, -1]) b.ball(0.088 * k, { c: base, surf: A === 2 && !o.bare ? SURF.malha : undefined, metal: A === 2 && !o.bare ? 0.45 : 0, p: [0.176 * s * k, 1.412, -0.002], s: [1.12, 0.86, 0.98], r: [0, 0, -0.35 * s] })
     if (o.bare) bareChest(b, o, k, skin, leather, trim)
     else if (plate) cuirass(b, o, k, metal, trim)
     else if (A === 2) {
@@ -167,7 +170,7 @@ export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
 
   /* --------------------------------------------------------- ombreiras */
   const shX = 0.222 * k
-  const sh = o.shoulders ?? (plate ? 1 : A === 2 ? 0.8 : 0)
+  const sh = o.shoulders ?? (plate ? 1 : A === 2 ? 0.8 : A === 1 ? 0.5 : 0)
   if (sh > 0) for (const s of [1, -1]) {
     const c = sk ? '#5a554a' : A === 1 ? leather : metal
     const m = A === 1 ? 0 : 0.88
@@ -211,8 +214,7 @@ export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
     b.bone(s > 0 ? BONE.bracoE : BONE.bracoD, sho)
     const armC = plate ? metal : o.bare ? skin : A === 2 ? MAIL : o.cloth
     if (sk) b.body([{ y: elY, w: 0.055, d: 0.055 }, { y: 1.28, w: 0.04, d: 0.04 }, { y: 1.44, w: 0.07, d: 0.07 }], { c: bone, p: [x, 0, 0] })
-    else b.body([{ y: elY - 0.03, w: 0.096 * k, d: 0.1 * k, x: hx - x }, { y: 1.24, w: 0.115 * k, d: 0.125 * k, z: 0.006 }, { y: 1.35, w: 0.128 * k, d: 0.142 * k }, { y: 1.44, w: 0.12 * k, d: 0.135 * k }, { y: 1.5, w: 0.06 * k, d: 0.08 * k }], { c: armC, metal: plate ? M : A === 2 && !o.bare ? 0.45 : 0, surf: A === 2 && !o.bare ? SURF.malha : undefined, p: [x, 0, 0] })
-    if (!sk) b.ball(0.07 * k, { c: armC, metal: plate ? M : A === 2 && !o.bare ? 0.45 : 0, surf: A === 2 && !o.bare ? SURF.malha : undefined, p: [x * 0.96, 1.435, 0], s: [1, 0.95, 1.05] })
+    else b.body([{ y: elY - 0.03, w: 0.096 * k, d: 0.1 * k, x: hx - x }, { y: 1.24, w: 0.115 * k, d: 0.125 * k, z: 0.006 }, { y: 1.35, w: 0.132 * k, d: 0.145 * k }, { y: 1.42, w: 0.128 * k, d: 0.142 * k, x: -0.004 * s }, { y: 1.47, w: 0.1 * k, d: 0.112 * k, x: -0.012 * s }, { y: 1.495, w: 0.045 * k, d: 0.05 * k, x: -0.018 * s }], { c: armC, metal: plate ? M : A === 2 && !o.bare ? 0.45 : 0, surf: A === 2 && !o.bare ? SURF.malha : undefined, p: [x, 0, 0] })
     if (b.hi && o.bare) b.torus(0.062 * k, 0.012, 10, { c: trim, metal: 0.85, p: [x, 1.27, 0.004], r: [Math.PI / 2, 0, 0], s: [1, 1.08, 1.6] })
     b.bone(s > 0 ? BONE.anteE : BONE.anteD, elb, sho)
     if (sk) {
@@ -226,7 +228,7 @@ export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
         b.body([{ y: 0.89, w: 0.062 * k, d: 0.065 * k }, { y: elY, w: 0.085 * k, d: 0.09 * k }], { c: skin, p: [hx, 0, 0] })
       } else {
         const guard = plate ? metal : A >= 1 || o.bare ? leather : o.cloth2
-        b.body([{ y: 0.9, w: 0.072 * k, d: 0.076 * k }, { y: 0.98, w: 0.088 * k, d: 0.095 * k }, { y: 1.08, w: 0.112 * k, d: 0.118 * k, z: -0.004 }, { y: elY + 0.025, w: 0.094 * k, d: 0.1 * k }], { c: guard, metal: plate ? 0.88 : 0, p: [hx, 0, 0] })
+        b.body([{ y: 0.9, w: 0.072 * k, d: 0.076 * k }, { y: 0.98, w: 0.088 * k, d: 0.095 * k }, { y: 1.08, w: 0.112 * k, d: 0.118 * k, z: -0.004 }, { y: elY + 0.03, w: 0.11 * k, d: 0.118 * k }], { c: guard, metal: plate ? 0.88 : 0, p: [hx, 0, 0] })
         if (b.hi) {
           if (plate) {
             b.ball(0.058 * k, { c: metal, metal: 0.9, p: [hx, elY, -0.012] })
@@ -238,6 +240,8 @@ export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
       }
       hand(b, hx, hY, s, plate ? '#6a6660' : A >= 1 ? '#3a2616' : skin, plate ? 0.6 : 0, Math.sqrt(k))
     }
+    // o que está na mão gira pelo punho (o shader acha a mão a partir do cotovelo e do ombro)
+    b.bone(s < 0 ? BONE.arma : BONE.escudo, elb, sho)
     if (s < 0) weapon(b, o, hx, hY, 1)
     else offhand(b, o, hx, hY, metal, trim)
     b.pop()
@@ -258,10 +262,10 @@ export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
       const hem = v > 0.98 ? (Math.sin(u * 23) + Math.sin(u * 41)) * 0.014 : 0
       return [(u - 0.5) * W * wide, 1.49 - v * len + hem - Math.abs(u - 0.5) * 0.05, -0.1 * k - wrap * 0.055 * k - v * 0.1 + fold]
     })
-    b.bone(BONE.corpo, [0, HIP, 0])
+    b.bone(BONE.corpo, [0, HIP + my, 0])
     // manto preso no pescoço por um broche
     b.push([0, 0, lean * 0.45])
-    b.skirt([{ y: 1.545, w: 0.17 * k, d: 0.165 * k, z: -0.01 }, { y: 1.5, w: 0.3 * k, d: 0.225 * k, z: -0.008 }, { y: 1.42, w: (plate ? 0.4 : 0.46) * k, d: 0.3 * k, z: -0.012 }], 7, 0.05, { c: o.cape, ao: 0.4 })
+    b.skirt([{ y: 1.545, w: 0.17 * k, d: 0.165 * k, z: -0.01 }, { y: 1.5, w: (plate || A === 2 ? 0.3 : 0.36) * k, d: 0.225 * k, z: -0.008 }, { y: 1.42, w: (plate || A === 2 ? 0.4 : 0.56) * k, d: 0.3 * k, z: -0.012 }], 7, 0.05, { c: o.cape, ao: 0.4 })
     if (b.hi) for (const s of [1, -1]) b.ball(0.022, { c: trim, metal: 0.95, p: [0.075 * s * k, 1.475, 0.118 * k], s: [1, 1, 0.6] }, 0)
     b.pop()
   }
@@ -278,15 +282,16 @@ function clothes(b: MeshBuilder, o: HumanoidOpts, k: number, metal: string, trim
       // estola frontal e manto sobre os ombros
       for (const s of [1, -1]) b.cloth(0.07, 1, 1, 5, { c: o.cloth2 === o.cloth ? trim : o.cloth2, ao: 0.2 }, (u, v) => [(0.045 + u * 0.055) * s * k * (1 + v * 0.45), 1.46 - v * 1.08, (0.122 + Math.pow(v, 1.4) * 0.15 - (v < 0.15 ? 0.03 : 0)) * k + 0.012])
       for (const s of [1, -1]) b.box(0.05, 0.05, 0.012, { c: trim, metal: 0.8, p: [0.095 * s * k, 0.5, 0.232 * k], r: [-0.12, 0, 0.78] })
-      if (!o.cape) b.skirt([{ y: 1.53, w: 0.19 * k, d: 0.18 * k }, { y: 1.47, w: 0.36 * k, d: 0.25 * k }, { y: 1.35, w: 0.48 * k, d: 0.32 * k }], 8, 0.05, { c: o.cloth2, ao: 0.3 }, 0.015)
+      if (!o.cape) b.skirt([{ y: 1.53, w: 0.19 * k, d: 0.18 * k }, { y: 1.485, w: 0.42 * k, d: 0.25 * k }, { y: 1.42, w: 0.58 * k, d: 0.31 * k }, { y: 1.31, w: 0.63 * k, d: 0.36 * k }], 8, 0.05, { c: o.cloth2, ao: 0.3 }, 0.015)
     }
   } else {
+    const plate = A >= 3
     const long = A === 0 || o.bare ? 0.6 : 0.64
-    b.skirt([{ y: 1.0, w: 0.315 * k, d: 0.225 * k }, { y: 0.86, w: 0.38 * k, d: 0.29 * k }, { y: long, w: 0.47 * k, d: 0.39 * k }], 9, 0.07, { c: A === 2 ? MAIL : o.cloth, surf: A === 2 ? SURF.malha : undefined, metal: A === 2 ? 0.45 : 0, ao: 0.45 }, A === 0 ? 0.035 : 0.012)
+    b.skirt([{ y: 1.0, w: (plate ? 0.28 : 0.315) * k, d: (plate ? 0.19 : 0.225) * k }, { y: plate ? 0.9 : 0.94, w: (plate ? 0.34 : 0.385) * k, d: (plate ? 0.25 : 0.27) * k }, { y: 0.84, w: (plate ? 0.425 : 0.435) * k, d: 0.32 * k }, { y: long, w: 0.49 * k, d: 0.4 * k }], 9, 0.07, { c: A === 2 ? MAIL : o.cloth, surf: A === 2 ? SURF.malha : undefined, metal: A === 2 ? 0.45 : 0, ao: 0.45 }, A === 0 ? 0.035 : 0.012)
     if (A >= 2 && !o.bare) {
       // tabardo com barra bordada, à frente e atrás
-      for (const s of [1, -1]) {
-        const z = (v: number) => s * (0.122 + v * 0.1) * k + s * 0.012
+      for (const s of o.cape ? [1] : [1, -1]) {
+        const z = (v: number) => s * (0.15 + v * 0.095) * k + s * 0.012
         b.cloth(0.2, 0.5, b.hi ? 5 : 2, 4, { c: o.cloth, ao: 0.35 }, (u, v) => [(u - 0.5) * (0.19 + v * 0.05) * k * s, 0.98 - v * 0.47 + (v > 0.95 ? -Math.cos((u - 0.5) * Math.PI) * 0.045 : 0), z(v) + Math.sin(u * 9) * 0.006 * v])
         if (b.hi) b.cloth(0.2, 0.05, 5, 1, { c: trim, metal: 0.4 }, (u, v) => [(u - 0.5) * 0.246 * k * s, 0.565 - v * 0.03 - Math.cos((u - 0.5) * Math.PI) * 0.045 * (0.6 + v * 0.4), z(0.95) + s * 0.005 + Math.sin(u * 9) * 0.006])
       }
@@ -294,8 +299,8 @@ function clothes(b: MeshBuilder, o: HumanoidOpts, k: number, metal: string, trim
       // tiras de couro rebitadas
       for (let i = 0; i < 11; i++) {
         const a = (i / 11) * Math.PI * 2
-        b.push([Math.sin(a) * 0.168 * k, 0.95, Math.cos(a) * 0.122 * k], [0, a, 0])
-        b.push([0, 0, 0], [-0.2, 0, 0])
+        b.push([Math.sin(a) * 0.192 * k, 0.965, Math.cos(a) * 0.137 * k], [0, a, 0])
+        b.push([0, 0, 0], [-0.24, 0, 0])
         b.box(0.066 * k, 0.21, 0.012, { c: leather, p: [0, -0.1, 0.012], ao: 0.4 })
         b.ball(0.011, { c: trim, metal: 0.85, p: [0, -0.17, 0.022] }, 0)
         b.pop().pop()
@@ -306,7 +311,7 @@ function clothes(b: MeshBuilder, o: HumanoidOpts, k: number, metal: string, trim
   // cinto, fivela, bolsa, cantil e bainha
   b.body([{ y: 0.965, w: 0.33 * k, d: 0.24 * k }, { y: 1.0, w: 0.335 * k, d: 0.245 * k }, { y: 1.035, w: 0.325 * k, d: 0.235 * k }], { c: o.robe ? trim : '#2c1c10', metal: 0 })
   if (!b.hi) return
-  b.torus(0.032, 0.0085, 10, { c: trim, metal: 0.95, p: [0, 1, 0.126 * k], s: [1, 1, 1] })
+  b.torus(0.032, 0.0085, 10, { c: trim, metal: 0.95, p: [0, 1, (o.armor >= 3 ? 0.156 : 0.13) * k], s: [1, 1, 1] })
   b.push([0.155 * k, 0.93, 0.05], [0, 0.9, 0])
   b.body([{ y: -0.055, w: 0.075, d: 0.05 }, { y: 0, w: 0.095, d: 0.065 }, { y: 0.045, w: 0.08, d: 0.05 }], { c: leather })
   b.box(0.092, 0.035, 0.012, { c: '#3a2616', p: [0, 0.028, 0.034], r: [0.15, 0, 0] })
@@ -462,7 +467,7 @@ function shade(c: string, f: number) {
 
 /** Cabelo em mechas; `low` é usado sob elmos e chapéus, só com as pontas aparecendo. */
 function hair(b: MeshBuilder, c: string, low = false) {
-  if (!low) b.dome(0.118, 1.62, { c, p: [0, 0.028, -0.014], s: [0.92, 1.06, 1.08], r: [-0.3, 0, 0], jitter: 0.1 })
+  if (!low) b.dome(0.126, 1.72, { c, p: [0, 0.032, -0.012], s: [0.92, 1.08, 1.08], r: [-0.2, 0, 0], jitter: 0.04 })
   if (!b.hi) return
   const n = low ? 8 : 13
   for (let i = 0; i < n; i++) {
@@ -519,13 +524,19 @@ function helm(b: MeshBuilder, o: HumanoidOpts, metal: string, trim: string, leat
       }
       break
     case 'capuz': {
-      b.dome(0.142, 2.5, { c: o.cloth2, p: [0, -0.004, -0.016], s: [0.94, 1.16, 1.06], r: [0.1, 0, 0], ao: 0.3 }, b.hi ? 1.75 : 1.4)
-      if (b.hi) {
-        b.dome(0.136, 2.45, { c: '#15110f', p: [0, -0.004, -0.018], s: [-0.93, 1.14, 1.04], r: [0.1, 0, 0], ao: 0 }, 1.8)
-        // aba do capuz projetada sobre a testa
-        b.tube([[-0.092, -0.12, 0.078], [-0.108, 0.02, 0.098], [-0.066, 0.13, 0.108], [0, 0.168, 0.112], [0.066, 0.13, 0.108], [0.108, 0.02, 0.098], [0.092, -0.12, 0.078]], [0.016, 0.018, 0.02, 0.022, 0.02, 0.018, 0.016], 6, { c: o.cloth2 })
-        b.tube([[0, 0.12, -0.08], [0, 0.11, -0.17], [0, 0.03, -0.22]], [0.062, 0.042, 0], 7, { c: o.cloth2 })
+      // pano que nasce na borda do rosto, contorna o crânio e termina em bico na nuca
+      const rim = (t: number): V3 => {
+        const a = (t - 0.5) * 4.5
+        const c = Math.cos(a)
+        return [Math.sin(a) * (c > 0 ? 0.112 : 0.116 + c * 0.03), c * (c > 0 ? 0.186 : 0.17) - 0.004, 0.098 + c * 0.022 + Math.max(0, c) * 0.012]
       }
+      b.cloth(1, 1, b.hi ? 16 : 8, b.hi ? 7 : 4, { c: o.cloth2, ao: 0.3 }, (u, v) => {
+        const [x, y, z] = rim(u)
+        const q = Math.sqrt(Math.max(0, 1 - Math.pow(v, 3.4)))
+        const fold = 1 + Math.sin(u * 15 + v * 4) * 0.022 * v
+        return [x * q * fold * (1 + Math.sin(v * Math.PI) * 0.06), y * q * fold - v * v * v * 0.05, z + (-0.225 - z) * Math.pow(v, 0.9)]
+      })
+      if (b.hi) b.tube(Array.from({ length: 9 }, (_, n) => rim(n / 8)), [0.013, 0.015, 0.016, 0.018, 0.019, 0.018, 0.016, 0.015, 0.013], 6, { c: o.cloth2 })
       if (!o.cape) b.skirt([{ y: -0.15, w: 0.215, d: 0.22, z: -0.012 }, { y: -0.2, w: 0.33, d: 0.275, z: -0.01 }, { y: -0.3, w: 0.44, d: 0.34, z: -0.012 }], 7, 0.05, { c: o.cloth2, ao: 0.35 }, 0.02)
       else b.skirt([{ y: -0.14, w: 0.21, d: 0.215, z: -0.012 }, { y: -0.21, w: 0.27, d: 0.25, z: -0.012 }], 6, 0.05, { c: o.cloth2 })
       break

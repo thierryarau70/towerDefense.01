@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BALANCE } from '~/game/data/balance'
 const g = useGameStore()
 const a = useAccountStore()
 const h = computed(() => g.hud)
@@ -47,7 +48,7 @@ const clean = computed(() => g.ui.touch && a.settings.cleanHud)
 
       <!-- barra de combate no computador -->
       <div v-if="!g.ui.touch" class="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-end gap-3">
-        <button class="selo pointer-events-auto" style="--d: 3.4rem; --k: #2f5a3a" :class="!h.hero.canDodge && 'opacity-60'" aria-label="Esquivar" v-dica="{ title: 'Esquivar', text: 'Rolamento rápido que atravessa inimigos e evita dano. Gasta energia.', rows: [['Tecla', 'Espaço']] }" @click="g.engine?.dodge()"><GIcon name="dodging" size="62%" /><span class="tecla">Espaço</span></button>
+        <button class="selo pointer-events-auto" style="--d: 3.4rem; --k: #2f5a3a" :class="!h.hero.canDodge && 'opacity-60'" aria-label="Esquivar" v-dica="{ title: 'Esquivar', text: 'Rolamento rápido que atravessa inimigos e evita dano. Gasta energia.', art: `esquiva-${g.engine!.world!.hero.cls}`, tags: [['ghost', 'Atravessa'], ['shield', 'Sem dano']], key: 'Espaço', stats: [{ icon: 'running-ninja', v: `${BALANCE.hero.dodgeCost} de energia`, bad: !h.hero.canDodge }] }" @click="g.engine?.dodge()"><GIcon name="dodging" size="62%" /><span class="tecla">Espaço</span></button>
         <SkillButton v-for="s in h.skills" :key="s.slot" :s="s" :size="s.slot === 'r' ? '4.7rem' : '4.1rem'" />
       </div>
       <ActionPad v-else :h="h" />

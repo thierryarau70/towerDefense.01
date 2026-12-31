@@ -367,7 +367,7 @@ export class World {
       pickup: BALANCE.hero.pickupRadius + v('pickup'),
     }
     const barracks = Math.max(1, this.bestLevel('quartel'))
-    const base = (1 + 0.1 * (barracks - 1)) * (1 + 0.08 * (this.castle.level - 1))
+    const base = (1 + 0.1 * (Math.min(barracks, 6) - 1) + 0.04 * Math.max(0, barracks - 6)) * (1 + 0.08 * (this.castle.level - 1))
     const train = this.training()
     this.army = {
       hp: base * train.hp * (1 + v('armyHpPct') / 100),
@@ -414,8 +414,10 @@ export class World {
     h.px = h.x
     h.pz = h.z
     h.prot = h.rot
-    for (const u of this.soldiers) { u.px = u.x; u.pz = u.z; u.prot = u.rot }
-    for (const u of this.enemies) { u.px = u.x; u.pz = u.z; u.prot = u.rot }
+    h.pwalk = h.walk
+    h.pmove = h.move
+    h.patk = h.attackAnim
+    for (const list of [this.soldiers, this.enemies]) for (const u of list) { u.px = u.x; u.pz = u.z; u.prot = u.rot; u.pwalk = u.walk; u.pmove = u.move; u.patk = u.attackAnim }
     for (const p of this.projectiles) if (p.active) { p.px = p.x; p.py = p.y; p.pz = p.z }
 
     this.hash.clear()

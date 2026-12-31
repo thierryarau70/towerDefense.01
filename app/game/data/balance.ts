@@ -38,7 +38,7 @@ export const BALANCE = {
   },
 
   army: {
-    hardCap: 60,
+    hardCap: 120,
     xpPerLevel: (l: number) => 26 + 22 * l,
     maxLevel: 20,
     levelBonus: 0.12,
@@ -73,11 +73,11 @@ export const BALANCE = {
   },
 
   castle: {
-    /** nível 1..5 têm modelos próprios; acima disso os atributos crescem continuamente */
+    /** nível 1..10 têm nome e modelo próprios; acima disso os atributos crescem continuamente */
     hp: (l: number) => (l <= 5 ? [2200, 3600, 5800, 9000, 14000][l - 1]! : Math.round(14000 * (1 + 0.18 * (l - 5)))),
     armor: (l: number) => 8 + l * 4,
-    pop: (l: number) => (l <= 5 ? [6, 9, 13, 17, 22][l - 1]! : 22 + (l - 5)),
-    buildRadius: (l: number) => 30 + Math.min(l, 6) * 7,
+    pop: (l: number) => (l <= 10 ? [6, 9, 13, 17, 22, 27, 32, 38, 44, 50][l - 1]! : 50 + (l - 10) * 2),
+    buildRadius: (l: number) => 30 + Math.min(l, 8) * 7,
     dmg: (l: number) => 12 + l * 10,
     range: 17,
     interval: 1.1,
@@ -92,7 +92,7 @@ export const BALANCE = {
       const k = Math.pow(1.22, l - 5)
       return { gold: Math.round(4200 * k), wood: Math.round(1500 * k), stone: Math.round(1900 * k), crystals: Math.round(16 * k) }
     },
-    names: ['Acampamento', 'Vila', 'Fortaleza', 'Cidadela', 'Castelo Real'],
+    names: ['Acampamento', 'Vila', 'Fortaleza', 'Cidadela', 'Castelo Real', 'Castelo Imperial', 'Palácio de Guerra', 'Bastião Dourado', 'Bastião Celeste', 'Bastião Eterno'],
     /** células mínima e máxima da muralha no nível 1; cada nível afasta os quatro lados */
     ringMin: 64,
     ringMax: 85,

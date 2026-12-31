@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { EquipSlot, Item } from '~/game/data/equipment'
-import { BAG_LIMIT, equipItem, FORGE_MAX, forgeCost, forgeItem, sellItem, sellValue, unequipItem } from '~/game/systems/LootSystem'
+import { BAG_LIMIT, equipItem, FORGE_MAX, forgeCost, forgeItem, sellItem, sellMany, sellValue, unequipItem } from '~/game/systems/LootSystem'
 const g = useGameStore()
 const w = () => g.engine!.world!
 const st = computed(() => { void g.rev; const x = w(); return { eq: { ...x.equipped } as Partial<Record<EquipSlot, Item>>, bag: [...x.bag], forge: x.bestLevel('ferreiro'), lv: x.hero.level, cls: x.hero.cls } })
@@ -14,7 +14,7 @@ const stats = computed(() => {
 </script>
 <template>
   <Janela title="Inventário" wide @close="g.closePanel()">
-    <Arsenal :equipped="st.eq" :bag="st.bag" :limit="BAG_LIMIT" :cls="st.cls" :tier="tier">
+    <Arsenal :equipped="st.eq" :bag="st.bag" :limit="BAG_LIMIT" :cls="st.cls" :tier="tier" verb="Vender" unit="ouro" :value="sellValue" @sell="u => g.act(() => { sellMany(w(), u) })">
       <template #actions="{ it, slot, clear }">
         <button v-if="slot" class="btn" @click="g.act(() => unequipItem(w(), slot) ? null : 'Mochila cheia')">Desequipar</button>
         <button v-else class="btn btn-verde" data-teste="equipar" @click="g.act(() => { equipItem(w(), it.uid) })">Equipar</button>

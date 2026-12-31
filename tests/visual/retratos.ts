@@ -32,7 +32,9 @@ function shot(kind: string, id: string, tier: number, size: number, frame: 'corp
   const m = kind === 'heroi' ? heroModel({ cls: id as ClassId, tier, helmTier: tier, shieldTier: tier, bootsTier: tier }) : (TROOP_MODELS as never)[id] ?? (ENEMY_MODELS as never)[id] ?? (BOSS_MODELS as never)[id] ?? (EXTRA_MODELS as never)[id]
   const geo = b ? buildBuilding(id as BuildingId, tier, true) : buildUnit(m, true)
   const batch = new InstancedBatch(geo, b ? mats.building : mats.unit, null, 1, false, s)
-  batch.push(new THREE.Matrix4().makeRotationY(b ? 0.62 : 0.5), 0.9, 0.25, 0, (m as { style?: number })?.style ?? 0)
+  // com a arma em uma mão só, vira para o outro lado: assim ela não passa na frente do rosto
+  const style = (m as { style?: number })?.style ?? 0
+  batch.push(new THREE.Matrix4().makeRotationY(b ? 0.62 : style === 1 || style === 4 ? 0.5 : -0.32), 0.9, 0.25, 0, style)
   batch.end()
   geo.computeBoundingBox()
   const box = geo.boundingBox!
@@ -42,7 +44,7 @@ function shot(kind: string, id: string, tier: number, size: number, frame: 'corp
   const human = kind !== 'construcao' && e.y < 3.6 && e.z < 3
   let look: THREE.Vector3
   let ext: number
-  if (frame === 'busto' && human) { look = new THREE.Vector3(0.03, 1.66, 0); ext = 1.35 } else if (human) { look = new THREE.Vector3(0, 1.17, 0); ext = 2.75 } else { look = c; ext = Math.max(e.y * 1.1, Math.hypot(e.x, e.z) * 0.86) }
+  if (frame === 'busto' && human) { const up = id === 'montado' || id === 'cavalaria' ? 0.5 : 0; look = new THREE.Vector3(0.03, 1.66 + up, 0); ext = 1.35 + up * 0.5 } else if (human) { look = new THREE.Vector3(0, 1.17, 0); ext = 2.75 } else { look = c; ext = Math.max(e.y * 1.1, Math.hypot(e.x, e.z) * 0.86) }
   const d = ext / 2 / Math.tan((11 * Math.PI) / 180)
   const p = b ? 0.42 : 0.12
   cam.position.set(look.x, look.y + Math.sin(p) * d, look.z + Math.cos(p) * d)

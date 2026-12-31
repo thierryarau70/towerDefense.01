@@ -424,7 +424,9 @@ const scenarios = {
     await p.hover('[data-teste=habilidade-q]')
     await p.waitForSelector('[data-teste=dica]')
     const tip = await p.textContent('[data-teste=dica]')
-    ok(/Investida/.test(tip) && /Mana/.test(tip) && /Recarga/.test(tip), `dica incompleta: ${tip}`)
+    ok(/Investida/.test(tip) && /Atordoa/.test(tip) && /14/.test(tip) && /7 s/.test(tip), `carta incompleta: ${tip}`)
+    ok(await p.locator('[data-teste=dica] img').evaluate(async (i) => { await i.decode(); return i.naturalWidth }) === 800, 'a pintura da habilidade não carregou')
+    if (shots) await p.screenshot({ path: join(shots, 'carta.png') })
     await p.mouse.move(500, 300)
     await p.waitForSelector('[data-teste=dica]', { state: 'detached' })
     // construtor contratado conserta sozinho
@@ -492,6 +494,84 @@ const scenarios = {
     return t
   },
 
+  async 'carregamento, o que mudou, castelo alto e venda em lote'(url) {
+    // a abertura animada aparece antes do jogo e some sozinha
+    const t = await boot(url)
+    const p = t.page
+    await p.waitForSelector('#abertura', { state: 'detached' })
+    ok(!(await p.locator('[data-teste=fechar-novidades]').count()), 'quem está começando não precisa ver as novidades')
+    await p.goto(`${url}/?debug=1`, { waitUntil: 'commit' })
+    await p.waitForSelector('#abertura .castelo')
+    if (shots) { await p.waitForTimeout(900); await p.screenshot({ path: join(shots, 'abertura.png') }) }
+    await menu(p)
+    await light(p)
+    await p.waitForSelector('#abertura', { state: 'detached' })
+    // começar mostra a pintura do herói e o tempo do jogo espera
+    await p.click('[data-teste=jogar]')
+    await p.click('[data-teste=classe-guerreiro]')
+    await p.click('[data-teste=comecar]')
+    await p.waitForSelector('[data-teste=carregando]')
+    ok(/Guerreiro/.test(await p.textContent('[data-teste=carregando]')), 'o carregamento não diz quem vai lutar')
+    if (shots) { await p.waitForTimeout(350); await p.screenshot({ path: join(shots, 'carregando.png') }) }
+    await p.waitForSelector('[data-teste=carregando]', { state: 'detached' })
+    ok(await world(p, w => w.stats.time) < 1.5, 'a partida correu escondida atrás do carregamento')
+    await p.click('[data-teste=pular-tutorial]')
+    // castelo acima do nível 5
+    await world(p, (w, _e, s) => { w.castle.level = 5; Object.assign(w.res, { gold: 90000, wood: 90000, stone: 90000, crystals: 900 }); s.openBuilding(w.castle.id) })
+    await p.click('[data-teste=evoluir]')
+    await until(p, w => w.castle.level === 6, 'castelo no nível 6')
+    ok(await world(p, w => w.buildingName(w.castle)) === 'Castelo Imperial', 'o castelo não mudou de nome')
+    await until(p, (_w, e) => !e.pauses.has('cena'), 'fim da cena do castelo')
+    // mochila inteira vendida de uma vez, sem mexer no que está equipado
+    await world(p, (w) => { w.bag = Array.from({ length: 9 }, (_, i) => ({ uid: `t${i}`, kind: 'anel', name: `Anel ${i}`, icon: 'ring', rarity: i < 5 ? 'comum' : 'epico', ilvl: 5, plus: 0, stats: {} })) })
+    await p.keyboard.press('i')
+    await p.click('[data-teste=vender-todos]')
+    if (shots) await p.screenshot({ path: join(shots, 'vender.png') })
+    ok(await p.locator('[data-teste=vender-lote]').count() === 2, 'faltou a opção de vender só os comuns')
+    const gold = await world(p, w => w.res.gold)
+    await p.locator('[data-teste=vender-lote]').nth(1).click()
+    ok(await world(p, w => w.bag.length) === 4, 'os comuns não foram vendidos')
+    await p.click('[data-teste=vender-todos]')
+    await p.locator('[data-teste=vender-lote]').first().click()
+    ok(await world(p, w => w.bag.length) === 0 && await world(p, w => w.res.gold) > gold, 'a mochila não foi vendida')
+    // voltar ao menu também tem carregamento
+    await p.keyboard.press('Escape')
+    await p.keyboard.press('p')
+    await p.click('[data-teste=sair]')
+    await p.waitForSelector('[data-teste=carregando]')
+    await p.waitForSelector('[data-teste=carregando]', { state: 'detached' })
+    await p.waitForSelector('[data-teste=continuar]')
+    // depois de uma atualização, a lista abre uma única vez
+    await p.evaluate(() => new Promise((res, rej) => {
+      const r = indexedDB.open('eternal-bastion')
+      r.onsuccess = () => {
+        const s = r.result.transaction('dados', 'readwrite').objectStore('dados')
+        const g = s.get('ajustes')
+        g.onsuccess = () => {
+          const data = { ...g.result.data, news: 1 }
+          let h = 0x811C9DC5
+          for (const c of JSON.stringify(data)) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193)
+          s.put({ ...g.result, data, sum: h >>> 0 }, 'ajustes').onsuccess = () => { r.result.close(); res() }
+        }
+      }
+      r.onerror = rej
+    }))
+    await p.reload()
+    await menu(p)
+    await p.waitForSelector('[data-teste=novidade-2] >> text=Novo')
+    ok(!(await p.locator('[data-teste=novidade-1] >> text=Novo').count()), 'novidade já vista marcada como nova')
+    await p.waitForSelector('#abertura', { state: 'detached' })
+    if (shots) await p.screenshot({ path: join(shots, 'novidades.png') })
+    await p.click('[data-teste=fechar-novidades]')
+    await p.waitForTimeout(400)
+    await p.reload()
+    await menu(p)
+    await p.waitForSelector('#abertura', { state: 'detached' })
+    ok(!(await p.locator('[data-teste=fechar-novidades]').count()), 'as novidades abriram de novo')
+    await p.click('[data-teste=menu-novidades]')
+    await p.waitForSelector('[data-teste=novidade-1]')
+    return t
+  },
   async 'instalação e funcionamento offline'(url) {
     const t = await boot(url, { serviceWorkers: 'allow' })
     const p = t.page
@@ -516,6 +596,7 @@ const scenarios = {
     await t.ctx.setOffline(true)
     await p.reload()
     await menu(p)
+    await light(p)
     await begin(p)
     await skip(p, 5)
     ok(await p.evaluate(() => fetch('/audio/sfx/clique.mp3').then(r => r.ok)), 'os sons não estão disponíveis offline')
@@ -565,7 +646,7 @@ const scenarios = {
       p.on('load', () => loads++)
       writeFileSync(f, readFileSync(f, 'utf8') + '\n// outra versão\n')
       await p.reload()
-      for (let i = 0; i < 150 && loads < 2; i++) await p.waitForTimeout(100)
+      for (let i = 0; i < 300 && loads < 2; i++) await p.waitForTimeout(100)
       ok(loads === 2, `reabrir o jogo não trouxe a versão nova (${loads})`)
       await menu(p)
       await p.waitForTimeout(2500)

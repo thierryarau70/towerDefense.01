@@ -71,14 +71,65 @@ if (mode === 'jogo') {
   if (mode === 'chefes') { gap = 5; for (const m of Object.values(BOSS_MODELS)) list.push({ g: buildUnit(m, true), style: m.style }) }
   if (mode === 'herois') for (const cls of ['guerreiro', 'arqueiro', 'mago', 'paladino'] as ClassId[]) for (const tier of [0, 2, 4]) { const m = heroModel({ cls, tier, helmTier: tier, shieldTier: tier, bootsTier: tier }); list.push({ g: buildUnit(m, true), style: m.style }) }
   if (mode === 'construcoes') { gap = 7; for (const k of Object.keys(BUILDINGS)) if (k !== 'castelo') list.push({ g: buildBuilding(k as BuildingId, N(q.get('l') ?? 1), true), style: 0 }) }
-  if (mode === 'castelo') { gap = 18; for (let i = 1; i <= 5; i++) list.push({ g: buildBuilding('castelo', i, true), style: 0 }) }
-  const cols = Math.ceil(Math.sqrt(list.length * 2))
+  if (mode === 'castelo') { gap = 18; for (let i = N(q.get('de') ?? 1); i <= 10; i++) list.push({ g: buildBuilding('castelo', i, true), style: 0 }) }
+  // `m=poses`: cada linha é um movimento, cada coluna um instante dele
+  const rows: { mv: number; st: number; atk?: boolean; dead?: boolean }[] = []
+  if (mode === 'poses') {
+    gap = 1.9
+    const mk = (g: THREE.BufferGeometry, r: typeof rows) => r.forEach((o) => { for (let i = 0; i < 10; i++) { list.push({ g: g.clone(), style: o.st }); rows.push(o) } })
+    const hero = (cls: ClassId) => buildUnit(heroModel({ cls, tier: 2, helmTier: 2, shieldTier: 2, bootsTier: 2 }), true)
+    if (q.get('s') === 'andar') mk(hero('guerreiro'), [{ mv: 0, st: 0 }, { mv: 0.5, st: 0 }, { mv: 1, st: 0 }])
+    else if (q.get('s') === 'espada') mk(hero('guerreiro'), [{ mv: 0, st: 0, atk: true }, { mv: 0, st: 0.25, atk: true }, { mv: 0, st: 0.5, atk: true }])
+    else { mk(hero('arqueiro'), [{ mv: 0, st: 1, atk: true }]); mk(hero('mago'), [{ mv: 0, st: 2, atk: true }]); mk(buildUnit(TROOP_MODELS.lanceiro!, true), [{ mv: 0, st: TROOP_MODELS.lanceiro!.style, atk: true }]) }
+  }
+  // `m=perto&s=h:mago:2,t:recruta,i:troll,c:brakk`: cada boneco em uma linha, de frente, de lado, de costas, correndo e no meio do golpe
+  if (mode === 'perto') {
+    const VIEWS: [r: number, mv: number, atk: number][] = [[0.35, 0, 0], [Math.PI / 2, 0, 0], [Math.PI + 0.45, 0, 0], [0.9, 1, 0], [0.9, 0, 0.47], [-0.5, 0, 0.72]]
+    const names = q.get('s')!.split(',')
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100)
+    const cw = innerWidth / VIEWS.length
+    const ch = innerHeight / names.length
+    r.autoClear = false
+    r.setScissorTest(true)
+    scene.fog = null
+    names.forEach((n, y) => {
+      const [k, id, t] = n.split(':') as [string, string, string]
+      const tier = N(t ?? 2)
+      const m = k === 'h' ? heroModel({ cls: id as ClassId, tier, helmTier: tier, shieldTier: tier, bootsTier: tier }) : ({ t: TROOP_MODELS, i: ENEMY_MODELS, c: BOSS_MODELS }[k] as typeof TROOP_MODELS)[id as 'recruta']
+      const geo = buildUnit(m, true)
+      const b = new InstancedBatch(geo, mats.unit, mats.unitDepth, 1, true, scene)
+      geo.computeBoundingBox()
+      const h = N(q.get('h') ?? Math.max(2.5, geo.boundingBox!.max.y * 1.02))
+      VIEWS.forEach(([rot, mv, atk], x) => {
+        b.begin()
+        b.push(new THREE.Matrix4().makeRotationY(rot), mv ? 0.9 : 0, mv, atk, m.style + (x === 5 ? 0.25 : 0))
+        b.end()
+        const cy = N(q.get('cy') ?? h * 0.5)
+        const half = N(q.get('half') ?? h * 0.56)
+        Object.assign(cam, { left: -half * cw / ch, right: half * cw / ch, top: half, bottom: -half })
+        cam.updateProjectionMatrix()
+        cam.position.set(0, cy + 3.2, 14)
+        cam.lookAt(0, cy, 0)
+        r.setViewport(x * cw, innerHeight - (y + 1) * ch, cw, ch)
+        r.setScissor(x * cw, innerHeight - (y + 1) * ch, cw, ch)
+        SHARED.uTime.value = 1.3
+        r.clear()
+        r.render(scene, cam)
+      })
+      b.begin()
+      b.end()
+    })
+    Object.assign(window, { ready: true, info: r.info.render, tris: [] })
+  } else {
+  const cols = mode === 'poses' ? 10 : Math.ceil(Math.sqrt(list.length * 2))
   const M = new THREE.Matrix4()
   const atk = N(q.get('atk') ?? 0)
   list.forEach((it, i) => {
     const b = new InstancedBatch(it.g, mode === 'construcoes' || mode === 'castelo' ? mats.building : mats.unit, mode === 'construcoes' || mode === 'castelo' ? mats.buildingDepth : mats.unitDepth, 1, true, scene)
     M.makeRotationY(0.3).setPosition(((i % cols) - (cols - 1) / 2) * gap, 0, (Math.floor(i / cols) - 0.5) * gap * 1.25)
-    b.push(M, i, N(q.get('mv') ?? 0.7), atk, it.style)
+    const o = rows[i]
+    const f = (i % 10) / 10
+    if (o) { M.makeRotationY(N(q.get('r') ?? 0.9)).setPosition(((i % cols) - 4.5) * gap, 0, (Math.floor(i / cols) - 1) * gap * 1.7); b.push(M, o.atk ? 0 : f * Math.PI * 2, o.dead ? -f : o.mv, o.atk ? 1 - f - 0.02 : 0, o.st) } else b.push(M, i, N(q.get('mv') ?? 0.7), atk, it.style)
     b.end()
   })
   const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 300)
@@ -88,4 +139,5 @@ if (mode === 'jogo') {
   SHARED.uTime.value = 1.3
   r.render(scene, cam)
   Object.assign(window, { ready: true, info: r.info.render, tris: list.map(l => l.g.getAttribute('position').count / 3) })
+}
 }

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { World } from '../core/World'
-import { lerp, lerpAngle } from '../core/math'
+import { clamp, lerp, lerpAngle, smoothstep, wrapAngle } from '../core/math'
 import { SETS, type EquipSlot, type Item } from '../data/equipment'
 import type { ClassId, Rarity } from '../data/types'
 import type { Hero } from '../entities/Hero'
@@ -23,6 +23,24 @@ const RARE_METAL: Partial<Record<Rarity, string>> = { raro: '#7d9fd4', epico: '#
 const RARE_GLOW: Partial<Record<Rarity, string>> = { raro: '#6fb4ff', epico: '#b98aff', lendario: '#ffcf5a', mitico: '#ff6a55' }
 const RARE_CAPE: Partial<Record<Rarity, string>> = { incomum: '#3f6b3a', raro: '#27509c', epico: '#5a2f8c', lendario: '#a8781f', mitico: '#8e1f26' }
 const ORDER: Rarity[] = ['comum', 'incomum', 'raro', 'epico', 'lendario', 'mitico']
+
+/** Máquinas e feras de quatro patas não dão o passo à frente do golpe. */
+const STILL = new Set(['ariete', 'catapulta', 'catapulta_ini', 'montado', 'cavalaria', 'dragao', 'ignarys'])
+
+/** Leva o instante do acerto (`hit`, de 0 a 1 do golpe) para o meio da animação, onde a arma chega ao alvo. */
+export function warp(anim: number, hit: number) {
+  if (anim <= 0) return 0
+  const q = 1 - anim
+  return 1 - (q < hit ? (q / hit) * 0.5 : 0.5 + ((q - hit) / (1 - hit)) * 0.5)
+}
+/** Golpe entre dois passos da simulação; um golpe novo não volta pelo anterior. */
+const between = (p: number, c: number, a: number) => (c > p ? c : lerp(p, c, a))
+/** Avanço do corpo na hora do golpe, em metros. */
+function lunge(anim: number) {
+  if (anim <= 0) return 0
+  const q = 1 - anim
+  return q < 0.36 ? -0.1 * smoothstep(0, 0.36, q) : q < 0.54 ? lerp(-0.1, 0.34, ((q - 0.36) / 0.18) ** 2) : 0.34 * (1 - smoothstep(0.6, 1, q))
+}
 
 /** Aparência do herói a partir do nível e do equipamento. */
 export function heroLook(cls: ClassId, level: number, eq: Partial<Record<EquipSlot, Item>>): HeroLook {
@@ -47,6 +65,8 @@ export class UnitRenderer {
   private heroKey = ''
   private heroStyle = 0
   private heroDeath = 0
+  private face = 0
+  private bank = 0
   readonly heroPos = new THREE.Vector3()
   /** durante a cena do chefe, tira da frente quem estiver entre a câmera e ele */
   clear: { x: number; z: number; cx: number; cz: number } | null = null
@@ -136,7 +156,15 @@ export class UnitRenderer {
       M.compose(P.set(x, this.unitY(w, u, x, z), z), Q.setFromEuler(E), S.set(s, s, s))
       const def = u.look ?? u.def
       const b = this.batch(def, d2 < near2 || !!u.boss)
-      b.push(M, u.walk, u.freezeT > 0 ? 0 : u.move, u.attackAnim, MODELS[def]?.style ?? 0,
+      const style = MODELS[def]?.style ?? 0
+      const atk = warp(between(u.patk, u.attackAnim, a), 0.45)
+      if (atk > 0 && (style === 0 || style > 2) && !STILL.has(def)) {
+        const f = lunge(atk) * s
+        M.elements[12] += Math.sin(rot) * f
+        M.elements[14] += Math.cos(rot) * f
+      }
+      // cada um no seu passo: a fase começa em um ponto diferente por unidade
+      b.push(M, lerp(u.pwalk, u.walk, a) + (u.id % 17) * 0.93, u.freezeT > 0 ? 0 : lerp(u.pmove, u.move, a), atk, style + ((u.swings + u.id) % 3) * 0.25,
         Math.max(u.boss ? u.flash * 0.3 : u.flash, u.boss && u.boss.rageT > 0 ? 0.25 : 0, u.elite ? 0.05 + Math.sin(w.time * 4) * 0.04 : 0),
         u.freezeT > 0 ? 1 : u.slowT > 0 ? 0.45 : 0, u.spawnAnim * 0.8, u.summoned && u.team === 0 ? 3 : 0)
     }
@@ -149,7 +177,7 @@ export class UnitRenderer {
       if (d2 > view2) continue
       E.set(0, lerpAngle(k.prot, k.rot, a), 0)
       M.compose(P.set(x, w.map.height(x, z), z), Q.setFromEuler(E), S.setScalar(0.98))
-      this.batch('construtor', d2 < near2).push(M, k.walk, k.move, k.swing, 0, 0, 0, 0, 0)
+      this.batch('construtor', d2 < near2).push(M, lerp(k.pwalk, k.walk, a), k.move, warp(between(k.pswing, k.swing, a), 0.4), 0, 0, 0, 0, 0)
     }
     if (w.event?.id === 'mercador') {
       const { x, z } = w.event
@@ -171,7 +199,7 @@ export class UnitRenderer {
       const drop = c.flying ? Math.min(2.6, 9 * c.t * c.t) : 0
       E.set(-fall * 1.45, c.rot, c.phase % 2 > 1 ? 0.25 * fall : -0.25 * fall)
       M.compose(P.set(c.x, c.y - drop + 0.12 * fall - Math.max(0, k - 0.6) * 1.2, c.z), Q.setFromEuler(E), S.setScalar(c.scale))
-      this.batch(c.def, c.big).push(M, c.phase, 0, 0, 0, Math.max(0, 0.6 - k * 3), 0, Math.max(0, (k - 0.45) / 0.55), 0)
+      this.batch(c.def, c.big).push(M, c.phase, -Math.min(1, f * 1.6) * (1 - 0.35 * fall), 0, 0, Math.max(0, 0.6 - k * 3), 0, Math.max(0, (k - 0.45) / 0.55), 0)
     }
     for (const b of this.hi.values()) b.end()
     for (const b of this.lo.values()) b.end()
@@ -192,13 +220,28 @@ export class UnitRenderer {
       const roll = h.dodgeT > 0 ? (1 - h.dodgeT / 0.38) * Math.PI * 2 : 0
       const s = 1.12 + Math.min(0.12, h.level * 0.003)
       const lift = roll ? Math.sin(roll / 2) * 0.35 : 0
-      E.set(roll - f * 1.45, lerpAngle(h.prot, h.rot, a), 0)
+      const face = lerpAngle(h.prot, h.rot, a)
+      // inclina para dentro da curva e se ajeita aos poucos
+      const turn = h.alive && !roll ? clamp((wrapAngle(face - this.face) / Math.max(dt, 0.004)) * 0.028, -0.16, 0.16) * h.move : 0
+      this.bank += (turn - this.bank) * Math.min(1, dt * 9)
+      this.face = face
+      E.set(roll - f * 1.45, face, -this.bank)
       Q.setFromEuler(E)
       // gira em torno da cintura durante o rolamento
       P.set(0, roll ? 0.95 : 0, 0).applyQuaternion(Q)
       M.compose(new THREE.Vector3(x - P.x, y + (roll ? 0.95 : 0) - P.y + lift, z - P.z), Q, S.setScalar(s))
       const cast = h.castAnim > 0 && h.attackAnim <= 0
-      b.push(M, h.walk, h.move, cast ? h.castAnim : h.attackAnim, cast ? 2 : this.heroStyle, Math.max(h.flash * 0.7, h.buffT > 0 ? 0.12 : 0), 0, h.alive ? 0 : Math.max(0, this.heroDeath - 0.8), 0)
+      const bash = h.dashT > 0 && h.dashKind === 'investida'
+      // o golpe comum acerta em 32% do movimento; as habilidades saem quase na hora
+      const atk = bash ? 0.5 : cast ? h.castAnim : warp(between(h.patk, h.attackAnim, a), h.castAnim > 0 ? 0.14 : 0.32)
+      const still = 1 - Math.min(1, h.move * 1.5)
+      if (atk > 0 && !bash && !roll && (this.heroStyle === 0 || this.heroStyle > 2)) {
+        const f = lunge(atk) * still
+        M.elements[12] += Math.sin(face) * f
+        M.elements[14] += Math.cos(face) * f
+      }
+      const dead = h.alive ? 0 : Math.min(1, f * 1.6) * (1 - 0.35 * f)
+      b.push(M, lerp(h.pwalk, h.walk, a), dead ? -dead : lerp(h.pmove, h.move, a), dead ? 0 : atk, bash ? 5 : cast ? 2 : this.heroStyle + (h.swings % 3) * 0.25, Math.max(h.flash * 0.7, h.buffT > 0 ? 0.12 : 0), 0, h.alive ? 0 : Math.max(0, this.heroDeath - 0.8), 0)
     }
     b.end()
   }
