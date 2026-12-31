@@ -15,14 +15,14 @@ const open = (p: MenuPage) => { g.page = p; g.click() }
   <div class="pointer-events-none absolute inset-0 pb-[max(1rem,var(--sb))] pl-[max(1.6rem,var(--sl))] pr-[max(1.6rem,var(--sr))] pt-[max(1.2rem,var(--st))]" style="background: linear-gradient(90deg, #070b09e0, #070b0966 34%, transparent 58%)">
     <div class="flex h-full flex-col justify-between portrait:items-center">
       <header class="portrait:text-center">
-        <h1 class="dourado text-[4.6rem] leading-[.86] portrait:text-[3.7rem]">Eternal<br>Bastion</h1>
-        <p class="m-0 mt-2 text-[1.2rem] text-[#eadfbd] [text-shadow:0_.1rem_.3rem_#000]">Defenda seu reino contra ondas infinitas.</p>
+        <h1 class="dourado text-[4.6rem] leading-[.86] portrait:text-[3.7rem] baixo:text-[3.1rem]">Eternal<br class="baixo:hidden"> Bastion</h1>
+        <p class="m-0 mt-2 text-[1.2rem] baixo:mt-0.5 baixo:text-[1rem] text-[#eadfbd] [text-shadow:0_.1rem_.3rem_#000]">Defenda seu reino contra ondas infinitas.</p>
       </header>
-      <div class="pointer-events-auto flex w-[21rem] flex-col gap-4 px-1 portrait:w-full portrait:max-w-[26rem]">
-        <button v-if="a.run" class="btn btn-verde !min-h-[4.2rem] text-[1.35rem]" data-teste="continuar" @click="g.resume()"><img :src="`/img/retratos/heroi-${a.run.cls}.webp`" alt="" class="size-12 object-contain"><span class="text-left leading-tight">Continuar partida<small class="block font-[Alegreya_Sans] text-[.95rem] font-bold">{{ HEROES[a.run.cls].name }} nível {{ a.run.level }}, wave {{ a.run.wave }}</small></span></button>
-        <button class="btn btn-ouro !min-h-[4.2rem] text-[1.8rem]" data-teste="jogar" @click="open('classe')"><GIcon name="crossed-swords" />Jogar</button>
-        <nav class="grid grid-cols-2 gap-x-4 gap-y-3.5" aria-label="Menu principal">
-          <button v-for="b in side" :key="b.id!" class="btn btn-peq !min-h-[2.9rem] !justify-start !px-2.5 text-[.88rem] leading-[1.05]" :data-teste="`menu-${b.id}`" @click="open(b.id)"><GIcon :name="b.icon" size="1.6rem" class="text-ouro" /><span class="text-left">{{ b.name }}</span></button>
+      <div class="pointer-events-auto flex w-[21rem] flex-col gap-4 px-1 baixo:w-[27rem] baixo:gap-3 portrait:w-full portrait:max-w-[26rem]">
+        <button v-if="a.run" class="btn btn-verde !min-h-[4.2rem] text-[1.35rem] baixo:!min-h-[3.4rem] baixo:text-[1.1rem]" data-teste="continuar" @click="g.resume()"><img :src="`/img/retratos/heroi-${a.run.cls}.webp`" alt="" class="size-12 object-contain"><span class="text-left leading-tight">Continuar partida<small class="block font-[Alegreya_Sans] text-[.95rem] font-bold">{{ HEROES[a.run.cls].name }} nível {{ a.run.level }}, wave {{ a.run.wave }}</small></span></button>
+        <button class="btn btn-ouro !min-h-[4.2rem] text-[1.8rem] baixo:!min-h-[3.4rem] baixo:text-[1.4rem]" data-teste="jogar" @click="open('classe')"><GIcon name="crossed-swords" />Jogar</button>
+        <nav class="grid grid-cols-2 gap-x-4 gap-y-3.5 baixo:gap-y-3" aria-label="Menu principal">
+          <button v-for="b in side" :key="b.id!" class="btn btn-peq !min-h-[2.9rem] !justify-start !gap-1.5 !px-2 text-[.84rem] leading-[1.05]" :data-teste="`menu-${b.id}`" @click="open(b.id)"><GIcon :name="b.icon" size="1.6rem" class="text-ouro" /><span class="text-left">{{ b.name }}</span></button>
         </nav>
       </div>
       <footer class="pointer-events-auto flex items-center gap-4 text-[.95rem] text-[#d8caa2] [text-shadow:0_.1rem_.2rem_#000]"><span class="num flex items-center gap-1.5"><GIcon name="laurels" class="text-ouro" />{{ fmt(a.account.points) }} de legado</span><span v-if="a.account.stats.bestWave" class="num">Recorde: wave {{ a.account.stats.bestWave }}</span><button class="min-h-[2.6rem] border-0 bg-transparent underline" @click="open('ajuda')">Como jogar</button></footer>

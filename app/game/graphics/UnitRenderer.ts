@@ -118,7 +118,7 @@ export class UnitRenderer {
       M.compose(P.set(x, this.unitY(w, u, x, z), z), Q.setFromEuler(E), S.set(s, s, s))
       const b = this.batch(u.def, d2 < near2 || !!u.boss)
       b.push(M, u.walk, u.freezeT > 0 ? 0 : u.move, u.attackAnim, MODELS[u.def]?.style ?? 0,
-        Math.max(u.flash, u.boss && u.boss.rageT > 0 ? 0.25 : 0, u.elite ? 0.05 + Math.sin(w.time * 4) * 0.04 : 0),
+        Math.max(u.boss ? u.flash * 0.3 : u.flash, u.boss && u.boss.rageT > 0 ? 0.25 : 0, u.elite ? 0.05 + Math.sin(w.time * 4) * 0.04 : 0),
         u.freezeT > 0 ? 1 : u.slowT > 0 ? 0.45 : 0, u.spawnAnim * 0.8, u.summoned && u.team === 0 ? 3 : 0)
     }
     for (const u of w.soldiers) if (u.alive) draw(u)

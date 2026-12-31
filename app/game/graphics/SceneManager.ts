@@ -274,7 +274,7 @@ export class GameScene {
     this.units.update(w, a, dt, tg.x, tg.z, this.menu ? 200 : view, !this.menu)
     this.buildings.update(w, dt, this.ghost)
     this.effects.update(a, dt)
-    this.overlay.update(w, a, tg.x, tg.z, view)
+    if (!this.menu) this.overlay.update(w, a, tg.x, tg.z, view)
     this.updateGhost()
     SHARED.uHero.value.copy(this.units.heroPos)
     SHARED.uHero.value.y += 1.2

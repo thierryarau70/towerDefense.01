@@ -1,0 +1,382 @@
+/**
+ * Testes de ponta a ponta em Chromium, contra a versão gerada em .output/public.
+ * Uso: npm run generate && npm run test:e2e [nome do cenário]
+ * Requer Playwright com Chromium na máquina (não é dependência do projeto).
+ */
+import { createRequire } from 'node:module'
+import { existsSync, mkdirSync, readFileSync, writeFileSync, cpSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { serve } from '../../scripts/serve.mjs'
+const { chromium, devices } = createRequire(import.meta.url)('playwright')
+
+const root = new URL('../..', import.meta.url).pathname
+const OUT = join(root, '.output/public')
+if (!existsSync(OUT)) throw new Error('Rode "npm run generate" antes dos testes de ponta a ponta.')
+const shots = process.env.SHOTS
+if (shots) mkdirSync(shots, { recursive: true })
+const IGNORE = /ReadPixels|GPU stall|Service Worker registration blocked/
+
+const ok = (v, msg) => { if (!v) throw new Error(msg) }
+const phone = (name) => { const { defaultBrowserType: _, ...d } = devices[name]; return { ...d, deviceScaleFactor: 1 } }
+
+async function boot(url, o = {}) {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+  const ctx = await browser.newContext({ viewport: { width: 1024, height: 576 }, locale: 'pt-BR', serviceWorkers: 'block', ...o })
+  const page = await ctx.newPage()
+  page.setDefaultTimeout(12000)
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !IGNORE.test(m.text())) errors.push(m.text()) })
+  await page.goto(`${url}/?debug=1`)
+  await menu(page)
+  // sem placa de vídeo, a qualidade baixa mantém o teste em tempo real
+  await page.evaluate(() => {
+    __EB.engine.applySettings({ ...__EB.engine.settings, quality: 'baixa' })
+    // e desenha um a cada quatro quadros: o jogo corre igual, a CPU agradece
+    const P = Object.getPrototypeOf(__EB.engine.scene)
+    const draw = P.render
+    let n = 0
+    let dt = 0
+    P.render = function (a, d) { dt += d; if (n++ % 4 === 0) { draw.call(this, a, dt); dt = 0 } }
+  })
+  return { browser, ctx, page, errors, url }
+}
+const menu = p => p.waitForFunction(() => window.__EB?.store.screen.value === 'menu', null, { timeout: 30000 })
+const world = (p, f, a) => p.evaluate(`((w, e, s, a) => (${f})(w, e, s, a))(__EB.engine.world, __EB.engine, __EB.store, ${JSON.stringify(a ?? null)})`)
+/** retrato do jogo para explicar uma falha */
+const state = p => world(p, (w, e, s) => JSON.stringify({ tela: s.screen.value, painel: s.panel.value, pausas: [...e.pauses], wave: [w.wave.n, w.wave.phase, w.wave.timer | 0], heroi: [w.hero.x | 0, w.hero.z | 0, w.hero.hp | 0], mira: w.input.aim, ataca: [e.input.attack, w.input.attack], inimigos: w.enemies.filter(x => !x.camp).slice(0, 3).map(x => [x.def, x.x | 0, x.z | 0, x.hp | 0]), mortes: w.stats.kills }))
+const until = async (p, f, what, ms = 12000) => {
+  const t = Date.now()
+  while (!(await world(p, f))) { if (Date.now() - t > ms) throw new Error(`não aconteceu: ${what} ${await state(p)}`); await p.waitForTimeout(80) }
+}
+/** adianta a simulação sem desenhar */
+const skip = (p, s, o = {}) => world(p, (w, _e, _s, { s, o }) => {
+  for (let i = 0; i < s * 30; i++) {
+    if (o.safe) { w.hero.hp = w.hero.maxHp; w.castle.hp = w.castle.maxHp }
+    // só o herói luta: torres e castelo não causam dano
+    if (o.alone) w.mods.towerDmgPct = -100
+    if (o.near && w.enemies.some(x => !x.camp && Math.hypot(x.x - w.hero.x, x.z - w.hero.z) < o.near)) break
+    w.step(1 / 30)
+    w.events.length = 0
+  }
+}, { s, o })
+const begin = async (p, cls = 'guerreiro') => {
+  await p.click('[data-teste=jogar]')
+  await p.click(`[data-teste=classe-${cls}]`)
+  await p.click('[data-teste=comecar]')
+  if (await p.waitForSelector('[data-teste=entendi]', { timeout: 6000 }).catch(() => null)) await p.click('[data-teste=entendi]')
+  await until(p, (_w, e) => e.mode === 'jogo' && !e.paused, 'partida iniciada')
+}
+
+const scenarios = {
+  async 'partida no computador'(url) {
+    const t = await boot(url)
+    const p = t.page
+    await begin(p)
+    // movimento relativo à câmera
+    const a = await world(p, w => [w.hero.x, w.hero.z])
+    await p.keyboard.down('d')
+    await p.waitForTimeout(900)
+    await p.keyboard.up('d')
+    const b = await world(p, w => [w.hero.x, w.hero.z])
+    ok(Math.hypot(b[0] - a[0], b[1] - a[1]) > 1.5, 'o herói não andou com o teclado')
+    await p.waitForTimeout(500)
+    ok(await world(p, w => w.soldiers.filter(s => !s.summoned).every(s => Math.hypot(s.x - w.hero.x, s.z - w.hero.z) < 14)), 'os soldados não acompanharam o herói')
+    // construir com prévia
+    await world(p, (w) => { Object.assign(w.res, { gold: 5000, wood: 5000, stone: 5000, crystals: 40 }) })
+    const n = await world(p, w => w.buildings.length)
+    await p.keyboard.press('b')
+    await p.click('[data-teste=obra-torre_arqueiros]')
+    for (const [x, y] of [[704, 336], [336, 376], [704, 416], [320, 264]]) {
+      await p.mouse.move(x, y)
+      await p.waitForTimeout(250)
+      if (await world(p, (_w, e) => e.build && !e.build.err)) { await p.mouse.click(x, y); break }
+    }
+    await until(p, `w => w.buildings.length === ${n + 1}`, 'torre construída')
+    // recrutar e evoluir a base pela interface
+    const army = await world(p, w => w.soldiers.length)
+    await p.keyboard.press('t')
+    await p.click('[data-teste=recrutar-recruta]')
+    ok(await world(p, w => w.soldiers.length) === army + 1, 'o recruta não entrou no exército')
+    await p.keyboard.press('Escape')
+    await world(p, (w, _e, s) => { s.openBuilding(w.castle.id) })
+    await p.click('[data-teste=evoluir]')
+    await until(p, w => w.castle.level === 2, 'castelo no nível 2')
+    await until(p, (_w, _e, s) => s.panel.value === null, 'painel fechado durante a cena da evolução')
+    await until(p, (_w, e) => !e.paused, 'câmera devolvida depois da evolução')
+
+    // combate com o mouse
+    await p.keyboard.press('n')
+    await until(p, w => w.wave.phase === 'combate', 'wave chamada')
+    await world(p, (w) => { w.soldiers.length = 0 })
+    await skip(p, 40, { near: 4, safe: 1, alone: 1 })
+    ok(await world(p, w => w.enemies.some(x => !x.camp)), 'nenhum inimigo chegou')
+    for (let i = 0; i < 24 && await world(p, w => w.stats.kills === 0); i++) {
+      // mira com o cursor em cima do inimigo mais próximo, como uma pessoa faria
+      const at = await world(p, (w, e) => {
+        w.mods.towerDmgPct = -100
+        const f = w.enemies.filter(x => !x.camp).sort((q, r) => Math.hypot(q.x - w.hero.x, q.z - w.hero.z) - Math.hypot(r.x - w.hero.x, r.z - w.hero.z))[0]
+        if (Math.hypot(f.x - w.hero.x, f.z - w.hero.z) > 3) { w.hero.x = f.x + 1.6; w.hero.z = f.z + 1.6 }
+        const c = e.scene.camera.cam
+        const v = c.position.clone().set(f.x, 0.8, f.z).project(c)
+        return [Math.min(900, Math.max(100, (v.x + 1) * e.canvas.clientWidth / 2)), Math.min(480, Math.max(100, (1 - v.y) * e.canvas.clientHeight / 2))]
+      })
+      await p.mouse.move(at[0], at[1])
+      if (!i) await p.mouse.down()
+      await p.waitForTimeout(250)
+    }
+    await p.mouse.up()
+    ok(await world(p, w => w.stats.kills > 0), `o herói não derrotou ninguém com o mouse ${await state(p)}`)
+    // experiência → cartas
+    await world(p, (w) => {
+      w.hero.xp = 1e4
+      w.enemies.filter(x => !x.camp).forEach(x => __EB.damage(w, x, 1e6, { type: 'fisico', hero: true }))
+    })
+    await p.waitForSelector('[data-teste=carta]')
+    ok(await world(p, (_w, e) => e.paused), 'as cartas não pausaram o combate')
+    ok((await p.$$('[data-teste=carta]')).length === 3, 'não vieram três cartas')
+    if (shots) await p.screenshot({ path: join(shots, 'cartas.png') })
+    for (let i = 0; i < 40 && await p.$('[data-teste=carta]'); i++) { await p.waitForTimeout(500); await p.keyboard.press('1'); await p.waitForTimeout(330); if (i === 1) await world(p, w => { w.pendingLevels = Math.min(1, w.pendingLevels) }) }
+    ok(await world(p, w => Object.keys(w.cards).length > 0), 'a carta escolhida não foi aplicada')
+    // salvar, sair, recarregar e continuar
+    await p.keyboard.press('p')
+    const before = await world(p, w => ({ n: w.wave.n, l: w.hero.level, b: w.buildings.length, c: Object.keys(w.cards).length }))
+    await p.click('[data-teste=sair]')
+    await p.waitForSelector('[data-teste=continuar]')
+    await p.reload()
+    await menu(p)
+    await p.click('[data-teste=continuar]')
+    await p.click('[data-teste=retomar]')
+    const after = await world(p, w => ({ n: w.wave.n, l: w.hero.level, b: w.buildings.length, c: Object.keys(w.cards).length }))
+    ok(JSON.stringify(before) === JSON.stringify(after), `a partida voltou diferente: ${JSON.stringify([before, after])}`)
+    return t
+  },
+
+  async 'celular deitado'(url) {
+    const t = await boot(url, phone('iPhone 13 landscape'))
+    const p = t.page
+    await begin(p, 'arqueiro')
+    const cdp = await t.ctx.newCDPSession(p)
+    const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) })
+    const vp = p.viewportSize()
+    const a = await world(p, w => [w.hero.x, w.hero.z])
+    // dois dedos ao mesmo tempo: andar e atacar
+    const atk = await (await p.$('[data-teste=atacar]')).boundingBox()
+    await touch('touchStart', [[120, vp.height - 90, 1]])
+    await touch('touchMove', [[190, vp.height - 90, 1]])
+    await touch('touchStart', [[190, vp.height - 90, 1], [atk.x + 30, atk.y + 30, 2]])
+    await p.waitForTimeout(900)
+    ok(await world(p, (_w, e) => e.touchAttack), 'o segundo dedo não acionou o ataque')
+    const b = await world(p, w => [w.hero.x, w.hero.z])
+    await touch('touchEnd', [])
+    ok(Math.hypot(b[0] - a[0], b[1] - a[1]) > 1.5, 'o joystick não moveu o herói')
+    await p.waitForTimeout(300)
+    ok(await world(p, (_w, e) => !e.touchAttack && Math.hypot(e.input.moveX, e.input.moveY) < 0.01), 'os controles ficaram presos ao soltar')
+    // pinça aproxima a câmera
+    const z = await world(p, (_w, e) => e.scene.camera.zoomGoal ?? e.scene.camera.zoom)
+    await touch('touchStart', [[380, 200, 1], [440, 200, 2]])
+    for (let i = 1; i <= 6; i++) await touch('touchMove', [[380 - i * 10, 200, 1], [440 + i * 10, 200, 2]])
+    await touch('touchEnd', [])
+    await p.waitForTimeout(400)
+    ok(await world(p, (_w, e) => e.scene.camera.zoomGoal ?? e.scene.camera.zoom) !== z, 'a pinça não mudou o zoom')
+    // construir pelo toque
+    const n = await world(p, w => w.buildings.length)
+    await p.tap('[data-teste=construir]')
+    await p.tap('[data-teste=obra-torre_arqueiros]')
+    await p.tap('[data-teste=confirmar]')
+    await until(p, `w => w.buildings.length === ${n + 1}`, 'torre construída pelo toque')
+    // nada essencial fora da tela
+    await p.waitForSelector('[data-teste=obra-torre_arqueiros]', { state: 'detached' })
+    const out = await p.$$eval('button', (els, v) => els.filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < -2 || r.top < -2 || r.right > v.width + 2 || r.bottom > v.height + 2) }).map(e => e.getAttribute('aria-label') ?? e.textContent), vp)
+    ok(!out.length, `botões fora da tela: ${out}`)
+    const small = await p.$$eval('button', els => els.filter(e => { const r = e.getBoundingClientRect(); return r.width && Math.min(r.width, r.height) < 24 }).map(e => e.getAttribute('aria-label') ?? e.textContent))
+    ok(!small.length, `alvos de toque pequenos: ${small}`)
+    // girar para retrato e voltar sem perder a cena
+    await p.setViewportSize({ width: 390, height: 780 })
+    await p.waitForTimeout(500)
+    const cv = await p.$eval('canvas', c => [c.clientWidth, c.clientHeight])
+    ok(cv[0] === 390 && cv[1] === 780, 'o campo de batalha não acompanhou a rotação')
+    const out2 = await p.$$eval('button', els => els.filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < -2 || r.right > 392 || r.bottom > 782) }).map(e => e.getAttribute('aria-label') ?? e.textContent))
+    ok(!out2.length, `botões fora da tela em retrato: ${out2}`)
+    return t
+  },
+
+  async 'instalação e funcionamento offline'(url) {
+    const t = await boot(url, { serviceWorkers: 'allow' })
+    const p = t.page
+    const m = await p.evaluate(() => fetch('/manifest.webmanifest').then(r => r.json()))
+    ok(m.name === 'Eternal Bastion' && m.short_name === 'Bastion' && m.start_url === '/' && m.scope === '/' && m.display === 'standalone' && m.orientation === 'landscape' && m.background_color === '#101512' && m.theme_color === '#101512' && m.lang === 'pt-BR', 'manifesto incompleto')
+    for (const i of m.icons) ok((await p.request.get(url + i.src)).ok(), `ícone ausente: ${i.src}`)
+    const cdp = await t.ctx.newCDPSession(p)
+    const bad = (await cdp.send('Page.getInstallabilityErrors')).installabilityErrors.filter(e => e.errorId !== 'in-incognito')
+    ok(!bad.length, `não instalável: ${JSON.stringify(bad)}`)
+    const head = await p.evaluate(() => ({ apple: !!document.querySelector('link[rel=apple-touch-icon]'), cap: document.querySelector('meta[name=apple-mobile-web-app-capable]')?.content, vp: document.querySelector('meta[name=viewport]')?.content, splash: document.querySelectorAll('link[rel=apple-touch-startup-image]').length }))
+    ok(head.apple && head.cap === 'yes' && head.vp.includes('viewport-fit=cover') && head.splash === 30, `cabeçalho do iOS incompleto: ${JSON.stringify(head)}`)
+    // prompt nativo só quando o navegador oferece
+    await p.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.__asked = true }; e.userChoice = Promise.resolve({ outcome: 'dismissed', platform: 'web' }); window.dispatchEvent(e) })
+    await p.click('[data-teste=menu-instalar]')
+    await p.click('[data-teste=instalar-nativo]')
+    ok(await p.evaluate(() => window.__asked === true), 'o prompt nativo não foi chamado')
+    // offline de verdade, com partida nova
+    await p.evaluate(() => navigator.serviceWorker.ready)
+    await p.waitForFunction(async () => { for (const k of await caches.keys()) if ((await (await caches.open(k)).keys()).length > 100) return true; return false }, null, { timeout: 20000 })
+    await p.reload()
+    await menu(p)
+    await t.ctx.setOffline(true)
+    await p.reload()
+    await menu(p)
+    await begin(p)
+    await skip(p, 5)
+    ok(await p.evaluate(() => fetch('/audio/sfx/clique.mp3').then(r => r.ok)), 'os sons não estão disponíveis offline')
+    await t.ctx.setOffline(false)
+    return t
+  },
+
+  async 'guia do iPhone'(url) {
+    const t = await boot(url, phone('iPhone 13'))
+    const p = t.page
+    await p.tap('[data-teste=menu-instalar]')
+    ok((await p.$$('[data-teste=guia-ios] li')).length === 5, 'o guia do iOS não tem cinco passos')
+    ok(!(await p.$('[data-teste=instalar-nativo]')), 'o iOS mostrou um prompt nativo que não existe')
+    return t
+  },
+
+  async 'atualização sem interromper a batalha'(_url) {
+    // cópia própria do site, para trocar a versão no meio do teste
+    const dir = join(tmpdir(), `eb-atualizacao-${process.pid}`)
+    cpSync(OUT, dir, { recursive: true })
+    const s = await serve(dir, 0)
+    const url = `http://localhost:${s.address().port}`
+    try {
+      const t = await boot(url, { serviceWorkers: 'allow' })
+      const p = t.page
+      await p.evaluate(() => navigator.serviceWorker.ready)
+      await p.reload()
+      await menu(p)
+      await begin(p)
+      await p.evaluate(() => { window.__same = true })
+      const f = join(dir, 'sw.js')
+      writeFileSync(f, readFileSync(f, 'utf8') + '\n// versão nova\n')
+      await p.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update() })
+      await p.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration()).waiting, null, { timeout: 15000 })
+      await p.waitForTimeout(800)
+      ok(await p.evaluate(() => window.__same === true), 'a página recarregou durante a batalha')
+      ok(!(await p.$('[data-teste=atualizacao]')), 'o aviso de atualização apareceu na batalha')
+      await p.keyboard.press('p')
+      await p.click('[data-teste=sair]')
+      await p.waitForSelector('[data-teste=atualizacao]')
+      await p.click('[data-teste=atualizacao] button')
+      await p.waitForFunction(() => !window.__same, null, { timeout: 15000 })
+      await menu(p)
+      ok(await p.$('[data-teste=continuar]'), 'a partida sumiu depois da atualização')
+      return t
+    } finally {
+      s.closeAllConnections?.()
+      s.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  },
+
+  async 'progresso, exportação e fim de partida'(url) {
+    const t = await boot(url)
+    const p = t.page
+    await begin(p)
+    await world(p, (w) => { w.wave.n = 12; w.stats.kills = 640; w.stats.bosses = 2; w.stats.time = 900; w.castle.hp = 1; w.soldiers.length = 0 })
+    await world(p, (w) => { __EB.damage(w, w.castle, 1e6, { type: 'fisico', team: 1 }) })
+    await skip(p, 0)
+    await until(p, w => w.over, 'castelo destruído')
+    await p.waitForSelector('[data-teste=legado]')
+    await p.waitForTimeout(1300)
+    ok(parseInt((await p.textContent('[data-teste=legado]')).replace(/\D/g, '')) > 0, 'sem pontos de legado')
+    await p.click('text=Gastar legado')
+    const pts = async () => parseInt((await p.textContent('[data-teste=pontos]')).replace(/\D/g, ''))
+    const a = await pts()
+    await p.click('[data-teste=legado-vida]')
+    ok(await pts() === a - 4, 'a compra na árvore não descontou os pontos')
+    await p.click('[aria-label=Fechar]')
+    await p.click('[data-teste=menu-ajustes]')
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-teste=exportar]')])
+    const f = await dl.path()
+    const data = readFileSync(f, 'utf8')
+    ok(JSON.parse(data).account.stats.bestWave === 12, 'a exportação não levou o recorde')
+    await p.click('text=Apagar progresso')
+    await p.click('text=Confirmar: apagar tudo')
+    await p.waitForSelector('text=foi apagado')
+    await p.setInputFiles('[data-teste=importar]', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(data.replace('"points":', '"points":9')) })
+    await p.waitForSelector('text=foi alterado')
+    await p.setInputFiles('[data-teste=importar]', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(data) })
+    await p.waitForSelector('text=Progresso importado')
+    await p.click('[aria-label=Fechar]')
+    ok((await p.textContent('main')).includes('Recorde: wave 12'), 'o recorde não voltou')
+    for (const id of ['herois', 'exercito', 'inventario', 'legado', 'conquistas', 'ranking']) {
+      await p.click(`[data-teste=menu-${id}]`)
+      await p.waitForTimeout(350)
+      if (shots) await p.screenshot({ path: join(shots, `menu-${id}.png`) })
+      await p.click('[aria-label=Fechar]')
+    }
+    return t
+  },
+
+  async 'waves aceleradas e perda de contexto'(url) {
+    const t = await boot(url)
+    const p = t.page
+    await begin(p)
+    // campanha acelerada até a wave 12, desenhando um quadro real entre os trechos
+    await world(p, (w) => { Object.assign(w.res, { gold: 2e5, wood: 2e5, stone: 2e5, crystals: 900 }) ; w.hero.level = 25; w.recalc() })
+    for (let i = 0; i < 24; i++) {
+      await world(p, (w, e) => {
+        for (let k = 0; k < 900 && w.wave.n < 12; k++) {
+          w.input.autoAttack = true
+          w.hero.hp = w.hero.maxHp
+          w.castle.hp = w.castle.maxHp
+          for (const x of w.enemies) if (!x.camp && k % 30 === 0) __EB.damage(w, x, x.boss ? x.maxHp / 4 : x.maxHp * 9, { type: 'fisico', team: 0 })
+          if (w.wave.phase === 'prep') w.wave.timer = 0
+          w.pendingLevels = 0
+          w.step(1 / 30)
+          if (k < 890) w.events.length = 0
+        }
+        e.hooks.hud()
+      })
+      await p.waitForTimeout(120)
+      if (await world(p, w => w.wave.n >= 12)) break
+    }
+    ok(await world(p, w => w.wave.n >= 12), `parou na wave ${await world(p, w => w.wave.n)}`)
+    ok(await world(p, w => [w.hero.x, w.hero.z, w.hero.hp, ...w.enemies.flatMap(e => [e.x, e.z, e.hp])].every(Number.isFinite)), 'números inválidos na simulação')
+    // o navegador derruba o WebGL: a partida pausa, salva e volta
+    await p.evaluate(() => { const g = document.querySelector('canvas').getContext('webgl2'); window.__x = g.getExtension('WEBGL_lose_context'); window.__x.loseContext() })
+    await p.waitForSelector('text=interrompeu os gráficos')
+    await p.waitForTimeout(400)
+    await p.evaluate(() => window.__x.restoreContext())
+    await p.waitForFunction(() => !document.body.textContent.includes('interrompeu os gráficos'))
+    await world(p, (_w, e) => { e.diag.calls = 0 })
+    await until(p, (_w, e) => e.diag.calls > 5 && !e.paused, 'a cena voltar a ser desenhada')
+    if (shots) await p.screenshot({ path: join(shots, 'contexto.png') })
+    t.errors = t.errors.filter(e => !/context (lost|restored)/i.test(e))
+    return t
+  },
+}
+
+const only = process.argv[2]
+const names = Object.keys(scenarios).filter(n => !only || n.includes(only))
+const server = await serve(OUT, 0)
+const url = `http://localhost:${server.address().port}`
+const queue = [...names]
+let fails = 0
+await Promise.all(Array.from({ length: Number(process.env.JOBS ?? 3) }, async () => {
+  for (let n = queue.shift(); n; n = queue.shift()) {
+    const t0 = Date.now()
+    try {
+      const t = await scenarios[n](url)
+      const e = t.errors
+      await t.browser.close()
+      ok(!e.length, `erros no console:\n  ${[...new Set(e)].join('\n  ')}`)
+      console.log(`ok    ${n} (${((Date.now() - t0) / 1000).toFixed(1)} s)`)
+    } catch (e) {
+      fails++
+      console.log(`FALHA ${n}: ${e.message.split('\n').slice(0, 6).join('\n')}`)
+    }
+  }
+}))
+console.log(fails ? `${fails} de ${names.length} cenários falharam` : `${names.length} cenários passaram`)
+process.exit(fails ? 1 : 0)

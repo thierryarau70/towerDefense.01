@@ -9,6 +9,7 @@ import type { KeyAction } from '~/game/core/InputManager'
 import { BOSSES } from '~/game/data/enemies'
 import type { BossId, BuildingId, ClassId } from '~/game/data/types'
 import type { UpgradeDef } from '~/game/data/upgrades'
+import { damage } from '~/game/systems/CombatSystem'
 import { chooseCard, rerollCards } from '~/game/systems/ProgressionSystem'
 import { startWave } from '~/game/systems/WaveSystem'
 
@@ -57,7 +58,7 @@ export const useGameStore = defineStore('jogo', () => {
     debug.value = new URLSearchParams(location.search).has('debug')
     const unlock = () => engine.value?.audio.unlock()
     for (const t of ['pointerup', 'keydown', 'touchend']) window.addEventListener(t, unlock, { once: true })
-    if (import.meta.dev || debug.value) Object.assign(window, { __EB: { engine: engine.value, store: { screen, page, panel, hud, start, resume, toMenu, openPanel, pick } } })
+    if (import.meta.dev || debug.value) Object.assign(window, { __EB: { damage, engine: engine.value, store: { screen, page, panel, hud, start, resume, toMenu, openPanel, openBuilding, pick } } })
     toMenu()
   }
 
@@ -98,7 +99,7 @@ export const useGameStore = defineStore('jogo', () => {
         setTimeout(() => { boss.value = null }, 3000)
         break
       }
-      case 'castleup': rev.value++; break
+      case 'castleup': rev.value++; if (panel.value === 'construcao') closePanel(); break
       case 'levelup': rev.value++; break
       case 'built':
       case 'collapse': rev.value++; if (e.t === 'collapse' && e.b.id === selected.value) closePanel(); break

@@ -9,7 +9,7 @@ const BLESS = { furia: 'Fúria', vida: 'Vida', vento: 'Vento' }
       <div class="moldura size-[4.6rem] !rounded-full" :class="!h.hero.alive && 'grayscale'"><img :src="`/img/retratos/heroi-${h.hero.cls}.webp`" alt="" class="size-full scale-110 object-cover" draggable="false"></div>
       <span class="num absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-md bg-[#23180d] px-2 text-[.95rem] leading-snug text-ouro shadow-[0_0_0_.1rem_#c79a45]" :aria-label="`Nível ${h.hero.level}`">{{ h.hero.level }}</span>
     </div>
-    <div class="w-[13.5rem] pt-0.5 max-[700px]:w-[10.5rem]">
+    <div class="w-[13.5rem] pt-0.5 portrait:w-[7.5rem]">
       <div class="titulo mb-1 truncate text-[.92rem] leading-none text-[#fff1cd] [text-shadow:0_.1rem_.2rem_#000,0_0_.4rem_#000]">{{ h.hero.name }}</div>
       <Barra class="h-[1.25rem] text-[.82rem]" :v="h.hero.hp" :max="h.hero.maxHp" color="#c4342e" echo :label="`${fmt(h.hero.hp)} / ${fmt(h.hero.maxHp)}`">
         <i v-if="h.hero.shield > 1" :style="{ '--k': '#dbeeffb0', transform: `scaleX(${Math.min(1, h.hero.shield / h.hero.maxHp)})`, height: '30%' }" />

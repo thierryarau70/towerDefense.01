@@ -24,7 +24,7 @@ const R = EQUIP_SLOTS.slice(5)
   <div class="grid gap-3 md:grid-cols-[19rem_1fr_17rem] landscape:grid-cols-[17rem_1fr_16rem]">
     <div class="cova flex gap-2 p-2.5">
       <div class="flex w-[3.7rem] flex-col gap-2.5"><ItemTile v-for="s in L" :key="s.id" :it="equipped[s.id]" :empty="s.icon" :label="s.name" :on="!!equipped[s.id] && sel === equipped[s.id]!.uid" @click="sel = equipped[s.id]?.uid ?? null" /></div>
-      <div class="grid flex-1 place-items-center overflow-hidden"><img :src="`/img/retratos/heroi-${cls}-${tier}.webp`" alt="" class="h-[19rem] max-w-none object-contain drop-shadow-[0_.4rem_.5rem_#000]"></div>
+      <div class="relative min-h-[19rem] flex-1 overflow-hidden"><img :src="`/img/retratos/heroi-${cls}-${tier}.webp`" alt="" class="absolute left-1/2 top-1/2 h-[18rem] max-w-none -translate-x-1/2 -translate-y-1/2 object-contain drop-shadow-[0_.4rem_.5rem_#000]"></div>
       <div class="flex w-[3.7rem] flex-col gap-2.5"><ItemTile v-for="s in R" :key="s.id" :it="equipped[s.id]" :empty="s.icon" :label="s.name" :on="!!equipped[s.id] && sel === equipped[s.id]!.uid" @click="sel = equipped[s.id]?.uid ?? null" /></div>
     </div>
     <div class="cova p-2.5">

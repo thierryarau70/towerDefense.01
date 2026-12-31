@@ -18,6 +18,7 @@ export default defineNuxtConfig({
     '~/assets/css/main.css',
   ],
   components: [{ path: '~/components', pathPrefix: false }],
+  experimental: { appManifest: false },
   vite: {
     plugins: [tailwindcss() as never],
     build: { chunkSizeWarningLimit: 1200 },
@@ -73,7 +74,8 @@ export default defineNuxtConfig({
     },
     workbox: {
       globPatterns: ['**/*.{js,css,html,woff2,webp,png,mp3}'],
-      globIgnores: ['splash/**', '**/*.woff'],
+      // 200.html e 404.html são cópias da página inicial; um único endereço ausente faria a instalação falhar
+      globIgnores: ['splash/**', '**/*.woff', '200.html', '404.html'],
       maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
       navigateFallback: '/',
       cleanupOutdatedCaches: true,
@@ -83,6 +85,11 @@ export default defineNuxtConfig({
     },
     client: { installPrompt: true, periodicSyncForUpdates: 3600 },
     devOptions: { enabled: false },
+  },
+  routeRules: {
+    '/sw.js': { headers: { 'cache-control': 'public, max-age=0, must-revalidate' } },
+    '/manifest.webmanifest': { headers: { 'content-type': 'application/manifest+json' } },
+    '/**': { headers: { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' } },
   },
   nitro: { prerender: { routes: ['/'], crawlLinks: false } },
   typescript: { strict: true },

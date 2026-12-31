@@ -110,7 +110,7 @@ export const useAccountStore = defineStore('conta', {
       const a = this.account
       const s = w.stats
       const map = MAPS[w.opts.map] ?? MAPS.esmeralda!
-      const points = Math.max(1, Math.round(BALANCE.legacy.points(w.wave.n, s.kills, s.bosses) * map.reward))
+      const points = w.wave.n < 1 ? 0 : Math.max(1, Math.round(BALANCE.legacy.points(w.wave.n, s.kills, s.bosses) * map.reward))
       const t = a.stats
       const record = w.wave.n > t.bestWave
       t.runs++

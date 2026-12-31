@@ -8,7 +8,7 @@ import { scaleCost } from '../entities/Building'
 
 export function troopLock(w: World, id: TroopId): string | null {
   const r = TROOPS[id].req
-  if (r.legacy && !w.opts.legacy[r.legacy]) return 'Libere na Árvore de Legado'
+  if (r.legacy && !w.opts.legacy[r.legacy]) return 'Libere na árvore de habilidades'
   if (r.castle && w.castle.level < r.castle) return `Requer ${BALANCE.castle.names[r.castle - 1]}`
   if (r.barracks && w.bestLevel('quartel') < r.barracks) return `Requer Quartel nível ${r.barracks}`
   if (r.building && !w.bestLevel(r.building)) return `Requer ${BUILDINGS[r.building].name}`

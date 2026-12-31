@@ -59,6 +59,8 @@ export class GameEngine {
   private frames = 0
   private skip = 0
   private scale = 1
+  /** a cena já foi liberada por perda de contexto */
+  private gone = false
   private slow = 0
   private wantLower = false
   private menuT = 0
@@ -89,6 +91,9 @@ export class GameEngine {
       e.preventDefault()
       this.pause('contexto')
       this.hooks.save()
+      // com o contexto perdido, liberar a cena não toca na GPU; depois seria tarde
+      this.scene?.dispose()
+      this.gone = true
       this.hooks.context(true)
     }, o)
     canvas.addEventListener('webglcontextrestored', () => {
@@ -108,7 +113,8 @@ export class GameEngine {
   /* ------------------------------------------------------------ ciclo de vida */
 
   private setWorld(w: World) {
-    this.scene?.dispose()
+    if (!this.gone) this.scene?.dispose()
+    this.gone = false
     this.scene = null
     this.world = w
     this.renderer.shadowMap.enabled = QUALITY[this.quality].shadow > 0
@@ -279,6 +285,8 @@ export class GameEngine {
     this.renderer.setPixelRatio(pr)
     this.renderer.setSize(w, h, false)
     this.scene?.resize(w, h, pr)
+    // mudar o tamanho apaga o canvas: redesenha já, para não piscar
+    if (!this.pauses.has('contexto')) this.scene?.render(1, 0)
   }
 
   dispose() {
@@ -623,6 +631,16 @@ export class GameEngine {
     this.input.attack = false
     const p = this.input.pointer && !this.input.touch ? this.pick(this.input.pointer.x, this.input.pointer.y, 0) : null
     this.moveBuild(p?.x ?? h.x - s * 6, p?.z ?? h.z - c * 6)
+    // no toque não há ponteiro: começa no lugar livre mais próximo do herói
+    if (!p) {
+      search: for (let r = 5; r <= 15; r += 2.5) {
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2 + this.scene!.camera.yaw
+          this.moveBuild(h.x + Math.sin(a) * r, h.z + Math.cos(a) * r)
+          if (!this.build.err) break search
+        }
+      }
+    }
     this.hooks.hud()
   }
 

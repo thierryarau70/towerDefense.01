@@ -14,7 +14,7 @@ const quiet = computed(() => !!g.boss)
     </template>
 
     <HeroPlate :h="h" class="absolute left-[max(.8rem,var(--sl))] top-[max(.7rem,var(--st))]" />
-    <WavePlate :h="h" class="absolute left-1/2 top-[max(.5rem,var(--st))] -translate-x-1/2 portrait:top-[calc(max(.7rem,var(--st))+7.6rem)]" />
+    <WavePlate :h="h" class="absolute left-1/2 top-[max(.5rem,var(--st))] -translate-x-1/2 portrait:left-[37%] portrait:top-[calc(max(.7rem,var(--st))+7.6rem)]" />
     <BossBar v-if="h.boss" :b="h.boss" class="absolute left-1/2 top-[calc(max(.5rem,var(--st))+7.2rem)] -translate-x-1/2 portrait:top-[calc(max(.7rem,var(--st))+13.6rem)]" />
 
     <div class="absolute right-[max(.8rem,var(--sr))] top-[max(.6rem,var(--st))] flex flex-col items-end gap-2">

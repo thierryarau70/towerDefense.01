@@ -40,6 +40,8 @@ else { float f = step(vU.x, vD.x); float sh = step(vU.x, vD.z) * (1.-f); vec3 k 
 }`,
     }), BAR_CAP)
     this.setup(this.bars, 10)
+    this.bars.count = 0
+    this.bars.visible = false
 
     const cv = document.createElement('canvas')
     cv.width = 64 * GLYPHS.length
@@ -57,8 +59,8 @@ else { float f = step(vU.x, vD.x); float sh = step(vU.x, vD.z) * (1.-f); vec3 k 
       g.fillText(GLYPHS[i]!, i * 64 + 32, 42)
     }
     this.tex = new THREE.CanvasTexture(cv)
-    this.tex.generateMipmaps = false
-    this.tex.minFilter = THREE.LinearFilter
+    this.tex.minFilter = THREE.LinearMipmapLinearFilter
+    this.tex.anisotropy = 4
     const mk = (n: number) => {
       const a = new THREE.InstancedBufferAttribute(new Float32Array(GLYPH_CAP * n), n)
       a.setUsage(THREE.DynamicDrawUsage)
@@ -107,7 +109,7 @@ vU = vec2((aB.w + uv.x) / ${GLYPHS.length}., uv.y); vC = vec4(aC.rgb, 1. - smoot
       A[k + 3] = i - (s.length - 1) / 2
       B[k] = SHARED.uTime.value
       B[k + 1] = 0.85
-      B[k + 2] = size
+      B[k + 2] = size * 1.35
       B[k + 3] = GLYPHS.indexOf(s[i]!)
       C[k] = ((color >> 16) & 255) / 255
       C[k + 1] = ((color >> 8) & 255) / 255

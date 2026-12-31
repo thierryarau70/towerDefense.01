@@ -9,7 +9,7 @@ import { spawnPickup } from './EconomySystem'
 
 const LEGEND_EFFECTS: EffectKey[] = ['flame', 'shock', 'frost', 'poison', 'thorns', 'aura', 'explode', 'execute', 'shield', 'pierce']
 const EPITHETS: Record<Rarity, string[]> = {
-  comum: ['Gasto', 'Simples', 'de Recruta'], incomum: ['de Viajante', 'Polido', 'da Patrulha'], raro: ['do Capitão', 'Rúnico', 'da Vigília'],
+  comum: ['de Segunda Mão', 'Simples', 'de Recruta'], incomum: ['de Viajante', 'de Aço Claro', 'da Patrulha'], raro: ['do Capitão', 'das Runas', 'da Vigília'],
   epico: ['do Juramento', 'da Tempestade', 'do Carrasco'], lendario: ['dos Reis Antigos', 'da Última Muralha', 'do Eclipse'], mitico: ['do Bastião Eterno', 'da Primeira Chama', 'do Fim dos Tempos'],
 }
 export const BAG_LIMIT = 40
@@ -50,7 +50,7 @@ export function makeItem(rng: Rng, ilvl: number, rarity: Rarity, kind?: SlotKind
   const idx = RARITY_ORDER.indexOf(rarity)
   if (idx >= 2 && rng.chance(0.25 + idx * 0.1)) {
     item.set = rng.pick(Object.keys(SETS) as SetId[])
-    item.name = `${base.names[i]} · ${SETS[item.set].name}`
+    item.name = `${base.names[i]} (${SETS[item.set].name})`
   }
   if (idx >= 4 || (idx === 3 && rng.chance(0.25))) item.effect = rng.pick(LEGEND_EFFECTS)
   return item

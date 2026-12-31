@@ -22,7 +22,7 @@ async function go() {
     <div class="grid grid-cols-4 gap-3.5 px-1 pt-1.5 portrait:grid-cols-2">
       <button v-for="id in ids" :key="id" class="relative flex flex-col items-center overflow-hidden rounded-xl border-0 p-2 pb-3 text-center transition-transform active:scale-[.98]" :data-teste="`classe-${id}`" :disabled="!a.classes.includes(id)" :aria-pressed="cls === id"
         :style="{ background: `radial-gradient(circle at 50% 30%, ${HEROES[id].color}99, transparent 66%), var(--madeira)`, boxShadow: cls === id ? '0 0 0 .22rem #ecc868, 0 0 1.6rem #ecc86888' : '0 0 0 .14rem #6d4a18' }" @click="cls = id; g.click()">
-        <img :src="`/img/retratos/heroi-${id}-2.webp`" alt="" class="h-[14.5rem] object-contain drop-shadow-[0_.4rem_.4rem_#0009] landscape:h-[13rem]" :class="!a.classes.includes(id) && 'brightness-[.35] grayscale'" draggable="false">
+        <img :src="`/img/retratos/heroi-${id}-2.webp`" alt="" class="h-[min(14.5rem,32vh)] object-contain drop-shadow-[0_.4rem_.4rem_#0009]" :class="!a.classes.includes(id) && 'brightness-[.35] grayscale'" draggable="false">
         <h3 class="text-[1.3rem] text-[#fff1cd]">{{ HEROES[id].name }}</h3>
         <span v-if="a.classes.includes(id)" class="text-[.95rem] leading-tight text-[#e8dcb8]">{{ HEROES[id].desc }}</span>
         <span v-else class="flex items-center gap-1 text-[.95rem] font-bold leading-tight text-ouro"><GIcon name="padlock" size="1.2rem" />Árvore de habilidades: {{ price('unlockClass', id)?.name }}, {{ price('unlockClass', id)?.cost(0) }} pontos</span>
