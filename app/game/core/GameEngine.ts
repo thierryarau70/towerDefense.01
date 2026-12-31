@@ -528,8 +528,10 @@ export class GameEngine {
       this.slow = Math.max(0, this.slow) + 1
       if (this.slow >= 2 || far) {
         this.slow = 0
-        if (this.scale > 0.62) {
-          this.scale = far ? 0.6 : Math.max(0.6, this.scale - 0.12)
+        // borrar a tela é o último recurso: antes disso vale descer um nível de qualidade
+        const floor = far || this.quality === 'baixa' ? 0.6 : 0.8
+        if (this.scale > floor + 0.02) {
+          this.scale = far ? 0.6 : Math.max(floor, this.scale - 0.1)
           this.resize()
         } else if (fps < goal * 0.75) {
           this.wantLower = true

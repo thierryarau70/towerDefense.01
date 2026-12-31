@@ -2,6 +2,11 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 4, title: 'Reino nítido de longe', items: [
+      ['castle', 'Câmera afastada sem perder qualidade', 'Pedra, madeira, telhas e chão mantêm a textura no zoom máximo. Personagens e árvores usam os modelos completos, com sombras melhores.'],
+    ],
+  },
+  {
     id: 3, title: 'Atualização sem travar', items: [
       ['cloud-upload', 'Versão nova sempre', 'O jogo agora abre direto na versão mais recente, mesmo com bloqueador de anúncios. Uma partida aberta nunca é interrompida.'],
     ],

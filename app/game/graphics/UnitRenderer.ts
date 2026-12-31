@@ -78,7 +78,7 @@ export class UnitRenderer {
     let b = map.get(def)
     if (!b) {
       const m = MODELS[def] ?? MODELS.recruta!
-      b = new InstancedBatch(buildUnit(m, hi), this.mats.unit, this.mats.unitDepth, def in BOSS_MODELS ? 2 : 16, this.q.shadow > 0, this.parent)
+      b = new InstancedBatch(buildUnit(m, hi || (this.q.lodNear > 0 && 'medio')), this.mats.unit, this.mats.unitDepth, def in BOSS_MODELS ? 2 : 16, this.q.shadow > 0, this.parent)
       map.set(def, b)
     }
     return b
@@ -130,10 +130,12 @@ export class UnitRenderer {
     return w.map.height(x, z) + (u.flying ? 2.6 : 0)
   }
 
-  update(w: World, a: number, dt: number, tx: number, tz: number, view: number, showHero = true, far = 1) {
+  update(w: World, a: number, dt: number, tx: number, tz: number, view: number, showHero = true, eye: THREE.Vector3 | null = null) {
     for (const b of this.hi.values()) b.begin()
     for (const b of this.lo.values()) b.begin()
-    const near2 = (this.q.lodNear / far) ** 2
+    // de perto o modelo completo; além disso o médio, igual a olho nu nessa distância
+    const lod2 = this.q.lodNear ** 2
+    const near = (x: number, z: number) => !eye || (x - eye.x) ** 2 + eye.y ** 2 + (z - eye.z) ** 2 < lod2
     const view2 = view * view
     const draw = (u: Unit) => {
       const x = lerp(u.px, u.x, a)
@@ -155,7 +157,7 @@ export class UnitRenderer {
       E.set(0, rot, u.stunT > 0 ? Math.sin(w.time * 12) * 0.06 : 0)
       M.compose(P.set(x, this.unitY(w, u, x, z), z), Q.setFromEuler(E), S.set(s, s, s))
       const def = u.look ?? u.def
-      const b = this.batch(def, d2 < near2 || !!u.boss)
+      const b = this.batch(def, !!u.boss || (lod2 > 0 && near(x, z)))
       const style = MODELS[def]?.style ?? 0
       const atk = warp(between(u.patk, u.attackAnim, a), 0.45)
       if (atk > 0 && (style === 0 || style > 2) && !STILL.has(def)) {
@@ -177,7 +179,7 @@ export class UnitRenderer {
       if (d2 > view2) continue
       E.set(0, lerpAngle(k.prot, k.rot, a), 0)
       M.compose(P.set(x, w.map.height(x, z), z), Q.setFromEuler(E), S.setScalar(0.98))
-      this.batch('construtor', d2 < near2).push(M, lerp(k.pwalk, k.walk, a), k.move, warp(between(k.pswing, k.swing, a), 0.4), 0, 0, 0, 0, 0)
+      this.batch('construtor', lod2 > 0 && near(x, z)).push(M, lerp(k.pwalk, k.walk, a), k.move, warp(between(k.pswing, k.swing, a), 0.4), 0, 0, 0, 0, 0)
     }
     if (w.event?.id === 'mercador') {
       const { x, z } = w.event

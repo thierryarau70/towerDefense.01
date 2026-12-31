@@ -7,7 +7,7 @@ import { SkyDome } from './SkyDome'
 
 const C = (h: string) => new THREE.Color(h)
 /** meia largura da área com sombras: de muito longe elas cobrem só o centro, sem perder definição */
-const clampExt = (zoom: number) => Math.min(72, Math.max(24, zoom * 1.05))
+const clampExt = (zoom: number) => Math.min(84, Math.max(24, zoom * 1.05))
 const NIGHT_SUN = C('#7f9dff')
 const NIGHT_SKY = C('#2a4596')
 const NIGHT_FOG = C('#0f1830')

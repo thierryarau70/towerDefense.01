@@ -23,6 +23,13 @@ export const SURF = { liso: 0, pedra: 1, madeira: 2, pano: 3, telha: 4, palha: 5
 export const NOISE = /* glsl */`
 float eH(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
 float eN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(eH(i), eH(i+vec2(1,0)), f.x), mix(eH(i+vec2(0,1)), eH(i+vec2(1,1)), f.x), f.y); }
+/* metros cobertos por um pixel: cada detalhe só some quando já não cabe na tela, e não a uma distância fixa */
+float ePx = 0.;
+float eF(vec2 p, float f){ float k = smoothstep(.5, 1.25, ePx * f); return k >= 1. ? .5 : mix(eN(p), .5, k); }
+/* junta entre peças: alarga até um pixel e clareia na mesma medida, sem serrilhar */
+float eJ(float a, float b, float d, float cell){ return mix(smoothstep(a, b + ePx * .5, d), .85, clamp(ePx / cell * 2.6, 0., .75)); }
+/* o relevo é calculado em blocos de 2x2 pixels: de longe viraria pontilhado, e a cor já dá conta */
+float eRelief(){ return mix(1., .15, smoothstep(.02, .07, ePx)); }
 vec3 eBump(vec3 N, vec3 vp, float h, float k){
   vec3 dx = dFdx(vp), dy = dFdy(vp);
   vec3 r1 = cross(dy, N), r2 = cross(N, dx);
@@ -36,67 +43,67 @@ float eCloud(vec2 p, float t){ return smoothstep(.42, .72, eN(p*.021 + t*vec2(.0
 const SURF_FN = /* glsl */`
 /* devolve a altura em metros; tone multiplica a cor */
 float eSurf(float s, vec2 uv, out float tone){
-  if (s < .5) { float f = eN(uv*13.); tone = .94 + .12*f; return f*.006; }
+  if (s < .5) { float f = eF(uv*13., 13.); tone = .94 + .12*f; return f*.006; }
   if (s < 1.5) {
-    uv += (eN(uv*2.3) - .5) * .07;
+    uv += (eF(uv*2.3, 2.3) - .5) * .07;
     float rh = .36; float r = floor(uv.y/rh);
     float bw = .62 + eH(vec2(r, 3.)) * .3; float ux = uv.x + eH(vec2(r, 7.)) * bw; float c = floor(ux/bw);
     vec2 f = vec2(fract(ux/bw)*bw, fract(uv.y/rh)*rh);
     float d = min(min(f.x, bw-f.x), min(f.y, rh-f.y));
-    float e = smoothstep(.004, .05, d);
-    float g = eN(uv*9.)*.6 + eN(uv*23.)*.4;
+    float e = eJ(.004, .05, d, .36);
+    float g = eF(uv*9., 9.)*.6 + eF(uv*23., 23.)*.4;
     tone = mix(.5, .84 + eH(vec2(c, r))*.3, e) * (.86 + .26*g);
     return e*.045 + g*.016 + eH(vec2(r, c))*.012*e;
   }
   if (s < 2.5) {
     float w = .27; float c = floor(uv.x/w); float f = fract(uv.x/w)*w; float d = min(f, w-f);
-    float e = smoothstep(.002, .02, d);
-    float g = eN(vec2(uv.x*34. + eN(uv*vec2(4.,1.3))*5., uv.y*2.2 + c*9.));
-    float k = eN(vec2(uv.x*9., uv.y*.9 + c*5.));
+    float e = eJ(.002, .02, d, .27);
+    float g = eF(vec2(uv.x*34. + eN(uv*vec2(4.,1.3))*5., uv.y*2.2 + c*9.), 34.);
+    float k = eF(vec2(uv.x*9., uv.y*.9 + c*5.), 9.);
     tone = mix(.48, .8 + eH(vec2(c, 2.))*.22, e) * (.78 + .32*g) * (.9 + .2*k);
     return e*.02 + g*.009;
   }
   if (s < 3.5) {
-    float f = sin(uv.x*70.)*sin(uv.y*70.)*(1.-smoothstep(.08,.3,fwidth(uv.x*70.)+fwidth(uv.y*70.))); float g = eN(uv*vec2(7., 2.));
+    float f = sin(uv.x*70.)*sin(uv.y*70.)*(1.-smoothstep(.08,.3,fwidth(uv.x*70.)+fwidth(uv.y*70.))); float g = eF(uv*vec2(7., 2.), 7.);
     tone = .9 + g*.18 + f*.03; return g*.03 + f*.0012;
   }
   if (s < 4.5) {
     float rh = .3, bw = .26; float r = floor(uv.y/rh); float ux = uv.x + mod(r, 2.)*bw*.5; float c = floor(ux/bw);
     vec2 f = vec2(fract(ux/bw) - .5, fract(uv.y/rh));
     float lip = f.y - f.x*f.x*.9;
-    float e = smoothstep(-.02, .1, lip) * smoothstep(.5, .42, abs(f.x));
-    tone = (.72 + eH(vec2(c, r))*.42) * mix(.5, 1., e) * (.86 + .24*(1.-f.y)) * (.92 + .14*eN(uv*18.));
+    float e = eJ(-.02, .1, lip, .3) * smoothstep(.5, .42, abs(f.x));
+    tone = (.72 + eH(vec2(c, r))*.42) * mix(.5, 1., e) * (.86 + .24*(1.-f.y)) * (.92 + .14*eF(uv*18., 18.));
     return e*.028 + (1.-f.y)*.034;
   }
   if (s < 5.5) {
-    float g = eN(vec2(uv.x*46., uv.y*4.5)); float b = fract(uv.y/.55 + eN(uv*vec2(3.,.5))*.35);
+    float g = eF(vec2(uv.x*46., uv.y*4.5), 46.); float b = fract(uv.y/.55 + eN(uv*vec2(3.,.5))*.35);
     tone = (.68 + g*.5) * (.76 + .3*b); return g*.022 + b*.05;
   }
   if (s < 6.5) {
-    float a = eN(uv*6.5), b = eN(uv*17. + 7.); float g = a*.55 + b*.45;
+    float a = eF(uv*6.5, 6.5), b = eF(uv*17. + 7., 17.); float g = a*.55 + b*.45;
     tone = .56 + g*.86; return g*.16;
   }
   if (s < 7.5) {
-    float a = eN(uv*1.7), b = eN(uv*5.3 + 3.), c = eN(uv*15.);
+    float a = eF(uv*1.7, 1.7), b = eF(uv*5.3 + 3., 5.3), c = eF(uv*15., 15.);
     float k = smoothstep(.09, .0, abs(eN(uv*1.25 + b*.5) - .5));
     tone = (.72 + a*.26 + b*.2 + c*.14) * (1. - k*.42); return a*.12 + b*.06 + c*.02 - k*.05;
   }
   if (s < 8.5) {
-    float g = eN(uv*21.)*.6 + eN(uv*47.)*.4; tone = .84 + g*.28; return g*.007;
+    float g = eF(uv*21., 21.)*.6 + eF(uv*47., 47.)*.4; tone = .84 + g*.28; return g*.007;
   }
   if (s < 9.5) {
-    float g = eN(uv*38.); float a = eN(uv*9.); float c = smoothstep(.62, .8, eN(uv*vec2(5., 21.) + 9.));
+    float g = eF(uv*38., 38.); float a = eF(uv*9., 9.); float c = smoothstep(.62, .8, eF(uv*vec2(5., 21.) + 9., 21.));
     tone = .86 + g*.05 + a*.16 - c*.1; return a*.004 + g*.0006;
   }
   if (s < 10.5) {
     vec2 q = uv*vec2(26., 30.); q.x += mod(floor(q.y), 2.)*.5; vec2 f = fract(q) - .5;
-    float d = abs(length(f) - .3); float e = smoothstep(.2, .05, d);
+    float d = abs(length(f) - .3); float e = mix(smoothstep(.2, .05, d), .45, smoothstep(.25, .7, ePx*28.));
     tone = .55 + e*.62; return e*.006;
   }
   if (s < 11.5) {
-    float g = eN(vec2(uv.x*15. + eN(uv*3.)*2., uv.y*2.6)); tone = .6 + g*.62; return g*.05;
+    float g = eF(vec2(uv.x*15. + eF(uv*3., 3.)*2., uv.y*2.6), 15.); tone = .6 + g*.62; return g*.05;
   }
-  float g = eN(uv*26.); float a = eN(uv*6.); tone = .92 + g*.05 + a*.1; return g*.0008;
+  float g = eF(uv*26., 26.); float a = eF(uv*6., 6.); tone = .92 + g*.05 + a*.1; return g*.0008;
 }
 `
 
@@ -346,9 +353,10 @@ if (uOcc > .5) {
 }
 #endif`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-float ebTone = 1.; float ebH = 0.; float ebNear = 1. - smoothstep(26., 74., length(vViewPosition));
+float ebTone = 1.; float ebH = 0.;
 #ifdef EB_DETAIL
-if (ebNear > 0. && vMat.y < .3) { ebH = eSurf(floor(vSurf.z + .5), vSurf.xy, ebTone); ebTone = mix(1., ebTone, .35 + .65*ebNear); }
+ePx = max(length(dFdx(vSurf.xy)), length(dFdy(vSurf.xy)));
+if (vMat.y < .3) ebH = eSurf(floor(vSurf.z + .5), vSurf.xy, ebTone);
 #endif
 diffuseColor.rgb *= ebTone * (1. - uCloud * eCloud(vWorldP.xz, uTime));
 #ifdef EB_ANIM
@@ -357,7 +365,7 @@ if (vFx.w > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vFx.w > 2.5 ? vec3(.35,
 #endif`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 #ifdef EB_DETAIL
-if (ebNear > 0.) normal = eBump(normal, -vViewPosition, ebH, ebNear);
+normal = eBump(normal, -vViewPosition, ebH, eRelief());
 #endif`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .3 + (1. - ebTone) * .5, vMat.x);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.x * .82;')

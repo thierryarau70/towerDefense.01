@@ -16,8 +16,7 @@ registerSurfaces(SURF.pano, '#6f2a28', '#8d7a4e')
 const nature = (b: MeshBuilder, p: MapDef['palette']) => b.reg(SURF.folha, p.leafA, p.leafB, p.leafC).reg(SURF.casca, p.trunk).reg(SURF.rocha, p.rock, p.rockTop)
 
 /** Seis variações de árvore; 0-2 coníferas, 3-4 folhosas, 5 seca/bétula. */
-/** `leaves: false` mantém a mesma silhueta sem as folhas soltas: de longe a troca não se percebe. */
-export function treeGeo(kind: number, p: MapDef['palette'], hi: boolean, leaves = hi): BufferGeometry {
+export function treeGeo(kind: number, p: MapDef['palette'], hi: boolean): BufferGeometry {
   const b = new MeshBuilder(hi)
   nature(b, p)
   const leaf = [p.leafA, p.leafB, p.leafC]
@@ -30,7 +29,7 @@ export function treeGeo(kind: number, p: MapDef['palette'], hi: boolean, leaves 
       const t = i / (n - 1)
       const r = 1.65 * (1 - t * 0.72)
       b.cyl(0.02, r, 1.7 - t * 0.35, 8, { c: leaf[0]!, c2: i % 2 ? leaf[1] : leaf[0], p: [Math.sin(i * 2) * 0.08, h * 0.3 + t * h * 0.58 + 0.35, Math.cos(i * 2) * 0.08], r: [0.05 * Math.sin(i), i * 0.7, 0.05 * Math.cos(i)], jitter: 0.14, ao: 0.45 })
-      if (leaves) {
+      if (hi) {
         const y = h * 0.3 + t * h * 0.58 + 0.35 - (1.7 - t * 0.35) / 2
         const q = 11 - i
         for (let j = 0; j < q; j++) {
@@ -57,7 +56,7 @@ export function treeGeo(kind: number, p: MapDef['palette'], hi: boolean, leaves 
     if (hi) {
       b.rock(0.72, { c, p: [-0.2, h + 0.5, 0.95], jitter: 0.14, ao: 0.4 }, 0.14)
     }
-    if (leaves) {
+    if (hi) {
       b.leaves([0, h + 0.95, 0], [1.42, 1.18, 1.42], 46, 0.42, { c })
       b.leaves([0.95, h + 0.4, 0.35], [0.9, 0.9, 0.9], 20, 0.36, { c: leaf[1]! })
       b.leaves([-0.85, h + 0.5, -0.3], [0.84, 0.84, 0.84], 20, 0.36, { c: leaf[0]! })

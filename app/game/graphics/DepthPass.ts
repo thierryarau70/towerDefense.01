@@ -30,12 +30,12 @@ vec3 vp(vec2 u){ float z = vz(u); return vec3((u * 2. - 1.) * uP * z, -z); }`
       uniforms: this.common, vertexShader: VERT, depthTest: false, depthWrite: false,
       fragmentShader: `${pars}
 void main(){
-  vec3 p = vp(vUv); if (-p.z > 120.) { gl_FragColor = vec4(1.); return; }
+  vec3 p = vp(vUv); if (-p.z > 260.) { gl_FragColor = vec4(1.); return; }
   vec3 r = vp(vUv + vec2(uPx.x, 0.)) - p, l = p - vp(vUv - vec2(uPx.x, 0.));
   vec3 u = vp(vUv + vec2(0., uPx.y)) - p, d = p - vp(vUv - vec2(0., uPx.y));
   vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(d.z) ? u : d));
   float a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832;
-  float R = 1.5; vec2 sr = R / (-p.z) / uP * .5; float o = 0.;
+  float R = 1.5 - p.z * .006; vec2 sr = R / (-p.z) / uP * .5; float o = 0.;
   for (int i = 0; i < 12; i++) {
     float k = (float(i) + .5) / 12.; float t = a + float(i) * 2.39996;
     vec3 v = vp(vUv + vec2(cos(t), sin(t)) * sr * sqrt(k)) - p;
@@ -61,7 +61,7 @@ void main(){
       uniforms: { ...this.common, tCol: { value: null }, tAo: { value: this.blur.texture }, uNight: SHARED.uNight }, vertexShader: VERT, depthTest: false, depthWrite: false,
       fragmentShader: `${pars} uniform sampler2D tCol; uniform sampler2D tAo; uniform float uNight;
 void main(){
-  vec4 c = texture2D(tCol, vUv); float a = mix(texture2D(tAo, vUv).r, 1., smoothstep(55., 110., vz(vUv)));
+  vec4 c = texture2D(tCol, vUv); float a = mix(texture2D(tAo, vUv).r, 1., smoothstep(150., 250., vz(vUv)));
   // a sombra puxa levemente para o azul, como luz de céu
   c.rgb *= mix(vec3(.2, .22, .3), vec3(1.), a);
   float l = dot(c.rgb, vec3(.2126, .7152, .0722));

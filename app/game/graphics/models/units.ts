@@ -152,7 +152,7 @@ export function heroModel(l: HeroLook): UnitModel {
   }
 }
 
-export function buildUnit(m: UnitModel, hi: boolean): BufferGeometry {
+export function buildUnit(m: UnitModel, hi: boolean | 'medio'): BufferGeometry {
   const b = new MeshBuilder(hi)
   m.make(b)
   return b.build()

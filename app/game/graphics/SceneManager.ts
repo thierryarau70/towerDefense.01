@@ -93,14 +93,14 @@ export class GameScene {
     for (let k = 0; k < 6; k++) {
       const list = map.trees.filter(t => t.kind === k)
       if (!list.length) continue
-      const f = new StaticField(this.scene, treeGeo(k, map.def.palette, hi), hi ? treeGeo(k, map.def.palette, true, false) : null, this.mats, list.length, 10, shadow)
+      const f = new StaticField(this.scene, treeGeo(k, map.def.palette, hi), this.mats, list.length, 10, shadow)
       for (const t of list) f.add(M.compose(P.set(t.x, map.groundHeight(t.x, t.z) - 0.1, t.z), Q.setFromAxisAngle(up, t.rot), S.set(t.s, t.s * (0.92 + (t.rot % 1) * 0.2), t.s)))
       this.fields.push(f)
     }
     for (let k = 0; k < 3; k++) {
       const list = map.rocks.filter(t => t.kind === k)
       if (!list.length) continue
-      const f = new StaticField(this.scene, rockGeo(k, map.def.palette, hi), null, this.mats, list.length, 4, shadow)
+      const f = new StaticField(this.scene, rockGeo(k, map.def.palette, hi), this.mats, list.length, 4, shadow)
       for (const t of list) f.add(M.compose(P.set(t.x, map.groundHeight(t.x, t.z), t.z), Q.setFromAxisAngle(up, t.rot), S.setScalar(t.s)))
       this.fields.push(f)
     }
@@ -164,9 +164,9 @@ export class GameScene {
     const up = new THREE.Vector3(0, 1, 0)
     const P = new THREE.Vector3()
     const S = new THREE.Vector3()
-    const g = new StaticField(this.scene, grassGeo(map.def.palette), null, this.mats, n, 1, false, 58)
+    const g = new StaticField(this.scene, grassGeo(map.def.palette), this.mats, n, 1, false, 58)
     const colors = map.def.id === 'cinzas' ? ['#a0452a', '#6a5a80'] : map.def.id === 'gelida' ? ['#cfe6ff', '#8fb8e8'] : ['#f2f0dd', '#e8b43a', '#9a6fd0']
-    const fl = colors.map(c => new StaticField(this.scene, flowerGeo(c), null, this.mats, Math.ceil(n / 30), 1, false, 48))
+    const fl = colors.map(c => new StaticField(this.scene, flowerGeo(c), this.mats, Math.ceil(n / 30), 1, false, 48, 1.3))
     const cnt = colors.map(() => 0)
     let made = 0
     for (let t = 0; t < n * 5 && made < n; t++) {
@@ -205,7 +205,7 @@ export class GameScene {
     const up = new THREE.Vector3(0, 1, 0)
     const geos = [bushGeo(map.def.palette, 0), bushGeo(map.def.palette, 1), clutterGeo(0, map.def.palette), clutterGeo(1, map.def.palette), clutterGeo(1, map.def.palette)]
     const per = 380
-    const fs = geos.map((g, i) => new StaticField(this.scene, g, null, this.mats, per, 1.5, this.q.shadow > 0 && i < 3, 70))
+    const fs = geos.map((g, i) => new StaticField(this.scene, g, this.mats, per, 1.5, this.q.shadow > 0 && i < 3, 70))
     fs.forEach((f) => {
       for (let i = 0, t = 0; i < per && t < 1800; t++) {
         const x = rng.range(2 - HALF, HALF - 2)
@@ -289,7 +289,7 @@ export class GameScene {
     const view = this.view
     const star = this.camera.inCinematic ? this.star : null
     this.units.clear = star ? { x: star.x, z: star.z, cx: cam.position.x, cz: cam.position.z } : null
-    this.units.update(w, a, dt, tg.x, tg.z, this.menu ? 200 : view, !this.menu, this.menu ? 1 : Math.max(1, this.camera.zoom / 40))
+    this.units.update(w, a, dt, tg.x, tg.z, this.menu ? 200 : view, !this.menu, this.menu ? null : cam.position)
     this.buildings.update(w, dt, this.ghost)
     this.effects.update(a, dt)
     if (!this.menu) this.overlay.update(w, a, tg.x, tg.z, view)

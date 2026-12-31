@@ -96,8 +96,17 @@ export class MeshBuilder {
   private seed = 1
   private own = new Map<string, number>()
 
-  /** hi = false descarta detalhes pequenos (nível de detalhe distante). */
-  constructor(readonly hi = true) {}
+  /** peças pequenas presentes; `false` só na qualidade baixa */
+  readonly hi: boolean
+  /** malha fina. O nível médio tem as mesmas peças e cores do completo com um quarto dos triângulos: de longe não se distingue */
+  private full: boolean
+  private mid: boolean
+
+  constructor(level: boolean | 'medio' = true) {
+    this.hi = level !== false
+    this.full = level === true
+    this.mid = level === 'medio'
+  }
 
   get tris() { return this.pos.length / 9 }
 
@@ -291,7 +300,7 @@ export class MeshBuilder {
   /** Caixa; de perto as quinas são chanfradas e pegam luz como peças de verdade. */
   box(w: number, h: number, d: number, o: PartOpts) {
     const m = Math.min(w, h, d)
-    if (this.hi && m >= 0.11 && (o.glow ?? 0) < 0.3) return this.add(chamfer(w / 2, h / 2, d / 2, Math.min(0.07, m * 0.16)), o)
+    if (this.full && m >= 0.11 && (o.glow ?? 0) < 0.3) return this.add(chamfer(w / 2, h / 2, d / 2, Math.min(0.07, m * 0.16)), o)
     return this.geo(new THREE.BoxGeometry(w, h, d), o)
   }
 
@@ -299,21 +308,21 @@ export class MeshBuilder {
   cyl(rt: number, rb: number, h: number, n: number, o: PartOpts) {
     const r = Math.max(rt, rb)
     // cristais e telhados de quatro águas continuam facetados
-    const seg = !this.hi ? Math.max(4, Math.ceil(n * 0.6)) : n <= 4 || (o.glow ?? 0) > 0.3 || r < 0.055 ? n : Math.max(r < 0.3 ? 9 : 12, Math.round(n * 1.5))
+    const seg = !this.full ? Math.max(this.mid ? (r < 0.05 ? 4 : 6) : 4, Math.min(n, Math.ceil(n * (this.mid ? 0.8 : 0.6)))) : n <= 4 || (o.glow ?? 0) > 0.3 || r < 0.055 ? n : Math.max(r < 0.3 ? 9 : 12, Math.round(n * 1.5))
     return this.geo(new THREE.CylinderGeometry(rt, rb, h, seg, 1), o, Math.max(0.05, rt < rb * 0.3 ? rb * 0.7 : (rt + rb) / 2))
   }
 
   ball(r: number, o: PartOpts, detail = 1) {
-    return this.geo(new THREE.IcosahedronGeometry(r, this.hi ? detail + (r >= 0.13 ? 1 : 0) : 0), o, r)
+    return this.geo(new THREE.IcosahedronGeometry(r, this.full ? detail + (r >= 0.13 ? 1 : 0) : this.mid && r >= 0.09 ? 1 : 0), o, r)
   }
 
   torus(r: number, t: number, n: number, o: PartOpts, arc = Math.PI * 2) {
-    return this.geo(new THREE.TorusGeometry(r, t, this.hi && t > 0.045 ? 7 : 4, this.hi ? Math.round(n * 1.35) : Math.ceil(n / 2), arc), o)
+    return this.geo(new THREE.TorusGeometry(r, t, this.full && t > 0.045 ? 7 : 4, this.full ? Math.round(n * 1.35) : Math.ceil(n / 2), arc), o)
   }
 
   /** Pedra irregular. */
   rock(r: number, o: PartOpts, k = 0.25) {
-    const g = new THREE.IcosahedronGeometry(r, this.hi ? (r >= 0.35 ? 2 : 1) : 0)
+    const g = new THREE.IcosahedronGeometry(r, this.full ? (r >= 0.35 ? 2 : 1) : 0)
     const a = g.getAttribute('position')
     const map = new Map<string, number>()
     for (let i = 0; i < a.count; i++) {
@@ -351,7 +360,7 @@ export class MeshBuilder {
 
   /** Seções octogonais empilhadas: torsos, membros, elmos e muralhas com quinas chanfradas. */
   loft(sec: Section[], o: PartOpts, caps = true) {
-    const fine = this.hi && sec.every(q => Math.max(q.w, q.d) < 1.3)
+    const fine = this.full && sec.every(q => Math.max(q.w, q.d) < 1.3)
     // seções elípticas gastam lados conforme o tamanho; as de canto arredondado usam 16
     const oval = fine && sec.every(q => (q.b ?? 0.45) >= 0.78)
     const big = oval ? Math.max(...sec.map(q => Math.max(q.w, q.d))) : 0
@@ -405,7 +414,7 @@ export class MeshBuilder {
   /** Volume orgânico: poucas seções viram uma superfície curva e contínua (músculos, tecidos, elmos). */
   body(sec: Section[], o: PartOpts, caps = true) {
     const S = sec.map(q => ({ x: 0, z: 0, b: 0.8, ...q }))
-    if (!this.hi || S.length < 3) return this.loft(S, o, caps)
+    if (!this.full || S.length < 3) return this.loft(S, o, caps)
     const out: typeof S = []
     const K = ['y', 'w', 'd', 'x', 'z', 'b'] as const
     for (let i = 0; i < S.length - 1; i++) {
@@ -424,8 +433,8 @@ export class MeshBuilder {
   tube(pts: V3[], radii: number[], n: number, o: PartOpts) {
     const t: number[] = []
     const rings: V3[][] = []
-    const sides = this.hi ? n : Math.max(3, n - 2)
-    const path = this.hi && pts.length > 2 ? new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))) : null
+    const sides = this.full ? n : Math.max(3, n - 2)
+    const path = this.full && pts.length > 2 ? new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))) : null
     const steps = path ? (pts.length - 1) * 2 : pts.length - 1
     const at = (i: number) => (path ? path.getPoint(i / steps) : new THREE.Vector3(...pts[i]!))
     const nrm = new THREE.Vector3()
@@ -459,20 +468,20 @@ export class MeshBuilder {
 
   /** Calota: ombreiras, elmos e capuzes. `gap` abre a frente (em radianos). */
   dome(r: number, theta: number, o: PartOpts, gap = 0) {
-    return this.geo(new THREE.SphereGeometry(r, this.hi ? 14 : 8, this.hi ? 6 : 4, Math.PI / 2 + gap / 2, Math.PI * 2 - gap, 0, theta), o, r)
+    return this.geo(new THREE.SphereGeometry(r, this.full ? 14 : this.mid ? 10 : 8, this.full ? 6 : 4, Math.PI / 2 + gap / 2, Math.PI * 2 - gap, 0, theta), o, r)
   }
 
   /** Saia ou manto com pregas; `rag` deixa a barra irregular. Visível pelos dois lados. */
   skirt(sec: Section[], folds: number, depth: number, o: PartOpts, rag = 0) {
-    const N = this.hi ? Math.max(20, folds * 3) : 8
+    const N = this.full ? Math.max(20, folds * 3) : this.mid ? 14 : 8
     const t: number[] = []
     const last = sec.length - 1
     const P = (i: number, j: number): V3 => {
       const q = sec[i]!
       const g = (j / N) * Math.PI * 2
       const k = i / last
-      const m = this.hi ? 1 + Math.cos(g * folds + Math.sin(g * 2) * 0.8) * depth * k : 1
-      const drop = i === last && this.hi ? (Math.sin(g * 5.3) + Math.sin(g * 8.7 + 1)) * rag * 0.5 : 0
+      const m = this.full ? 1 + Math.cos(g * folds + Math.sin(g * 2) * 0.8) * depth * k : 1
+      const drop = i === last && this.full ? (Math.sin(g * 5.3) + Math.sin(g * 8.7 + 1)) * rag * 0.5 : 0
       return [Math.sin(g) * q.w * 0.5 * m + (q.x ?? 0), q.y + drop, Math.cos(g) * q.d * 0.5 * m + (q.z ?? 0)]
     }
     const inner: number[] = []
@@ -482,10 +491,10 @@ export class MeshBuilder {
       const c = P(i + 1, (j + 1) % N)
       const d = P(i + 1, j)
       t.push(...a, ...d, ...c, ...a, ...c, ...b)
-      if (this.hi) inner.push(...a, ...c, ...d, ...a, ...b, ...c)
+      if (this.full) inner.push(...a, ...c, ...d, ...a, ...b, ...c)
     }
     this.add(t, { surf: SURF.pano, ...o })
-    if (this.hi) this.add(inner, { surf: SURF.pano, ...o, c: '#1d1712', c2: undefined })
+    if (this.full) this.add(inner, { surf: SURF.pano, ...o, c: '#1d1712', c2: undefined })
     return this
   }
 
@@ -510,8 +519,8 @@ export class MeshBuilder {
 
   /** Placa curva (escudos, tassetas): `half` dá a meia largura em cada altura v. */
   curved(h: number, half: (v: number) => number, bend: number, o: PartOpts, u0 = -1, u1 = 1, v0 = 0, v1 = 1, back = true) {
-    const nx = this.hi ? Math.max(2, Math.round(5 * (u1 - u0))) : 2
-    const ny = this.hi ? Math.max(2, Math.round(9 * (v1 - v0))) : 3
+    const nx = this.full ? Math.max(2, Math.round(5 * (u1 - u0))) : 2
+    const ny = this.full ? Math.max(2, Math.round(9 * (v1 - v0))) : 3
     const t: number[] = []
     const P = (i: number, j: number): V3 => {
       const u = u0 + (u1 - u0) * (i / nx)
@@ -535,7 +544,7 @@ export class MeshBuilder {
 
   /** Tufos de pelo em volta de uma elipse: golas, cintos e ombros. */
   fur(y: number, rx: number, rz: number, n: number, len: number, o: PartOpts, down = 0.9) {
-    const m = this.hi ? n : Math.ceil(n / 2)
+    const m = this.full ? n : Math.ceil(n / 2)
     for (let i = 0; i < m; i++) {
       const a = (i / m) * Math.PI * 2 + this.rnd() * 0.3
       const l = len * (0.75 + this.rnd() * 0.5)
@@ -548,7 +557,7 @@ export class MeshBuilder {
   /** Polígono extrudado no eixo Z (lâminas, escudos, machados). */
   plate(pts: [number, number][], depth: number, o: PartOpts, bevel = 0) {
     const s = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])))
-    const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0 && this.hi, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1, steps: 1 })
+    const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0 && this.full, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1, steps: 1 })
     g.translate(0, 0, -depth / 2)
     return this.geo(g, o)
   }
@@ -566,7 +575,7 @@ export class MeshBuilder {
       const v = j / ny
       return shape ? shape(u, v) : [u * w, -v * h, 0]
     }
-    if (!this.hi) {
+    if (!this.full) {
       nx = Math.max(1, nx >> 1)
       ny = Math.max(1, ny >> 1)
     }
