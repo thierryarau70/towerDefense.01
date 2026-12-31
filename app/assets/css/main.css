@@ -131,9 +131,14 @@ h1, h2, h3, .titulo { font-family: var(--font-titulo); font-weight: 900; letter-
 .sobe-enter-active, .sobe-leave-active { transition: opacity .2s, transform .24s cubic-bezier(.2, 1.2, .4, 1); }
 .sobe-leave-active, .sobe-leave-active *, .some-leave-active, .some-leave-active * { pointer-events: none !important; }
 .sobe-enter-from, .sobe-leave-to { opacity: 0; transform: translateY(1.4rem); }
+.conquista-enter-active { transition: opacity .25s, transform .5s cubic-bezier(.2, 1.5, .4, 1); }
+.conquista-leave-active { transition: opacity .3s, transform .3s; }
+.conquista-enter-from { opacity: 0; transform: translate(-50%, -3rem) scale(.8); }
+.conquista-leave-to { opacity: 0; transform: translate(-50%, -1.5rem); }
 .some-enter-active, .some-leave-active { transition: opacity .25s; }
 .some-enter-from, .some-leave-to { opacity: 0; }
 @keyframes surge { 0% { opacity: 0; transform: scale(.7); } 60% { opacity: 1; transform: scale(1.05); } 100% { transform: none; } }
+@keyframes gira { 0%, 18% { transform: rotate(0); } 55%, 82% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
 @keyframes pulsa { 50% { filter: brightness(1.45); } }
 @keyframes brilho { to { transform: translateX(260%) skewX(-18deg); } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }

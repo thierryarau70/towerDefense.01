@@ -5,7 +5,7 @@ import { MAP_IDS } from '../../app/game/data/maps'
 import { UPGRADE_MAP, UPGRADES } from '../../app/game/data/upgrades'
 import type { ClassId, SkillSlot } from '../../app/game/data/types'
 import { damage, heroHit } from '../../app/game/systems/CombatSystem'
-import { buildCost, placeBuilding, repairBuilding, sellBuilding, snap, upgradeBuilding, validatePlacement } from '../../app/game/systems/ConstructionSystem'
+import { buildCost, placeBuilding, repairBuilding, ringBounds, sellBuilding, snap, upgradeBuilding, validatePlacement } from '../../app/game/systems/ConstructionSystem'
 import { layout } from '../../app/game/systems/FormationSystem'
 import { castSkill } from '../../app/game/systems/HeroSystem'
 import { equipItem, forgeItem, giveItem, makeItem, sellItem } from '../../app/game/systems/LootSystem'
@@ -168,7 +168,10 @@ describe('base e economia', () => {
     upgradeBuilding(w, w.castle.id)
     steps(w, 3)
     let blocked = false
-    for (const [x, z, t] of [[0, -21, 0], [0, 21, 0], [-21, 0, 1], [21, 0, 1]] as const) {
+    // o traçado da muralha muda com o nível do castelo: usa as aberturas do anel atual
+    const r = ringBounds(w)
+    const at = (c: number) => c * 2 - 99
+    for (const [x, z, t] of [[0, at(r.z0), 0], [0, at(r.z1), 0], [at(r.x0), 0, 1], [at(r.x1), 0, 1]] as const) {
       for (let i = 0; i < 4; i++) {
         const o = -3 + i * 2
         const s = snap('muralha', 0, t ? x : x + o, t ? z + o : z)

@@ -1,0 +1,63 @@
+import * as THREE from 'three'
+import type { World } from '../core/World'
+import type { BuildingId } from '../data/types'
+import { NIGHT } from '../data/daynight'
+import { SHARED } from './materials'
+
+const WARM: Partial<Record<BuildingId, [number, string]>> = {
+  castelo: [15, '#ff9d4a'], torre_fogo: [9, '#ff7a2e'], torre_magica: [8, '#8f7bff'], torre_arqueiros: [4.2, '#ffa95a'], portao: [5, '#ffa04a'], ferreiro: [5, '#ff7d35'], templo: [6, '#ffd98a'], quartel: [4.5, '#ffa95a'], torre_eletrica: [5, '#7fb8ff'],
+}
+const M = new THREE.Matrix4()
+
+/** Poças de luz no chão durante a noite: muito mais baratas que luzes reais e mostram onde as torres enxergam. */
+export class LightPools {
+  private mesh: THREE.InstancedMesh<THREE.PlaneGeometry, THREE.ShaderMaterial>
+
+  constructor(scene: THREE.Scene, private cap = 90) {
+    const g = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)
+    this.mesh = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({
+      uniforms: { uTime: SHARED.uTime, uNight: SHARED.uNight }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
+      vertexShader: 'varying vec2 vP; varying vec3 vC; varying float vI; void main(){ vP = position.xz; vC = instanceColor; vI = float(gl_InstanceID); gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }',
+      fragmentShader: `varying vec2 vP; varying vec3 vC; varying float vI; uniform float uTime; uniform float uNight;
+void main(){ float d = length(vP); if (d > 1.) discard; float f = .9 + .1 * sin(uTime * 9. + vI * 3.) * sin(uTime * 5.3 + vI);
+  gl_FragColor = vec4(vC * pow(1. - d, 1.7) * .5 * uNight * f, 1.);
+  #include <colorspace_fragment>
+}`,
+    }), cap)
+    this.mesh.setColorAt(0, new THREE.Color())
+    this.mesh.frustumCulled = false
+    this.mesh.renderOrder = -5
+    this.mesh.visible = false
+    scene.add(this.mesh)
+  }
+
+  update(w: World, extra: { x: number; z: number; r: number } | null) {
+    this.mesh.visible = SHARED.uNight.value > 0.02
+    if (!this.mesh.visible) return
+    let n = 0
+    const c = new THREE.Color()
+    const put = (x: number, z: number, r: number, color: string) => {
+      if (n >= this.cap) return
+      this.mesh.setMatrixAt(n, M.makeScale(r, 1, r).setPosition(x, w.map.height(x, z) + 0.14, z))
+      this.mesh.setColorAt(n++, c.set(color))
+    }
+    if (extra) put(extra.x, extra.z, extra.r, '#ffb35c')
+    for (const b of w.buildings) {
+      if (!b.ready) continue
+      if (b.type === 'braseiro') put(b.x, b.z, NIGHT.brazier(b.level), '#ff8c3a')
+      else {
+        const k = WARM[b.type]
+        if (k) put(b.x, b.z, k[0], k[1])
+      }
+    }
+    this.mesh.count = n
+    this.mesh.instanceMatrix.needsUpdate = true
+    this.mesh.instanceColor!.needsUpdate = true
+  }
+
+  dispose() {
+    this.mesh.geometry.dispose()
+    this.mesh.material.dispose()
+    this.mesh.dispose()
+  }
+}

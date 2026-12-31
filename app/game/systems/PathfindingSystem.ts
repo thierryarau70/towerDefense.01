@@ -74,6 +74,9 @@ export class Navigation {
   private heroCell = -1
   private heroT = 0
   private rallyCell = -1
+  /** caminho até o atirador que o exército saiu para caçar */
+  readonly toSortie = new FlowField()
+  private sortieCell = -1
   dirty = true
 
   constructor(readonly map: WorldMap) {}
@@ -106,6 +109,7 @@ export class Navigation {
     this.toCastle.compute(goals, enemyCost)
     this.heroCell = -1
     this.rallyCell = -1
+    this.sortieCell = -1
     this.dirty = false
   }
 
@@ -124,6 +128,14 @@ export class Navigation {
     if (k === this.rallyCell) return
     this.rallyCell = k
     this.toRally.compute([k], this.allyCost)
+  }
+
+  updateSortie(x: number, z: number) {
+    const p = this.nearestFree(x, z, 0)
+    const k = cellIndex(toCell(p.x), toCell(p.z))
+    if (k === this.sortieCell) return
+    this.sortieCell = k
+    this.toSortie.compute([k], this.allyCost)
   }
 
   /** Linha reta livre para o time (0 aliados, 1 inimigos)? */

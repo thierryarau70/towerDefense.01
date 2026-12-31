@@ -3,17 +3,22 @@ import { lerp, smoothstep } from '../core/math'
 import type { MapDef } from '../data/maps'
 import { SHARED } from './materials'
 import type { QualityDef } from './quality'
+import { SkyDome } from './SkyDome'
 
 const C = (h: string) => new THREE.Color(h)
-const NIGHT_SUN = C('#8fb0ff')
-const NIGHT_SKY = C('#1a2748')
-const NIGHT_FOG = C('#141d33')
-const NIGHT_GROUND = C('#10131f')
+/** meia largura da área com sombras: de muito longe elas cobrem só o centro, sem perder definição */
+const clampExt = (zoom: number) => Math.min(72, Math.max(24, zoom * 1.05))
+const NIGHT_SUN = C('#7f9dff')
+const NIGHT_SKY = C('#2a4596')
+const NIGHT_FOG = C('#0f1830')
+const NIGHT_GROUND = C('#0d1120')
+const NIGHT_HIGH = C('#070c1e')
+const BLOOD = C('#ff5a48')
+const BLOOD_FOG = C('#2a0f18')
 const DUSK = C('#ff9a55')
 const DUSK_FOG = C('#c98a68')
-const CYCLE = 300
 
-/** Sol, lua, céu, neblina e sombras. O ciclo completo dura cinco minutos de jogo. */
+/** Sol, lua, céu, neblina e sombras. A hora vem do relógio da simulação (data/daynight.ts). */
 export class LightingManager {
   readonly sun = new THREE.DirectionalLight('#fff', 3)
   readonly hemi = new THREE.HemisphereLight('#cfe3ff', '#5a4a33', 1)
@@ -23,6 +28,10 @@ export class LightingManager {
   private bg = new THREE.Color()
   private base: { sun: THREE.Color; sky: THREE.Color; fog: THREE.Color; ground: THREE.Color }
   cycle = true
+  /** 0..1 durante a Lua de Sangue */
+  blood = 0
+  bloodGoal = 0
+  readonly sky: SkyDome
   night = 0
   private flashT = 0
 
@@ -31,6 +40,7 @@ export class LightingManager {
     scene.add(this.sun, this.sun.target, this.hemi)
     scene.fog = this.fog
     scene.background = this.bg
+    this.sky = new SkyDome(scene)
     if (q.shadow) {
       this.sun.castShadow = true
       this.sun.shadow.mapSize.set(q.shadow, q.shadow)
@@ -43,7 +53,7 @@ export class LightingManager {
     }
     if (q.lights) {
       this.heroLight = new THREE.PointLight('#ffb870', 0, 17, 1.4)
-      this.baseLight = new THREE.PointLight('#ff9a4a', 0, 42, 1.3)
+      this.baseLight = new THREE.PointLight('#ff9a4a', 0, 27, 1.4)
       this.baseLight.position.set(0, 9, 8)
       scene.add(this.heroLight, this.baseLight)
     }
@@ -53,33 +63,40 @@ export class LightingManager {
     this.flashT = 0.35
   }
 
-  update(dt: number, time: number, hero: { x: number; y: number; z: number }, focus: THREE.Vector3, zoom: number, haze: number) {
-    // 0..1; o jogo começa de manhã e anoitece por volta da metade do ciclo
-    const t = this.cycle ? (time / CYCLE + 0.12) % 1 : 0.25
+  /** `t` é a hora do dia de 0 a 1. */
+  update(dt: number, t: number, time: number, hero: { x: number; y: number; z: number }, focus: THREE.Vector3, zoom: number, haze: number) {
+    if (!this.cycle) t = 0.3
+    this.blood += (this.bloodGoal - this.blood) * Math.min(1, dt * 0.8)
     const night = smoothstep(0.52, 0.62, t) * (1 - smoothstep(0.9, 0.985, t))
     const dusk = Math.max(smoothstep(0.42, 0.52, t) * (1 - smoothstep(0.55, 0.63, t)), smoothstep(0.88, 0.95, t) * (1 - smoothstep(0.97, 1, t)) + (1 - smoothstep(0, 0.09, t)) * 0.6)
     this.night = night
     SHARED.uNight.value = night
     const b = this.base
-    this.sun.color.copy(b.sun).lerp(DUSK, dusk * 0.75).lerp(NIGHT_SUN, night)
-    this.sun.intensity = lerp(3.3, 1.25, night) * (1 - haze * 0.45)
-    this.hemi.color.copy(b.sky).lerp(DUSK, dusk * 0.25).lerp(NIGHT_SKY, night * 0.55)
+    this.sun.color.copy(b.sun).lerp(DUSK, dusk * 0.75).lerp(NIGHT_SUN, night).lerp(BLOOD, this.blood * 0.75)
+    this.sun.intensity = lerp(3.9, 0.85, night) * (1 - haze * 0.45)
+    this.hemi.color.copy(b.sky).lerp(DUSK, dusk * 0.25).lerp(NIGHT_SKY, night * 0.85)
     this.hemi.groundColor.copy(b.ground).lerp(NIGHT_GROUND, night * 0.8)
-    this.hemi.intensity = lerp(1.35, 1.25, night) + haze * 0.3
+    this.hemi.intensity = lerp(0.98, 0.72, night) + haze * 0.3
     if (this.flashT > 0) {
       this.flashT -= dt
       this.hemi.intensity += Math.max(0, Math.sin(this.flashT * 40)) * 3
     }
-    this.fog.color.copy(b.fog).lerp(DUSK_FOG, dusk * 0.5).lerp(NIGHT_FOG, night * 0.92)
+    this.fog.color.copy(b.fog).lerp(DUSK_FOG, dusk * 0.5).lerp(NIGHT_FOG, night * 0.94).lerp(BLOOD_FOG, this.blood * 0.8)
     this.bg.copy(this.fog.color)
     this.fog.near = zoom + lerp(34, 10, haze)
     this.fog.far = zoom + lerp(135, 62, haze)
 
-    const a = lerp(-0.95, 0.75, Math.min(1, t / 0.55))
-    const el = lerp(0.95, 0.62, Math.abs(a))
+    // luz sempre de lado, nunca de frente: é ela que dá volume às formas
+    const a = lerp(lerp(-1.75, -0.62, Math.min(1, t / 0.55)), 1.15, night)
+    const el = lerp(lerp(0.55, 0.78, Math.sin(Math.min(1, t / 0.55) * Math.PI)), 0.8, night)
     const r = 95
+    const k = this.sky.u
+    k.uLow.value.copy(this.fog.color)
+    k.uHigh.value.copy(b.sky).multiplyScalar(0.62).lerp(NIGHT_HIGH, night)
+    k.uDisc.value.copy(this.sun.color)
+    k.uDir.value.set(Math.sin(a) * Math.cos(el), Math.sin(el) * 0.6, Math.cos(a) * Math.cos(el))
     const c = this.sun.shadow.camera
-    const ext = Math.max(24, zoom * 1.05)
+    const ext = clampExt(zoom)
     if (this.sun.castShadow && Math.abs(c.right - ext) > 1.5) {
       c.left = c.bottom = -ext
       c.right = c.top = ext
@@ -94,13 +111,14 @@ export class LightingManager {
     const flick = 0.9 + Math.sin(time * 11) * 0.05 + Math.sin(time * 17.3) * 0.05
     if (this.heroLight) {
       this.heroLight.position.set(hero.x, hero.y + 3.2, hero.z)
-      this.heroLight.intensity = night * 26 * flick
+      this.heroLight.intensity = night * 11 * flick
     }
-    if (this.baseLight) this.baseLight.intensity = night * 190 * flick
+    if (this.baseLight) this.baseLight.intensity = night * 30 * flick
   }
 
   dispose() {
     this.sun.shadow.map?.dispose()
+    this.sky.dispose()
     this.scene.fog = null
   }
 }

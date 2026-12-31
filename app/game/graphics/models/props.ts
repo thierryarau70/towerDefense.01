@@ -2,15 +2,23 @@ import type { BufferGeometry } from 'three'
 import type { MapDef } from '../../data/maps'
 import type { PoiKind } from '../../core/WorldMap'
 import type { ProjectileKind, ResourceKey } from '../../data/types'
-import { BONE, MeshBuilder } from '../MeshBuilder'
+import { SURF } from '../materials'
+import { BONE, MeshBuilder, registerSurfaces } from '../MeshBuilder'
 import { campfire, flag, flame, torch } from './buildings'
 
 const WOOD = '#6b4a2e'
 const WOOD2 = '#4a3320'
+registerSurfaces(SURF.madeira, WOOD, WOOD2, '#8a6540', '#77552f', '#7b5836', '#7a4f2a', '#8a5c33')
+registerSurfaces(SURF.casca, '#8a6340', '#75512f')
+registerSurfaces(SURF.pedra, '#a9a69b', '#97958c', '#9a988f', '#8d8b84')
+registerSurfaces(SURF.rocha, '#6f6d66', '#7b7972', '#a6a49b', '#93918a', '#7f7d76', '#76746c')
+registerSurfaces(SURF.pano, '#6f2a28', '#8d7a4e')
+const nature = (b: MeshBuilder, p: MapDef['palette']) => b.reg(SURF.folha, p.leafA, p.leafB, p.leafC).reg(SURF.casca, p.trunk).reg(SURF.rocha, p.rock, p.rockTop)
 
 /** Seis variações de árvore; 0-2 coníferas, 3-4 folhosas, 5 seca/bétula. */
 export function treeGeo(kind: number, p: MapDef['palette'], hi: boolean): BufferGeometry {
   const b = new MeshBuilder(hi)
+  nature(b, p)
   const leaf = [p.leafA, p.leafB, p.leafC]
   b.bone(BONE.folha, [kind, 0, kind * 1.7])
   if (kind <= 2) {
@@ -21,6 +29,20 @@ export function treeGeo(kind: number, p: MapDef['palette'], hi: boolean): Buffer
       const t = i / (n - 1)
       const r = 1.65 * (1 - t * 0.72)
       b.cyl(0.02, r, 1.7 - t * 0.35, 8, { c: leaf[0]!, c2: i % 2 ? leaf[1] : leaf[0], p: [Math.sin(i * 2) * 0.08, h * 0.3 + t * h * 0.58 + 0.35, Math.cos(i * 2) * 0.08], r: [0.05 * Math.sin(i), i * 0.7, 0.05 * Math.cos(i)], jitter: 0.14, ao: 0.45 })
+      if (hi) {
+        const y = h * 0.3 + t * h * 0.58 + 0.35 - (1.7 - t * 0.35) / 2
+        const q = 11 - i
+        for (let j = 0; j < q; j++) {
+          const a = (j / q) * 6.283 + i * 0.6
+          const w = 0.2 + r * 0.12
+          const X = Math.sin(a)
+          const Z = Math.cos(a)
+          const A = [X * r * 0.7 - Z * w, y + 0.32, Z * r * 0.7 + X * w]
+          const B = [X * r * 1.22, y - 0.16, Z * r * 1.22]
+          const C = [X * r * 0.7 + Z * w, y + 0.32, Z * r * 0.7 - X * w]
+          b.add([...A, ...B, ...C, ...C, ...B, ...A], { c: leaf[i % 2]!, ao: 0.3, jitter: 0.16, radial: [0, y - 0.6, 0] })
+        }
+      }
     }
   } else if (kind <= 4) {
     const h = 2.5 + (kind - 3) * 0.4
@@ -31,7 +53,12 @@ export function treeGeo(kind: number, p: MapDef['palette'], hi: boolean): Buffer
     b.rock(1.32, { c, p: [0, h + 0.95, 0], jitter: 0.14, ao: 0.45, s: [1.1, 0.92, 1.1] }, 0.12)
     b.rock(0.92, { c: leaf[1]!, p: [0.95, h + 0.4, 0.35], jitter: 0.14, ao: 0.45 }, 0.14)
     b.rock(0.86, { c: leaf[0]!, p: [-0.85, h + 0.5, -0.3], jitter: 0.14, ao: 0.45 }, 0.14)
-    if (hi) b.rock(0.72, { c, p: [-0.2, h + 0.5, 0.95], jitter: 0.14, ao: 0.4 }, 0.14)
+    if (hi) {
+      b.rock(0.72, { c, p: [-0.2, h + 0.5, 0.95], jitter: 0.14, ao: 0.4 }, 0.14)
+      b.leaves([0, h + 0.95, 0], [1.42, 1.18, 1.42], 46, 0.42, { c })
+      b.leaves([0.95, h + 0.4, 0.35], [0.9, 0.9, 0.9], 20, 0.36, { c: leaf[1]! })
+      b.leaves([-0.85, h + 0.5, -0.3], [0.84, 0.84, 0.84], 20, 0.36, { c: leaf[0]! })
+    }
   } else {
     b.cyl(0.08, 0.22, 3.4, 6, { c: p.trunk, p: [0, 1.7, 0], r: [0.05, 0, 0.06] })
     for (let i = 0; i < 6; i++) b.cyl(0.02, 0.07, 1.25 - i * 0.1, 4, { c: p.trunk, p: [Math.sin(i * 2.1) * 0.42, 1.6 + i * 0.32, Math.cos(i * 2.1) * 0.42], r: [Math.cos(i * 2.1) * 0.95, 0, -Math.sin(i * 2.1) * 0.95] })
@@ -41,7 +68,7 @@ export function treeGeo(kind: number, p: MapDef['palette'], hi: boolean): Buffer
 }
 
 export function rockGeo(kind: number, p: MapDef['palette'], hi: boolean): BufferGeometry {
-  const b = new MeshBuilder(hi)
+  const b = nature(new MeshBuilder(hi), p)
   b.rock(1.05, { c: p.rock, c2: p.rockTop, p: [0, 0.42, 0], s: [1.1, 0.8, 0.95], r: [0, kind, 0.1], jitter: 0.1, ao: 0.45 }, 0.22)
   if (kind !== 1) b.rock(0.55, { c: p.rock, c2: p.rockTop, p: [0.95, 0.2, 0.35], jitter: 0.1, ao: 0.4 }, 0.25)
   if (kind === 2) b.rock(0.75, { c: p.rock, c2: p.rockTop, p: [-0.6, 0.85, -0.3], jitter: 0.1 }, 0.25)
@@ -72,19 +99,20 @@ export function grassGeo(p: MapDef['palette']): BufferGeometry {
 }
 
 export function bushGeo(p: MapDef['palette'], k: number): BufferGeometry {
-  const b = new MeshBuilder(true)
+  const b = nature(new MeshBuilder(true), p)
   b.bone(BONE.folha, [k, 0, 0])
   const n = 3 + k
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 6.28
     b.rock(0.42 + (i % 2) * 0.12, { c: [p.leafA, p.leafB, p.leafC][(i + k) % 3]!, p: [Math.sin(a) * 0.45, 0.32 + (i % 2) * 0.14, Math.cos(a) * 0.45], jitter: 0.14, ao: 0.5 }, 0.16)
+    b.leaves([Math.sin(a) * 0.45, 0.32, Math.cos(a) * 0.45], [0.42, 0.42, 0.42], 9, 0.24, { c: [p.leafA, p.leafB, p.leafC][(i + k) % 3]! })
   }
   if (k === 1) for (let i = 0; i < 6; i++) b.ball(0.06, { c: '#c8323a', glow: 0.2, p: [Math.sin(i) * 0.7, 0.55 + (i % 3) * 0.12, Math.cos(i) * 0.7] }, 0)
   return b.build()
 }
 
 export function clutterGeo(k: number, p: MapDef['palette']): BufferGeometry {
-  const b = new MeshBuilder(true)
+  const b = nature(new MeshBuilder(true), p)
   if (k === 0) {
     b.cyl(0.3, 0.42, 0.45, 9, { c: p.trunk, p: [0, 0.2, 0] })
     b.cyl(0.28, 0.28, 0.03, 9, { c: '#c79f68', p: [0, 0.44, 0] })
@@ -263,3 +291,32 @@ export function meteorGeo(): BufferGeometry {
   return b.build()
 }
 export { flame }
+
+/** Carroça coberta do mercador, com caixas, tapete e lampiões. */
+export function caravanGeo(): BufferGeometry {
+  const b = new MeshBuilder(true)
+  b.box(1.9, 0.16, 3.2, { c: WOOD, p: [0, 0.85, 0], ao: 0.3 })
+  for (const s of [1, -1]) {
+    b.box(0.1, 0.55, 3.2, { c: WOOD2, p: [0.95 * s, 1.15, 0] })
+    for (const z of [-1.05, 1.05]) {
+      b.torus(0.58, 0.09, 16, { c: WOOD2, p: [1.12 * s, 0.6, z], r: [0, Math.PI / 2, 0] })
+      for (let i = 0; i < 4; i++) b.box(0.07, 1.08, 0.07, { c: WOOD, p: [1.12 * s, 0.6, z], r: [(i * Math.PI) / 4, 0, 0] })
+      b.ball(0.12, { c: '#c9962e', metal: 0.8, p: [1.16 * s, 0.6, z] })
+    }
+  }
+  // toldo listrado em arcos
+  const n = 9
+  for (let k = 0; k < 6; k++) for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (i + 0.5) * (Math.PI / n)
+    b.box(0.42, 0.06, 0.56, { c: k % 2 ? '#e8dcc0' : '#8c2f38', p: [Math.sin(a) * 1.05, 1.4 + Math.cos(a) * 1.15, -1.38 + k * 0.55], r: [0, 0, -a] })
+  }
+  // mercadorias
+  b.box(2.6, 0.04, 1.7, { c: '#8c2f38', p: [2.1, 0.03, 0.6], r: [0, 0.2, 0] })
+  b.box(2.3, 0.05, 1.4, { c: '#c9962e', p: [2.1, 0.035, 0.6], r: [0, 0.2, 0] })
+  b.box(0.8, 0.6, 0.6, { c: '#7a4f2a', p: [2.8, 0.3, -0.5], r: [0, 0.4, 0] })
+  b.box(0.86, 0.1, 0.66, { c: '#d1a848', metal: 0.9, p: [2.8, 0.42, -0.5], r: [0, 0.4, 0] })
+  b.cyl(0.32, 0.28, 0.8, 9, { c: '#8a6340', p: [1.6, 0.4, -1] })
+  for (let i = 0; i < 5; i++) b.ball(0.13, { c: ['#5fc8ff', '#ff7a5a', '#8fe06a', '#c98aff', '#ffd45a'][i]!, glow: 0.9, p: [1.4 + i * 0.36, 0.16, 0.45 + (i % 2) * 0.35] })
+  for (const s of [1, -1]) torch(b, [1.05 * s, 1.9, 1.7], 1.2)
+  return b.build()
+}

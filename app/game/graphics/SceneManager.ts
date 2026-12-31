@@ -4,6 +4,10 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import type { World } from '../core/World'
+import { clockAt, NIGHT } from '../data/daynight'
+import { towerRange } from '../systems/DaySystem'
+import { DepthPass } from './DepthPass'
+import { LightPools } from './LightPools'
 import { Rng } from '../core/math'
 import { CELL, HALF, type Poi } from '../core/WorldMap'
 import { BUILDINGS } from '../data/buildings'
@@ -16,7 +20,7 @@ import { SHAPE } from './Decals'
 import { EffectsRenderer } from './EffectsRenderer'
 import { LightingManager, metalEnv } from './LightingManager'
 import { createMaterials, SHARED, type MaterialSet } from './materials'
-import { bridgeGeo, bushGeo, clutterGeo, flowerGeo, grassGeo, poiGeo, rockGeo, treeGeo } from './models/props'
+import { bridgeGeo, bushGeo, caravanGeo, clutterGeo, flowerGeo, grassGeo, poiGeo, rockGeo, treeGeo } from './models/props'
 import { OverlayRenderer } from './OverlayRenderer'
 import { ParticleManager } from './ParticleManager'
 import { QUALITY, type QualityId } from './quality'
@@ -25,7 +29,7 @@ import { createRiver, createTerrain } from './TerrainGenerator'
 import { heroLook, UnitRenderer } from './UnitRenderer'
 import { WeatherManager } from './WeatherManager'
 
-export interface Ghost { type: BuildingId; cx: number; cz: number; turn: number; ok: boolean }
+export interface Ghost { type: BuildingId; cx: number; cz: number; turn: number; level: number; ok: boolean }
 
 /** Uma cena por partida: monta o mapa, os renderizadores e tudo que precisa ser descartado depois. */
 export class GameScene {
@@ -44,6 +48,12 @@ export class GameScene {
   menu = false
   private fields: StaticField[] = []
   private pois: { p: Poi; mesh: THREE.Mesh }[] = []
+  private pools: LightPools
+  private caravan: THREE.Mesh | null = null
+  private depth: DepthPass | null = null
+  private yard = 0
+  /** chefe em destaque durante a apresentação */
+  star: { x: number; y: number; z: number } | null = null
   private owned: { dispose: () => void }[] = []
   private composer: EffectComposer | null = null
   private bloom: UnrealBloomPass | null = null
@@ -58,7 +68,9 @@ export class GameScene {
     const q = this.q = QUALITY[quality]
     const map = world.map
     this.camera = new CameraController()
-    this.mats = createMaterials()
+    this.camera.ground = (x, z) => map.height(x, z)
+    this.pools = new LightPools(this.scene)
+    this.mats = createMaterials(quality !== 'baixa')
     this.light = new LightingManager(this.scene, map.def, q)
     const env = metalEnv(renderer, map.def)
     this.scene.environment = env.texture
@@ -88,7 +100,7 @@ export class GameScene {
     for (let k = 0; k < 3; k++) {
       const list = map.rocks.filter(t => t.kind === k)
       if (!list.length) continue
-      const f = new StaticField(this.scene, rockGeo(k, map.def.palette, hi), null, this.mats, list.length, 3, shadow)
+      const f = new StaticField(this.scene, rockGeo(k, map.def.palette, hi), hi ? rockGeo(k, map.def.palette, false) : null, this.mats, list.length, 3, shadow)
       for (const t of list) f.add(M.compose(P.set(t.x, map.groundHeight(t.x, t.z), t.z), Q.setFromAxisAngle(up, t.rot), S.setScalar(t.s)))
       this.fields.push(f)
     }
@@ -123,9 +135,11 @@ export class GameScene {
 
     if (q.bloom) {
       const size = renderer.getSize(new THREE.Vector2())
-      const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 })
+      const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType) })
       this.composer = new EffectComposer(renderer, rt)
       this.composer.addPass(new RenderPass(this.scene, this.camera.cam))
+      this.depth = new DepthPass(this.camera.cam)
+      this.composer.addPass(this.depth)
       this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.38, 0.55, 0.92)
       this.composer.addPass(this.bloom)
       this.composer.addPass(new OutputPass())
@@ -150,28 +164,30 @@ export class GameScene {
     const up = new THREE.Vector3(0, 1, 0)
     const P = new THREE.Vector3()
     const S = new THREE.Vector3()
-    const g = new StaticField(this.scene, grassGeo(map.def.palette), null, this.mats, n, 1, false, 52)
+    const g = new StaticField(this.scene, grassGeo(map.def.palette), null, this.mats, n, 1, false, 58)
     const colors = map.def.id === 'cinzas' ? ['#a0452a', '#6a5a80'] : map.def.id === 'gelida' ? ['#cfe6ff', '#8fb8e8'] : ['#f2f0dd', '#e8b43a', '#9a6fd0']
-    const fl = colors.map(c => new StaticField(this.scene, flowerGeo(c), null, this.mats, Math.ceil(n / 14), 1, false, 48))
+    const fl = colors.map(c => new StaticField(this.scene, flowerGeo(c), null, this.mats, Math.ceil(n / 30), 1, false, 48))
     const cnt = colors.map(() => 0)
     let made = 0
     for (let t = 0; t < n * 5 && made < n; t++) {
-      const x = rng.range(-104, 104)
-      const z = rng.range(-104, 104)
+      // três em cada quatro tufos ficam perto da fortaleza, onde a luta acontece
+      const L = made % 4 ? 58 : 104
+      const x = rng.range(-L, L)
+      const z = rng.range(-L, L)
       const r = Math.hypot(x, z)
-      if (r < 24 && rng.next() > (r - 9) / 26) continue
+      if (r < 15 || (r < 24 && rng.next() > (r - 9) / 18)) continue
       // tufos em manchas, não espalhados por igual
       if (rng.next() > 0.25 + Math.max(0, Math.sin(x * 0.19 + z * 0.07) + Math.sin(z * 0.23 - x * 0.05)) * 0.6) continue
       if (map.riverDist(x, z) < 5.6 || map.roadDist(x, z) < 3.4) continue
       const h = map.groundHeight(x, z)
       if (h > 9) continue
-      const s = rng.range(0.7, 1.55)
+      const s = rng.range(0.85, 1.75)
       M.compose(P.set(x, h - 0.03, z), Q.setFromAxisAngle(up, rng.range(0, 6.28)), S.set(s, s * rng.range(0.8, 1.25), s))
       g.add(M)
       made++
-      if (made % 16 === 0) {
+      if (made % 34 === 0) {
         const c = rng.int(0, colors.length - 1)
-        if (cnt[c]! < Math.ceil(n / 14)) {
+        if (cnt[c]! < Math.ceil(n / 30)) {
           cnt[c]!++
           fl[c]!.add(M.setPosition(x + 0.4, h - 0.02, z + 0.3))
         }
@@ -195,7 +211,7 @@ export class GameScene {
         const x = rng.range(-98, 98)
         const z = rng.range(-98, 98)
         const r = Math.hypot(x, z)
-        if (r < 17 || map.roadDist(x, z) < 3.8 || map.riverDist(x, z) < 5.4 || map.groundHeight(x, z) > 9) continue
+        if (r < 24 || map.roadDist(x, z) < 3.8 || map.riverDist(x, z) < 5.4 || map.groundHeight(x, z) > 9) continue
         if (map.pois.some(p => Math.hypot(p.x - x, p.z - z) < 5)) continue
         const s = rng.range(0.7, 1.4)
         f.add(M.compose(new THREE.Vector3(x, map.groundHeight(x, z) - 0.04, z), Q.setFromAxisAngle(up, rng.range(0, 6.28)), new THREE.Vector3(s, s, s)))
@@ -223,12 +239,12 @@ export class GameScene {
 
   /** Raio de visão aproximado em metros, usado para descartar o que está fora da tela. */
   get view() {
-    return this.camera.zoom * (this.camera.cam.aspect > 1.4 ? 1.35 : 1.15) + 12
+    return this.camera.dist * (this.camera.cam.aspect > 1.4 ? 1.35 : 1.15) + 12
   }
 
   private updateGhost() {
     const g = this.ghost
-    const key = g ? `${g.type}${g.cx},${g.cz},${g.turn}` : this.selected !== null ? `s${this.selected}:${this.world.buildingById.get(this.selected)?.level}` : ''
+    const key = g ? `${g.type}${g.cx},${g.cz},${g.turn},${g.level}` : this.selected !== null ? `s${this.selected}:${this.world.buildingById.get(this.selected)?.level}:${this.world.night}` : ''
     if (key === this.ghostKey) return
     this.ghostKey = key
     this.effects.range.mesh.visible = this.effects.grid.mesh.visible = this.effects.mark.mesh.visible = false
@@ -237,14 +253,14 @@ export class GameScene {
       const x = (g.cx + fw / 2) * CELL - HALF
       const z = (g.cz + fd / 2) * CELL - HALF
       this.effects.grid.place(SHAPE.grade, x, z, 0, 13, { color: '#f0e2b0', inner: fw % 2, alpha: 0.8 })
-      const r = BUILDINGS[g.type].attack?.range
+      const r = g.type === 'braseiro' ? NIGHT.brazier(g.level) : (BUILDINGS[g.type].attack?.range ?? 0) && BUILDINGS[g.type].attack!.range + (g.level - 1) * 0.6
       if (r) this.effects.range.place(SHAPE.alcance, x, z, 0, r, { color: '#ffe08a', alpha: 0.9 })
     } else if (this.selected !== null) {
       const b = this.world.buildingById.get(this.selected)
       if (!b) return
       this.effects.mark.place(SHAPE.selecao, b.x, b.z, 0, b.radius + 0.9, { color: '#ffd76a', alpha: 0.9 })
       const r = b.def.attack?.range
-      if (r) this.effects.range.place(SHAPE.alcance, b.x, b.z, 0, r + (b.level - 1) * 0.6, { color: '#ffe08a', alpha: 0.9 })
+      if (r || b.type === 'braseiro') this.effects.range.place(SHAPE.alcance, b.x, b.z, 0, r ? towerRange(this.world, b) : NIGHT.brazier(b.level), { color: '#ffe08a', alpha: 0.9 })
     }
   }
 
@@ -269,30 +285,60 @@ export class GameScene {
     }
     const cam = this.camera.cam
     cam.updateMatrixWorld()
-    const tg = this.camera.target
+    const tg = this.camera.center
     const view = this.view
-    this.units.update(w, a, dt, tg.x, tg.z, this.menu ? 200 : view, !this.menu)
+    const star = this.camera.inCinematic ? this.star : null
+    this.units.clear = star ? { x: star.x, z: star.z, cx: cam.position.x, cz: cam.position.z } : null
+    this.units.update(w, a, dt, tg.x, tg.z, this.menu ? 200 : view, !this.menu, this.menu ? 1 : Math.max(1, this.camera.zoom / 40))
     this.buildings.update(w, dt, this.ghost)
     this.effects.update(a, dt)
     if (!this.menu) this.overlay.update(w, a, tg.x, tg.z, view)
     this.updateGhost()
     SHARED.uHero.value.copy(this.units.heroPos)
     SHARED.uHero.value.y += 1.2
-    SHARED.uOcc.value = this.menu || !h.alive || this.camera.inCinematic ? 0 : 1
-    this.light.update(dt, this.menu ? 0.38 * 300 : w.time, this.units.heroPos, tg, this.camera.zoom, this.weather.haze)
+    SHARED.uOcc.value = star || !(this.menu || !h.alive || this.camera.inCinematic) ? 1 : 0
+    SHARED.uOccR.value = star ? 2.4 : 1
+    if (star) SHARED.uHero.value.set(star.x, star.y, star.z)
+    const yard = 9 + Math.min(6, w.castle.level) * 2.2
+    this.yard = this.yard ? this.yard + (yard - this.yard) * Math.min(1, dt * 1.5) : yard
+    SHARED.uYard.value = this.yard
+    const ev = this.menu ? null : w.event
+    this.light.bloodGoal = ev?.id === 'lua' ? 1 : 0
+    this.weather.force = ev?.id === 'tempestade' ? 'chuva' : ev?.id === 'nevoeiro' ? 'neblina' : null
+    this.showCaravan(ev?.id === 'mercador' ? ev : null)
+    this.light.update(dt, this.menu ? 0.47 : clockAt(w.time), SHARED.uTime.value, this.units.heroPos, tg, this.camera.dist, this.weather.haze)
+    this.pools.update(w, ev?.id === 'mercador' ? { x: ev.x, z: ev.z, r: 6 } : null)
     this.weather.update(dt, tg)
     this.ambient(dt)
     this.particles.update()
 
     this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
-    const key = `${cam.position.x.toFixed(0)},${cam.position.y.toFixed(0)},${cam.position.z.toFixed(0)},${this.camera.yaw.toFixed(1)}`
+    const key = `${cam.position.x.toFixed(0)},${cam.position.y.toFixed(0)},${cam.position.z.toFixed(0)},${cam.rotation.y.toFixed(1)}`
     if (key !== this.cullKey) {
       this.cullKey = key
       this.frustum.setFromProjectionMatrix(this.vp)
-      for (const f of this.fields) f.cull(this.frustum, tg.x, tg.z)
+      for (const f of this.fields) f.cull(this.frustum, tg.x, tg.z, Math.max(1, this.camera.zoom / 40))
     }
     if (this.composer) this.composer.render(dt)
     else this.renderer.render(this.scene, cam)
+  }
+
+  private showCaravan(e: { x: number; z: number } | null) {
+    if (!e) {
+      if (this.caravan) this.caravan.visible = false
+      return
+    }
+    if (!this.caravan) {
+      this.caravan = new THREE.Mesh(caravanGeo(), this.mats.prop)
+      this.addProp(this.caravan, this.q.shadow > 0)
+    }
+    const m = this.caravan
+    if (m.visible && m.position.x === e.x && m.position.z === e.z) return
+    m.visible = true
+    m.position.set(e.x, this.world.map.height(e.x, e.z), e.z)
+    m.rotation.y = 0.5
+    m.updateMatrix()
+    m.matrixWorldNeedsUpdate = true
   }
 
   private ambient(dt: number) {
@@ -332,6 +378,8 @@ export class GameScene {
     this.particles.dispose()
     this.weather.dispose()
     this.light.dispose()
+    this.pools.dispose()
+    this.depth?.dispose()
     for (const m of Object.values(this.mats)) (m as THREE.Material).dispose()
     this.composer?.renderTarget1.dispose()
     this.composer?.renderTarget2.dispose()

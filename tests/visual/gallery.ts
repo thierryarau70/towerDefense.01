@@ -8,6 +8,10 @@ import { buildBuilding } from '../../app/game/graphics/models/buildings'
 import { BOSS_MODELS, buildUnit, ENEMY_MODELS, heroModel, TROOP_MODELS } from '../../app/game/graphics/models/units'
 import { GameScene } from '../../app/game/graphics/SceneManager'
 import { MAPS } from '../../app/game/data/maps'
+import { createCastleRing } from '../../app/game/systems/ConstructionSystem'
+import { startWorldEvent } from '../../app/game/systems/WorldEventSystem'
+import { addBuilder } from '../../app/game/systems/BuilderSystem'
+import type { WorldEventId } from '../../app/game/data/worldEvents'
 import { BUILDINGS } from '../../app/game/data/buildings'
 import type { BuildingId, ClassId } from '../../app/game/data/types'
 
@@ -23,7 +27,12 @@ const N = Number
 if (mode === 'jogo') {
   const w = new World({ cls: (q.get('cls') ?? 'guerreiro') as ClassId, map: q.get('map') ?? 'esmeralda', seed: 5, legacy: {}, maxActive: 60 } as never)
   const L = N(q.get('l') ?? 1)
-  if (L > 1) w.castle.level = L
+  if (L > 1) {
+    w.castle.level = L
+    createCastleRing(w)
+    for (const b of w.buildings) b.buildT = 0
+  }
+  for (let i = 0; i < 2; i++) addBuilder(w)
   const s = new GameScene(r, w, (q.get('q') ?? 'media') as never)
   s.resize(innerWidth, innerHeight, 1)
   s.camera.zoomGoal = s.camera.zoom = N(q.get('z') ?? 34)
@@ -33,6 +42,7 @@ if (mode === 'jogo') {
   w.input.autoAttack = true
   for (let t = 0; t < T; t += 1 / 30) { w.step(); if (t < T - 0.4) w.events.length = 0; else { s.render(1, 1 / 30); w.events.length = 0 } }
   w.time = N(q.get('time') ?? w.time)
+  if (q.get('ev')) startWorldEvent(w, q.get('ev') as WorldEventId)
   s.camera.snapTo(w.hero.x, 0, w.hero.z)
   for (let i = 0; i < 4; i++) s.render(1, 0.03)
   Object.assign(window, { ready: true, info: r.info.render })
@@ -52,7 +62,7 @@ if (mode === 'jogo') {
   const g = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#5c7f38' }))
   g.receiveShadow = true
   scene.add(g)
-  const mats = createMaterials()
+  const mats = createMaterials(q.get('q') !== 'baixa')
   SHARED.uOcc.value = 0
   const list: { g: THREE.BufferGeometry; style: number; big?: number }[] = []
   let gap = 2.6
@@ -66,7 +76,7 @@ if (mode === 'jogo') {
   const M = new THREE.Matrix4()
   const atk = N(q.get('atk') ?? 0)
   list.forEach((it, i) => {
-    const b = new InstancedBatch(it.g, mode === 'construcoes' || mode === 'castelo' ? mats.building : mats.unit, mats.unitDepth, 1, true, scene)
+    const b = new InstancedBatch(it.g, mode === 'construcoes' || mode === 'castelo' ? mats.building : mats.unit, mode === 'construcoes' || mode === 'castelo' ? mats.buildingDepth : mats.unitDepth, 1, true, scene)
     M.makeRotationY(0.3).setPosition(((i % cols) - (cols - 1) / 2) * gap, 0, (Math.floor(i / cols) - 0.5) * gap * 1.25)
     b.push(M, i, N(q.get('mv') ?? 0.7), atk, it.style)
     b.end()

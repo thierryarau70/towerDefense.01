@@ -12,6 +12,7 @@ const sure = ref(false)
       <div class="flex flex-col gap-4 px-1.5">
         <button class="btn btn-verde" data-teste="retomar" @click="g.closePanel()"><GIcon name="play-button" />Retomar</button>
         <button class="btn" @click="g.openPanel('inventario')"><GIcon name="knapsack" />Inventário</button>
+        <button class="btn" data-teste="pausa-conquistas" @click="g.openPanel('conquistas')"><GIcon name="laurels" />Conquistas</button>
         <button class="btn" @click="g.openPanel('ajustes')"><GIcon name="cog" />Configurações</button>
         <button class="btn" @click="g.openPanel('ajuda')"><GIcon name="open-book" />Como jogar</button>
         <button class="btn btn-azul" data-teste="sair" @click="g.quit()"><GIcon name="exit-door" />Salvar e sair</button>

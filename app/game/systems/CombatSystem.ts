@@ -11,6 +11,7 @@ import { wrapAngle } from '../core/math'
 import { pointToActor } from './CollisionSystem'
 import { dropLoot } from './LootSystem'
 import { gainXp } from './ProgressionSystem'
+import { NIGHT } from '../data/daynight'
 
 export interface DamageSource {
   type: DamageType
@@ -54,6 +55,13 @@ const tmp2: Actor[] = []
 export function damage(w: World, a: Actor, amount: number, src: DamageSource): number {
   if (!a.alive || amount <= 0) return 0
   let v = amount
+  // quem fere a base de longe fica marcado: o exército faz uma investida contra ele
+  if (a.team === ALLY && src.from?.kind === 'enemy' && (src.from as Unit).projectile) (src.from as Unit).hotAt = w.time
+  if (w.night) {
+    if (src.from?.kind === 'enemy') v *= NIGHT.foeDmg * (w.event?.id === 'lua' ? 1.2 : 1)
+    else if (a.team === FOE && (src.type === 'fogo' || src.type === 'sagrado')) v *= NIGHT.holyFire
+  }
+  if (w.event?.id === 'nevoeiro' && src.from?.kind === 'soldier') v *= 1.25
 
   if (a.kind === 'hero') {
     const h = w.hero
@@ -172,13 +180,13 @@ function onEnemyKilled(w: World, u: Unit, src: DamageSource) {
   w.emit({ t: 'death', unit: u })
   w.sfx('morte', u.x, u.z)
   const k = src.tower && !src.hero ? BALANCE.economy.towerXpRatio : 1
-  gainXp(w, u.xpValue * k)
+  gainXp(w, u.xpValue * k * (w.night ? NIGHT.loot : 1))
   dropLoot(w, u)
   // experiência para quem deu o golpe e para os soldados ao redor
   const n = w.hash.query(u.x, u.z, 9, ALLY, tmp)
   for (let i = 0; i < n; i++) {
     const s = tmp[i]!
-    if (s.kind === 'soldier') gainSoldierXp(w, s as Unit, (u.xpValue * (s === src.from ? 1 : 0.35)) | 0)
+    if (s.kind === 'soldier') gainSoldierXp(w, s as Unit, (u.xpValue * (s === src.from ? 1 : 0.5)) | 0)
   }
   const ex = w.effect('explode')
   if (ex && src.hero && !src.dot) {
@@ -562,7 +570,8 @@ export function updateStatus(w: World, dt: number) {
     }
     if (u.ghostT > 0 && (u.ghostT -= dt) <= 0 && u.alive) {
       u.alive = false
-      w.emit({ t: 'death', unit: u })
+      if (u.guest) w.emit({ t: 'dust', x: u.x, z: u.z, n: 8 })
+      else w.emit({ t: 'death', unit: u })
     }
   }
   const h = w.hero

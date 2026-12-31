@@ -12,6 +12,8 @@ export class WeatherManager {
   current: Weather = 'limpo'
   enabled = true
   haze = 0
+  /** clima imposto por um evento de mundo */
+  force: Weather | null = null
   private k = 0
   private timer = 50
   private u = { uTime: SHARED.uTime, uC: { value: new THREE.Vector3() }, uK: { value: 0 }, uAsh: { value: 0 }, uPx: { value: 1 } }
@@ -68,7 +70,7 @@ export class WeatherManager {
       this.current = this.map.weather[Math.floor(Math.random() * this.map.weather.length)]!
       this.k = 0
     }
-    const w = this.enabled ? this.current : 'limpo'
+    const w = this.force ?? (this.enabled ? this.current : 'limpo')
     this.k = Math.min(1, this.k + dt * 0.25)
     const goal = w === 'neblina' ? 0.9 : w === 'chuva' ? 0.5 : w === 'neve' ? 0.4 : w === 'cinzas' ? 0.45 : 0
     this.haze += (goal - this.haze) * Math.min(1, dt * 0.5)

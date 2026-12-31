@@ -3,6 +3,7 @@ import { HALF } from '../core/WorldMap'
 import { angleTo, lerpAngle } from '../core/math'
 import type { Actor } from '../entities/Actor'
 import type { Unit } from '../entities/Unit'
+import { NIGHT } from '../data/daynight'
 import { resolveCollision } from './CollisionSystem'
 
 const near: Actor[] = []
@@ -41,6 +42,7 @@ function moveUnit(w: World, u: Unit, dt: number) {
       dx /= d
       dz /= d
       sp = u.speed * u.slowF * (u.hasteT > 0 ? 1.35 : 1) * (u.chargeT > 0 ? 1.85 : 1)
+      if (w.night && u.team === 1) sp *= NIGHT.foeSpeed
       if (u.boss && u.boss.rageT > 0) sp *= 1.35
       if (u.team === 0) {
         if (w.formation === 'parede' && !u.target) sp *= 0.82

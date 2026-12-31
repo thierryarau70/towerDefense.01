@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BALANCE } from '~/game/data/balance'
 import { TROOP_IDS, TROOPS } from '~/game/data/troops'
 import type { TroopId } from '~/game/data/types'
 import { COMMANDS, FORMATIONS } from '~/game/systems/FormationSystem'
@@ -6,6 +7,16 @@ import { dismiss, recruit, recruitCost, troopLock } from '~/game/systems/Recruit
 const g = useGameStore()
 const w = () => g.engine!.world!
 const tab = ref<'recrutar' | 'ordens'>('recrutar')
+/** força média do soldado comum contra o inimigo comum da wave atual */
+const war = computed(() => {
+  void g.hud
+  const x = w()
+  const n = Math.max(1, x.wave.n)
+  const t = x.training()
+  const s = x.soldiers.filter(q => !q.summoned)
+  const pct = (v: number) => `+${Math.round((v - 1) * 100)}%`
+  return { hp: pct(t.hp), dmg: pct(t.dmg), fhp: pct(BALANCE.waves.hpScale(n)), fdmg: pct(BALANCE.waves.dmgScale(n)), avg: s.length ? s.reduce((q, u) => q + u.level, 0) / s.length : 0, rec: x.recruitLevel() }
+})
 const list = computed(() => { void g.hud; void g.rev; return TROOP_IDS.map(id => ({ d: TROOPS[id], n: g.hud!.army.count[id] ?? 0, cost: recruitCost(w(), id), lock: troopLock(w(), id) })) })
 function drop(id: TroopId) {
   // dispensa primeiro o menos experiente
@@ -23,6 +34,12 @@ function drop(id: TroopId) {
       </div>
     </template>
     <div v-if="tab === 'recrutar'" class="grid grid-cols-[repeat(auto-fill,minmax(15.5rem,1fr))] gap-2.5 pt-1">
+      <div class="cova col-span-full flex flex-wrap gap-x-6 gap-y-0.5 px-3 py-1.5 text-[.95rem]" data-teste="treinamento">
+        <span v-dica="{ title: 'Treinamento de guerra', text: 'O exército aprende a cada wave. Níveis dos soldados, ferreiro e cartas somam por cima.' }"><b class="text-ouro">Treinamento:</b> <span class="num">{{ war.dmg }} dano, {{ war.hp }} vida</span></span>
+        <span><b class="text-[#ff9a88]">Inimigos agora:</b> <span class="num">{{ war.fhp }} vida, {{ war.fdmg }} dano</span></span>
+        <span class="num">Nível médio {{ dec(war.avg) }}, recrutas chegam no nível {{ war.rec }}</span>
+      </div>
+      <BuilderCard />
       <article v-for="t in list" :key="t.d.id" class="papel flex gap-2.5 p-2" :class="t.lock && 'opacity-70'">
         <div class="relative shrink-0"><div class="moldura size-[4.8rem]" :class="t.lock && 'grayscale'"><img :src="`/img/retratos/${t.d.id}.webp`" alt="" class="size-full object-cover" loading="lazy"></div><span v-if="t.n" class="num absolute -right-1.5 -top-1.5 rounded-md bg-[#23180d] px-1.5 text-[.95rem] text-ouro shadow-[0_0_0_.09rem_#c79a45]">{{ t.n }}</span></div>
         <div class="flex min-w-0 flex-1 flex-col text-[.9rem] leading-tight">

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { clamp, lerp, smoothstep } from '../core/math'
+import { clamp, lerp, lerpAngle, smoothstep } from '../core/math'
 
 const BOUND = 90
 
@@ -7,19 +7,26 @@ const BOUND = 90
 export class CameraController {
   readonly cam = new THREE.PerspectiveCamera(36, 1, 1, 420)
   readonly target = new THREE.Vector3()
+  /** ponto e distância realmente enquadrados, já com a cena cinematográfica */
+  readonly center = new THREE.Vector3()
+  dist = 28
+  /** altura do terreno, para a câmera nunca entrar num morro */
+  ground?: (x: number, z: number) => number
   yaw = 0
   yawGoal = 0
-  zoom = 31
-  zoomGoal = 31
-  minZoom = 18
-  maxZoom = 54
-  pitch = 0.84
+  zoom = 32
+  zoomGoal = 32
+  minZoom = 14
+  maxZoom = 110
+  pitch = 0.74
   shakeScale = 1
   private shakeV = 0
-  private focus: { x: number; z: number; y: number; t: number; dur: number; zoom: number } | null = null
+  private focus: { x: number; z: number; y: number; t: number; dur: number; zoom: number; yaw?: number; pitch: number } | null = null
   private mix = 0
   private fpos = new THREE.Vector3()
   private fz = 34
+  private fyaw = 0
+  private fpitch = 0.55
 
   resize(w: number, h: number) {
     this.cam.aspect = w / h
@@ -43,8 +50,8 @@ export class CameraController {
   }
 
   /** Aproxima de um ponto por alguns segundos (chegada de chefe, evolução do castelo). */
-  cinematic(x: number, y: number, z: number, dur: number, zoom: number) {
-    this.focus = { x, y, z, t: 0, dur, zoom }
+  cinematic(x: number, y: number, z: number, dur: number, zoom: number, yaw?: number, pitch = 0.55) {
+    this.focus = { x, y, z, t: 0, dur, zoom, yaw, pitch }
   }
 
   skipCinematic() {
@@ -64,9 +71,12 @@ export class CameraController {
     if (this.focus) {
       const f = this.focus
       f.t += dt
-      this.mix = smoothstep(0, 0.55, f.t) * (1 - smoothstep(f.dur - 0.6, f.dur, f.t))
+      this.mix = smoothstep(0, 0.7, f.t) * (1 - smoothstep(f.dur - 0.6, f.dur, f.t))
       this.fpos.set(f.x, f.y, f.z)
-      this.fz = f.zoom
+      // aproximação lenta durante toda a cena
+      this.fz = f.zoom * (1.12 - 0.12 * smoothstep(0, f.dur, f.t))
+      this.fyaw = f.yaw ?? this.yaw + 0.35
+      this.fpitch = f.pitch
       if (f.t >= f.dur) {
         this.focus = null
         this.mix = 0
@@ -77,10 +87,16 @@ export class CameraController {
     const tz = lerp(this.target.z, this.fpos.z, this.mix)
     const d = lerp(this.zoom, this.fz, this.mix)
     // mais baixa quando próxima, mais "tática" quando distante
-    const pitch = lerp(this.pitch - 0.1 + ((d - 18) / 36) * 0.16, 0.55, this.mix)
-    const yaw = this.yaw + this.mix * 0.35
+    const pitch = lerp(Math.min(1.1, this.pitch - 0.1 + ((d - 18) / 36) * 0.18), this.fpitch, this.mix)
+    const yaw = lerpAngle(this.yaw, this.fyaw, this.mix)
+    this.center.set(tx, ty, tz)
+    this.dist = d
     const c = Math.cos(pitch) * d
     this.cam.position.set(tx + Math.sin(yaw) * c, ty + Math.sin(pitch) * d, tz + Math.cos(yaw) * c)
+    if (this.ground) {
+      const p = this.cam.position
+      p.y = Math.max(p.y, this.ground(p.x, p.z) + 2.2)
+    }
     this.shakeV = Math.max(0, this.shakeV - dt * 1.9)
     const s = this.shakeV * this.shakeV * 0.9 * this.shakeScale
     if (s > 0.0005) {
@@ -89,7 +105,9 @@ export class CameraController {
       this.cam.position.y += Math.sin(t * 89 + 2) * s * 0.7
       this.cam.position.z += Math.cos(t * 63 + 1) * s
     }
-    this.cam.lookAt(tx, ty + 1.2, tz)
+    // olha um pouco à frente: o herói fica no terço de baixo e sobra campo para ver o inimigo chegar
+    const f = (1 - this.mix) * d * 0.05
+    this.cam.lookAt(tx - Math.sin(yaw) * f, ty + 1.2 * (1 - this.mix), tz - Math.cos(yaw) * f)
   }
 
   /** Câmera orbital do menu principal. */
@@ -99,6 +117,8 @@ export class CameraController {
     this.cam.position.set(x + Math.sin(yaw) * c, y + Math.sin(pitch) * dist, z + Math.cos(yaw) * c)
     this.cam.lookAt(x, y, z)
     this.target.set(x, 0, z)
+    this.center.copy(this.target)
+    this.dist = dist
     this.zoom = dist
   }
 }

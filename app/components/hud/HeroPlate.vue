@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import type { Hud } from '~/game/core/hud'
-defineProps<{ h: Hud }>()
+defineProps<{ h: Hud; slim?: boolean }>()
 const BLESS = { furia: 'Fúria', vida: 'Vida', vento: 'Vento' }
 </script>
 <template>
   <div class="flex items-start gap-2">
     <div class="relative shrink-0">
-      <div class="moldura size-[4.6rem] !rounded-full" :class="!h.hero.alive && 'grayscale'"><img :src="`/img/retratos/heroi-${h.hero.cls}.webp`" alt="" class="size-full scale-110 object-cover" draggable="false"></div>
+      <div class="moldura !rounded-full" :class="[slim ? 'size-[3.6rem]' : 'size-[4.6rem]', !h.hero.alive && 'grayscale']"><img :src="`/img/retratos/heroi-${h.hero.cls}.webp`" alt="" class="size-full scale-110 object-cover" draggable="false"></div>
       <span class="num absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-md bg-[#23180d] px-2 text-[.95rem] leading-snug text-ouro shadow-[0_0_0_.1rem_#c79a45]" :aria-label="`Nível ${h.hero.level}`">{{ h.hero.level }}</span>
     </div>
-    <div class="w-[13.5rem] pt-0.5 portrait:w-[7.5rem]">
-      <div class="titulo mb-1 truncate text-[.92rem] leading-none text-[#fff1cd] [text-shadow:0_.1rem_.2rem_#000,0_0_.4rem_#000]">{{ h.hero.name }}</div>
+    <div class="pt-0.5 portrait:w-[7.5rem]" :class="slim ? 'w-[10rem]' : 'w-[13.5rem]'">
+      <div v-if="!slim" class="titulo mb-1 truncate text-[.92rem] leading-none text-[#fff1cd] [text-shadow:0_.1rem_.2rem_#000,0_0_.4rem_#000]">{{ h.hero.name }}</div>
       <Barra class="h-[1.25rem] text-[.82rem]" :v="h.hero.hp" :max="h.hero.maxHp" color="#c4342e" echo :label="`${fmt(h.hero.hp)} / ${fmt(h.hero.maxHp)}`">
         <i v-if="h.hero.shield > 1" :style="{ '--k': '#dbeeffb0', transform: `scaleX(${Math.min(1, h.hero.shield / h.hero.maxHp)})`, height: '30%' }" />
       </Barra>

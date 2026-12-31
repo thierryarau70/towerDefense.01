@@ -38,7 +38,7 @@ export type BossId =
 
 export type BuildingId =
   | 'castelo' | 'torre_arqueiros' | 'torre_canhao' | 'torre_fogo' | 'torre_gelo' | 'torre_eletrica'
-  | 'torre_veneno' | 'torre_magica' | 'muralha' | 'portao' | 'espinhos' | 'barricada'
+  | 'torre_veneno' | 'torre_magica' | 'muralha' | 'portao' | 'espinhos' | 'barricada' | 'braseiro'
   | 'quartel' | 'hospital' | 'ferreiro' | 'estabulo' | 'mina' | 'fazenda' | 'mercado' | 'templo'
 
 export type AiKind =

@@ -1,6 +1,7 @@
 import type { BufferGeometry } from 'three'
 import type { BuildingId } from '../../data/types'
-import { BONE, MeshBuilder } from '../MeshBuilder'
+import { SURF } from '../materials'
+import { BONE, MeshBuilder, registerSurfaces } from '../MeshBuilder'
 
 type V3 = [number, number, number]
 const WOOD = '#7d5835'
@@ -15,6 +16,12 @@ const THATCH = '#b39a5c'
 const GOLD = '#d1a848'
 const BLUE = '#2f55b0'
 const DARK = '#2a211a'
+
+registerSurfaces(SURF.madeira, WOOD, WOOD2, PLANK)
+registerSurfaces(SURF.pedra, STONE, STONE2, STONE3, '#b9b6aa', '#a19f97', '#9b978b')
+registerSurfaces(SURF.telha, ROOF_B, ROOF_R)
+registerSurfaces(SURF.palha, THATCH)
+registerSurfaces(SURF.pano, BLUE, '#d8c79e', '#4a6bb0', '#c9b487')
 
 const roofOf = (t: number) => (t <= 1 ? THATCH : t === 2 ? ROOF_R : ROOF_B)
 
@@ -493,6 +500,16 @@ const OTHERS: Partial<Record<BuildingId, (b: MeshBuilder, t: number) => void>> =
       b.cyl(0.05, 0.1, 1.9, 5, { c: i % 2 ? WOOD : PLANK, p: [-1.55 + i * 0.62, 0.75, 0], r: [0.85 * s, 0, 0] })
       b.cyl(0, t >= 3 ? 0.1 : 0.05, 0.3, 5, { c: t >= 3 ? '#a7adb8' : '#c9a874', metal: t >= 3 ? 0.85 : 0, p: [-1.55 + i * 0.62, 0.75 + 0.72, 0.82 * s], r: [0.85 * s, 0, 0] })
     }
+  },
+  braseiro: (b, t) => {
+    b.cyl(0.62, 0.78, 0.3, 10, { c: STONE, p: [0, 0.15, 0], ao: 0.4 })
+    b.cyl(0.3, 0.46, 1, 10, { c: STONE2, p: [0, 0.75, 0], ao: 0.3 })
+    b.cyl(0.74, 0.36, 0.5, 10, { c: '#4a4744', metal: 0.75, p: [0, 1.45, 0] })
+    b.torus(0.74, 0.07, 14, { c: t >= 3 ? GOLD : '#6a655e', metal: 0.9, p: [0, 1.7, 0], r: [Math.PI / 2, 0, 0] })
+    for (let i = 0; i < 5; i++) b.cyl(0.07, 0.07, 0.9, 5, { c: WOOD2, p: [Math.sin(i * 1.26) * 0.25, 1.75, Math.cos(i * 1.26) * 0.25], r: [Math.cos(i * 1.26) * 0.6, 0, -Math.sin(i * 1.26) * 0.6] })
+    flame(b, [0, 1.7, 0], 0.42 + t * 0.03)
+    flame(b, [0.26, 1.68, 0.14], 0.24)
+    flame(b, [-0.24, 1.68, -0.1], 0.26)
   },
   quartel: (b, t) => {
     house(b, [0, 0, -0.5], 0, 4.4, 3.6, 2 + t * 0.12, roofOf(t), t >= 3)

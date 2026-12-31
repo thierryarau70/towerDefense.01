@@ -1,4 +1,5 @@
 import { BALANCE } from '../data/balance'
+import { WORLD_EVENTS } from '../data/worldEvents'
 import { BOSSES } from '../data/enemies'
 import type { SkillSlot } from '../data/types'
 import { income } from '../systems/EconomySystem'
@@ -38,6 +39,11 @@ export function buildHud(e: GameEngine) {
     speed: e.speed,
     build: e.build ? { ...e.build } : null,
     time: w.time,
+    clock: w.clock,
+    night: w.night,
+    event: w.event ? { ...WORLD_EVENTS[w.event.id], t: w.event.t, dur: w.event.dur } : null,
+    builders: w.builders.length,
+    sortie: !!w.sortie,
     bag: w.bag.length,
     kills: w.stats.kills,
   }

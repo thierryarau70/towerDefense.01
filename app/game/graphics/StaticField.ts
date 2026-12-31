@@ -32,20 +32,22 @@ export class StaticField {
     this.pos.set([m.elements[12]!, m.elements[13]!, m.elements[14]!], i * 3)
   }
 
-  cull(fr: THREE.Frustum, tx: number, tz: number, hidden?: Set<number>) {
+  /** `far` cresce com o zoom: quanto mais longe a câmera, mais cedo entra o modelo simples e mais rala fica a relva. */
+  cull(fr: THREE.Frustum, tx: number, tz: number, far = 1, hidden?: Set<number>) {
     let a = 0
     let b = 0
     const A = this.near.instanceMatrix.array as Float32Array
     const B = this.far ? (this.far.instanceMatrix.array as Float32Array) : null
     const md = this.maxDist * this.maxDist
-    const fd = this.farDist * this.farDist
+    const fd = (this.farDist / far) ** 2
+    const keep = this.maxDist < 1e8 ? Math.max(3, Math.round(16 / far)) : 16
     const pl = fr.planes
     outer: for (let i = 0; i < this.n; i++) {
       const x = this.pos[i * 3]!
       const y = this.pos[i * 3 + 1]!
       const z = this.pos[i * 3 + 2]!
       const d = (x - tx) ** 2 + (z - tz) ** 2
-      if (d > md || hidden?.has(i)) continue
+      if (d > md || (i * 7) % 16 >= keep || hidden?.has(i)) continue
       for (let k = 0; k < 5; k++) {
         const p = pl[k]!
         if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -this.r) continue outer

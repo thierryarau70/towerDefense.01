@@ -29,7 +29,7 @@ export function initWaves(w: World): WaveState {
 export const queued = (w: World) => (w.wave.phase === 'combate' ? w.wave.plan.spawns.length - w.wave.cursor : 0)
 export function waveEnemies(w: World) {
   let n = 0
-  for (const e of w.enemies) if (e.alive && !e.camp) n++
+  for (const e of w.enemies) if (e.alive && !e.camp && !e.stray) n++
   return n
 }
 export const remaining = (w: World) => queued(w) + waveEnemies(w)
@@ -55,6 +55,8 @@ export function startWave(w: World, early = false) {
   s.spawnT = 0.6
   s.sinceSpawn = 0
   s.castleHpStart = w.castle.hp / w.castle.maxHp
+  // o treinamento do exército avança junto com a wave
+  w.recalc()
   w.emit({ t: 'wave', wave: s.n, title: s.plan.title, event: s.plan.event })
   w.sfx('wave')
 }

@@ -20,6 +20,12 @@ import { createCastleRing, updateBuildings } from '../systems/ConstructionSystem
 import { type Pickup, updateEconomy, updatePickups } from '../systems/EconomySystem'
 import { updateFormation, type FormationId } from '../systems/FormationSystem'
 import { updateHero } from '../systems/HeroSystem'
+import { updateBuilders } from '../systems/BuilderSystem'
+import { updateDay } from '../systems/DaySystem'
+import { updateWorldEvents, type WorldEventState } from '../systems/WorldEventSystem'
+import type { Worker } from '../entities/Worker'
+import type { WorldEventId } from '../data/worldEvents'
+import { clockAt } from '../data/daynight'
 import { moveUnits } from '../systems/MovementSystem'
 import { Navigation } from '../systems/PathfindingSystem'
 import { initPois, type PoiState } from '../systems/PoiSystem'
@@ -55,6 +61,7 @@ export interface SimInput {
 export interface RunStats {
   kills: number; bosses: number; gold: number; built: number; recruited: number; cards: number; items: number; legendaryItems: number
   skills: number; camps: number; chests: number; perfectWaves: number; earlyWaves: number; damage: number; time: number; synergies: number
+  nights: number; events: number; goblins: number; repaired: number
 }
 
 const EMPTY_INPUT = (): SimInput => ({ mx: 0, mz: 0, aim: null, attack: false, autoAttack: false, dodge: false, skills: [] })
@@ -70,6 +77,23 @@ export class World {
   events: GameEvent[] = []
 
   time = 0
+  /** desligar o ciclo nos ajustes mantém a partida sempre de dia */
+  dayCycle = true
+  night = false
+  strayT = 0
+  dayT = 0
+  event: WorldEventState | null = null
+  eventT = 70
+  lastEvent: WorldEventId | null = null
+  builders: Worker[] = []
+  autoRepair = true
+  /** conquistas desbloqueadas nesta partida */
+  earned: string[] = []
+  /** atirador inimigo que parte do exército saiu para derrubar */
+  sortie: Unit | null = null
+  sortieT = 0
+  /** evita repetir o aviso de falta de recursos */
+  brokeT = 0
   over = false
   hero: Hero
   castle: Building
@@ -106,7 +130,7 @@ export class World {
   army = { hp: 1, dmg: 1, armor: 0, speed: 1, regen: 0 }
   stats: RunStats = {
     kills: 0, bosses: 0, gold: 0, built: 0, recruited: 0, cards: 0, items: 0, legendaryItems: 0, skills: 0, camps: 0, chests: 0,
-    perfectWaves: 0, earlyWaves: 0, damage: 0, time: 0, synergies: 0,
+    perfectWaves: 0, earlyWaves: 0, damage: 0, time: 0, synergies: 0, nights: 0, events: 0, goblins: 0, repaired: 0,
   }
 
   /** ações atrasadas curtas (não são salvas) */
@@ -246,6 +270,23 @@ export class World {
     }
   }
 
+  get clock() {
+    return this.dayCycle ? clockAt(this.time) : 0.3
+  }
+
+  /** Treinamento de guerra: o exército aprende com cada wave e acompanha a força do inimigo. */
+  training() {
+    const n = Math.max(1, this.wave.n)
+    return { dmg: Math.pow(BALANCE.waves.hpScale(n), BALANCE.army.trainDmg), hp: Math.pow(BALANCE.waves.dmgScale(n), BALANCE.army.trainHp) }
+  }
+
+  /** Nível de quem se alista hoje: ninguém chega verde a uma guerra avançada. */
+  recruitLevel() {
+    const list = this.soldiers.filter(s => s.alive && !s.summoned)
+    const avg = list.length ? list.reduce((a, s) => a + s.level, 0) / list.length : 1
+    return Math.min(BALANCE.army.maxLevel, Math.max(1 + Math.floor(Math.max(0, this.bestLevel('quartel') - 1) / 2), Math.floor(avg) - 1, 1 + Math.floor(this.wave.n / 5)))
+  }
+
   /** Recalcula todos os atributos derivados (cartas, itens, legado, construções, bênçãos). */
   recalc() {
     const m = {} as Required<StatMods>
@@ -325,9 +366,10 @@ export class World {
     }
     const barracks = Math.max(1, this.bestLevel('quartel'))
     const base = (1 + 0.1 * (barracks - 1)) * (1 + 0.08 * (this.castle.level - 1))
+    const train = this.training()
     this.army = {
-      hp: base * (1 + v('armyHpPct') / 100),
-      dmg: base * (1 + v('armyDmgPct') / 100),
+      hp: base * train.hp * (1 + v('armyHpPct') / 100),
+      dmg: base * train.dmg * (1 + v('armyDmgPct') / 100),
       armor: v('armyArmor'),
       speed: 1 + v('armySpeedPct') / 100,
       regen: v('armyRegen'),
@@ -393,7 +435,10 @@ export class World {
       this.recalc()
     }
 
+    this.brokeT -= dt
+    updateDay(this, dt)
     updateWaves(this, dt)
+    updateWorldEvents(this, dt)
     updateHero(this, dt)
     this.nav.updateHero(h.x, h.z, dt)
     updateFormation(this, dt)
@@ -401,6 +446,7 @@ export class World {
     updateBosses(this, dt)
     moveUnits(this, dt)
     updateBuildings(this, dt)
+    updateBuilders(this, dt)
     updateProjectiles(this, dt)
     updateZones(this, dt)
     updateTelegraphs(this, dt)

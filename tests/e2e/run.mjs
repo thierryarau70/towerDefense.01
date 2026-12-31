@@ -33,12 +33,12 @@ async function boot(url, o = {}) {
   // sem placa de vídeo, a qualidade baixa mantém o teste em tempo real
   await page.evaluate(() => {
     __EB.engine.applySettings({ ...__EB.engine.settings, quality: 'baixa' })
-    // e desenha um a cada quatro quadros: o jogo corre igual, a CPU agradece
+    // e desenha um a cada seis quadros: o jogo corre igual, a CPU agradece
     const P = Object.getPrototypeOf(__EB.engine.scene)
     const draw = P.render
     let n = 0
     let dt = 0
-    P.render = function (a, d) { dt += d; if (n++ % 4 === 0) { draw.call(this, a, dt); dt = 0 } }
+    P.render = function (a, d) { dt += d; if (n++ % 6 === 0) { draw.call(this, a, dt); dt = 0 } }
   })
   return { browser, ctx, page, errors, url }
 }
@@ -192,13 +192,127 @@ const scenarios = {
     ok(!out.length, `botões fora da tela: ${out}`)
     const small = await p.$$eval('button', els => els.filter(e => { const r = e.getBoundingClientRect(); return r.width && Math.min(r.width, r.height) < 24 }).map(e => e.getAttribute('aria-label') ?? e.textContent))
     ok(!small.length, `alvos de toque pequenos: ${small}`)
+    // joystick fixo: tocar longe dele não cria outro; no modo móvel, nasce sob o dedo
+    const base = () => p.$eval('[data-teste=joystick] > div', (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)] })
+    const home = await base()
+    await touch('touchStart', [[250, 150, 1]])
+    await p.waitForTimeout(150)
+    ok(String(await base()) === String(home), 'o joystick fixo saiu do lugar')
+    await touch('touchEnd', [])
+    // (o toque pode ter caído em uma construção e aberto o painel dela)
+    await world(p, (_w, _e, s) => { s.openPanel(null) })
+    await p.waitForTimeout(400)
+    await p.tap('[data-teste=pausa]')
+    await p.tap('text=Configurações')
+    await p.tap('[data-teste=joystick-movel]')
+    await p.tap('[aria-label=Fechar]')
+    if (await p.$('[data-teste=retomar]')) await p.tap('[data-teste=retomar]')
+    await until(p, (_w, e) => !e.paused, 'partida retomada depois dos ajustes')
+    await touch('touchStart', [[250, 200, 1]])
+    await p.waitForTimeout(150)
+    ok(String(await base()) !== String(home), 'o joystick móvel não acompanhou o dedo')
+    await touch('touchEnd', [])
+    // menu recolhido da tela limpa
+    ok(!(await p.$('[data-teste=inventario]')), 'a tela limpa deixou o inventário à mostra')
+    await p.tap('[data-teste=mais]')
+    await p.tap('[data-teste=inventario]')
+    await until(p, (_w, _e, s) => s.panel.value === 'inventario', 'inventário aberto pelo menu')
+    await p.tap('[aria-label=Fechar]')
+    await until(p, (_w, e) => !e.paused, 'inventário fechado')
+    // segurar o dedo explica a habilidade
+    const e = await (await p.$('[data-teste=habilidade-e]')).boundingBox()
+    await touch('touchStart', [[e.x + 20, e.y + 20, 1]])
+    await p.waitForSelector('[data-teste=dica]')
+    await touch('touchEnd', [])
+    await p.waitForSelector('[data-teste=dica]', { state: 'detached' })
     // girar para retrato e voltar sem perder a cena
+    await p.evaluate(() => document.fullscreenElement && document.exitFullscreen())
+    await p.waitForTimeout(200)
     await p.setViewportSize({ width: 390, height: 780 })
     await p.waitForTimeout(500)
+    ok(await world(p, (_w, e) => e.pauses.has('girar')), 'em pé, a partida não esperou girar o celular')
+    await p.tap('[data-teste=ficar-em-pe]')
+    await until(p, (_w, e) => !e.paused, 'partida em pé')
     const cv = await p.$eval('canvas', c => [c.clientWidth, c.clientHeight])
     ok(cv[0] === 390 && cv[1] === 780, 'o campo de batalha não acompanhou a rotação')
     const out2 = await p.$$eval('button', els => els.filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < -2 || r.right > 392 || r.bottom > 782) }).map(e => e.getAttribute('aria-label') ?? e.textContent))
     ok(!out2.length, `botões fora da tela em retrato: ${out2}`)
+    return t
+  },
+
+  async 'novidades: dicas, noite, eventos, construtor, conquistas e chefe'(url) {
+    const t = await boot(url)
+    const p = t.page
+    await begin(p)
+    await world(p, (w) => { Object.assign(w.res, { gold: 5000, wood: 5000, stone: 5000, crystals: 40 }) })
+    await p.hover('[data-teste=habilidade-q]')
+    await p.waitForSelector('[data-teste=dica]')
+    const tip = await p.textContent('[data-teste=dica]')
+    ok(/Investida/.test(tip) && /Mana/.test(tip) && /Recarga/.test(tip), `dica incompleta: ${tip}`)
+    await p.mouse.move(500, 300)
+    await p.waitForSelector('[data-teste=dica]', { state: 'detached' })
+    // construtor contratado conserta sozinho
+    await p.keyboard.press('t')
+    await p.click('[data-teste=contratar-construtor]')
+    ok(await world(p, w => w.builders.length) === 1, 'o construtor não foi contratado')
+    await p.keyboard.press('Escape')
+    const hp = await world(p, (w) => { const b = w.buildings.find(x => x.type === 'torre_arqueiros'); b.hp = b.maxHp * 0.3; return b.hp })
+    await skip(p, 25)
+    ok(await world(p, w => w.buildings.find(x => x.type === 'torre_arqueiros').hp) > hp * 1.5, 'o construtor não reparou a torre')
+    // com o castelo evoluído, a obra já nasce no mesmo nível
+    await world(p, (w) => { w.castle.level = 3; Object.assign(w.res, { gold: 9000, wood: 9000, stone: 9000 }) })
+    await p.keyboard.press('b')
+    ok(/Nível 3/.test(await p.textContent('[data-teste=nivel-obra]')), 'o painel não ofereceu o nível do castelo')
+    await p.click('[data-teste=nivel-obra] [aria-label^=Diminuir]')
+    await p.click('[data-teste=nivel-obra] [aria-label^=Aumentar]')
+    await p.click('[data-teste=obra-torre_arqueiros]')
+    const spot = await world(p, (w, e) => {
+      for (let r = 4; r < 26; r += 1) for (let a = 0; a < 6.3; a += 0.3) {
+        e.moveBuild(w.hero.x + Math.sin(a) * r, w.hero.z + Math.cos(a) * r)
+        if (!e.build.err) return e.build.level
+      }
+      return 0
+    })
+    ok(spot === 3, `a prévia não saiu no nível 3 (${spot})`)
+    await world(p, (_w, e) => e.confirmBuild())
+    ok(await world(p, w => w.buildings.at(-1).type === 'torre_arqueiros' && w.buildings.at(-1).level === 3), 'a torre não nasceu no nível 3')
+    // a câmera se afasta até ver o reino inteiro
+    for (let i = 0; i < 14; i++) await p.mouse.wheel(0, 400)
+    ok(await world(p, (_w, e) => e.scene.camera.zoomGoal) > 100, 'o afastamento da câmera continua curto')
+    for (let i = 0; i < 9; i++) await p.mouse.wheel(0, -400)
+    // evento de mundo
+    await world(p, (w) => { w.eventT = 0 })
+    await p.waitForSelector('[data-teste=evento]')
+    // a noite cai e o relógio acompanha
+    await world(p, (w) => { w.dayT = 0 })
+    await skip(p, 150, { safe: 1 })
+    ok(await world(p, w => w.night), 'não anoiteceu')
+    await p.waitForSelector('[data-teste=relogio][aria-label^=Noite]')
+    if (shots) await p.screenshot({ path: join(shots, 'noite.png') })
+    // conquista na hora, uma única vez
+    await world(p, (w) => { w.stats.kills = Math.max(w.stats.kills, 120) })
+    await p.waitForSelector('[data-teste=conquista]')
+    ok(await world(p, w => new Set(w.earned).size === w.earned.length && w.earned.length > 0), 'conquista repetida')
+    // chefe: a interface some e o chefe fica dentro do quadro
+    await world(p, (w, e) => {
+      w.cardChoices = null
+      w.pendingLevels = 0
+      e.resume('cartas')
+      w.enemies.length = 0
+      w.wave.queue && (w.wave.queue.length = 0)
+      const f = w.wave.plan.spawns[0]
+      w.wave.plan.spawns = [{ ...f, delay: 0 }, { ...f, id: 'brakk', boss: true, delay: 0 }]
+      w.wave.phase = 'prep'
+      w.wave.timer = 0.05
+    })
+    await until(p, (w, e) => { w.pendingLevels = 0; return e.pauses.has('cena') }, 'cena do chefe', 20000)
+    ok(await world(p, (_w, e) => e.pauses.has('cena')), `o chefe não apareceu ${await state(p)}`)
+    await p.waitForTimeout(1500)
+    const at = await world(p, (w, e) => { const b = w.enemies.find(x => x.boss); const c = e.scene.camera.cam; const f = e.scene.units.frame(b.def, 1); const v = c.position.clone().set(b.x, e.scene.units.unitY(w, b, b.x, b.z) + f.mid, b.z).project(c); return [v.x, v.y, v.z] })
+    ok(Math.abs(at[0]) < 0.5 && Math.abs(at[1]) < 0.6 && at[2] < 1, `chefe fora do quadro: ${at}`)
+    ok(await p.$eval('[data-teste=habilidade-q]', (e) => { for (let n = e; n; n = n.parentElement) if (Number(getComputedStyle(n).opacity) < 0.1) return true; return false }).catch(() => true), 'a interface ficou por cima da cena do chefe')
+    if (shots) await p.screenshot({ path: join(shots, 'chefe.png') })
+    await until(p, (_w, e) => !e.pauses.has('cena'), 'câmera devolvida depois do chefe', 20000)
     return t
   },
 
@@ -374,7 +488,7 @@ await Promise.all(Array.from({ length: Number(process.env.JOBS ?? 3) }, async ()
       console.log(`ok    ${n} (${((Date.now() - t0) / 1000).toFixed(1)} s)`)
     } catch (e) {
       fails++
-      console.log(`FALHA ${n}: ${e.message.split('\n').slice(0, 6).join('\n')}`)
+      console.log(`FALHA ${n}: ${e.message.split('\n').slice(0, 12).join('\n')}`)
     }
   }
 }))

@@ -6,6 +6,8 @@ import { RARITIES, RARITY_ORDER } from '../data/upgrades'
 import type { Unit } from '../entities/Unit'
 import type { Rng } from '../core/math'
 import { spawnPickup } from './EconomySystem'
+import { goblinLoot } from './WorldEventSystem'
+import { NIGHT } from '../data/daynight'
 
 const LEGEND_EFFECTS: EffectKey[] = ['flame', 'shock', 'frost', 'poison', 'thorns', 'aura', 'explode', 'execute', 'shield', 'pierce']
 const EPITHETS: Record<Rarity, string[]> = {
@@ -134,9 +136,10 @@ export function forgeItem(w: World, uid: string): string | null {
 
 /** Recompensas ao eliminar um inimigo. */
 export function dropLoot(w: World, u: Unit) {
+  if (u.look === 'goblin') return goblinLoot(w, u)
   const rng = w.rng
   const luck = w.mods.luck ?? 0
-  let gold = u.goldValue
+  let gold = u.goldValue * (w.night ? NIGHT.loot : 1) * (w.event?.id === 'lua' ? 2 : 1)
   const bounty = w.effect('bounty')
   if (bounty && rng.chance(0.08 * bounty)) gold *= 3
   if (gold > 0) spawnPickup(w, 'gold', u.x, u.z, gold)

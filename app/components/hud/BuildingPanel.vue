@@ -3,10 +3,13 @@ import { BALANCE } from '~/game/data/balance'
 import { upgradeCost } from '~/game/entities/Building'
 import { discount, maxLevelFor, repairBuilding, repairCost, sellBuilding, sellValueOf, upgradeBuilding } from '~/game/systems/ConstructionSystem'
 import { tradePrice, trade } from '~/game/systems/EconomySystem'
+import { isLit, towerRange } from '~/game/systems/DaySystem'
+import { ringBounds } from '~/game/systems/ConstructionSystem'
 import { tierOf } from '~/game/graphics/models/buildings'
 const g = useGameStore()
 const w = computed(() => g.engine!.world!)
 const b = computed(() => { void g.hud; void g.rev; return g.selected !== null ? w.value.buildingById.get(g.selected) ?? null : null })
+const side = (l: number) => { const r = ringBounds(w.value, l); return (r.x1 - r.x0 + r.z1 - r.z0) }
 const info = computed(() => {
   const x = b.value
   if (!x) return null
@@ -18,7 +21,8 @@ const info = computed(() => {
   return {
     castle, name: w.value.buildingName(x), level: x.level, hp: x.hp, maxHp: x.maxHp, busy: x.buildT > 0 ? Math.ceil(x.buildT) : 0, max: x.level >= max, cap: x.level >= x.def.maxLevel && !castle,
     up: upgradeCost(x.type, x.level, discount(w.value)), rep: x.hp < x.maxHp ? repairCost(x) : null, sell: castle ? null : sellValueOf(x), desc: x.def.desc,
-    dmg: a ? [dmg(x.level), dmg(x.level + 1)] : null, range: a ? (a.range + (x.level - 1) * 0.6).toFixed(1) : null,
+    dmg: a ? [dmg(x.level), dmg(x.level + 1)] : null, range: a ? towerRange(w.value, x).toFixed(1) : null, dark: !!a && w.value.night && !isLit(w.value, x),
+    grow: castle && x.level < 5 ? side(x.level + 1) - side(x.level) : 0,
     img: castle && x.level > 1 ? `castelo-${Math.min(5, x.level)}` : x.type, next: castle && x.level < 5 ? BALANCE.castle.names[x.level] : null, tier: tierOf(x.type, x.level), market: x.type === 'mercado' && x.buildT <= 0,
   }
 })
@@ -48,7 +52,8 @@ function sell() {
           <div class="num text-[1.05rem]">Nível {{ info.level }}<span v-if="info.busy" class="text-[#8a5a14]"> em obras, {{ info.busy }} s</span></div>
           <p class="my-1">{{ info.desc }}</p>
           <div v-if="info.dmg" class="num">Dano {{ info.dmg[0] }}<span v-if="!info.max" class="text-[#3d6d1c]"> → {{ info.dmg[1] }}</span></div>
-          <div v-if="info.range" class="num">Alcance {{ info.range }} m</div>
+          <div v-if="info.range" class="num">Alcance {{ info.range }} m<span v-if="info.dark" class="text-[#8e1f1f]"> no escuro: construa um Braseiro perto</span></div>
+          <div v-if="info.grow" class="font-bold text-[#3d6d1c]">Evoluir afasta a muralha e aumenta o espaço da base</div>
         </div>
       </div>
       <Barra class="mx-1 mt-3 h-5 text-[.86rem]" :v="info.hp" :max="info.maxHp" color="#4f8f3c" :label="`${fmt(info.hp)} / ${fmt(info.maxHp)}`" />
@@ -61,6 +66,7 @@ function sell() {
           <button class="btn btn-azul flex-1 flex-col !gap-0 text-[.9rem]" :disabled="!info.rep" @click="g.act(() => repairBuilding(w, b!.id), 'Reparo concluído')"><span>Reparar</span><CostTag v-if="info.rep" :cost="info.rep" :have="g.hud!.res" /></button>
           <button v-if="info.sell" class="btn btn-rubro flex-1 flex-col !gap-0 text-[.9rem]" @click="sell()"><span>{{ sure ? 'Confirmar venda' : 'Vender' }}</span><CostTag :cost="info.sell" /></button>
         </div>
+        <BuilderCard v-if="info.castle" slim />
         <button v-if="info.castle" class="btn w-full" @click="g.openPanel('exercito')"><GIcon name="rally-the-troops" />Recrutar tropas</button>
         <button v-if="b!.type === 'ferreiro'" class="btn w-full" @click="g.openPanel('inventario')"><GIcon name="hammer-nails" />Abrir a forja</button>
       </div>

@@ -14,13 +14,13 @@ export const FORMATIONS: { id: FormationId; name: string; icon: string; desc: st
   { id: 'livre', name: 'Formação livre', icon: 'sprint', desc: 'Soldados espalhados' },
 ]
 export const COMMANDS = [
-  { id: 'seguir', name: 'Seguir o herói', icon: 'flying-flag', key: '1' },
-  { id: 'castelo', name: 'Defender o castelo', icon: 'castle', key: '2' },
-  { id: 'atacar', name: 'Atacar', icon: 'crossed-swords', key: '3' },
-  { id: 'manter', name: 'Manter posição', icon: 'halt', key: '4' },
-  { id: 'recuar', name: 'Recuar', icon: 'return-arrow', key: '5' },
-  { id: 'proteger', name: 'Proteger o herói', icon: 'guards', key: '6' },
-  { id: 'ponto', name: 'Defender este ponto', icon: 'position-marker', key: '7' },
+  { id: 'seguir', name: 'Seguir o herói', desc: 'O exército acompanha o herói em formação e sai para derrubar quem atirar de longe.', icon: 'flying-flag', key: '1' },
+  { id: 'castelo', name: 'Defender o castelo', desc: 'Guarda em volta do castelo. Parte da tropa sai pelos portões contra arqueiros e catapultas.', icon: 'castle', key: '2' },
+  { id: 'atacar', name: 'Atacar', desc: 'Todos avançam sobre os inimigos, em qualquer lugar do mapa.', icon: 'crossed-swords', key: '3' },
+  { id: 'manter', name: 'Manter posição', desc: 'Cada soldado segura o lugar em que está agora.', icon: 'halt', key: '4' },
+  { id: 'recuar', name: 'Recuar', desc: 'Todos voltam para o portão do castelo, evitando a luta.', icon: 'return-arrow', key: '5' },
+  { id: 'proteger', name: 'Proteger o herói', desc: 'Círculo fechado em volta do herói.', icon: 'guards', key: '6' },
+  { id: 'ponto', name: 'Defender este ponto', desc: 'O exército ocupa o ponto onde o herói está agora.', icon: 'position-marker', key: '7' },
 ] as const
 
 const ROLE_ORDER = { frente: 0, cavalaria: 1, distancia: 2, suporte: 3, cerco: 4 }
@@ -124,7 +124,7 @@ export function updateFormation(w: World, dt: number) {
   const useHero = h.alive && !guard && !stay
   let cx = useHero ? h.x : w.rally.x
   let cz = useHero ? h.z : w.rally.z
-  if (!h.alive && !stay) {
+  if (guard || (!h.alive && !stay)) {
     cx = w.castle.x
     cz = w.castle.z
   }
@@ -136,11 +136,14 @@ export function updateFormation(w: World, dt: number) {
   else if (stay) w.nav.updateRally(cx, cz)
   for (let i = 0; i < list.length; i++) {
     const u = list[i]!
+    u.slot = i
     if (ring) {
       const a = (i / list.length) * Math.PI * 2 + 0.4
       const r = 11.5 + (info[i]!.front ? 2.6 : 0) + (i % 3) * 0.8
-      u.slotX = cx + Math.sin(a) * r
-      u.slotZ = cz + Math.cos(a) * r
+      // a vaga nunca cai dentro de uma construção
+      const p = w.nav.nearestFree(cx + Math.sin(a) * r, cz + Math.cos(a) * r, 0)
+      u.slotX = p.x
+      u.slotZ = p.z
       continue
     }
     const o = cache.off[i]!

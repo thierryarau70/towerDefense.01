@@ -38,9 +38,12 @@ export const BALANCE = {
 
   army: {
     hardCap: 60,
-    xpPerLevel: (l: number) => 30 + 26 * l,
-    maxLevel: 10,
+    xpPerLevel: (l: number) => 26 + 22 * l,
+    maxLevel: 20,
     levelBonus: 0.12,
+    /** quanto o exército acompanha a vida e o dano dos inimigos a cada wave (expoentes) */
+    trainDmg: 0.55,
+    trainHp: 0.5,
     engageFollow: 11,
     engageAttack: 40,
     engageHold: 7,
@@ -73,7 +76,7 @@ export const BALANCE = {
     hp: (l: number) => (l <= 5 ? [2200, 3600, 5800, 9000, 14000][l - 1]! : Math.round(14000 * (1 + 0.18 * (l - 5)))),
     armor: (l: number) => 8 + l * 4,
     pop: (l: number) => (l <= 5 ? [6, 9, 13, 17, 22][l - 1]! : 22 + (l - 5)),
-    buildRadius: (l: number) => 32 + Math.min(l, 8) * 5,
+    buildRadius: (l: number) => 30 + Math.min(l, 6) * 7,
     dmg: (l: number) => 12 + l * 10,
     range: 17,
     interval: 1.1,
@@ -89,9 +92,10 @@ export const BALANCE = {
       return { gold: Math.round(4200 * k), wood: Math.round(1500 * k), stone: Math.round(1900 * k), crystals: Math.round(16 * k) }
     },
     names: ['Acampamento', 'Vila', 'Fortaleza', 'Cidadela', 'Castelo Real'],
-    /** células mínima e máxima do anel de muralhas em volta do castelo */
+    /** células mínima e máxima da muralha no nível 1; cada nível afasta os quatro lados */
     ringMin: 39,
     ringMax: 60,
+    ringStep: 2,
     regen: 0.0015,
   },
 
@@ -117,5 +121,4 @@ export const BALANCE = {
       Math.floor(w * 1.2 + Math.pow(w, 1.25) * 0.6 + kills / 40 + bosses * 5),
   },
 
-  day: { length: 240 },
 } as const

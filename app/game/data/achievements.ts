@@ -2,11 +2,14 @@ export interface AccountStats {
   runs: number; bestWave: number; kills: number; bosses: number; gold: number; built: number; recruited: number
   castleMax: number; heroMax: number; playTime: number; cards: number; items: number; deaths: number
   legendaryItems: number; synergies: number; skills: number; camps: number; chests: number; perfectWaves: number; earlyWaves: number
+  nights: number; events: number; goblins: number; repaired: number
 }
 export const EMPTY_STATS: AccountStats = {
   runs: 0, bestWave: 0, kills: 0, bosses: 0, gold: 0, built: 0, recruited: 0, castleMax: 0, heroMax: 0, playTime: 0, cards: 0, items: 0,
-  deaths: 0, legendaryItems: 0, synergies: 0, skills: 0, camps: 0, chests: 0, perfectWaves: 0, earlyWaves: 0,
+  deaths: 0, legendaryItems: 0, synergies: 0, skills: 0, camps: 0, chests: 0, perfectWaves: 0, earlyWaves: 0, nights: 0, events: 0, goblins: 0, repaired: 0,
 }
+/** Contadores da partida somados ao total da conta. */
+export const SUM_STATS = ['kills', 'bosses', 'built', 'recruited', 'cards', 'items', 'legendaryItems', 'synergies', 'skills', 'camps', 'chests', 'perfectWaves', 'earlyWaves', 'nights', 'events', 'goblins', 'repaired'] as const satisfies readonly (keyof AccountStats)[]
 export interface AchievementDef { id: string; name: string; desc: string; icon: string; stat: keyof AccountStats; goal: number; reward: number }
 const a = (id: string, name: string, desc: string, icon: string, stat: keyof AccountStats, goal: number, reward: number): AchievementDef => ({ id, name, desc, icon, stat, goal, reward })
 
@@ -35,4 +38,9 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   a('perfeita', 'Muralha Intocada', 'Vença 10 waves sem dano ao castelo', 'checked-shield', 'perfectWaves', 10, 8),
   a('pressa', 'Que Venham!', 'Antecipe 25 waves', 'hourglass', 'earlyWaves', 25, 8),
   a('tempo', 'Guardião Dedicado', 'Jogue por 5 horas', 'sands-of-time', 'playTime', 18000, 15),
+  a('noite1', 'Até o Sol Raiar', 'Sobreviva a uma noite inteira', 'campfire', 'nights', 1, 4),
+  a('noite20', 'Senhor da Escuridão', 'Sobreviva a 20 noites', 'daemon-skull', 'nights', 20, 20),
+  a('eventos', 'O Mundo Está Vivo', 'Presencie 15 eventos de mundo', 'crystal-shine', 'events', 15, 10),
+  a('goblin', 'Pega Ladrão!', 'Derrube 3 goblins do tesouro', 'coins', 'goblins', 3, 12),
+  a('reparo', 'Mãos Calejadas', 'Recupere 20.000 de vida com construtores', 'hammer-nails', 'repaired', 20000, 10),
 ]

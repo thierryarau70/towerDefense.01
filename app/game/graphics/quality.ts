@@ -5,8 +5,8 @@ export interface QualityDef {
 }
 export const QUALITY: Record<QualityId, QualityDef> = {
   baixa: { pixelRatio: 1, shadow: 0, particles: 0.4, grass: 0, bloom: false, lights: false, ground: 1024, terrainStep: 3.75, antialias: false, lodNear: 0, maxActive: 50, weather: 300 },
-  media: { pixelRatio: 1.5, shadow: 1024, particles: 0.75, grass: 16000, bloom: false, lights: true, ground: 2048, terrainStep: 2.5, antialias: true, lodNear: 24, maxActive: 75, weather: 700 },
-  alta: { pixelRatio: 2, shadow: 2048, particles: 1.15, grass: 38000, bloom: true, lights: true, ground: 4096, terrainStep: 2, antialias: true, lodNear: 55, maxActive: 95, weather: 1400 },
+  media: { pixelRatio: 1.5, shadow: 1024, particles: 0.75, grass: 26000, bloom: false, lights: true, ground: 2048, terrainStep: 2.5, antialias: true, lodNear: 24, maxActive: 75, weather: 700 },
+  alta: { pixelRatio: 2, shadow: 2048, particles: 1.15, grass: 60000, bloom: true, lights: true, ground: 4096, terrainStep: 2, antialias: true, lodNear: 55, maxActive: 95, weather: 1400 },
 }
 
 /** Estimativa inicial para o modo Automático; depois disso a taxa de quadros medida manda. */

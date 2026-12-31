@@ -70,6 +70,16 @@ export class Unit extends Actor {
   ghostT = 0
   owner = 0
   camp = 0
+  /** instante do último ataque à distância contra o jogador */
+  hotAt = -99
+  /** criatura noturna ou de evento: não conta para o fim da wave */
+  stray = false
+  /** foge do jogador em vez de lutar */
+  flee = false
+  /** aliado de passagem */
+  guest = false
+  /** modelo desenhado no lugar do padrão */
+  look: string | null = null
   homeX = 0
   homeZ = 0
   xpValue = 0

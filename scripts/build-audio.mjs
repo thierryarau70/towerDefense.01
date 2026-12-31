@@ -63,22 +63,25 @@ function pluck(o, at, f, s, g, bright = 0.5) {
     return v * g * Math.min(1, (1 - k) * 8)
   })
 }
-function reverb(x, wet = 0.25, size = 1) {
+/** sala grande: oito filtros em pente amortecidos e quatro passa-tudo */
+function reverb(x, wet = 0.25, size = 1, spread = 0) {
   const out = new Float32Array(x.length)
-  for (const [d, fb] of [[1557, 0.8], [1617, 0.79], [1491, 0.81], [1422, 0.8], [1277, 0.82]]) {
-    const n = Math.round(d * size)
+  for (const d of [1557, 1617, 1491, 1422, 1277, 1356, 1188, 1116]) {
+    const n = Math.round((d + spread) * size)
     const b = new Float32Array(n)
+    const fb = 0.84
     let i = 0
     let lp = 0
     for (let k = 0; k < x.length; k++) {
       const v = b[i]
-      lp = v * 0.65 + lp * 0.35
+      lp = v * 0.62 + lp * 0.38
       b[i] = x[k] + lp * fb
-      out[k] += v * 0.2
+      out[k] += v * 0.125
       i = (i + 1) % n
     }
   }
-  for (const d of [225, 556]) {
+  for (const d0 of [556, 441, 341, 225]) {
+    const d = d0 + spread
     const b = new Float32Array(d)
     let i = 0
     for (let k = 0; k < out.length; k++) {
@@ -92,6 +95,47 @@ function reverb(x, wet = 0.25, size = 1) {
   for (let k = 0; k < x.length; k++) x[k] = x[k] * (1 - wet * 0.4) + out[k] * wet
   return x
 }
+/** golpe seco: estalo de ataque, corpo e subgrave */
+function thump(o, at, f, g, s = 0.22) {
+  tone(o, at, s, f * 2.6, f, g, 5.5)
+  tone(o, at, s * 1.5, f * 0.75, f * 0.5, g * 0.7, 4)
+  hiss(o, at, 0.018, 4200, 1800, 0.8, g * 0.7, 4, 0.0004)
+}
+/** rosnado: serra grave com formantes e tremor irregular */
+function growl(o, at, s, f0, f1, g, rough = 26) {
+  let ph = 0
+  let w = 0
+  const z = [[0, 0], [0, 0], [0, 0]]
+  add(o, at, s, (t, k) => {
+    w += 0.004 * (noise() - w)
+    const f = f0 * Math.pow(f1 / f0, k) * (1 + w * 3)
+    ph += f / SR
+    const src = (2 * (ph % 1) - 1) * (0.62 + 0.38 * Math.sin(t * TAU * rough * (1 + w * 4))) + noise() * 0.5
+    let y = 0
+    ;[[320, 0.16, 1], [760, 0.2, 0.7], [1500, 0.3, 0.32]].forEach(([c, q, a], i) => {
+      const e = z[i]
+      const m = 2 * Math.sin((Math.PI * c * (1 + 0.35 * Math.sin(k * Math.PI))) / SR)
+      e[0] += m * e[1]
+      e[1] += m * (src - e[0] - q * e[1])
+      y += e[1] * a
+    })
+    return y * g * Math.min(1, t / 0.09) * Math.pow(1 - k, 0.7)
+  })
+}
+/** compressor suave de barramento, com os canais ligados */
+function glue(ch, thr = 0.32, ratio = 2.6) {
+  let pk = 0
+  for (const x of ch) for (const v of x) pk = Math.max(pk, Math.abs(v))
+  let e = 0
+  for (let i = 0; i < ch[0].length; i++) {
+    let l = 0
+    for (const x of ch) l = Math.max(l, Math.abs(x[i]) / pk)
+    e += (l - e) * (l > e ? 0.006 : 0.00012)
+    const g = e > thr ? Math.pow(e / thr, 1 / ratio - 1) : 1
+    for (const x of ch) x[i] *= g
+  }
+  return ch
+}
 function norm(x, peak = 0.9, drive = 1) {
   let m = 0
   for (const v of x) m = Math.max(m, Math.abs(v))
@@ -102,38 +146,46 @@ function norm(x, peak = 0.9, drive = 1) {
 
 /* ---------------------------------------------------------------- efeitos */
 const FX = {
-  espada: [0.32, (o) => { hiss(o, 0, 0.2, 900, 5200, 0.5, 0.7, 3, 0.05); hiss(o, 0.06, 0.18, 5200, 1500, 0.4, 0.4, 5); metal(o, 0.07, 0.22, 2400, 0.08, 8) }],
-  impacto: [0.35, (o) => { tone(o, 0, 0.14, 210, 60, 0.9, 6); hiss(o, 0, 0.09, 2600, 700, 0.8, 0.9, 6); metal(o, 0.005, 0.3, 1750, 0.22, 9) }],
-  escudo: [0.5, (o) => { tone(o, 0, 0.16, 300, 110, 0.8, 6); metal(o, 0, 0.48, 760, 0.45, 8, [1, 1.38, 2.05, 2.71, 3.93]); hiss(o, 0, 0.05, 3200, 1200, 0.7, 0.7, 5) }],
-  flecha: [0.32, (o) => { pluck(o, 0, 170, 0.14, 0.9, 0.7); hiss(o, 0.02, 0.26, 4200, 1600, 0.35, 0.5, 4, 0.02) }],
-  flecha_hit: [0.22, (o) => { tone(o, 0, 0.09, 340, 120, 0.9, 6); hiss(o, 0, 0.06, 1800, 700, 0.8, 0.8, 6); pluck(o, 0.01, 95, 0.16, 0.5, 0.9) }],
-  canhao: [1.1, (o) => { tone(o, 0, 0.7, 130, 32, 1.2, 5); hiss(o, 0, 0.6, 1500, 90, 0.7, 1.1, 5); hiss(o, 0.02, 1, 500, 80, 0.9, 0.5, 4); reverb(o, 0.25) }],
-  explosao: [1.5, (o) => { tone(o, 0, 0.9, 100, 26, 1.2, 4.5); hiss(o, 0, 1.2, 2200, 70, 0.8, 1.3, 5); for (let i = 0; i < 14; i++) hiss(o, 0.1 + rnd() * 0.8, 0.06, 900 + rnd() * 2600, 400, 0.6, 0.25 * (1 - i / 16), 6); reverb(o, 0.3) }],
-  fogo: [0.8, (o) => { hiss(o, 0, 0.7, 380, 1500, 0.6, 0.9, 3, 0.06); hiss(o, 0.05, 0.6, 2400, 700, 0.5, 0.4, 4, 0.08); for (let i = 0; i < 10; i++) hiss(o, 0.15 + rnd() * 0.5, 0.02, 3500, 2200, 0.4, 0.4, 5) }],
-  gelo: [0.9, (o) => { [2093, 2637, 3136, 3951, 4699].forEach((f, i) => tone(o, i * 0.035, 0.6, f * 1.01, f, 0.22, 7)); hiss(o, 0, 0.35, 7000, 2500, 0.3, 0.5, 5); reverb(o, 0.35, 0.8) }],
-  raio: [0.7, (o) => { let s = 0; add(o, 0, 0.45, (t, k) => { if (rnd() < 0.02) s = noise(); return (s * 0.7 + noise() * 0.4) * Math.exp(-6 * k) * (Math.sin(t * 700) > -0.3 ? 1 : 0.2) }); tone(o, 0, 0.3, 1500, 90, 0.5, 5, 'saw'); tone(o, 0.03, 0.5, 90, 40, 0.6, 5) }],
+  espada: [0.42, (o) => { hiss(o, 0, 0.17, 700, 5600, 0.45, 0.8, 2.6, 0.045); hiss(o, 0.07, 0.2, 6200, 1300, 0.35, 0.45, 5); metal(o, 0.08, 0.32, 2150 + rnd() * 500, 0.1, 7); tone(o, 0.02, 0.12, 160, 90, 0.25, 4); reverb(o, 0.12, 0.5) }],
+  impacto: [0.42, (o) => { thump(o, 0, 72 + rnd() * 16, 0.95, 0.16); hiss(o, 0, 0.08, 3000, 600, 0.8, 0.9, 6); hiss(o, 0.012, 0.13, 650, 220, 0.8, 0.8, 5); metal(o, 0.004, 0.34, 1500 + rnd() * 600, 0.2, 9); reverb(o, 0.14, 0.45) }],
+  escudo: [0.7, (o) => { thump(o, 0, 95, 0.9, 0.18); metal(o, 0, 0.65, 690, 0.42, 7, [1, 1.38, 2.05, 2.71, 3.93, 5.1]); metal(o, 0.012, 0.4, 1130, 0.16, 8); hiss(o, 0, 0.05, 3400, 1200, 0.7, 0.8, 5); reverb(o, 0.18, 0.55) }],
+  flecha: [0.4, (o) => { pluck(o, 0, 150 + rnd() * 30, 0.18, 1, 0.75); tone(o, 0, 0.09, 260, 120, 0.4, 5); hiss(o, 0.015, 0.3, 5200, 1500, 0.28, 0.55, 3.6, 0.02); reverb(o, 0.1, 0.5) }],
+  flecha_hit: [0.32, (o) => { thump(o, 0, 120 + rnd() * 25, 0.8, 0.1); hiss(o, 0, 0.05, 2400, 700, 0.8, 0.9, 6); pluck(o, 0.008, 88 + rnd() * 20, 0.24, 0.6, 0.9); reverb(o, 0.1, 0.4) }],
+  canhao: [1.7, (o) => { hiss(o, 0, 0.05, 5200, 1500, 0.8, 1.3, 4, 0.0005); tone(o, 0, 0.9, 145, 30, 1.5, 4.6); hiss(o, 0, 0.7, 1700, 90, 0.7, 1.2, 5); hiss(o, 0.03, 1.5, 420, 60, 0.9, 0.7, 3.2); metal(o, 0.01, 0.5, 240, 0.12, 6); reverb(o, 0.34, 1.1) }],
+  explosao: [2.1, (o) => { hiss(o, 0, 0.06, 6000, 1400, 0.8, 1.4, 4, 0.0005); tone(o, 0, 1.2, 105, 24, 1.5, 4); hiss(o, 0, 1.4, 2400, 60, 0.8, 1.4, 4.6); for (let i = 0; i < 26; i++) { const t = 0.08 + rnd() * 1.2; hiss(o, t, 0.03 + rnd() * 0.06, 700 + rnd() * 3200, 350, 0.6, 0.34 * (1 - t / 1.7), 6); if (i % 3 === 0) tone(o, t, 0.08, 180 + rnd() * 200, 70, 0.3 * (1 - t / 1.6), 6) } reverb(o, 0.36, 1.1) }],
+  fogo: [1.1, (o) => { hiss(o, 0, 0.95, 300, 1700, 0.7, 1, 2.8, 0.07); hiss(o, 0.04, 0.8, 2800, 600, 0.5, 0.45, 3.6, 0.09); tone(o, 0, 0.5, 95, 48, 0.6, 4); for (let i = 0; i < 18; i++) hiss(o, 0.12 + rnd() * 0.75, 0.012 + rnd() * 0.015, 4200, 2000, 0.4, 0.45, 5, 0.0005); reverb(o, 0.18, 0.8) }],
+  gelo: [1.2, (o) => { [2093, 2637, 3136, 3951, 4699, 6272].forEach((f, i) => tone(o, i * 0.028 + rnd() * 0.012, 0.75, f * 1.01, f, 0.2, 7)); hiss(o, 0, 0.42, 8000, 2300, 0.3, 0.6, 5); for (let i = 0; i < 9; i++) metal(o, 0.03 + rnd() * 0.3, 0.12, 3000 + rnd() * 3000, 0.08, 7, [1, 1.7]); tone(o, 0, 0.2, 180, 90, 0.4, 5); reverb(o, 0.42, 0.95) }],
+  raio: [1.3, (o) => { let s = 0; add(o, 0, 0.5, (t, k) => { if (rnd() < 0.025) s = noise(); return (s * 0.8 + noise() * 0.45) * Math.exp(-6 * k) * (Math.sin(t * 610 + Math.sin(t * 90) * 4) > -0.3 ? 1 : 0.15) }); tone(o, 0, 0.22, 2400, 90, 0.4, 5, 'saw'); tone(o, 0.02, 0.7, 88, 32, 0.9, 4.4); hiss(o, 0.05, 1.1, 380, 70, 0.9, 0.7, 3.4); reverb(o, 0.3, 1) }],
   magia: [0.7, (o) => { tone(o, 0, 0.5, 420, 1250, 0.4, 3); tone(o, 0.04, 0.5, 633, 1880, 0.25, 3.4); hiss(o, 0, 0.45, 1400, 6000, 0.25, 0.3, 3, 0.05); reverb(o, 0.35, 0.8) }],
   cura: [1.2, (o) => { [523, 659, 784, 1047].forEach((f, i) => { tone(o, i * 0.08, 0.9, f, f, 0.35, 5); tone(o, i * 0.08, 0.7, f * 2, f * 2, 0.1, 6) }); reverb(o, 0.4) }],
-  construir: [0.7, (o) => { for (const [t, g] of [[0, 1], [0.2, 0.8], [0.4, 0.95]]) { tone(o, t, 0.11, 420, 160, g, 7); hiss(o, t, 0.06, 1700, 600, 0.7, g, 6); pluck(o, t, 130, 0.14, 0.6 * g, 0.9) } reverb(o, 0.15, 0.6) }],
+  construir: [0.95, (o) => { for (const [t, g] of [[0, 1], [0.21, 0.8], [0.43, 0.95]]) { thump(o, t, 150 + rnd() * 30, 0.8 * g, 0.1); hiss(o, t, 0.05, 2100, 700, 0.7, g, 6); pluck(o, t, 118 + rnd() * 24, 0.2, 0.7 * g, 0.9); metal(o, t, 0.12, 2600, 0.06 * g, 8, [1, 1.6]) } reverb(o, 0.2, 0.7) }],
   pronto: [0.9, (o) => { pluck(o, 0, 392, 0.7, 0.8); pluck(o, 0.1, 523, 0.7, 0.8); pluck(o, 0.2, 784, 0.7, 0.9); tone(o, 0, 0.12, 300, 120, 0.6, 6); reverb(o, 0.3) }],
-  destruir: [1.7, (o) => { for (let i = 0; i < 26; i++) { const t = Math.pow(rnd(), 1.6) * 1.1; const g = 1 - t * 0.7; tone(o, t, 0.15, 90 + rnd() * 260, 45, 0.5 * g, 6); hiss(o, t, 0.12, 500 + rnd() * 1700, 220, 0.8, 0.6 * g, 6) } hiss(o, 0, 1.5, 700, 90, 0.9, 0.6, 3); reverb(o, 0.25) }],
+  destruir: [2.4, (o) => { thump(o, 0, 46, 1.3, 0.5); for (let i = 0; i < 44; i++) { const t = Math.pow(rnd(), 1.7) * 1.6; const g = 1 - t * 0.5; tone(o, t, 0.16, 80 + rnd() * 280, 42, 0.5 * g, 6); hiss(o, t, 0.05 + rnd() * 0.1, 450 + rnd() * 2200, 220, 0.8, 0.62 * g, 6) } hiss(o, 0, 2.1, 620, 70, 0.9, 0.8, 2.6); reverb(o, 0.3, 1.1) }],
   moeda: [0.4, (o) => { metal(o, 0, 0.34, 3300, 0.5, 8, [1, 1.62, 2.41]); metal(o, 0.055, 0.32, 4150, 0.5, 8, [1, 1.58, 2.3]) }],
   nivel: [2, (o) => { [293.7, 440, 587.3, 740, 880, 1174.7].forEach((f, i) => { pluck(o, i * 0.075, f, 1.3, 0.6); tone(o, i * 0.075, 1.4, f, f, 0.2, 4) }); brass(o, 0.45, 1.3, 293.7, 0.35); brass(o, 0.45, 1.3, 440, 0.3); brass(o, 0.45, 1.3, 587.3, 0.25); reverb(o, 0.4) }],
   carta: [0.6, (o) => { hiss(o, 0, 0.16, 1800, 5200, 0.4, 0.6, 3, 0.04); pluck(o, 0.09, 659, 0.45, 0.6); pluck(o, 0.15, 988, 0.45, 0.6); reverb(o, 0.25, 0.7) }],
-  chefe: [3.6, (o) => { for (const [f, g] of [[55, 0.6], [73.4, 0.5], [110, 0.4], [116.5, 0.3]]) brass(o, 0.1, 2.8, f, g, 0.5); for (const t of [0, 0.5, 0.75, 1.5]) drum(o, t, 1.2, 46); hiss(o, 0, 2.6, 220, 70, 0.9, 0.35, 1.5, 0.4); reverb(o, 0.45, 1.2) }],
-  wave: [2.6, (o) => { brass(o, 0, 0.42, 146.8, 0.6); brass(o, 0.45, 1.7, 220, 0.65); brass(o, 0.45, 1.7, 146.8, 0.4); drum(o, 0, 1, 60); drum(o, 0.45, 1.1, 55); reverb(o, 0.42, 1.15) }],
+  chefe: [4.6, (o) => { for (const [f, g] of [[36.7, 0.5], [55, 0.6], [73.4, 0.5], [110, 0.4], [116.5, 0.3]]) brass(o, 0.1, 3.3, f, g, 0.5); choir(o, 0.5, 3, 110, 0.12); choir(o, 0.5, 3, 164.8, 0.08); for (const t of [0, 0.5, 0.75, 1.5, 2.25]) drum(o, t, 1.3, 44); metal(o, 1.5, 2.2, 210, 0.16, 4); hiss(o, 0, 3, 220, 60, 0.9, 0.4, 1.4, 0.4); reverb(o, 0.5, 1.3) }],
+  wave: [3.4, (o) => { for (const d of [1, 1.003]) { brass(o, 0, 0.44, 146.8 * d, 0.45); brass(o, 0.47, 2, 220 * d, 0.5); brass(o, 0.47, 2, 146.8 * d, 0.32) } brass(o, 0.47, 2, 73.4, 0.35); drum(o, 0, 1.1, 56); drum(o, 0.47, 1.3, 48); drum(o, 0.7, 0.6, 62); reverb(o, 0.48, 1.3) }],
   vitoria: [2.6, (o) => { [[0, 293.7], [0.16, 370], [0.32, 440], [0.52, 587.3]].forEach(([t, f], i) => { brass(o, t, i === 3 ? 1.6 : 0.24, f, 0.5); pluck(o, t, f * 2, 0.8, 0.3) }); brass(o, 0.52, 1.6, 440, 0.32); brass(o, 0.52, 1.6, 370, 0.3); drum(o, 0.52, 0.9, 70); reverb(o, 0.4) }],
   derrota: [4, (o) => { [[0, 220], [0.6, 207.6], [1.2, 174.6], [1.9, 146.8]].forEach(([t, f], i) => { brass(o, t, i === 3 ? 1.9 : 0.66, f, 0.5, 0.12); brass(o, t, i === 3 ? 1.9 : 0.66, f / 2, 0.4, 0.12) }); drum(o, 0, 1, 50); drum(o, 1.9, 1.2, 42); reverb(o, 0.45, 1.25) }],
-  morte: [0.45, (o) => { tone(o, 0, 0.2, 190, 80, 0.6, 5, 'tri'); hiss(o, 0, 0.12, 900, 300, 0.7, 0.6, 5); tone(o, 0.14, 0.16, 110, 50, 0.9, 6); hiss(o, 0.14, 0.14, 1400, 300, 0.8, 0.5, 6) }],
+  morte: [0.6, (o) => { growl(o, 0, 0.32, 150 + rnd() * 50, 80, 0.9, 32); thump(o, 0.2, 58, 0.9, 0.16); hiss(o, 0.2, 0.16, 1300, 260, 0.8, 0.6, 6); reverb(o, 0.12, 0.5) }],
   heroi_morte: [2.6, (o) => { brass(o, 0, 0.7, 233, 0.5, 0.06); brass(o, 0.5, 1.7, 185, 0.5, 0.1); brass(o, 0.5, 1.7, 92.5, 0.4, 0.1); drum(o, 0, 1.2, 48); metal(o, 0.1, 0.9, 900, 0.2, 6); reverb(o, 0.45) }],
   esquiva: [0.32, (o) => { hiss(o, 0, 0.28, 500, 2600, 0.45, 0.9, 3, 0.07); hiss(o, 0.12, 0.16, 2600, 500, 0.6, 0.4, 5) }],
   cavalo: [0.62, (o) => { for (const [t, g] of [[0, 1], [0.13, 0.7], [0.3, 0.95], [0.43, 0.65]]) { tone(o, t, 0.07, 260, 90, g, 6); hiss(o, t, 0.05, 1200, 400, 0.8, g * 0.8, 6) } }],
-  passo: [0.14, (o) => { hiss(o, 0, 0.1, 900, 300, 0.9, 0.9, 5); tone(o, 0, 0.07, 130, 60, 0.6, 6) }],
+  passo: [0.17, (o) => { hiss(o, 0, 0.09, 850 + rnd() * 300, 280, 0.9, 0.9, 5); tone(o, 0, 0.08, 120, 55, 0.7, 6); hiss(o, 0.045, 0.07, 2600, 1300, 0.5, 0.25, 5, 0.01) }],
   clique: [0.14, (o) => { pluck(o, 0, 520, 0.12, 0.6, 0.9); tone(o, 0, 0.05, 900, 400, 0.6, 7); hiss(o, 0, 0.02, 3000, 1500, 0.6, 0.5, 5) }],
   erro: [0.3, (o) => { tone(o, 0, 0.12, 150, 130, 0.8, 3, 'tri'); tone(o, 0.13, 0.16, 118, 100, 0.8, 4, 'tri') }],
   item: [0.9, (o) => { metal(o, 0, 0.5, 1450, 0.35, 7, [1, 1.5, 2.1, 3.2]); pluck(o, 0.05, 784, 0.6, 0.6); pluck(o, 0.13, 1175, 0.6, 0.6); reverb(o, 0.3, 0.8) }],
   trombeta: [1.2, (o) => { brass(o, 0, 0.2, 293.7, 0.6); brass(o, 0.21, 0.2, 293.7, 0.6); brass(o, 0.42, 0.55, 440, 0.7); reverb(o, 0.35) }],
-  terremoto: [1.9, (o) => { for (const t of [0, 0.16, 0.34]) { tone(o, t, 0.9, 82, 24, 1, 4); hiss(o, t, 0.7, 700, 60, 0.9, 0.9, 5) } for (let i = 0; i < 12; i++) hiss(o, 0.2 + rnd(), 0.06, 800 + rnd() * 1500, 300, 0.7, 0.3, 6); reverb(o, 0.25) }],
+  martelo: [0.34, (o) => { thump(o, 0, 170 + rnd() * 40, 0.8, 0.08); metal(o, 0, 0.3, 1900 + rnd() * 400, 0.2, 9); pluck(o, 0.003, 140, 0.14, 0.6, 0.9); reverb(o, 0.14, 0.5) }],
+  evento: [2.4, (o) => { [440, 554.4, 659.3, 880, 1108.7].forEach((f, i) => { pluck(o, i * 0.09, f, 1.4, 0.55); tone(o, i * 0.09, 1.3, f * 2, f * 2, 0.09, 5) }); flute(o, 0.5, 1.1, 880, 0.2); choir(o, 0.3, 1.8, 440, 0.12); reverb(o, 0.46, 1.1) }],
+  mau_agouro: [3, (o) => { for (const [f, g] of [[73.4, 0.5], [77.8, 0.34], [110, 0.3]]) brass(o, 0, 2.2, f, g, 0.35); choir(o, 0.2, 2.2, 155.6, 0.12); drum(o, 0, 1.2, 44); drum(o, 1, 0.9, 44); metal(o, 0.02, 2, 170, 0.2, 4); reverb(o, 0.5, 1.3) }],
+  noite: [4.4, (o) => { for (const t of [0, 1.35]) { metal(o, t, 2.8, 196, 0.42, 4.4, [0.5, 1, 1.19, 1.56, 2, 2.66, 3.01]); tone(o, t, 0.05, 900, 300, 0.4, 5) } choir(o, 0.4, 3.2, 146.8, 0.07); wolf(o, 1.7, 0.16); reverb(o, 0.5, 1.35) }],
+  amanhecer: [3.6, (o) => { [[0, 293.7], [0.28, 370], [0.56, 440], [0.9, 587.3]].forEach(([t, f], i) => { flute(o, t, i === 3 ? 1.5 : 0.3, f * 2, 0.22); pluck(o, t, f, 1.3, 0.6) }); strings(o, 0, 3, 146.8, 0.24, 0.8); strings(o, 0.4, 2.6, 220, 0.18, 0.8); choir(o, 0.9, 2, 293.7, 0.08); reverb(o, 0.45, 1.2) }],
+  conquista: [2.8, (o) => { [[0, 440], [0.13, 587.3], [0.26, 740], [0.42, 880]].forEach(([t, f], i) => { brass(o, t, i === 3 ? 1.5 : 0.2, f / 2, 0.42); pluck(o, t, f, 1.2, 0.5); tone(o, t, 1.1, f * 2, f * 2, 0.1, 5) }); brass(o, 0.42, 1.5, 293.7, 0.3); choir(o, 0.42, 1.7, 587.3, 0.07); drum(o, 0.42, 0.9, 62); metal(o, 0.42, 1.2, 3100, 0.09, 5, [1, 1.52, 2.3]); reverb(o, 0.42, 1.1) }],
+  rugido: [3.2, (o) => { growl(o, 0, 2.3, 92, 46, 1.2, 24); growl(o, 0.05, 2, 139, 70, 0.8, 31); growl(o, 0.02, 1.6, 230, 120, 0.4, 41); tone(o, 0, 2, 60, 30, 0.9, 2.4); hiss(o, 0.05, 2, 900, 300, 0.8, 0.7, 2.6, 0.12); reverb(o, 0.42, 1.35) }],
+  coruja: [2, (o) => { for (const [t, s, f] of [[0, 0.22, 392], [0.42, 0.14, 380], [0.6, 0.5, 372]]) flute(o, t, s, f, 0.5); reverb(o, 0.55, 1.35) }],
+  terremoto: [2.6, (o) => { for (const t of [0, 0.16, 0.34]) { tone(o, t, 1.2, 80, 22, 1.2, 3.6); hiss(o, t, 0.9, 700, 50, 0.9, 1, 4.4) } hiss(o, 0, 2.3, 130, 45, 0.9, 1.2, 2); for (let i = 0; i < 26; i++) hiss(o, 0.15 + rnd() * 1.6, 0.06, 700 + rnd() * 1700, 280, 0.7, 0.34, 6); reverb(o, 0.3, 1.1) }],
 }
 
 /* ---------------------------------------------------------------- instrumentos */
@@ -188,7 +240,28 @@ function choir(o, at, s, f, g) {
     })
   }
 }
+function wolf(o, at, g) {
+  let ph = 0
+  add(o, at, 2.2, (t, k) => {
+    const f = 300 + 210 * Math.sin(Math.min(1, k * 2.6) * Math.PI / 2) - 170 * Math.max(0, k - 0.62) * 2 + Math.sin(t * 34) * 5
+    ph += f / SR
+    return (Math.sin(ph * TAU) + 0.35 * Math.sin(ph * 2 * TAU) + 0.12 * Math.sin(ph * 3 * TAU)) * g * Math.min(1, t / 0.25) * Math.min(1, (1 - k) * 4)
+  })
+}
+/** harpa e alaúde: duas cordas levemente desafinadas dão corpo */
+function lute(o, at, f, s, g, bright = 0.5) {
+  pluck(o, at, f, s, g * 0.62, bright)
+  pluck(o, at + 0.004, f * 1.0035, s, g * 0.45, bright * 0.8)
+  tone(o, at, 0.03, f * 3, f * 2, g * 0.12, 5)
+}
+function bass(o, at, s, f, g) {
+  tone(o, at, s, f, f, g, 2.4)
+  tone(o, at, s, f * 2, f * 2, g * 0.3, 3.4, 'tri')
+}
 function drum(o, at, g, f = 62) {
+  tone(o, at, 0.75, f * 1.02, f * 0.86, 0.45 * g, 5)
+  tone(o, at, 0.28, f * 3.7, f * 1.6, 0.25 * g, 6)
+  hiss(o, at, 0.012, 3600, 1600, 0.8, 0.45 * g, 4, 0.0004)
   tone(o, at, 0.5, f * 2.3, f, 0.9 * g, 5)
   hiss(o, at, 0.07, 900, 250, 0.9, 0.6 * g, 6)
 }
@@ -201,6 +274,24 @@ const MODE = { dorico: [0, 2, 3, 5, 7, 9, 10], eolio: [0, 2, 3, 5, 7, 8, 10], fr
 const hz = (root, mode, deg) => {
   const o = Math.floor(deg / 7)
   return root * Math.pow(2, o + MODE[mode][((deg % 7) + 7) % 7] / 12)
+}
+/** corta o subgrave inaudível, abre os agudos, comprime e limita os dois canais juntos */
+function master(ch) {
+  for (const x of ch) {
+    let dc = 0
+    let lp = 0
+    for (let i = 0; i < x.length; i++) {
+      dc += 0.004 * (x[i] - dc)
+      const v = x[i] - dc
+      lp += 0.42 * (v - lp)
+      x[i] = v + (v - lp) * 0.7
+    }
+  }
+  glue(ch)
+  let m = 0
+  for (const x of ch) for (const v of x) m = Math.max(m, Math.abs(v))
+  for (const x of ch) for (let i = 0; i < x.length; i++) x[i] = (Math.tanh((x[i] / m) * 1.7) / Math.tanh(1.7)) * 0.86
+  return ch
 }
 function song({ bpm, bars, root, mode, chords, melody, layers }) {
   const beat = 60 / bpm
@@ -216,7 +307,8 @@ function song({ bpm, bars, root, mode, chords, melody, layers }) {
     t += dur * beat
   }
   reverb(L, 0.42, 1.12)
-  reverb(R, 0.42, 1.19)
+  reverb(R, 0.42, 1.12, 23)
+  reverb(D, 0.14, 0.8)
   // a cauda da reverberação volta para o começo: a repetição não tem emenda audível
   const n = Math.floor(len * SR)
   const out = [new Float32Array(n), new Float32Array(n)]
@@ -224,7 +316,7 @@ function song({ bpm, bars, root, mode, chords, melody, layers }) {
     out[0][i % n] += L[i] + R[i] * 0.42 + D[i] * 0.9
     out[1][i % n] += R[i] + L[i] * 0.42 + D[i] * 0.9
   }
-  return out.map(x => norm(x, 0.8, 1.3))
+  return master(out)
 }
 const seq = s => s.trim().split(/\s+/).map((x) => { const [d, u, i] = x.split(':'); return [d === '-' ? null : Number(d), Number(u), i] })
 const MUSIC = {
@@ -234,7 +326,8 @@ const MUSIC = {
       7:3 6:1 5:2 4:2 5:2 3:2 4:4 2:2 3:1 4:1 5:2 4:2 1:1 2:1 1:2 0:4 -:8 4:2 7:2 6:1 5:1 4:2 2:2 4:2 1:4 0:8`),
     layers: ({ b, t, beat, ch, h, L, R, D }) => {
       const arp = [0, 4, 7, 9, 7, 4, 2, 4]
-      for (let i = 0; i < 8; i++) pluck(i % 2 ? L : R, t + i * beat * 0.5, h(ch + arp[i] - 7), 1.7, 0.42 * (i === 0 ? 1.2 : 1), 0.42)
+      bass(D, t, 3.6 * beat, h(ch - 14), 0.24)
+      for (let i = 0; i < 8; i++) lute(i % 2 ? L : R, t + i * beat * 0.5, h(ch + arp[i] - 7), 1.7, 0.42 * (i === 0 ? 1.2 : 1), 0.42)
       strings(L, t, 4 * beat + 0.4, h(ch - 7), 0.11)
       strings(R, t, 4 * beat + 0.4, h(ch - 3), 0.085)
       if (b >= 8) choir(R, t, 4 * beat + 0.4, h(ch), 0.045)
@@ -248,7 +341,8 @@ const MUSIC = {
     layers: ({ b, t, beat, ch, h, L, R, D }) => {
       const p = [0, 0, 4, 0, 7, 4, 0, 4]
       for (let i = 0; i < 8; i++) {
-        pluck(R, t + i * beat * 0.5, h(ch + p[i] - 7), 0.5, 0.42, 0.6)
+        lute(R, t + i * beat * 0.5, h(ch + p[i] - 7), 0.5, 0.42, 0.6)
+        bass(D, t + i * beat * 0.5, beat * 0.46, h(ch - 14), i % 4 === 0 ? 0.3 : 0.17)
         strings(L, t + i * beat * 0.5, beat * 0.42, h(ch - 7), i % 2 ? 0.13 : 0.2, 0.02)
       }
       strings(R, t, 4 * beat + 0.2, h(ch + 2), 0.09, 0.2)
@@ -262,12 +356,40 @@ const MUSIC = {
       if (b >= 16 && b < 24) choir(L, t, 4 * beat + 0.3, h(ch), 0.06)
     },
   }),
+  campo: () => song({
+    bpm: 88, bars: 24, root: 146.83, mode: 'dorico', chords: [0, 3, 0, 4, 5, 3, 0, 4],
+    melody: seq(`-:16 7:1 6:.5 4:.5 5:2 4:1 2:1 0:2 2:1 3:1 4:3 2:1 1:4 7:1 8:.5 7:.5 6:2 5:1 4:1 5:2 4:1 2:1 3:2 1:4
+      -:16 4:1 4:.5 5:.5 7:2 6:1 5:1 4:2 2:1 4:1 5:3 4:1 2:4 0:1 2:1 3:2 4:1 2:1 1:2 0:4`),
+    layers: ({ b, t, beat, ch, h, L, R, D }) => {
+      for (const [i, d] of [[0, 0], [1, 4], [1.5, 7], [2, 2], [3, 7], [3.5, 4]]) lute(i % 1 ? R : L, t + i * beat, h(ch + d - 7), 1.3, i === 0 ? 0.5 : 0.36, 0.45)
+      bass(D, t, 1.9 * beat, h(ch - 14), 0.22)
+      bass(D, t + 2 * beat, 1.8 * beat, h(ch - 10), 0.15)
+      if (b >= 4) strings(R, t, 4 * beat + 0.3, h(ch - 3), 0.07)
+      if (b >= 8) { drum(D, t, 0.35, 66); drum(D, t + beat * 1.5, 0.18, 88); drum(D, t + beat * 2.5, 0.24, 80); for (let i = 1; i < 4; i += 2) tamb(D, t + i * beat, 0.4) }
+    },
+  }),
+  noite: () => song({
+    bpm: 66, bars: 16, root: 130.81, mode: 'eolio', chords: [0, 5, 3, 4, 0, 6, 5, 4],
+    melody: seq(`-:16 4:3 5:1 4:2 2:2 3:3 2:1 1:4 7:3 6:1 4:4 5:2 3:2 1:4 -:16`),
+    layers: ({ b, t, beat, ch, h, L, R, D }) => {
+      const a = [0, 7, 9, 7, 11, 9, 7, 4]
+      for (let i = 0; i < 8; i++) if (i !== 3 || b % 2) lute(i % 2 ? L : R, t + i * beat * 0.5 + rnd() * 0.012, h(ch + a[i] - 7), 2.1, 0.32 * (i ? 0.8 : 1.2), 0.28)
+      strings(L, t, 4 * beat + 0.6, h(ch - 7), 0.12, 0.9)
+      strings(R, t, 4 * beat + 0.6, h(ch - 5), 0.07, 0.9)
+      choir(b % 2 ? L : R, t, 4 * beat + 0.6, h(ch), 0.05)
+      bass(D, t, 3.8 * beat, h(ch - 14), 0.28)
+      if (b % 2 === 0) drum(D, t, 0.4, 46)
+      if (b % 4 === 3) metal(D, t + 2 * beat, 2.6, 392, 0.05, 4)
+    },
+  }),
   chefe: () => song({
     bpm: 132, bars: 32, root: 130.81, mode: 'frigio', chords: [0, 0, 1, 0, 5, 1, 3, 1],
     melody: seq(`-:16 0:3:b 1:1:b 0:4:b 4:3:b 5:1:b 4:4:b 7:3:b 5:1:b 4:2:b 3:2:b 1:4:b 0:4:b
       -:32 0:1:b 0:1:b 1:2:b 3:4:b 5:2:b 4:2:b 1:4:b 7:4:b 8:4:b 5:4:b 4:4:b`),
     layers: ({ b, t, beat, ch, h, L, R, D }) => {
       for (let i = 0; i < 8; i++) strings(i % 2 ? L : R, t + i * beat * 0.5, beat * 0.36, h(ch - 14 + (i === 3 || i === 6 ? 7 : 0)), 0.32, 0.015)
+      bass(D, t, beat * 1.9, h(ch - 14), 0.34)
+      bass(D, t + beat * 2, beat * 1.9, h(ch - 14), 0.3)
       brass(L, t, beat * 1.4, h(ch - 7), 0.3)
       choir(R, t, 4 * beat + 0.2, h(ch), 0.08)
       choir(L, t, 4 * beat + 0.2, h(ch + 4), 0.055)
@@ -277,27 +399,74 @@ const MUSIC = {
     },
   }),
 }
-function ambient() {
-  const s = 24
-  const o = buf(s)
+/** fecha o laço cruzando o fim com o começo */
+function loopable(ch, s) {
+  const n = Math.floor(s * SR)
+  const f = ch[0].length - n
+  return ch.map((x) => {
+    const o = x.slice(0, n)
+    for (let i = 0; i < f; i++) { const k = i / f; o[i] = x[i] * Math.sqrt(k) + x[n + i] * Math.sqrt(1 - k) }
+    return o
+  })
+}
+function wind(o, g, seedPh) {
   let a = 0
   let b = 0
+  const s = o.length / SR
   add(o, 0, s, (t) => {
     a += 0.012 * (noise() - a)
-    b += 0.1 * (noise() - b)
-    return a * (2.4 + 1.2 * Math.sin((t / s) * TAU * 3)) + b * 0.1 * (0.6 + 0.4 * Math.sin((t / s) * TAU * 5 + 1))
+    b += 0.09 * (noise() - b)
+    return (a * (2.4 + 1.3 * Math.sin(t * 0.52 + seedPh)) + b * 0.13 * (0.6 + 0.4 * Math.sin(t * 1.1 + seedPh))) * g
   })
-  for (let i = 0; i < 15; i++) {
-    const t = 0.6 + rnd() * (s - 2.4)
-    const f = 2300 + rnd() * 2300
-    const k = 2 + Math.floor(rnd() * 5)
-    const g = 0.03 + rnd() * 0.05
-    for (let j = 0; j < k; j++) tone(o, t + j * (0.09 + rnd() * 0.05), 0.08, f * (1 + rnd() * 0.25), f * (0.85 + rnd() * 0.3), g, 3)
-  }
-  reverb(o, 0.35, 1.2)
-  const f = Math.floor(0.5 * SR)
-  for (let i = 0; i < f; i++) { o[i] *= i / f; o[o.length - 1 - i] *= i / f }
-  return [norm(o, 0.6)]
+}
+const AMB = {
+  /** dia: vento nas folhas e pássaros espalhados no estéreo */
+  ambiente: () => {
+    const s = 26
+    const ch = [buf(s + 1.5), buf(s + 1.5)]
+    ch.forEach((o, i) => wind(o, 1, i * 1.7))
+    for (let i = 0; i < 26; i++) {
+      const t = 0.6 + rnd() * (s - 2.4)
+      const f = 2100 + rnd() * 2700
+      const k = 2 + Math.floor(rnd() * 6)
+      const g = 0.03 + rnd() * 0.06
+      const pan = rnd()
+      const step = 0.08 + rnd() * 0.08
+      const kind = rnd()
+      for (let j = 0; j < k; j++) {
+        const f0 = f * (1 + rnd() * 0.2)
+        const f1 = f0 * (kind < 0.5 ? 0.8 : 1.25)
+        ch.forEach((o, c) => tone(o, t + j * step + c * 0.0004, step * 0.8, f0, f1, g * (c ? pan : 1 - pan), 3))
+      }
+    }
+    ch.forEach((o, i) => reverb(o, 0.38, 1.2, i * 23))
+    return loopable(ch, s).map(x => norm(x, 0.6))
+  },
+  /** noite: grilos em ritmos diferentes, vento grave e uivos ao longe */
+  ambiente_noite: () => {
+    const s = 26
+    const ch = [buf(s + 1.5), buf(s + 1.5)]
+    ch.forEach((o, i) => wind(o, 0.85, 2 + i * 1.4))
+    for (const [f, gap, g, pan] of [[4300, 0.62, 0.035, 0.2], [4720, 0.81, 0.03, 0.85], [3900, 1.27, 0.026, 0.5], [5150, 0.47, 0.014, 0.65]]) {
+      for (let t = rnd(); t < s + 1; t += gap * (0.92 + rnd() * 0.16)) for (let j = 0; j < 3; j++) ch.forEach((o, c) => tone(o, t + j * 0.042, 0.032, f, f * 0.99, g * (c ? pan : 1 - pan), 1.5))
+    }
+    wolf(ch[0], 6, 0.035); wolf(ch[1], 7.1, 0.022); wolf(ch[1], 19, 0.03)
+    ch.forEach((o, i) => reverb(o, 0.5, 1.35, i * 23))
+    return loopable(ch, s).map(x => norm(x, 0.55))
+  },
+  /** chuva para tempestades */
+  chuva: () => {
+    const s = 12
+    const ch = [buf(s + 1.2), buf(s + 1.2)]
+    ch.forEach((o, i) => {
+      wind(o, 0.5, i)
+      let a = 0
+      let b = 0
+      add(o, 0, s + 1.2, () => { const n = noise(); a += 0.5 * (n - a); b += 0.05 * (a - b); return (a - b) * 0.22 })
+      for (let j = 0; j < 420; j++) hiss(o, rnd() * (s + 1), 0.012, 2400 + rnd() * 3800, 1500, 0.4, 0.1 + rnd() * 0.12, 5, 0.0005)
+    })
+    return loopable(ch, s).map(x => norm(x, 0.6))
+  },
 }
 
 /* ---------------------------------------------------------------- gravação */
@@ -322,20 +491,23 @@ const save = (ch, name, rate) => {
   writeFileSync(f, wav(ch()))
   jobs.push(run('ffmpeg', ['-y', '-loglevel', 'error', '-i', f, '-codec:a', 'libmp3lame', '-b:a', rate, join(out, name + '.mp3')]))
 }
+/** golpes repetidos têm três gravações diferentes, sorteadas pelo jogo */
+const VARY = ['espada', 'impacto', 'flecha', 'flecha_hit', 'morte', 'passo', 'martelo']
 for (const [id, [s, f]] of Object.entries(FX)) {
-  save(() => {
-    seed = 1 + [...id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 99991
-    const o = buf(s)
-    f(o)
-    const e = Math.min(o.length, 600)
-    for (let i = 0; i < e; i++) o[o.length - 1 - i] *= i / e
-    return [norm(o, 0.88, 1.2)]
-  }, `sfx/${id}`, '72k')
+  for (let v = 1; v <= (VARY.includes(id) ? 3 : 1); v++) {
+    const name = v > 1 ? `${id}_${v}` : id
+    save(() => {
+      seed = 1 + [...name].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 99991
+      const o = buf(s)
+      f(o)
+      const e = Math.min(o.length, 900)
+      for (let i = 0; i < e; i++) o[o.length - 1 - i] *= i / e
+      return [norm(o, 0.88, 1.5)]
+    }, `sfx/${name}`, '72k')
+  }
 }
-seed = 77
-for (const [id, f] of Object.entries(MUSIC)) save(f, `musica/${id}`, '96k')
-seed = 99
-save(ambient, 'ambiente', '64k')
+for (const [id, f] of Object.entries(MUSIC)) save(() => { seed = 77; return f() }, `musica/${id}`, '96k')
+for (const [id, f] of Object.entries(AMB)) save(() => { seed = 99; return f() }, id, '64k')
 await Promise.all(jobs)
 rmSync(tmp, { recursive: true, force: true })
 console.log(`${jobs.length} arquivos de áudio gerados`)

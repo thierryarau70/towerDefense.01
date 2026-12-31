@@ -32,9 +32,17 @@ export interface Settings {
   fps30: boolean
   leftHanded: boolean
   hudScale: number
+  /** joystick preso no canto ou nascendo onde o polegar tocar */
+  joystick: 'fixo' | 'movel'
+  /** celular: recolhe os botões menos usados */
+  cleanHud: boolean
+  minimap: boolean
+  /** celular: pede a tela deitada */
+  landscape: boolean
 }
 export const DEFAULT_SETTINGS: Settings = {
   quality: 'auto', music: 0.6, sfx: 0.8, shake: true, numbers: true, autoAttack: false, autoSkills: false, dayNight: true, weather: true, fps30: false, leftHanded: false, hudScale: 1,
+  joystick: 'fixo', cleanHud: true, minimap: true, landscape: true,
 }
 export const newAccount = (): Account => ({
   v: 1, points: 0, legacy: {}, stats: { ...EMPTY_STATS }, achievements: [], stash: [], loadout: {}, ranking: [], lastClass: 'guerreiro', lastMap: 'esmeralda', tutorial: false,

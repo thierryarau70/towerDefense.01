@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { HALF } from '~/game/core/WorldMap'
 import { poiActive } from '~/game/systems/PoiSystem'
+defineProps<{ slim?: boolean }>()
 const g = useGameStore()
 const cv = ref<HTMLCanvasElement>()
 const S = 200
@@ -46,7 +47,12 @@ function draw() {
   }
   for (const p of w.map.pois) if (p.kind !== 'veio') dot(p.x, p.z, p.kind === 'bau' ? 2 : 3, p.kind === 'acampamento' ? (poiActive(w, p) ? '#ff7a3a' : '#7a6a58') : p.kind === 'bau' ? (poiActive(w, p) ? '#ffd23a' : '#0000') : poiActive(w, p) ? '#9ff0a0' : '#e8dcc0')
   for (const s of w.soldiers) dot(s.x, s.z, 1.7, '#6fb4ff')
-  for (const s of w.enemies) if (!s.camp || s.target) dot(s.x, s.z, s.boss ? 6 : 2, s.boss ? '#ff2a2a' : '#ff5346')
+  for (const s of w.builders) dot(s.x, s.z, 1.7, '#ffb45a')
+  if (w.event?.id === 'mercador') {
+    dot(w.event.x, w.event.z, 6, '#2a1408')
+    dot(w.event.x, w.event.z, 4.4, '#ffd23a')
+  }
+  for (const s of w.enemies) if (!s.camp || s.target) dot(s.x, s.z, s.boss ? 6 : s.look ? 5 : 2, s.boss ? '#ff2a2a' : s.look ? '#ffd23a' : s.stray ? '#c98aff' : '#ff5346')
   // de onde vem a próxima horda
   if (w.wave.phase === 'prep' || w.wave.cursor < w.wave.plan.spawns.length) {
     const r = 5 + Math.sin(performance.now() / 180) * 2
@@ -82,5 +88,5 @@ onMounted(() => { timer = window.setInterval(draw, 160); draw() })
 onBeforeUnmount(() => clearInterval(timer))
 </script>
 <template>
-  <div class="moldura size-[9.4rem] !rounded-full max-[700px]:size-[7rem]"><canvas ref="cv" :width="S" :height="S" class="size-full" role="img" aria-label="Minimapa" /></div>
+  <div class="moldura !rounded-full max-[700px]:size-[7rem]" :class="slim ? 'size-[6.6rem]' : 'size-[9.4rem]'"><canvas ref="cv" :width="S" :height="S" class="size-full" role="img" aria-label="Minimapa" /></div>
 </template>

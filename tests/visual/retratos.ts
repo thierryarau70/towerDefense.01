@@ -4,7 +4,7 @@ import { InstancedBatch } from '../../app/game/graphics/InstancedBatch'
 import { metalEnv } from '../../app/game/graphics/LightingManager'
 import { createMaterials, SHARED } from '../../app/game/graphics/materials'
 import { buildBuilding } from '../../app/game/graphics/models/buildings'
-import { BOSS_MODELS, buildUnit, ENEMY_MODELS, heroModel, TROOP_MODELS } from '../../app/game/graphics/models/units'
+import { BOSS_MODELS, buildUnit, ENEMY_MODELS, EXTRA_MODELS, heroModel, TROOP_MODELS } from '../../app/game/graphics/models/units'
 import { MAPS } from '../../app/game/data/maps'
 import { BUILDINGS } from '../../app/game/data/buildings'
 import type { BuildingId, ClassId } from '../../app/game/data/types'
@@ -14,7 +14,7 @@ r.toneMapping = THREE.ACESFilmicToneMapping
 r.toneMappingExposure = 1.15
 r.setClearColor(0, 0)
 const env = metalEnv(r, MAPS.esmeralda!).texture
-const mats = createMaterials()
+const mats = createMaterials(true)
 SHARED.uOcc.value = 0
 SHARED.uTime.value = 1.1
 
@@ -29,7 +29,7 @@ function shot(kind: string, id: string, tier: number, size: number, frame: 'corp
   rim.position.set(-5, 4, -5)
   s.add(key, rim)
   const b = kind === 'construcao'
-  const m = kind === 'heroi' ? heroModel({ cls: id as ClassId, tier, helmTier: tier, shieldTier: tier, bootsTier: tier }) : (TROOP_MODELS as never)[id] ?? (ENEMY_MODELS as never)[id] ?? (BOSS_MODELS as never)[id]
+  const m = kind === 'heroi' ? heroModel({ cls: id as ClassId, tier, helmTier: tier, shieldTier: tier, bootsTier: tier }) : (TROOP_MODELS as never)[id] ?? (ENEMY_MODELS as never)[id] ?? (BOSS_MODELS as never)[id] ?? (EXTRA_MODELS as never)[id]
   const geo = b ? buildBuilding(id as BuildingId, tier, true) : buildUnit(m, true)
   const batch = new InstancedBatch(geo, b ? mats.building : mats.unit, null, 1, false, s)
   batch.push(new THREE.Matrix4().makeRotationY(b ? 0.62 : 0.5), 0.9, 0.25, 0, (m as { style?: number })?.style ?? 0)
@@ -54,4 +54,4 @@ function shot(kind: string, id: string, tier: number, size: number, frame: 'corp
   batch.dispose()
   return { u, png }
 }
-Object.assign(window, { shot, ids: { troops: Object.keys(TROOP_MODELS), enemies: Object.keys(ENEMY_MODELS), bosses: Object.keys(BOSS_MODELS), buildings: Object.keys(BUILDINGS) }, ready: true })
+Object.assign(window, { shot, ids: { troops: Object.keys(TROOP_MODELS), enemies: [...Object.keys(ENEMY_MODELS), ...Object.keys(EXTRA_MODELS)], bosses: Object.keys(BOSS_MODELS), buildings: Object.keys(BUILDINGS) }, ready: true })

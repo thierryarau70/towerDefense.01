@@ -1,8 +1,10 @@
+import { SURF } from '../materials'
 import { BONE, type MeshBuilder } from '../MeshBuilder'
 import { humanoid, type HumanoidOpts } from './humanoid'
 
 export function horse(b: MeshBuilder, o: { coat: string; mane: string; cloth: string; trim: string; armor?: string }) {
   const c = o.coat
+  b.reg(SURF.pele, c).reg(SURF.casca, o.mane).reg(SURF.pano, o.cloth).reg(SURF.couro, '#4a2f1c')
   b.bone(BONE.corpo)
   b.loft([{ y: 0.72, w: 0.4, d: 1.1 }, { y: 0.92, w: 0.56, d: 1.42 }, { y: 1.16, w: 0.52, d: 1.4 }, { y: 1.28, w: 0.3, d: 1.1 }], { c })
   // manta
@@ -42,6 +44,7 @@ export function rider(b: MeshBuilder, h: Parameters<typeof horse>[1], r: Humanoi
 }
 
 export function dragon(b: MeshBuilder, o: { scale: string; belly: string; wing: string; horn: string; eye: string; size: number; crown?: boolean }) {
+  b.reg(SURF.malha, o.scale).reg(SURF.couro, o.belly, o.wing)
   b.push([0, 2.6, 0], [0, 0, 0], o.size)
   b.bone(BONE.corpo)
   b.loft([{ y: -0.95, w: 0.24, d: 0.26 }, { y: -0.4, w: 0.66, d: 0.6 }, { y: 0.35, w: 0.82, d: 0.76 }, { y: 0.9, w: 0.5, d: 0.5 }], { c: o.scale, r: [Math.PI / 2, 0, 0] })
@@ -104,6 +107,7 @@ export function dragon(b: MeshBuilder, o: { scale: string; belly: string; wing: 
 
 export function golem(b: MeshBuilder, o: { rock: string; dark: string; glow: string }) {
   const { rock, dark, glow } = o
+  b.reg(SURF.rocha, rock, dark)
   for (const s of [1, -1]) {
     const x = 0.24 * s
     b.bone(s > 0 ? BONE.pernaE : BONE.pernaD, [x, 0.72, 0])
@@ -133,6 +137,7 @@ export function golem(b: MeshBuilder, o: { rock: string; dark: string; glow: str
 }
 
 export function catapult(b: MeshBuilder, o: { wood: string; cloth: string; metal: string }) {
+  b.reg(SURF.madeira, o.wood, '#6a4a2a', '#7a5230', '#3a2a1c').reg(SURF.rocha, '#7f7b72')
   b.bone(BONE.corpo)
   for (const s of [1, -1]) {
     b.box(0.18, 0.22, 2.5, { c: o.wood, p: [0.62 * s, 0.6, 0] })
@@ -165,6 +170,7 @@ function wheels(b: MeshBuilder, x: number, zs: number[], r: number, o: { wood: s
 }
 
 export function ram(b: MeshBuilder, o: { wood: string; roof: string; metal: string }) {
+  b.reg(SURF.madeira, o.wood, '#6a4a2a', '#7a5230', '#3a2a1c').reg(SURF.rocha, '#7f7b72')
   b.bone(BONE.corpo)
   for (const s of [1, -1]) {
     b.box(0.16, 0.18, 3, { c: o.wood, p: [0.8 * s, 0.6, 0] })

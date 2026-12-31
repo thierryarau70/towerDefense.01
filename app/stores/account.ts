@@ -3,7 +3,7 @@ import { toRaw } from 'vue'
 import { SaveManager, DEFAULT_SETTINGS, newAccount, type Account, type Settings } from '~/game/core/SaveManager'
 import type { RunSnapshot } from '~/game/core/Serializer'
 import type { World } from '~/game/core/World'
-import { ACHIEVEMENTS, type AchievementDef } from '~/game/data/achievements'
+import { ACHIEVEMENTS, SUM_STATS, type AccountStats, type AchievementDef } from '~/game/data/achievements'
 import { BALANCE } from '~/game/data/balance'
 import type { EquipSlot, Item } from '~/game/data/equipment'
 import { EQUIP_SLOTS } from '~/game/data/equipment'
@@ -105,6 +105,34 @@ export const useAccountStore = defineStore('conta', {
       this.account.stash.splice(i, 1)
       void this.save()
     },
+    /* ---------------------------------------------------------- conquistas */
+    /** Totais da conta com a partida em andamento por cima. */
+    liveStats(w: World | null): AccountStats {
+      const t = { ...this.account.stats }
+      if (!w || w.over) return t
+      t.bestWave = Math.max(t.bestWave, w.wave.n)
+      t.castleMax = Math.max(t.castleMax, w.castle.level)
+      t.heroMax = Math.max(t.heroMax, w.hero.level)
+      t.playTime += Math.round(w.stats.time)
+      t.deaths += w.hero.deaths
+      t.gold += Math.round(w.stats.gold)
+      for (const k of SUM_STATS) t[k] += Math.round(w.stats[k])
+      return t
+    },
+    /** Libera na hora o que a partida em andamento já alcançou. */
+    checkAchievements(w: World): AchievementDef[] {
+      const t = this.liveStats(w)
+      const a = this.account
+      const got = ACHIEVEMENTS.filter(d => !a.achievements.includes(d.id) && t[d.stat] >= d.goal)
+      if (!got.length) return got
+      for (const d of got) {
+        a.achievements.push(d.id)
+        w.earned.push(d.id)
+        a.points += d.reward
+      }
+      void this.save()
+      return got
+    },
     /* ---------------------------------------------------------- fim de partida */
     async finishRun(w: World): Promise<RunResult> {
       const a = this.account
@@ -120,7 +148,7 @@ export const useAccountStore = defineStore('conta', {
       t.playTime += Math.round(s.time)
       t.deaths += w.hero.deaths
       t.gold += Math.round(s.gold)
-      for (const k of ['kills', 'bosses', 'built', 'recruited', 'cards', 'items', 'legendaryItems', 'synergies', 'skills', 'camps', 'chests', 'perfectWaves', 'earlyWaves'] as const) t[k] += s[k]
+      for (const k of SUM_STATS) t[k] += Math.round(s[k])
       const got = ACHIEVEMENTS.filter(d => !a.achievements.includes(d.id) && t[d.stat] >= d.goal)
       a.achievements.push(...got.map(g => g.id))
       a.points += points + got.reduce((x, g) => x + g.reward, 0)
@@ -135,7 +163,7 @@ export const useAccountStore = defineStore('conta', {
       this.run = null
       await this.save()
       await saver.clearRun()
-      return { wave: w.wave.n, points, kills: s.kills, bosses: s.bosses, time: s.time, level: w.hero.level, cls: w.hero.cls, achievements: got, record, items: s.items }
+      return { wave: w.wave.n, points, kills: s.kills, bosses: s.bosses, time: s.time, level: w.hero.level, cls: w.hero.cls, achievements: [...ACHIEVEMENTS.filter(d => w.earned.includes(d.id)), ...got], record, items: s.items }
     },
   },
 })

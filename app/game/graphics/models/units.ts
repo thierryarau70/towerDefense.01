@@ -4,10 +4,10 @@ import { MeshBuilder } from '../MeshBuilder'
 import { catapult, dragon, golem, ram, rider } from './creatures'
 import { attackStyle, humanoid, type HumanoidOpts } from './humanoid'
 
-const AZUL = '#2f55b0'
-const AZUL2 = '#24386e'
-const OURO = '#d1a848'
-const RUBRO = '#a3202c'
+const AZUL = '#284a8c'
+const AZUL2 = '#1f2f55'
+const OURO = '#c79c40'
+const RUBRO = '#8c1d26'
 const RUBRO2 = '#4a1a1e'
 const FERRO = '#6f6a6c'
 
@@ -22,8 +22,8 @@ export const TROOP_MODELS: Record<TroopId, UnitModel> = {
   espadachim: ally({ armor: 2, helm: 'elmo', weapon: 'espada', shield: 'kite' }),
   lanceiro: ally({ armor: 2, helm: 'chapeu', weapon: 'lanca', shield: 'torre' }),
   arqueiro: ally({ armor: 1, helm: 'capuz', weapon: 'arco', shield: 'nenhum', cloth2: '#3a5a8c' }),
-  cavaleiro: ally({ armor: 3, helm: 'grande', weapon: 'espada', shield: 'kite', cape: AZUL, plume: AZUL, bulk: 1.1 }),
-  berserker: ally({ armor: 0, helm: 'chifres', weapon: 'machadao', shield: 'nenhum', beard: '#a4572a', bulk: 1.18, cloth: '#b98a63', shoulders: 0.9 }),
+  cavaleiro: ally({ armor: 3, helm: 'grande', weapon: 'espada', shield: 'kite', cape: AZUL, plume: AZUL, bulk: 1.08 }),
+  berserker: ally({ armor: 0, helm: 'chifres', weapon: 'machadao', shield: 'nenhum', beard: '#8f4a24', bulk: 1.2, bare: true, fur: '#5b4634', cloth: AZUL2, cloth2: '#4a3a2a', leather: '#4a2f1c' }),
   montado: {
     make: b => rider(b, { coat: '#6d4a30', mane: '#2d1d12', cloth: AZUL, trim: OURO, armor: '#b6bdc8' },
       { cloth: AZUL, cloth2: AZUL2, trim: OURO, armor: 3, helm: 'grande', weapon: 'lanca', shield: 'kite', plume: '#f0e6cc' }),
@@ -49,20 +49,27 @@ export const ENEMY_MODELS: Record<EnemyId, UnitModel> = {
     style: 3,
   },
   assassino: foe({ armor: 1, helm: 'capuz', weapon: 'adagas', shield: 'nenhum', cloth: '#2c2430', cloth2: '#3a1f2a', leather: '#211a20', eyes: '#ff4a4a', cape: '#2a1a22', bulk: 0.92 }),
-  barbaro: foe({ armor: 0, helm: 'chifres', weapon: 'machadao', shield: 'nenhum', beard: '#7a3a1c', cloth: '#b07c58', bulk: 1.22, shoulders: 0.9 }),
+  barbaro: foe({ armor: 0, helm: 'chifres', weapon: 'machadao', shield: 'nenhum', beard: '#6b3218', bare: true, fur: '#3d2f26', cloth: '#5a1a1e', cloth2: '#3f3026', bulk: 1.25 }),
   mago_ini: foe({ armor: 0, helm: 'mago', weapon: 'cajado', shield: 'nenhum', robe: true, weaponGlow: '#ff7a2a', cape: RUBRO2, beard: '#2b2220' }),
   necromante: foe({ armor: 0, helm: 'caveira', weapon: 'cajado', shield: 'nenhum', robe: true, skin: '#9fb09a', cloth: '#2a2f2c', cloth2: '#1d2622', weaponGlow: '#58f0a8', eyes: '#58f0a8', cape: '#1a211e', trim: '#5f7a5e' }),
   esqueleto: foe({ armor: 0, helm: 'nenhum', weapon: 'espada', shield: 'redondo', skeleton: true, eyes: '#ff6a3a', beard: '#8b8268' }),
   orc: foe({ armor: 1, helm: 'nenhum', weapon: 'clava', shield: 'nenhum', skin: '#6f8f45', cloth: '#6a4a30', tusks: true, bulk: 1.32, hunch: 0.16, shoulders: 1.1, beard: '#1f1a16' }),
-  troll: foe({ armor: 0, helm: 'nenhum', weapon: 'clava', shield: 'nenhum', skin: '#5f8a86', cloth: '#5f8a86', cloth2: '#4a3a2a', tusks: true, bulk: 1.5, hunch: 0.32, beard: '#c4583a', weaponScale: 1.1 }),
+  troll: foe({ armor: 0, helm: 'nenhum', weapon: 'clava', shield: 'nenhum', skin: '#5f8a86', cloth: '#4a3a2a', cloth2: '#3a2d22', bare: true, tusks: true, bulk: 1.5, hunch: 0.32, beard: '#c4583a', weaponScale: 1.1 }),
   gigante: foe({ armor: 1, helm: 'chifres', weapon: 'clava', shield: 'nenhum', skin: '#b98a68', cloth: '#6b4a34', leather: '#4a3426', beard: '#5a3420', bulk: 1.42, shoulders: 1.2, weaponScale: 1.25 }),
   dragao: { make: b => dragon(b, { scale: '#8e2a2a', belly: '#d49a55', wing: '#b8442e', horn: '#2f2523', eye: '#ffd24a', size: 0.95 }), style: 0 },
   ariete: { make: b => ram(b, { wood: '#5d4028', roof: '#7a2027', metal: '#5f5d63' }), style: 0 },
   catapulta_ini: { make: b => catapult(b, { wood: '#4f3826', cloth: RUBRO, metal: '#5f5d63' }), style: 0 },
 }
 
+/** Personagens de eventos e da base. */
+export const EXTRA_MODELS: Record<string, UnitModel> = {
+  goblin: foe({ armor: 1, helm: 'capuz', weapon: 'nenhuma', shield: 'nenhum', skin: '#7fb24a', cloth: '#7a5a2a', cloth2: '#4c3a22', trim: '#ffd45a', cape: '#c99a2e', bulk: 0.92, hunch: 0.3, eyes: '#ffe45a' }),
+  construtor: ally({ armor: 1, helm: 'chapeu', weapon: 'martelo', shield: 'nenhum', cloth: '#a8743a', cloth2: '#6b4a2c', beard: '#6b4426', bulk: 1.08, weaponScale: 0.72 }),
+  mercador: ally({ armor: 0, helm: 'mago', weapon: 'cajado', shield: 'nenhum', cloth: '#7a3a8c', cloth2: '#c9962e', beard: '#d8d2c4', robe: true, bulk: 1.12 }),
+}
+
 export const BOSS_MODELS: Record<BossId, UnitModel> = {
-  brakk: foe({ armor: 3, helm: 'chifres', weapon: 'clava', shield: 'nenhum', skin: '#7f9e3e', cloth: '#7f9e3e', tusks: true, bulk: 1.45, hunch: 0.14, shoulders: 1.5, beard: '#2a211a', trim: '#c9a24a', cape: '#5a3a22', weaponScale: 1.2 }),
+  brakk: foe({ armor: 3, helm: 'chifres', weapon: 'clava', shield: 'nenhum', skin: '#7f9e3e', cloth: '#4a2f1c', cloth2: '#33241a', fur: '#3a2c20', tusks: true, bulk: 1.45, hunch: 0.14, shoulders: 1.5, beard: '#2a211a', trim: '#c9a24a', cape: '#5a3a22', weaponScale: 1.2 }),
   corvo: foe({ armor: 4, helm: 'grande', weapon: 'montante', shield: 'nenhum', metal: '#33363f', cloth: '#23232b', cloth2: '#17171d', trim: '#8b93a8', eyes: '#9f7bff', cape: '#15151b', plume: '#101014', shoulders: 1.35, bulk: 1.12, weaponGlow: '#8a6cff' }),
   ossario: {
     make: (b) => {
@@ -74,11 +81,10 @@ export const BOSS_MODELS: Record<BossId, UnitModel> = {
   },
   mordrak: {
     make: (b) => {
-      humanoid(b, { cloth: '#c08a5e', cloth2: '#5a3a24', skin: '#c9946a', armor: 0, helm: 'chifres', weapon: 'machadao', shield: 'nenhum', beard: '#b5461f', bulk: 1.4, shoulders: 1.55, metal: '#8c6a4a', trim: '#e0a03a', cape: '#6b2a1c', weaponScale: 1.25, weaponGlow: '#ff8a3a', leather: '#4a2c1a' })
+      humanoid(b, { cloth: '#5a2018', cloth2: '#4a3020', skin: '#c08a62', bare: true, fur: '#5b4634', armor: 0, helm: 'chifres', weapon: 'machadao', shield: 'nenhum', beard: '#b5461f', bulk: 1.4, shoulders: 1.55, metal: '#8c6a4a', trim: '#e0a03a', cape: '#6b2a1c', weaponScale: 1.25, weaponGlow: '#ff8a3a', leather: '#4a2c1a' })
       b.bone(0, [0, 0.8, 0])
-      // colar de presas e pele sobre os ombros
-      for (let i = -3; i <= 3; i++) b.cyl(0, 0.035, 0.16, 4, { c: '#f0e4c4', p: [i * 0.075, 1.27 + Math.abs(i) * 0.03, 0.3], r: [Math.PI, 0, 0] })
-      for (let i = 0; i < 10; i++) b.cyl(0, 0.12, 0.26, 5, { c: '#5b4634', p: [Math.sin(i * 0.63) * 0.4, 1.44, Math.cos(i * 0.63) * 0.26], r: [Math.cos(i * 0.63) * 1.2, 0, -Math.sin(i * 0.63) * 1.2] })
+      // colar de presas
+      for (let i = -3; i <= 3; i++) b.cyl(0, 0.035, 0.16, 4, { c: '#f0e4c4', p: [i * 0.055, 1.37 + Math.abs(i) * 0.022, 0.22], r: [Math.PI, 0, 0] })
     },
     style: 4,
   },
@@ -136,11 +142,11 @@ export function heroModel(l: HeroLook): UnitModel {
   const big = 1 + t * 0.12
   switch (l.cls) {
     case 'guerreiro':
-      return hum({ cloth: '#2f5fc4', cloth2: '#223a78', trim: gold, metal, armor: Math.max(2, armor) as 2, helm: l.helmTier > 0 || t > 1 ? (t >= 3 ? 'alado' : 'grande') : 'elmo', weapon: 'espada', shield: l.shieldTier > 1 ? 'torre' : 'kite', cape: l.capeColor ?? (t >= 1 ? '#2447a0' : undefined), plume: t >= 2 ? '#f3e7c6' : undefined, shoulders: big, weaponGlow: l.weaponGlow, weaponScale: 1.08 + t * 0.05, bulk: 1.06 })
+      return hum({ cloth: '#264b94', cloth2: '#1e3058', trim: gold, metal, armor: Math.max(2, armor) as 2, helm: l.helmTier > 0 || t > 1 ? (t >= 3 ? 'alado' : 'grande') : 'elmo', weapon: 'espada', shield: l.shieldTier > 1 ? 'torre' : 'kite', cape: l.capeColor ?? (t >= 1 ? '#1f3f86' : undefined), fur: t >= 2 ? '#6b5a48' : undefined, plume: t >= 2 ? '#f3e7c6' : undefined, shoulders: big, weaponGlow: l.weaponGlow, weaponScale: 1.08 + t * 0.05, bulk: 1.06 })
     case 'arqueiro':
-      return hum({ cloth: '#3f7a43', cloth2: '#28502f', trim: gold, metal, leather: '#6a4526', armor: t >= 3 ? 2 : 1, helm: t >= 3 ? 'alado' : 'capuz', weapon: 'arco', shield: 'nenhum', cape: l.capeColor ?? '#2f5f37', shoulders: t >= 1 ? 0.7 + t * 0.1 : 0, weaponGlow: l.weaponGlow ?? (t >= 4 ? '#b8ff8a' : undefined), bulk: 0.97 })
+      return hum({ cloth: '#3a5c36', cloth2: '#263f2a', trim: gold, metal, leather: '#6a4526', armor: t >= 3 ? 2 : 1, helm: t >= 3 ? 'alado' : 'capuz', weapon: 'arco', shield: 'nenhum', cape: l.capeColor ?? '#2b4a30', shoulders: t >= 1 ? 0.7 + t * 0.1 : 0, weaponGlow: l.weaponGlow ?? (t >= 4 ? '#b8ff8a' : undefined), bulk: 0.97 })
     case 'mago':
-      return hum({ cloth: '#5a3aa0', cloth2: '#3a2570', trim: gold, metal, armor: 0, helm: t >= 3 ? 'coroa' : 'mago', weapon: 'cajado', shield: 'nenhum', robe: true, cape: l.capeColor ?? '#43298a', beard: '#ece6dc', shoulders: t >= 1 ? 0.6 + t * 0.15 : 0, weaponGlow: l.weaponGlow ?? ['#b07cff', '#b07cff', '#7cc4ff', '#ff9a5a', '#fff08a'][t], emblem: '#7cc4ff' })
+      return hum({ cloth: '#47307c', cloth2: '#2f2058', trim: gold, metal, armor: 0, helm: t >= 3 ? 'coroa' : 'mago', weapon: 'cajado', shield: 'nenhum', robe: true, cape: l.capeColor ?? '#37246a', beard: '#ece6dc', shoulders: t >= 1 ? 0.6 + t * 0.15 : 0, weaponGlow: l.weaponGlow ?? ['#b07cff', '#b07cff', '#7cc4ff', '#ff9a5a', '#fff08a'][t], emblem: '#7cc4ff' })
     case 'paladino':
       return hum({ cloth: '#efe6d0', cloth2: '#8a6a2c', trim: gold, metal: l.armorColor ?? ['#a39a86', '#c4b894', '#dcc98e', '#ecd48a', '#fff0b8'][t], armor: Math.max(3, armor) as 3, helm: t >= 2 ? 'alado' : 'elmo', weapon: 'martelo', shield: l.shieldTier > 1 ? 'torre' : 'kite', cape: l.capeColor ?? '#b8902f', shoulders: big * 1.05, weaponGlow: l.weaponGlow ?? (t >= 3 ? '#fff0a8' : undefined), weaponScale: 1.02 + t * 0.05, bulk: 1.1, emblem: '#e4bd55' })
   }

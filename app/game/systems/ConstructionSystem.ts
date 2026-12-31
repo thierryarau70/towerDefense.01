@@ -1,5 +1,5 @@
 import type { World } from '../core/World'
-import { CELL, cellIndex, GRID, HALF, T_FREE } from '../core/WorldMap'
+import { CELL, cellIndex, GRID, HALF, T_FREE, T_WATER } from '../core/WorldMap'
 import { clamp } from '../core/math'
 import { BALANCE } from '../data/balance'
 import { BUILDINGS } from '../data/buildings'
@@ -7,14 +7,24 @@ import type { BuildingId, Cost } from '../data/types'
 import { FOE, type Actor } from '../entities/Actor'
 import { Building, buildingMaxHp, footprint, scaleCost, upgradeCost } from '../entities/Building'
 import type { Unit } from '../entities/Unit'
+import { towerRange } from './DaySystem'
 import { applyEffect, chainLightning, damage, launch } from './CombatSystem'
 
 export const discount = (w: World) => Math.min(50, w.mods.buildDiscount ?? 0)
 
-export function buildCost(w: World, id: BuildingId): Cost {
+/** Custo para erguer já no nível pedido: a obra básica mais cada evolução até ele. */
+export function buildCost(w: World, id: BuildingId, level = 1): Cost {
   const combat = w.wave.phase === 'combate' ? BALANCE.building.combatCostMul : 1
-  return scaleCost(BUILDINGS[id].cost, combat * (1 - discount(w) / 100))
+  const sum = scaleCost(BUILDINGS[id].cost, combat * (1 - discount(w) / 100))
+  for (let l = 1; l < level; l++) {
+    const c = upgradeCost(id, l, discount(w))
+    for (const k of Object.keys(c) as (keyof Cost)[]) sum[k] = (sum[k] ?? 0) + c[k]!
+  }
+  return sum
 }
+
+/** Obras novas podem nascer até no nível do castelo. */
+export const maxBuildLevel = (w: World, id: BuildingId) => Math.max(1, Math.min(BUILDINGS[id].maxLevel, w.castle.level))
 
 export function lockedReason(w: World, id: BuildingId): string | null {
   const d = BUILDINGS[id]
@@ -61,14 +71,16 @@ export function validatePlacement(w: World, id: BuildingId, cx: number, cz: numb
   return null
 }
 
-export function placeBuilding(w: World, id: BuildingId, cx: number, cz: number, turn: number): string | null {
+export function placeBuilding(w: World, id: BuildingId, cx: number, cz: number, turn: number, level = 1): string | null {
   const err = validatePlacement(w, id, cx, cz, turn)
   if (err) return err
-  const cost = buildCost(w, id)
+  const lv = Math.max(1, Math.min(maxBuildLevel(w, id), Math.round(level)))
+  const cost = buildCost(w, id, lv)
   if (!w.canAfford(cost)) return 'Recursos insuficientes'
   w.pay(cost)
   const b = new Building(id, cx, cz, turn)
-  b.buildTotal = b.buildT = b.def.buildTime
+  b.level = lv
+  b.buildTotal = b.buildT = b.def.buildTime * (1 + (lv - 1) * 0.2)
   w.addBuilding(b)
   b.hp = b.maxHp * 0.3
   w.stats.built++
@@ -160,10 +172,30 @@ export function sellBuilding(w: World, id: number): string | null {
 /**
  * Anel de proteção do castelo. Evolui com a base:
  * 1 cercas nos cantos · 2 paliçada completa · 3 muralha de pedra com portões · 4 e 5 muralhas maiores.
+ * A cada nível a muralha se afasta e a área protegida cresce; o traçado antigo é desmontado.
  */
+export function ringBounds(w: World, level = w.castle.level) {
+  const { ringMin, ringMax, ringStep } = BALANCE.castle
+  const g = (Math.min(level, 5) - 1) * ringStep
+  const wet = (row: boolean, at: number, from: number, to: number) => {
+    for (let i = from; i <= to; i++) if (w.map.terrain[row ? cellIndex(i, at) : cellIndex(at, i)] === T_WATER) return true
+    return false
+  }
+  // cada lado avança até o alvo ou até a margem do rio, medida na largura máxima para nunca recuar
+  const side = (row: boolean, start: number, dir: number, from: number, to: number) => {
+    let at = start
+    while (Math.abs(at - start) < g && !wet(row, at + dir, from, to) && !wet(row, at + dir * 2, from, to)) at += dir
+    return at
+  }
+  const far = ringStep * 4
+  const z0 = side(true, ringMin, -1, ringMin - far, ringMax + far)
+  const z1 = side(true, ringMax, 1, ringMin - far, ringMax + far)
+  return { x0: side(false, ringMin, -1, z0, z1), x1: side(false, ringMax, 1, z0, z1), z0, z1 }
+}
+
 export function createCastleRing(w: World) {
   const L = w.castle.level
-  const { ringMin: a, ringMax: b } = BALANCE.castle
+  const { x0, x1, z0, z1 } = ringBounds(w)
   const place = (type: BuildingId, cx: number, cz: number, turn = 0) => {
     const [fw, fd] = footprint(type, turn)
     for (let j = 0; j < fd; j++) {
@@ -173,10 +205,18 @@ export function createCastleRing(w: World) {
       }
     }
     const n = new Building(type, cx, cz, turn)
-    n.level = Math.min(L, 5)
+    n.level = Math.max(keep, Math.min(L, 5))
     n.ring = true
     w.addBuilding(n)
     if (L > 1) n.buildT = n.buildTotal = 1 + w.rng.next() * 1.5
+  }
+  let keep = 1
+  if (L <= 5) {
+    // o que o jogador já tinha melhorado na muralha é preservado no traçado novo
+    const old = w.buildings.filter(e => e.ring && (e.type === 'muralha' || e.type === 'portao'))
+    if (old.length) keep = Math.min(...old.map(e => e.level))
+    const on = (e: Building) => (e.cx === x0 || e.cx === x1 || e.cz === z0 || e.cz === z1) && e.cx >= x0 && e.cz >= z0 && e.cx <= x1 && e.cz <= z1
+    for (const e of old) if (!on(e)) w.removeBuilding(e)
   }
   if (w.time > 0) w.nav.rebuild(w.buildings, w.castle)
   for (const e of w.buildings) {
@@ -188,31 +228,32 @@ export function createCastleRing(w: World) {
   }
   if (L > 5) return
   const inRoad = (i: number) => i >= 48 && i <= 51
-  const near = (i: number) => (L === 1 ? i - a <= 4 || b - i <= 4 : true)
-  for (let i = a; i <= b; i++) {
-    if (inRoad(i) || !near(i)) continue
-    place('muralha', i, a)
-    place('muralha', i, b)
-    if (i > a && i < b) {
-      place('muralha', a, i)
-      place('muralha', b, i)
-    }
+  const near = (i: number, a: number, b: number) => (L === 1 ? i - a <= 4 || b - i <= 4 : true)
+  for (let i = x0; i <= x1; i++) {
+    if (inRoad(i) || !near(i, x0, x1)) continue
+    place('muralha', i, z0)
+    place('muralha', i, z1)
+  }
+  for (let i = z0 + 1; i < z1; i++) {
+    if (inRoad(i) || !near(i, z0, z1)) continue
+    place('muralha', x0, i)
+    place('muralha', x1, i)
   }
   if (L >= 3) {
-    place('portao', 48, a, 0)
-    place('portao', 48, b, 0)
-    place('portao', a, 48, 1)
-    place('portao', b, 48, 1)
+    place('portao', 48, z0, 0)
+    place('portao', 48, z1, 0)
+    place('portao', x0, 48, 1)
+    place('portao', x1, 48, 1)
   }
-  if (L === 2) place('torre_arqueiros', a + 2, b - 3)
+  if (L === 2) place('torre_arqueiros', x0 + 2, z1 - 3)
   if (L === 3) {
-    place('torre_arqueiros', a + 2, a + 2)
-    place('torre_arqueiros', b - 3, b - 3)
+    place('torre_arqueiros', x0 + 2, z0 + 2)
+    place('torre_arqueiros', x1 - 3, z1 - 3)
   }
-  if (L === 4) place('torre_magica', b - 7, a + 2)
+  if (L === 4) place('torre_magica', x1 - 7, z0 + 2)
   if (L === 5) {
-    place('torre_canhao', a + 2, b - 7)
-    place('torre_canhao', b - 3, a + 6)
+    place('torre_canhao', x0 + 2, z1 - 7)
+    place('torre_canhao', x1 - 3, z0 + 6)
   }
   w.nav.dirty = true
 }
@@ -257,11 +298,11 @@ export function updateBuildings(w: World, dt: number) {
       continue
     }
     const a = b.def.attack
-    if (!a) continue
+    if (!a || b.type === 'braseiro') continue
     b.cd -= dt
     if (b.cd > 0) continue
     const castle = b === w.castle
-    const range = a.range + (b.level - 1) * 0.6
+    const range = towerRange(w, b)
     const t = pickTowerTarget(w, b, range)
     if (!t) {
       b.cd = 0.2
@@ -269,7 +310,7 @@ export function updateBuildings(w: World, dt: number) {
     }
     b.aim = Math.atan2(t.x - b.x, t.z - b.z)
     b.attackAnim = 1
-    const dmg = (castle ? BALANCE.castle.dmg(b.level) : a.dmg * BALANCE.building.levelStat(b.level)) * towerMul
+    const dmg = (castle ? BALANCE.castle.dmg(b.level) : a.dmg * BALANCE.building.levelStat(b.level)) * towerMul * (w.event?.id === 'tempestade' && a.projectile === 'raio' ? 1.5 : 1)
     b.cd = a.interval / (1 + (b.level - 1) * 0.03)
     const top = w.map.groundHeight(b.x, b.z) + b.def.height
     if (a.projectile === 'raio') {

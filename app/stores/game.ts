@@ -6,6 +6,8 @@ import { buildHud, type Hud } from '~/game/core/hud'
 import { deserialize } from '~/game/core/Serializer'
 import type { GameEvent } from '~/game/core/events'
 import type { KeyAction } from '~/game/core/InputManager'
+import { ACHIEVEMENTS, type AchievementDef } from '~/game/data/achievements'
+import { WORLD_EVENTS } from '~/game/data/worldEvents'
 import { BOSSES } from '~/game/data/enemies'
 import type { BossId, BuildingId, ClassId } from '~/game/data/types'
 import type { UpgradeDef } from '~/game/data/upgrades'
@@ -14,12 +16,13 @@ import { chooseCard, rerollCards } from '~/game/systems/ProgressionSystem'
 import { startWave } from '~/game/systems/WaveSystem'
 
 export type MenuPage = null | 'classe' | 'herois' | 'exercito' | 'inventario' | 'legado' | 'conquistas' | 'ranking' | 'ajustes' | 'instalar' | 'ajuda'
-export type Panel = null | 'pausa' | 'construir' | 'exercito' | 'inventario' | 'construcao' | 'ajustes' | 'ajuda'
+export type Panel = null | 'pausa' | 'construir' | 'exercito' | 'inventario' | 'construcao' | 'ajustes' | 'ajuda' | 'conquistas'
 export interface Notice { id: number; text: string; tone: string; icon?: string }
 
 /** Painéis que congelam a batalha. Construir e exército mantêm o jogo correndo. */
-const FREEZES: Panel[] = ['pausa', 'inventario', 'ajustes', 'ajuda']
+const FREEZES: Panel[] = ['pausa', 'inventario', 'ajustes', 'ajuda', 'conquistas']
 let nid = 1
+const screen_ = globalThis.screen
 
 export const useGameStore = defineStore('jogo', () => {
   const account = useAccountStore()
@@ -43,12 +46,20 @@ export const useGameStore = defineStore('jogo', () => {
   const hurt = ref(0)
   const ui = reactive({ touch: false, error: '' })
   let castleHp = 0
+  /** a câmera está mostrando uma cena: a interface some */
+  const cine = ref(false)
+  /** nível das obras novas; vazio acompanha o nível do castelo */
+  const buildLevel = ref<number | null>(null)
+  const unlocked = shallowRef<AchievementDef | null>(null)
+  const queue: AchievementDef[] = []
+  let checkT = 0
+  let toastT = 0
 
   function init(canvas: HTMLCanvasElement) {
     ui.touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1
     try {
       engine.value = markRaw(new GameEngine(canvas, { ...account.settings }, {
-        event: onEvent, action: onAction, hud: refresh, interact: (_k, id) => openBuilding(id), save: () => { void autosave() }, context: (v) => { lost.value = v },
+        event: onEvent, action: onAction, hud: refresh, interact: (_k, id) => openBuilding(id), save: () => { void autosave() }, context: (v) => { lost.value = v }, cine: (v) => { cine.value = v; if (!v) boss.value = null },
       }))
     } catch (e) {
       console.error(e)
@@ -72,6 +83,25 @@ export const useGameStore = defineStore('jogo', () => {
     const hp = e.world.castle.hp
     if (hp < castleHp - 1) hurt.value++
     castleHp = hp
+    const now = performance.now()
+    if (now - checkT > 900 && !e.world.over) {
+      checkT = now
+      const got = account.checkAchievements(e.world)
+      if (got.length) {
+        queue.push(...got)
+        if (!unlocked.value) nextUnlocked()
+      }
+    }
+  }
+
+  function nextUnlocked() {
+    clearTimeout(toastT)
+    unlocked.value = null
+    const d = queue.shift()
+    if (!d) return
+    unlocked.value = d
+    engine.value?.audio.play('conquista')
+    toastT = window.setTimeout(nextUnlocked, 4600)
   }
 
   function toast(text: string, tone = 'info', icon?: string) {
@@ -96,9 +126,17 @@ export const useGameStore = defineStore('jogo', () => {
       case 'boss': {
         const b = BOSSES[e.id]
         boss.value = { id: e.id, name: b.name, title: b.title, color: b.color }
-        setTimeout(() => { boss.value = null }, 3000)
         break
       }
+      case 'world': {
+        const d = WORLD_EVENTS[e.id]
+        if (e.on) announce(d.name, d.desc, d.tone === 'bom' ? 'bom' : d.tone, 4200)
+        break
+      }
+      case 'night':
+        if (e.on) announce('Anoiteceu', 'Inimigos mais fortes, torres no escuro enxergam menos, saque maior', 'guerra', 3600)
+        else announce('Amanheceu', 'O sol queima as criaturas da noite e o exército recupera vida', 'bom', 3000)
+        break
       case 'castleup': rev.value++; if (panel.value === 'construcao') closePanel(); break
       case 'levelup': rev.value++; break
       case 'built':
@@ -136,6 +174,11 @@ export const useGameStore = defineStore('jogo', () => {
     result.value = null
     panel.value = null
     cards.value = null
+    cine.value = false
+    boss.value = null
+    queue.length = 0
+    buildLevel.value = null
+    unlocked.value = null
     hud.value = null
     page.value = null
     screen.value = 'menu'
@@ -147,8 +190,19 @@ export const useGameStore = defineStore('jogo', () => {
     toMenu()
   }
 
+  /** Tela cheia e deitada onde o aparelho permitir; onde não permitir, RotateNotice pede para girar. */
+  async function goLandscape() {
+    if (!ui.touch || !account.settings.landscape) return
+    try {
+      const alone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
+      if (!alone && !document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })
+      await (screen_.orientation as unknown as { lock?: (o: string) => Promise<void> })?.lock?.('landscape')
+    } catch { /* iPhone e navegadores que não deixam travar */ }
+  }
+
   async function start(cls: ClassId, map: string) {
     const e = engine.value!
+    void goLandscape()
     const old = account.run ? await saver.loadRun() : null
     if (old) await account.finishRun(deserialize(old))
     account.account.lastClass = cls
@@ -170,6 +224,7 @@ export const useGameStore = defineStore('jogo', () => {
   }
 
   async function resume() {
+    void goLandscape()
     const r = await saver.loadRun()
     if (!r) {
       account.setRun(null)
@@ -261,7 +316,7 @@ export const useGameStore = defineStore('jogo', () => {
 
   function build(t: BuildingId) {
     closePanel()
-    engine.value!.beginBuild(t)
+    engine.value!.beginBuild(t, buildLevel.value ?? engine.value!.world!.castle.level)
     click()
   }
 
@@ -288,7 +343,7 @@ export const useGameStore = defineStore('jogo', () => {
   }
 
   return {
-    engine, screen, page, panel, hud, cards, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, ui,
-    init, refresh, toast, toMenu, quit, start, resume, abandon, openPanel, closePanel, openBuilding, applySettings, toggleAuto, toggleSpeed, pick, reroll, build, callWave, click, act, autosave,
+    engine, screen, page, panel, hud, cards, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, ui, cine, unlocked, buildLevel,
+    nextUnlocked, init, refresh, toast, toMenu, quit, start, resume, abandon, openPanel, closePanel, openBuilding, applySettings, toggleAuto, toggleSpeed, pick, reroll, build, callWave, click, act, autosave,
   }
 })

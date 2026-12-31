@@ -13,7 +13,41 @@ import { spawnFoe } from './WaveSystem'
  * IA em intervalos escalonados: cada unidade "pensa" a cada ~0,25 s em momentos diferentes.
  * Entre pensamentos só o ataque e o deslocamento rodam por passo.
  */
+const SORTIE: Partial<Record<World['command'], number>> = { seguir: 40, castelo: 62, ponto: 40 }
+
+/**
+ * Investida: arqueiros, magos e catapultas que ferem a base de longe viram alvo.
+ * As ordens Manter, Recuar e Proteger continuam segurando todo mundo no lugar.
+ */
+function planSortie(w: World) {
+  const h = w.hero
+  const reach = SORTIE[w.command]
+  const old = w.sortie
+  w.sortie = null
+  if (!reach) return
+  const guard = w.command === 'castelo' || !h.alive
+  const ax = w.command === 'ponto' ? w.rally.x : guard ? w.castle.x : h.x
+  const az = w.command === 'ponto' ? w.rally.z : guard ? w.castle.z : h.z
+  let score = 1e9
+  for (const e of w.enemies) {
+    if (!e.alive || e.camp || e.flying || !e.projectile || w.time - e.hotAt > 9) continue
+    const d = Math.hypot(e.x - ax, e.z - az)
+    if (d > (guard ? 62 : reach)) continue
+    const s = d - (e.ai === 'siege' ? 14 : 0) - (e === old ? 12 : 0)
+    if (s < score) {
+      score = s
+      w.sortie = e
+    }
+  }
+  if (w.sortie) w.nav.updateSortie(w.sortie.x, w.sortie.z)
+}
+
 export function updateAI(w: World, dt: number) {
+  w.sortieT -= dt
+  if (w.sortieT <= 0 || (w.sortie && !w.sortie.alive)) {
+    w.sortieT = 0.5
+    planSortie(w)
+  }
   for (const u of w.soldiers) {
     if (!u.alive) continue
     u.thinkT -= dt
@@ -171,7 +205,10 @@ function thinkSoldier(w: World, u: Unit) {
     leash = 18
   }
   const isBandit = (a: Actor) => (a as Unit).camp > 0 && !(a as Unit).target && cmd !== 'atacar'
-  const valid = (a: Actor) => Math.hypot(a.x - ax, a.z - az) < leash && (!melee || !(a as Unit).flying || Math.hypot(a.x - u.x, a.z - u.z) < 4)
+  // um em cada três fica de guarda, a não ser que o exército seja muito pequeno
+  const so = w.sortie && u.ai !== 'siege' && u.ai !== 'healer' && (u.slot % 3 !== 0 || w.soldiers.length < 5) ? w.sortie : null
+  const nearSortie = (a: Actor) => !!so && Math.hypot(a.x - so.x, a.z - so.z) < 13
+  const valid = (a: Actor) => nearSortie(a) || Math.hypot(a.x - ax, a.z - az) < leash && (!melee || !(a as Unit).flying || Math.hypot(a.x - u.x, a.z - u.z) < 4)
 
   if (u.target && !valid(u.target)) u.target = null
   if (!u.target || u.thinkT < 0.3) {
@@ -184,9 +221,16 @@ function thinkSoldier(w: World, u: Unit) {
     }
   }
 
+  if (!u.target && so) u.target = so
+
   const t = u.target
   if (t) {
     const d = edgeDist(u, t)
+    if (so && t === so && d > u.range * 0.85 && !w.nav.clearLine(u.x, u.z, t.x, t.z, 0)) {
+      // sai pelo portão em vez de empurrar a muralha por dentro
+      followField(w, u, w.nav.toSortie, ALLY)
+      return
+    }
     if (u.projectile) {
       const slotD = Math.hypot(u.slotX - u.x, u.slotZ - u.z)
       if (d < 3.6 && u.ai !== 'siege') {
@@ -226,6 +270,20 @@ function thinkSoldier(w: World, u: Unit) {
     return
   }
   if (d > 4 && !w.nav.clearLine(u.x, u.z, u.slotX, u.slotZ, 0)) {
+    const cr = Math.hypot(u.x - w.castle.x, u.z - w.castle.z)
+    if ((cmd === 'castelo' || !h.alive) && cr < 21) {
+      // já está no pátio: contorna o castelo até a vaga do outro lado
+      const from = Math.atan2(u.x - w.castle.x, u.z - w.castle.z)
+      const to = Math.atan2(u.slotX - w.castle.x, u.slotZ - w.castle.z)
+      const turn = Math.atan2(Math.sin(to - from), Math.cos(to - from))
+      for (const s of [Math.sign(turn) || 1, -(Math.sign(turn) || 1)]) {
+        const a = from + s * Math.min(0.55, Math.abs(turn))
+        const p = w.nav.nearestFree(w.castle.x + Math.sin(a) * 13.5, w.castle.z + Math.cos(a) * 13.5, 0)
+        if (!w.nav.clearLine(u.x, u.z, p.x, p.z, 0)) continue
+        setWp(u, p.x, p.z)
+        return
+      }
+    }
     const heroField = h.alive && (cmd === 'seguir' || cmd === 'proteger' || cmd === 'atacar')
     followField(w, u, heroField ? w.nav.toHero : w.nav.toRally, ALLY)
   } else {
@@ -253,6 +311,21 @@ function thinkEnemy(w: World, u: Unit) {
   if (u.target && !u.target.alive) u.target = null
   const h = w.hero
   const castle = w.castle
+
+  if (u.flee) {
+    // corre de quem estiver perto; sem perigo, dá voltas ao redor do castelo
+    u.target = null
+    const t = w.hash.nearest(u.x, u.z, 13, ALLY)
+    const a = t ? Math.atan2(u.x - t.x, u.z - t.z) + (u.id % 2 ? 0.7 : -0.7) : Math.atan2(u.x, u.z) + 0.5
+    const r = 46
+    const p = t ? { x: u.x + Math.sin(a) * 9, z: u.z + Math.cos(a) * 9 } : { x: Math.sin(a) * r, z: Math.cos(a) * r }
+    const l = Math.hypot(p.x, p.z)
+    // não deixa o goblin se encurralar na borda do mapa
+    const k = l > 66 ? 60 / l : 1
+    const f = w.nav.nearestFree(p.x * k, p.z * k, 0)
+    setWp(u, f.x, f.z)
+    return
+  }
 
   // bandidos guardam o acampamento
   if (u.camp) {
@@ -327,7 +400,8 @@ function thinkEnemy(w: World, u: Unit) {
     return
   }
 
-  const aggro = u.ai === 'assassin' ? 34 : u.projectile ? u.range + 1 : u.ai === 'cavalry' ? 13 : 7.5
+  const seen = w.event?.id === 'nevoeiro' && u.projectile ? 0.8 : 1
+  const aggro = seen * (u.ai === 'assassin' ? 34 : u.projectile ? u.range + 1 : u.ai === 'cavalry' ? 13 : 7.5)
   let t: Actor | null = null
   if (u.ai === 'assassin' && h.alive && Math.hypot(h.x - u.x, h.z - u.z) < aggro) t = h
   else t = w.hash.nearest(u.x, u.z, aggro, ALLY)

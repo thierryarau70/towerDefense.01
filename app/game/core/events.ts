@@ -1,12 +1,14 @@
 import type { DamageType } from '../entities/Projectile'
 import type { Unit } from '../entities/Unit'
 import type { BossId } from '../data/types'
+import type { WorldEventId } from '../data/worldEvents'
 import type { Building } from '../entities/Building'
 
 export type SfxId =
   | 'espada' | 'impacto' | 'escudo' | 'flecha' | 'flecha_hit' | 'canhao' | 'explosao' | 'fogo' | 'gelo' | 'raio' | 'magia' | 'cura'
   | 'construir' | 'pronto' | 'destruir' | 'moeda' | 'nivel' | 'carta' | 'chefe' | 'wave' | 'vitoria' | 'derrota' | 'morte' | 'heroi_morte'
   | 'esquiva' | 'cavalo' | 'passo' | 'clique' | 'erro' | 'item' | 'trombeta' | 'terremoto'
+  | 'martelo' | 'evento' | 'mau_agouro' | 'noite' | 'amanhecer' | 'conquista' | 'rugido' | 'coruja'
 
 /** Eventos emitidos pela simulação e consumidos por gráficos, áudio e interface. */
 export type GameEvent =
@@ -32,5 +34,7 @@ export type GameEvent =
   | { t: 'built'; b: Building }
   | { t: 'castleup'; level: number }
   | { t: 'panel'; kind: 'building'; id: number }
+  | { t: 'night'; on: boolean }
+  | { t: 'world'; id: WorldEventId; on: boolean }
   | { t: 'gameover' }
   | { t: 'checkpoint' }

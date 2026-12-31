@@ -28,7 +28,7 @@ export function recruit(w: World, id: TroopId): string | null {
   if (!w.canAfford(c)) return 'Recursos insuficientes'
   w.pay(c)
   const from = w.buildings.find(b => b.type === (id === 'montado' ? 'estabulo' : 'quartel') && b.ready) ?? w.castle
-  w.addSoldier(id, from.x, from.z + from.hd + 1.5, 1 + Math.floor(Math.max(0, w.bestLevel('quartel') - 1) / 2))
+  w.addSoldier(id, from.x, from.z + from.hd + 1.5, w.recruitLevel())
   w.stats.recruited++
   w.sfx('pronto', from.x, from.z)
   return null

@@ -1,24 +1,27 @@
 import * as THREE from 'three'
 import { BALANCE } from '../data/balance'
+import { WORLD_EVENTS } from '../data/worldEvents'
 import { BOSSES } from '../data/enemies'
 import type { BossId, BuildingId, SkillSlot } from '../data/types'
 import { GameScene } from '../graphics/SceneManager'
 import { guessQuality, QUALITY, type QualityId } from '../graphics/quality'
 import { Building } from '../entities/Building'
-import { createCastleRing, placeBuilding, snap, validatePlacement } from '../systems/ConstructionSystem'
+import type { Unit } from '../entities/Unit'
+import { createCastleRing, maxBuildLevel, placeBuilding, snap, validatePlacement } from '../systems/ConstructionSystem'
 import { COMMANDS, FORMATIONS, setCommand } from '../systems/FormationSystem'
 import { skillReady } from '../systems/HeroSystem'
 import { openCards } from '../systems/ProgressionSystem'
 import { poiAction, usePoi } from '../systems/PoiSystem'
 import { startWave } from '../systems/WaveSystem'
-import { AudioManager } from './AudioManager'
+import { buyFromMerchant, merchantAction } from '../systems/WorldEventSystem'
+import { AudioManager, type MusicId } from './AudioManager'
 import type { GameEvent } from './events'
 import { InputManager, type KeyAction } from './InputManager'
 import type { Settings } from './SaveManager'
 import { deserialize, serialize, type RunSnapshot } from './Serializer'
 import { World, type WorldOptions } from './World'
 
-export type PauseReason = 'pausa' | 'painel' | 'cartas' | 'cena' | 'oculto' | 'contexto' | 'fim' | 'tutorial'
+export type PauseReason = 'pausa' | 'painel' | 'cartas' | 'cena' | 'oculto' | 'contexto' | 'fim' | 'girar'
 export interface Diagnostics { fps: number; ms: number; sim: number; calls: number; tris: number; entities: number; queued: number; mem: number; quality: QualityId; scale: number; geometries: number }
 export interface EngineHooks {
   event: (e: GameEvent) => void
@@ -27,8 +30,10 @@ export interface EngineHooks {
   interact: (kind: 'building', id: number) => void
   save: () => void
   context: (lost: boolean) => void
+  /** câmera assumiu ou devolveu o controle */
+  cine: (on: boolean) => void
 }
-export type Interactable = { kind: 'poi' | 'building'; id: number; label: string } | null
+export type Interactable = { kind: 'poi' | 'building' | 'mercador'; id: number; label: string } | null
 
 const TICK = BALANCE.tick
 
@@ -36,6 +41,9 @@ const TICK = BALANCE.tick
  * Orquestra simulação, cena, entrada e áudio. Não conhece Vue:
  * a interface recebe avisos pelos ganchos e lê o estado algumas vezes por segundo.
  */
+/** Duração da apresentação do chefe, em segundos (a faixa com o nome acompanha). */
+export const BOSS_INTRO = 4.6
+
 export class GameEngine {
   readonly renderer: THREE.WebGLRenderer
   readonly input: InputManager
@@ -46,8 +54,10 @@ export class GameEngine {
   speed = 1
   quality: QualityId
   settings: Settings
-  build: { type: BuildingId; turn: number; cx: number; cz: number; err: string | null } | null = null
+  build: { type: BuildingId; level: number; turn: number; cx: number; cz: number; err: string | null } | null = null
   hooks: EngineHooks
+  private scoreKey = ''
+  private owlT = 0
   readonly pauses = new Set<PauseReason>()
   readonly diag: Diagnostics = { fps: 60, ms: 16, sim: 0, calls: 0, tris: 0, entities: 0, queued: 0, mem: 0, quality: 'media', scale: 1, geometries: 0 }
   private acc = 0
@@ -64,6 +74,8 @@ export class GameEngine {
   private slow = 0
   private wantLower = false
   private menuT = 0
+  /** entrada do chefe: animada com a simulação parada */
+  private intro: { u: Unit; t: number; roar: boolean } | null = null
   private stepT = 0
   private ray = new THREE.Raycaster()
   private disposed = false
@@ -112,8 +124,22 @@ export class GameEngine {
 
   /* ------------------------------------------------------------ ciclo de vida */
 
+  /** Prende os shaders dos materiais já compilados: a cena seguinte usa os mesmos e abre sem recompilar. */
+  private pinned = new WeakSet<object>()
+  private keepShaders() {
+    for (const p of this.renderer.info.programs ?? []) {
+      // os de ShaderMaterial mudam de identidade a cada cena e não seriam reaproveitados
+      if ((p as unknown as { type: string }).type === 'ShaderMaterial' || this.pinned.has(p)) continue
+      p.usedTimes++
+      this.pinned.add(p)
+    }
+  }
+
   private setWorld(w: World) {
-    if (!this.gone) this.scene?.dispose()
+    if (!this.gone) {
+      this.keepShaders()
+      this.scene?.dispose()
+    }
     this.gone = false
     this.scene = null
     this.world = w
@@ -130,9 +156,13 @@ export class GameEngine {
   startMenu(map: string) {
     const w = new World({ cls: 'guerreiro', map, seed: 4, legacy: {} } as WorldOptions)
     w.time = 1
-    for (const l of [3, 4, 5]) {
-      w.castle.level = l
-      createCastleRing(w)
+    w.castle.level = 5
+    createCastleRing(w)
+    for (const [x, z] of [[-31, -31], [-31, 31], [31, -31], [31, 31]] as const) {
+      const s = snap('torre_arqueiros', 0, x * 0.86, z * 0.86)
+      const b = new Building('torre_arqueiros', s.cx, s.cz, 0)
+      b.level = 5
+      w.addBuilding(b)
     }
     const put: [BuildingId, number, number, number][] = [['torre_magica', 43, 43, 5], ['quartel', 56, 53, 5], ['templo', 42, 54, 5], ['mercado', 55, 47, 4], ['ferreiro', 45, 57, 4]]
     for (const [t, x, z, l] of put) {
@@ -155,7 +185,7 @@ export class GameEngine {
     this.scene!.menu = true
     this.patrol(0)
     this.audio.playMusic('menu')
-    this.audio.ambient(false)
+    this.audio.ambient([])
   }
 
   private patrol(dt: number) {
@@ -172,7 +202,7 @@ export class GameEngine {
       const inner = squad % 2 === 0
       const v = inner ? 1.7 : -1.5
       const d = this.menuT * v + squad * 34 - Math.floor((s.slot % 6) / 2) * 1.9
-      const [x, z, r] = path(d, inner ? 12.5 + (s.slot % 2) * 1.4 : 26 + (s.slot % 2) * 1.5)
+      const [x, z, r] = path(d, inner ? 12.5 + (s.slot % 2) * 1.4 : 20.5 + (s.slot % 2) * 1.5)
       s.px = s.x
       s.pz = s.z
       s.prot = s.rot
@@ -197,11 +227,12 @@ export class GameEngine {
     this.pauses.clear()
     this.speed = 1
     this.mode = 'jogo'
+    this.intro = null
+    this.owlT = 0
     this.setWorld(w)
     this.input.reset()
     this.saveT = 0
-    this.audio.playMusic(w.enemies.some(e => e.boss) ? 'chefe' : 'batalha')
-    this.audio.ambient(true)
+    this.score(true)
     if (w.cardChoices) this.pause('cartas')
     if (document.hidden) this.pause('oculto')
     this.hooks.hud()
@@ -213,13 +244,14 @@ export class GameEngine {
 
   pause(r: PauseReason) {
     this.pauses.add(r)
-    this.input.enabled = !(this.pauses.has('pausa') || this.pauses.has('painel') || this.pauses.has('cartas') || this.pauses.has('fim'))
+    if (r === 'cena') this.hooks.cine(true)
+    this.input.enabled = !(this.pauses.has('pausa') || this.pauses.has('painel') || this.pauses.has('cartas') || this.pauses.has('fim') || this.pauses.has('girar'))
     this.input.attack = false
   }
 
   resume(r: PauseReason) {
-    this.pauses.delete(r)
-    this.input.enabled = !(this.pauses.has('pausa') || this.pauses.has('painel') || this.pauses.has('cartas') || this.pauses.has('fim'))
+    if (this.pauses.delete(r) && r === 'cena') this.hooks.cine(false)
+    this.input.enabled = !(this.pauses.has('pausa') || this.pauses.has('painel') || this.pauses.has('cartas') || this.pauses.has('fim') || this.pauses.has('girar'))
     this.last = performance.now()
   }
 
@@ -246,6 +278,7 @@ export class GameEngine {
       sc.camera.shakeScale = s.shake ? 1 : 0
       sc.overlay.showNumbers = s.numbers
       sc.light.cycle = s.dayNight
+      if (this.world && this.mode === 'jogo') this.world.dayCycle = s.dayNight
       sc.weather.enabled = s.weather
     }
     const q = s.quality === 'auto' ? this.quality : s.quality
@@ -274,7 +307,7 @@ export class GameEngine {
       n.zoomGoal = n.zoom = keep.z
       n.yawGoal = n.yaw = keep.y
     }
-    if (b) this.beginBuild(b.type)
+    if (b) this.beginBuild(b.type, b.level)
   }
 
   resize() {
@@ -347,6 +380,7 @@ export class GameEngine {
         }
         alpha = this.paused ? 1 : this.acc / TICK
         this.consume()
+        if (this.intro) this.playIntro(dt)
         if (this.pauses.has('cena') && !this.scene.camera.inCinematic) this.resume('cena')
       }
       this.diag.sim = performance.now() - t0
@@ -371,40 +405,88 @@ export class GameEngine {
     }
   }
 
+  private playIntro(dt: number) {
+    const i = this.intro!
+    const s = this.scene!
+    const { u } = i
+    i.t += dt
+    if (!s.camera.inCinematic || !u.alive) {
+      u.spawnAnim = 0
+      u.attackAnim = 0
+      this.intro = null
+      s.star = null
+      return
+    }
+    u.move = 0
+    u.spawnAnim = Math.min(1, Math.max(0, 1 - (i.t - 0.25) / 0.8))
+    const r = i.t - 1.35
+    u.attackAnim = r > 0 && r < 1.5 ? 1 - r / 1.5 : 0
+    if (r > 0.55 && !i.roar) {
+      i.roar = true
+      this.audio.play('rugido')
+      s.camera.shake(0.75)
+      s.effects.handle({ t: 'dust', x: u.x, z: u.z, n: 26 }, s.overlay)
+      s.effects.handle({ t: 'ring', x: u.x, z: u.z, r: 9, color: new THREE.Color(BOSSES[u.def as BossId].color).getHex() }, s.overlay)
+    }
+  }
+
+  /** Trilha e ambiente conforme o momento: exploração, noite, combate, chefe e tempestade. */
+  private score(force = false) {
+    const w = this.world!
+    const m: MusicId | null = w.over ? null : w.enemies.some(e => e.boss) ? 'chefe' : w.wave.phase === 'combate' ? 'batalha' : w.night ? 'noite' : 'campo'
+    const storm = w.event?.id === 'tempestade'
+    const key = `${m}${w.night}${storm}`
+    if (key === this.scoreKey && !force) return
+    this.scoreKey = key
+    this.audio.playMusic(m)
+    this.audio.ambient(w.over ? [] : [w.night ? 'ambiente_noite' : 'ambiente', ...(storm ? ['chuva' as const] : [])])
+  }
+
   private consume() {
     const w = this.world!
     const s = this.scene!
+    this.score()
     this.audio.setListener(w.hero.alive ? w.hero.x : w.castle.x, w.hero.alive ? w.hero.z : w.castle.z, s.camera.yaw)
     for (const e of w.events) {
       switch (e.t) {
         case 'sfx': this.audio.play(e.id, e.x, e.z); break
         case 'boss': {
           const d = BOSSES[e.id]
-          s.camera.cinematic(e.x, w.map.height(e.x, e.z) + (d.flying ? 3 : 0), e.z, 3, 13 + d.scale * 3)
+          // de frente e de baixo para cima, afastando o bastante para o modelo inteiro caber
+          const f = s.units.frame(e.unit.def, d.scale)
+          const y = s.units.unitY(w, e.unit, e.x, e.z) + f.mid
+          const cam = s.camera.cam
+          const t = Math.tan((cam.fov * Math.PI) / 360)
+          const dist = Math.max(f.height / 0.58, f.width / 0.8 / cam.aspect) / (2 * t) + f.depth * 0.5
+          s.camera.cinematic(e.x, y, e.z, BOSS_INTRO, dist, e.unit.rot + 0.42, 0.2)
+          s.star = { x: e.x, y, z: e.z }
+          this.intro = { u: e.unit, t: 0, roar: false }
           this.pause('cena')
-          this.audio.playMusic('chefe')
           break
         }
         case 'castleup':
-          s.camera.cinematic(0, 2, 0, 2.6, 34)
+          s.camera.cinematic(0, 2, 0, 3.4, 50, undefined, 0.72)
+          s.star = null
           this.pause('cena')
           s.camera.shake(0.3)
           this.audio.play('vitoria')
           break
         case 'levelup': s.refreshHero(); break
+        case 'world': s.camera.shake(e.on && WORLD_EVENTS[e.id].tone === 'ruim' ? 0.25 : 0); break
         case 'waveclear':
-          this.audio.playMusic('batalha')
           this.audio.play('vitoria')
           if (this.wantLower) this.lowerQuality()
           break
         case 'gameover':
-          this.audio.playMusic(null)
           this.audio.play('derrota')
-          this.audio.ambient(false)
           break
         case 'checkpoint': this.hooks.save(); break
       }
       this.hooks.event(e)
+    }
+    if (!this.paused && w.night && w.time > this.owlT) {
+      this.owlT = w.time + 14 + Math.random() * 26
+      this.audio.play('coruja')
     }
     const h = w.hero
     if (!this.paused && h.alive && h.move > 0.4 && (this.stepT -= h.move * 0.02 * this.speed) <= 0) {
@@ -439,11 +521,13 @@ export class GameEngine {
   private adapt(fps: number) {
     const goal = this.settings.fps30 ? 27 : 48
     if (fps < goal) {
-      this.slow++
-      if (this.slow >= 2) {
+      // muito abaixo da meta: vai direto à menor resolução em vez de descer aos poucos
+      const far = fps < goal * 0.5
+      this.slow = Math.max(0, this.slow) + 1
+      if (this.slow >= 2 || far) {
         this.slow = 0
         if (this.scale > 0.62) {
-          this.scale = Math.max(0.6, this.scale - 0.12)
+          this.scale = far ? 0.6 : Math.max(0.6, this.scale - 0.12)
           this.resize()
         } else if (fps < goal * 0.75) {
           this.wantLower = true
@@ -585,6 +669,10 @@ export class GameEngine {
         best = { kind: 'poi', id: p.id, label }
       }
     }
+    if (w.event?.id === 'mercador' && Math.hypot(w.event.x - h.x, w.event.z - h.z) < bd + 1) {
+      const label = merchantAction(w)
+      if (label) return { kind: 'mercador', id: 0, label }
+    }
     if (best) return best
     const b = w.nearestBuilding(h.x, h.z, 3.2, q => q.type !== 'muralha') ?? w.nearestBuilding(h.x, h.z, 1.8)
     return b ? { kind: 'building', id: b.id, label: w.buildingName(b) } : null
@@ -594,7 +682,15 @@ export class GameEngine {
     const n = this.nearby()
     const w = this.world
     if (!n || !w) return
-    if (n.kind === 'poi') {
+    if (n.kind === 'mercador') {
+      const err = buyFromMerchant(w)
+      if (err) {
+        this.audio.play('erro')
+        w.notice(err, 'ruim', 'coins')
+      }
+      this.scene!.refreshHero()
+      this.hooks.hud()
+    } else if (n.kind === 'poi') {
       usePoi(w, w.map.pois.find(p => p.id === n.id)!)
       this.scene!.refreshHero()
       this.hooks.hud()
@@ -620,13 +716,13 @@ export class GameEngine {
 
   /* ------------------------------------------------------------ construção */
 
-  beginBuild(type: BuildingId) {
+  beginBuild(type: BuildingId, level = 1) {
     const w = this.world
     if (!w) return
     const h = w.hero
     const s = Math.sin(this.scene!.camera.yaw)
     const c = Math.cos(this.scene!.camera.yaw)
-    this.build = { type, turn: 0, cx: 0, cz: 0, err: null }
+    this.build = { type, level: Math.min(level, maxBuildLevel(w, type)), turn: 0, cx: 0, cz: 0, err: null }
     this.input.placing = true
     this.input.attack = false
     const p = this.input.pointer && !this.input.touch ? this.pick(this.input.pointer.x, this.input.pointer.y, 0) : null
@@ -675,7 +771,7 @@ export class GameEngine {
   confirmBuild(): boolean {
     const b = this.build
     if (!b || !this.world) return false
-    const err = placeBuilding(this.world, b.type, b.cx, b.cz, b.turn)
+    const err = placeBuilding(this.world, b.type, b.cx, b.cz, b.turn, b.level)
     if (err) {
       this.audio.play('erro')
       this.world.notice(err, 'ruim', 'hammer-nails')

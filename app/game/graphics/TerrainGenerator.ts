@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { makeNoise, Rng } from '../core/math'
 import { EXT, type WorldMap } from '../core/WorldMap'
-import { SHARED } from './materials'
+import { NOISE, SHARED } from './materials'
 
 /** Pinta o chão (grama, estradas, margens, clareiras) em um canvas: barato e com aparência ilustrada. */
 function paintGround(map: WorldMap, size: number): THREE.CanvasTexture {
@@ -130,24 +130,59 @@ export function createTerrain(map: WorldMap, texSize: number, step: number) {
   for (let i = 0; i < pos.count; i++) pos.setY(i, map.groundHeight(pos.getX(i), pos.getZ(i)))
   geo.computeVertexNormals()
   const tex = paintGround(map, texSize)
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.96, metalness: 0, flatShading: true })
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.96, metalness: 0 })
+  const detail = texSize > 1024
+  if (detail) mat.defines = { ...mat.defines, EB_DETAIL: 1 }
+  const dirt = new THREE.Color(map.def.palette.dirt)
+  const sand = new THREE.Color(map.def.palette.sand)
   const rockA = new THREE.Color(map.def.palette.rock)
   const rockB = new THREE.Color(map.def.palette.rockTop)
   mat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uTime: SHARED.uTime, uCloud: SHARED.uCloud, uYard: SHARED.uYard, uDirt: { value: dirt }, uSand: { value: sand } })
     s.uniforms.uRockA = { value: rockA }
     s.uniforms.uRockB = { value: rockB }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTp; varying float vSl;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTp = position; vSl = normal.y;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vTp; varying float vSl; uniform vec3 uRockA; uniform vec3 uRockB;
-float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
-float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x), mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x), f.y); }`)
+uniform float uTime; uniform float uCloud; uniform float uYard; uniform vec3 uDirt; uniform vec3 uSand;
+${NOISE}
+/* pedras irregulares: x = distância à borda, y = identidade da pedra */
+vec2 cobble(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 8., b = 8., id = 0.;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)); float h = eH(i + g); vec2 r = g + .5 + (vec2(h, eH(i + g + 9.)) - .5) * .62 - f; float d = dot(r, r); if (d < a) { b = a; a = d; id = h; } else if (d < b) b = d; }
+  return vec2(sqrt(b) - sqrt(a), id); }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-float dt = n2(vTp.xz*3.1)*.6 + n2(vTp.xz*9.7)*.4;
+float dt = eN(vTp.xz*3.1)*.6 + eN(vTp.xz*9.7)*.4;
+float gNear = 1. - smoothstep(30., 85., length(vViewPosition)); float gH = 0.;
+float dk = 1. - smoothstep(.05, .2, min(distance(diffuseColor.rgb, uDirt), distance(diffuseColor.rgb, uSand)));
+#ifdef EB_DETAIL
+{
+  // relvado em tufos, terra com pedrinhas e calçamento do pátio
+  vec2 q = vTp.xz; float bl = eN(q*vec2(13., 7.) + eN(q*2.)*4.); float cl = eN(q*1.7) * .6 + eN(q*4.3) * .4;
+  float gr = cl*.16 + bl*.05; float gt = .74 + cl*.36 + bl*.2;
+  vec2 pc = cobble(q*2.6); float ps = smoothstep(.1, .34, pc.x) * step(.8, pc.y);
+  float dr = eN(q*2.6)*.05 + ps*.03 + eN(q*19.)*.012; float dtn = .8 + eN(q*2.6)*.24 + ps*.1;
+  float tone = mix(gt, dtn, dk); gH = mix(gr, dr, dk);
+  float ed = max(abs(q.x), abs(q.y)) * .55 + length(q) * .45 + (eN(q*.5) - .5) * 5.;
+  float yk = 1. - smoothstep(uYard - 1.2, uYard + 1.2, ed);
+  if (yk > 0.) { vec2 cb = cobble(q*1.35 + (eN(q*.9)-.5)*.5); float e = smoothstep(.03, .2, cb.x); float worn = smoothstep(.35, .62, eN(q*.45 + 7.));
+    vec3 sc = mix(uRockA, uRockB, .45 + cb.y*.5) * (.72 + cb.y*.42) * mix(.48, 1., e); float w = yk * (1. - worn*.45);
+    diffuseColor.rgb = mix(diffuseColor.rgb, sc, w*.86); tone = mix(tone, .9 + dt*.2, w); gH = mix(gH, e*.09 + dt*.015, w); }
+  diffuseColor.rgb *= mix(1., tone, .3 + .7*gNear);
+}
+#else
 diffuseColor.rgb *= .86 + dt*.28;
+#endif
 float rk = smoothstep(.93, .74, vSl) * smoothstep(1.2, 4., vTp.y);
 rk = max(rk, smoothstep(13., 19., vTp.y + dt*4.));
-diffuseColor.rgb = mix(diffuseColor.rgb, mix(uRockA, uRockB, smoothstep(7., 20., vTp.y + dt*5.)) * (.8 + dt*.4), rk);`)
+float cr = eN(vTp.xz*.9 + vTp.y*.6)*.6 + eN(vTp.xz*2.7 + vTp.y*1.9)*.4;
+diffuseColor.rgb = mix(diffuseColor.rgb, mix(uRockA, uRockB, smoothstep(7., 20., vTp.y + dt*5.)) * (.6 + cr*.75), rk);
+gH = mix(gH, cr*.7, rk);
+diffuseColor.rgb *= 1. - uCloud * eCloud(vTp.xz, uTime);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+#ifdef EB_DETAIL
+if (gNear > 0.) normal = eBump(normal, -vViewPosition, gH, gNear);
+#endif`)
   }
   const mesh = new THREE.Mesh(geo, mat)
   mesh.receiveShadow = true

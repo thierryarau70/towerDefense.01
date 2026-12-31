@@ -138,7 +138,7 @@ export class WorldMap {
   private rawHeight(x: number, z: number) {
     const r = Math.sqrt(x * x + z * z)
     const n = this.noise(x * 0.022 + 50, z * 0.022 + 50, 3) - 0.5
-    let h = n * 5 * smoothstep(24, 60, r)
+    let h = n * 5 * smoothstep(40, 72, r)
     // montanhas na borda, abertas onde passam as estradas
     const edge = Math.max(Math.abs(x), Math.abs(z)) * 0.72 + r * 0.32
     const m = smoothstep(84, 118, edge + (this.noise(x * 0.05, z * 0.05, 2) - 0.5) * 16)
@@ -285,7 +285,8 @@ export class WorldMap {
         const kind = rng.int(0, 5)
         if (this.terrain[k] === T_WATER) continue
         const r = Math.sqrt(x * x + z * z)
-        if (r < BALANCE.map.baseRadius + 6) continue
+        // a muralha do último nível precisa caber sem árvores no caminho
+        if (r < BALANCE.map.baseRadius + 6 || Math.max(Math.abs(x), Math.abs(z)) < 42) continue
         if (this.spawns.some(p => dist(p.x, p.z, x, z) < 5)) continue
         const rd = this.roadDist(x, z)
         if (rd < 3.6 || this.riverDist(x, z) < 5.4) continue

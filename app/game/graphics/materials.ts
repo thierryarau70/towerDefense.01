@@ -7,12 +7,105 @@ export const SHARED = {
   uNight: { value: 0 },
   uHero: { value: new THREE.Vector3() },
   uOcc: { value: 1 },
+  /** raio do recorte de folhagem em volta do alvo da câmera */
+  uOccR: { value: 1 },
+  uRim: { value: new THREE.Color(0.3, 0.36, 0.42) },
+  /** intensidade das sombras de nuvens */
+  uCloud: { value: 0.16 },
+  /** alcance do calçamento de pedra em volta do castelo, em metros */
+  uYard: { value: 11 },
 }
+
+/** Superfícies com textura procedural (o terceiro componente de `aSurf`). */
+export const SURF = { liso: 0, pedra: 1, madeira: 2, pano: 3, telha: 4, palha: 5, folha: 6, rocha: 7, couro: 8, metal: 9, malha: 10, casca: 11, pele: 12 } as const
+
+/** Ruídos e superfícies usados por modelos e pelo terreno. */
+export const NOISE = /* glsl */`
+float eH(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+float eN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(eH(i), eH(i+vec2(1,0)), f.x), mix(eH(i+vec2(0,1)), eH(i+vec2(1,1)), f.x), f.y); }
+vec3 eBump(vec3 N, vec3 vp, float h, float k){
+  vec3 dx = dFdx(vp), dy = dFdy(vp);
+  vec3 r1 = cross(dy, N), r2 = cross(N, dx);
+  float det = dot(dx, r1);
+  vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+  return normalize(abs(det) * N - k * g);
+}
+float eCloud(vec2 p, float t){ return smoothstep(.42, .72, eN(p*.021 + t*vec2(.012,.006)) * .7 + eN(p*.055 + t*vec2(.02,.004)) * .3); }
+`
+
+const SURF_FN = /* glsl */`
+/* devolve a altura em metros; tone multiplica a cor */
+float eSurf(float s, vec2 uv, out float tone){
+  if (s < .5) { float f = eN(uv*13.); tone = .94 + .12*f; return f*.006; }
+  if (s < 1.5) {
+    uv += (eN(uv*2.3) - .5) * .07;
+    float rh = .36; float r = floor(uv.y/rh);
+    float bw = .62 + eH(vec2(r, 3.)) * .3; float ux = uv.x + eH(vec2(r, 7.)) * bw; float c = floor(ux/bw);
+    vec2 f = vec2(fract(ux/bw)*bw, fract(uv.y/rh)*rh);
+    float d = min(min(f.x, bw-f.x), min(f.y, rh-f.y));
+    float e = smoothstep(.004, .05, d);
+    float g = eN(uv*9.)*.6 + eN(uv*23.)*.4;
+    tone = mix(.5, .84 + eH(vec2(c, r))*.3, e) * (.86 + .26*g);
+    return e*.045 + g*.016 + eH(vec2(r, c))*.012*e;
+  }
+  if (s < 2.5) {
+    float w = .27; float c = floor(uv.x/w); float f = fract(uv.x/w)*w; float d = min(f, w-f);
+    float e = smoothstep(.002, .02, d);
+    float g = eN(vec2(uv.x*34. + eN(uv*vec2(4.,1.3))*5., uv.y*2.2 + c*9.));
+    float k = eN(vec2(uv.x*9., uv.y*.9 + c*5.));
+    tone = mix(.48, .8 + eH(vec2(c, 2.))*.22, e) * (.78 + .32*g) * (.9 + .2*k);
+    return e*.02 + g*.009;
+  }
+  if (s < 3.5) {
+    float f = sin(uv.x*70.)*sin(uv.y*70.)*(1.-smoothstep(.08,.3,fwidth(uv.x*70.)+fwidth(uv.y*70.))); float g = eN(uv*vec2(7., 2.));
+    tone = .9 + g*.18 + f*.03; return g*.03 + f*.0012;
+  }
+  if (s < 4.5) {
+    float rh = .3, bw = .26; float r = floor(uv.y/rh); float ux = uv.x + mod(r, 2.)*bw*.5; float c = floor(ux/bw);
+    vec2 f = vec2(fract(ux/bw) - .5, fract(uv.y/rh));
+    float lip = f.y - f.x*f.x*.9;
+    float e = smoothstep(-.02, .1, lip) * smoothstep(.5, .42, abs(f.x));
+    tone = (.72 + eH(vec2(c, r))*.42) * mix(.5, 1., e) * (.86 + .24*(1.-f.y)) * (.92 + .14*eN(uv*18.));
+    return e*.028 + (1.-f.y)*.034;
+  }
+  if (s < 5.5) {
+    float g = eN(vec2(uv.x*46., uv.y*4.5)); float b = fract(uv.y/.55 + eN(uv*vec2(3.,.5))*.35);
+    tone = (.68 + g*.5) * (.76 + .3*b); return g*.022 + b*.05;
+  }
+  if (s < 6.5) {
+    float a = eN(uv*6.5), b = eN(uv*17. + 7.); float g = a*.55 + b*.45;
+    tone = .56 + g*.86; return g*.16;
+  }
+  if (s < 7.5) {
+    float a = eN(uv*1.7), b = eN(uv*5.3 + 3.), c = eN(uv*15.);
+    float k = smoothstep(.09, .0, abs(eN(uv*1.25 + b*.5) - .5));
+    tone = (.72 + a*.26 + b*.2 + c*.14) * (1. - k*.42); return a*.12 + b*.06 + c*.02 - k*.05;
+  }
+  if (s < 8.5) {
+    float g = eN(uv*21.)*.6 + eN(uv*47.)*.4; tone = .84 + g*.28; return g*.007;
+  }
+  if (s < 9.5) {
+    float g = eN(uv*38.); float a = eN(uv*9.); float c = smoothstep(.62, .8, eN(uv*vec2(5., 21.) + 9.));
+    tone = .86 + g*.05 + a*.16 - c*.1; return a*.004 + g*.0006;
+  }
+  if (s < 10.5) {
+    vec2 q = uv*vec2(26., 30.); q.x += mod(floor(q.y), 2.)*.5; vec2 f = fract(q) - .5;
+    float d = abs(length(f) - .3); float e = smoothstep(.2, .05, d);
+    tone = .55 + e*.62; return e*.006;
+  }
+  if (s < 11.5) {
+    float g = eN(vec2(uv.x*15. + eN(uv*3.)*2., uv.y*2.6)); tone = .6 + g*.62; return g*.05;
+  }
+  float g = eN(uv*26.); float a = eN(uv*6.); tone = .92 + g*.05 + a*.1; return g*.0008;
+}
+`
 
 const VERT_PARS = /* glsl */`
 attribute vec4 aBone;
 attribute vec3 aPivot2;
 attribute vec2 aMat;
+attribute vec3 aSurf;
+varying vec3 vSurf;
 uniform float uTime;
 uniform float uWind;
 varying vec2 vMat;
@@ -44,7 +137,7 @@ void ebPose(inout vec3 p, inout vec3 n){
     else if (id < 25.5) { p.y += sin(uTime*2. + pv.x*3.) * .1; }
     return;
   }
-#ifdef EB_ANIM
+#if defined(EB_ANIM) && !defined(EB_STATIC)
   float ph = iAnim.x, mv = iAnim.y, q = 1. - iAnim.z, st = iAnim.w;
   float sw = sin(ph) * mv;
   float idle = sin(uTime*1.9 + ph) * (1. - mv);
@@ -103,22 +196,34 @@ varying vec3 vWorldP;
 uniform float uNight;
 uniform vec3 uHero;
 uniform float uOcc;
+uniform float uOccR;
+uniform vec3 uRim;
+uniform float uCloud;
+uniform float uTime;
+varying vec3 vSurf;
 #ifdef EB_ANIM
 varying vec4 vFx;
 #endif
+${NOISE}
+${SURF_FN}
 float ebDither(vec2 c){ return fract(52.9829189 * fract(dot(floor(c), vec2(.06711056, .00583715)))); }
 `
 
-function patch(m: THREE.Material, anim: boolean, occlude: boolean, depth: boolean) {
+interface PatchOpts { anim?: boolean; occlude?: boolean; depth?: boolean; fixed?: boolean; detail?: boolean }
+
+function patch(m: THREE.Material, { anim = false, occlude = false, depth = false, fixed = false, detail = false }: PatchOpts) {
   m.defines = { ...(m.defines ?? {}) }
   if (anim) m.defines.EB_ANIM = 1
+  // construções compartilham os lotes animados, mas o corpo delas nunca se mexe
+  if (fixed) m.defines.EB_STATIC = 1
+  if (detail) m.defines.EB_DETAIL = 1
   if (occlude) m.defines.EB_OCCLUDE = 1
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, SHARED)
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
       .replace('#include <begin_vertex>', depth
-        ? '#include <begin_vertex>\nvec3 ebN = vec3(0.,1.,0.);\nebPose(transformed, ebN);\nvMat = aMat;\n#ifdef EB_ANIM\nvFx = iFx;\n#endif\n'
+        ? '#include <begin_vertex>\nvec3 ebN = vec3(0.,1.,0.);\nebPose(transformed, ebN);\nvMat = aMat;\nvSurf = aSurf;\n#ifdef EB_ANIM\nvFx = iFx;\n#endif\n'
         : '#include <begin_vertex>\ntransformed = ebP;\n')
     if (!depth) {
       s.vertexShader = s.vertexShader
@@ -126,6 +231,7 @@ function patch(m: THREE.Material, anim: boolean, occlude: boolean, depth: boolea
 vec3 ebP = position;
 ebPose(ebP, objectNormal);
 vMat = aMat;
+vSurf = aSurf;
 #ifdef EB_ANIM
 vFx = iFx;
 #endif`)
@@ -152,39 +258,55 @@ ${cut}
 if (uOcc > .5) {
   vec3 ab = uHero - cameraPosition; vec3 ap = vWorldP - cameraPosition;
   float t = dot(ap, ab) / dot(ab, ab);
-  if (t < .95) { float d = length(ap - ab * t); float k = 1. - smoothstep(1.6, 3.4, d); if (vWorldP.y > uHero.y - .4 && ebDither(gl_FragCoord.xy) < k * .82) discard; }
+  if (t < .95) { float d = length(ap - ab * t); float k = 1. - smoothstep(1.6 * uOccR, 3.4 * uOccR, d); if (vWorldP.y > uHero.y - .4 && ebDither(gl_FragCoord.xy) < k * (uOccR > 1.5 ? 1.02 : .82)) discard; }
 }
 #endif`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+float ebTone = 1.; float ebH = 0.; float ebNear = 1. - smoothstep(26., 74., length(vViewPosition));
+#ifdef EB_DETAIL
+if (ebNear > 0. && vMat.y < .3) { ebH = eSurf(floor(vSurf.z + .5), vSurf.xy, ebTone); ebTone = mix(1., ebTone, .35 + .65*ebNear); }
+#endif
+diffuseColor.rgb *= ebTone * (1. - uCloud * eCloud(vWorldP.xz, uTime));
 #ifdef EB_ANIM
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.55,.82,.95), clamp(vFx.y, 0., 1.) * .7);
 if (vFx.w > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vFx.w > 2.5 ? vec3(.35,.6,1.) : vFx.w > 1.5 ? vec3(1.,.16,.1) : vec3(.25,1.,.4), .62);
 #endif`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .34, vMat.x);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+#ifdef EB_DETAIL
+if (ebNear > 0.) normal = eBump(normal, -vViewPosition, ebH, ebNear);
+#endif`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .3 + (1. - ebTone) * .5, vMat.x);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.x * .82;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 totalEmissiveRadiance += diffuseColor.rgb * vMat.y * (1. + uNight * .8);
+{ float rim = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.); totalEmissiveRadiance += (diffuseColor.rgb * .8 + .06) * uRim * rim * rim * rim * (.55 + .45 * step(0., normal.y)); }
 #ifdef EB_ANIM
 totalEmissiveRadiance += vec3(1., .55, .4) * vFx.x * .75;
 if (vFx.w > 0.) totalEmissiveRadiance += (vFx.w > 2.5 ? vec3(.12,.3,.7) : vFx.w > 1.5 ? vec3(.7,.05,.03) : vec3(.05,.5,.12)) * .7;
 #endif`)
   }
-  m.customProgramCacheKey = () => `eb-${anim}-${occlude}-${depth}`
+  m.customProgramCacheKey = () => `eb-${anim}-${occlude}-${depth}-${fixed}-${detail}`
 }
 
-export interface MaterialSet { unit: THREE.MeshStandardMaterial; building: THREE.MeshStandardMaterial; prop: THREE.MeshStandardMaterial; unitDepth: THREE.MeshDepthMaterial; propDepth: THREE.MeshDepthMaterial }
+export interface MaterialSet {
+  unit: THREE.MeshStandardMaterial; building: THREE.MeshStandardMaterial; prop: THREE.MeshStandardMaterial
+  unitDepth: THREE.MeshDepthMaterial; buildingDepth: THREE.MeshDepthMaterial; propDepth: THREE.MeshDepthMaterial
+}
 
-export function createMaterials(): MaterialSet {
-  const std = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 })
-  const unit = std()
-  patch(unit, true, false, false)
-  const building = std()
-  patch(building, true, true, false)
-  const prop = std()
-  patch(prop, false, true, false)
-  const unitDepth = new THREE.MeshDepthMaterial()
-  patch(unitDepth, true, false, true)
-  const propDepth = new THREE.MeshDepthMaterial()
-  patch(propDepth, false, false, true)
-  return { unit, building, prop, unitDepth, propDepth }
+/** `detail` liga as texturas procedurais e o relevo (desligado na qualidade baixa). */
+export function createMaterials(detail: boolean): MaterialSet {
+  const std = (o: PatchOpts) => {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 })
+    patch(m, { ...o, detail })
+    return m
+  }
+  const depth = (o: PatchOpts) => {
+    const m = new THREE.MeshDepthMaterial()
+    patch(m, { ...o, depth: true })
+    return m
+  }
+  return {
+    unit: std({ anim: true }), building: std({ anim: true, occlude: true, fixed: true }), prop: std({ occlude: true }),
+    unitDepth: depth({ anim: true }), buildingDepth: depth({ anim: true, fixed: true }), propDepth: depth({}),
+  }
 }

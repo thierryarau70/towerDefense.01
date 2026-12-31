@@ -2,7 +2,9 @@
 const g = useGameStore()
 const a = useAccountStore()
 const h = computed(() => g.hud)
-const quiet = computed(() => !!g.boss)
+const quiet = computed(() => !!g.boss || g.cine)
+/** celular com a tela limpa: o que é pouco usado vai para o menu recolhido */
+const clean = computed(() => g.ui.touch && a.settings.cleanHud)
 </script>
 <template>
   <div v-if="h" class="pointer-events-none absolute inset-0 transition-opacity duration-300" :class="quiet && 'opacity-0'">
@@ -13,19 +15,20 @@ const quiet = computed(() => !!g.boss)
       <Joystick :class="a.settings.leftHanded ? 'right-0' : 'left-0'" />
     </template>
 
-    <HeroPlate :h="h" class="absolute left-[max(.8rem,var(--sl))] top-[max(.7rem,var(--st))]" />
-    <WavePlate :h="h" class="absolute left-1/2 top-[max(.5rem,var(--st))] -translate-x-1/2 portrait:left-[37%] portrait:top-[calc(max(.7rem,var(--st))+7.6rem)]" />
+    <HeroPlate :h="h" :slim="clean" class="absolute left-[max(.8rem,var(--sl))] top-[max(.7rem,var(--st))]" />
+    <WavePlate :h="h" :slim="clean" class="absolute left-1/2 top-[max(.5rem,var(--st))] -translate-x-1/2 portrait:left-[37%] portrait:top-[calc(max(.7rem,var(--st))+7.6rem)]" />
     <BossBar v-if="h.boss" :b="h.boss" class="absolute left-1/2 top-[calc(max(.5rem,var(--st))+7.2rem)] -translate-x-1/2 portrait:top-[calc(max(.7rem,var(--st))+13.6rem)]" />
 
     <div class="absolute right-[max(.8rem,var(--sr))] top-[max(.6rem,var(--st))] flex flex-col items-end gap-2">
-      <ResourceBar :h="h" />
+      <ResourceBar :h="h" :slim="clean" />
       <div class="flex items-start gap-2">
         <div class="pointer-events-auto flex flex-col gap-2 max-[700px]:flex-row">
-          <button class="selo quadrado" style="--d: 2.7rem" aria-label="Pausar" title="Pausar (P)" data-teste="pausa" @click="g.openPanel('pausa')"><GIcon name="pause-button" size="58%" /></button>
-          <button class="selo quadrado" style="--d: 2.7rem" :class="h.speed > 1 && 'ligado'" aria-label="Velocidade do jogo" title="Velocidade (G)" @click="g.toggleSpeed()"><span class="num text-[1rem]">{{ dec(h.speed) }}x</span></button>
-          <button class="selo quadrado" style="--d: 2.7rem" :class="a.settings.autoAttack && 'ligado'" aria-label="Ataque automático" :aria-pressed="a.settings.autoAttack" title="Ataque automático (V)" @click="g.toggleAuto()"><span class="titulo text-[.78rem]">Auto</span></button>
+          <button v-dica="{ title: 'Pausar', text: 'Congela a batalha e abre o menu.', rows: [['Tecla', 'P']] }" class="selo quadrado" :style="{ '--d': clean ? '2.9rem' : '2.7rem' }" aria-label="Pausar" data-teste="pausa" @click="g.openPanel('pausa')"><GIcon name="pause-button" size="58%" /></button>
+          <MoreMenu v-if="clean" :h="h" />
+          <template v-else><button v-dica="{ title: 'Velocidade', text: 'Alterna entre 1x, 1,5x e 2x.', rows: [['Tecla', 'G']] }" class="selo quadrado" style="--d: 2.7rem" :class="h.speed > 1 && 'ligado'" aria-label="Velocidade do jogo" @click="g.toggleSpeed()"><span class="num text-[1rem]">{{ dec(h.speed) }}x</span></button>
+          <button class="selo quadrado" style="--d: 2.7rem" :class="a.settings.autoAttack && 'ligado'" aria-label="Ataque automático" :aria-pressed="a.settings.autoAttack" v-dica="{ title: 'Ataque automático', text: 'O herói ataca sozinho o inimigo mais próximo.', rows: [['Tecla', 'V']] }" @click="g.toggleAuto()"><span class="titulo text-[.78rem]">Auto</span></button></template>
         </div>
-        <MiniMap />
+        <MiniMap v-if="a.settings.minimap || !g.ui.touch" :slim="clean" />
       </div>
     </div>
 
@@ -44,15 +47,15 @@ const quiet = computed(() => !!g.boss)
 
       <!-- barra de combate no computador -->
       <div v-if="!g.ui.touch" class="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-end gap-3">
-        <button class="selo pointer-events-auto" style="--d: 3.4rem; --k: #2f5a3a" :class="!h.hero.canDodge && 'opacity-60'" aria-label="Esquivar" title="Esquivar (Espaço)" @click="g.engine?.dodge()"><GIcon name="dodging" size="62%" /><span class="tecla">Espaço</span></button>
+        <button class="selo pointer-events-auto" style="--d: 3.4rem; --k: #2f5a3a" :class="!h.hero.canDodge && 'opacity-60'" aria-label="Esquivar" v-dica="{ title: 'Esquivar', text: 'Rolamento rápido que atravessa inimigos e evita dano. Gasta energia.', rows: [['Tecla', 'Espaço']] }" @click="g.engine?.dodge()"><GIcon name="dodging" size="62%" /><span class="tecla">Espaço</span></button>
         <SkillButton v-for="s in h.skills" :key="s.slot" :s="s" :size="s.slot === 'r' ? '4.7rem' : '4.1rem'" />
       </div>
       <ActionPad v-else :h="h" />
 
       <CommandBar :h="h" class="absolute" :class="g.ui.touch ? 'left-[calc(148px+2.2rem+var(--sl))] bottom-[calc(.9rem+var(--sb))] portrait:left-[max(.8rem,var(--sl))] portrait:bottom-[calc(154px+var(--sb))]' : 'bottom-3 left-[max(.8rem,var(--sl))]'" />
       <div class="pointer-events-auto absolute flex gap-2.5" :class="g.ui.touch ? 'right-[max(.8rem,var(--sr))] top-[calc(max(.6rem,var(--st))+13.6rem)] flex-col max-[700px]:top-[calc(max(.6rem,var(--st))+11rem)] landscape:right-[calc(250px+var(--sr))] landscape:top-auto landscape:bottom-[calc(.9rem+var(--sb))] landscape:flex-row' : 'bottom-3 right-[max(.8rem,var(--sr))]'">
-        <button class="selo quadrado" style="--d: 3.5rem; --k: #7d5a34" aria-label="Construir" title="Construir (B)" data-teste="construir" @click="g.openPanel('construir')"><GIcon name="hammer-nails" size="64%" /><span class="tecla">B</span></button>
-        <button class="selo quadrado" style="--d: 3.5rem; --k: #4a3a6a" aria-label="Inventário" title="Inventário (I)" data-teste="inventario" @click="g.openPanel('inventario')"><GIcon name="knapsack" size="64%" /><span class="tecla">I</span><span v-if="h.bag" class="num absolute -right-1.5 -top-2 rounded-md bg-[#23180d] px-1.5 text-[.8rem] text-ouro shadow-[0_0_0_.09rem_#c79a45]">{{ h.bag }}</span></button>
+        <button class="selo quadrado" style="--d: 3.5rem; --k: #7d5a34" aria-label="Construir" v-dica="{ title: 'Construir', text: 'Torres, barreiras, quartéis e economia. O tempo corre mais devagar enquanto você posiciona.', rows: [['Tecla', 'B']] }" data-teste="construir" @click="g.openPanel('construir')"><GIcon name="hammer-nails" size="64%" /><span class="tecla">B</span></button>
+        <button v-if="!clean" v-dica="{ title: 'Inventário', text: 'Equipe o herói e use a forja.', rows: [['Tecla', 'I']] }" class="selo quadrado" style="--d: 3.5rem; --k: #4a3a6a" aria-label="Inventário" data-teste="inventario" @click="g.openPanel('inventario')"><GIcon name="knapsack" size="64%" /><span class="tecla">I</span><span v-if="h.bag" class="num absolute -right-1.5 -top-2 rounded-md bg-[#23180d] px-1.5 text-[.8rem] text-ouro shadow-[0_0_0_.09rem_#c79a45]">{{ h.bag }}</span></button>
       </div>
     </template>
   </div>

@@ -23,7 +23,7 @@ O service worker só existe na versão gerada. `?debug=1` ou F3 abrem o painel d
 
 | Computador | Ação | Celular |
 | --- | --- | --- |
-| W A S D | andar | manche à esquerda |
+| W A S D | andar | manche à esquerda (fixo ou móvel nas configurações) |
 | Mouse, botão esquerdo | mirar e atacar | segurar o botão grande (mira sozinho) |
 | Espaço | esquivar | botão de esquiva |
 | Q E R C | habilidades | botões ao redor do ataque |
@@ -33,7 +33,8 @@ O service worker só existe na versão gerada. `?debug=1` ou F3 abrem o painel d
 | Shift + 1 a 6 | formações | painel Exército |
 | N | chamar a próxima wave | botão Chamar |
 | V, G | ataque automático, velocidade | botões na tela |
-| Z, X, roda do mouse | girar e aproximar a câmera | dois dedos |
+| Z, X, roda do mouse | girar, aproximar e afastar a câmera | dois dedos |
+| Mouse parado sobre um botão | ver o que ele faz | segurar o botão |
 
 ## Como o código se organiza
 

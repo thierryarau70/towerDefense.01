@@ -74,7 +74,7 @@ export function chooseCard(w: World, id: string) {
   const hp0 = h.maxHp
   w.recalc()
   if (h.alive && h.maxHp > hp0) h.hp += h.maxHp - hp0 > 0 ? Math.min(h.maxHp - h.hp, h.maxHp - hp0) : 0
-  const tier = 1 + Math.floor(w.wave.n / 12)
+  const tier = w.recruitLevel()
   switch (c.instant) {
     case 'soldado': w.addSoldier(w.wave.n > 8 ? 'espadachim' : 'recruta', h.x + 2, h.z + 1, tier); break
     case 'soldados3': for (let i = 0; i < 3; i++) w.addSoldier('espadachim', h.x + i - 1, h.z + 2, tier); break
