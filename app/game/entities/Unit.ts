@@ -1,0 +1,78 @@
+import type { AiKind, BossId, EnemyId, ProjectileKind, TroopId } from '../data/types'
+import { Actor } from './Actor'
+import type { BossState } from './Boss'
+
+/** Unidade móvel controlada por IA: soldados, inimigos e chefes. */
+export class Unit extends Actor {
+  def: TroopId | EnemyId | BossId = 'recruta'
+  ai: AiKind = 'melee'
+  dmg = 1
+  speed = 1
+  range = 1
+  interval = 1
+  scale = 1
+  splash = 0
+  siege = 1
+  flying = false
+  projectile: ProjectileKind | undefined
+  level = 1
+  xp = 0
+  elite = false
+
+  vx = 0
+  vz = 0
+  /** velocidade aplicada por empurrões */
+  kx = 0
+  kz = 0
+  cd = 0
+  windup = -1
+  windTarget: Actor | null = null
+  target: Actor | null = null
+  thinkT = 0
+  wpX = 0
+  wpZ = 0
+  hasWp = false
+  blocker: Actor | null = null
+
+  slowT = 0
+  slowF = 1
+  stunT = 0
+  freezeT = 0
+  burnT = 0
+  burnDps = 0
+  poisonT = 0
+  poisonDps = 0
+  dotT = 0
+  tauntT = 0
+  hasteT = 0
+
+  /** cavalaria: tempo restante de investida / recarga */
+  chargeT = 0
+  chargeCd = 0
+  castCd = 0
+
+  stuckT = 0
+  sideT = 0
+  sideDir = 1
+
+  /** animação */
+  walk = 0
+  move = 0
+  attackAnim = 0
+  attackDur = 0.5
+  spawnAnim = 0
+
+  slot = 0
+  slotX = 0
+  slotZ = 0
+  useField = false
+  summoned = false
+  ghostT = 0
+  owner = 0
+  camp = 0
+  homeX = 0
+  homeZ = 0
+  xpValue = 0
+  goldValue = 0
+  boss: BossState | null = null
+}

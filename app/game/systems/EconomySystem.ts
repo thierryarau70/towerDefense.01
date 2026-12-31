@@ -1,0 +1,123 @@
+import type { World } from '../core/World'
+import { BALANCE } from '../data/balance'
+import type { ResourceKey } from '../data/types'
+import { heal } from './CombatSystem'
+import { ALLY, type Actor } from '../entities/Actor'
+import { poiIncome } from './PoiSystem'
+
+export interface Pickup { kind: ResourceKey; x: number; z: number; v: number; life: number; fly: number; id: number }
+let pid = 1
+
+export function spawnPickup(w: World, kind: ResourceKey, x: number, z: number, v: number) {
+  if (w.pickups.length >= BALANCE.economy.maxPickups) {
+    // junta com a primeira pilha do mesmo tipo em vez de criar mais entidades
+    const p = w.pickups.find(q => q.kind === kind)
+    if (p) {
+      p.v += v
+      return
+    }
+  }
+  w.pickups.push({ kind, x: x + w.rng.range(-0.7, 0.7), z: z + w.rng.range(-0.7, 0.7), v, life: BALANCE.economy.pickupLife, fly: 0, id: pid++ })
+}
+
+export function updatePickups(w: World, dt: number) {
+  if (!w.pickups.length) return
+  const h = w.hero
+  const r2 = h.stats.pickup ** 2
+  let coins = 0
+  for (const p of w.pickups) {
+    p.life -= dt
+    if (h.alive) {
+      const dx = h.x - p.x
+      const dz = h.z - p.z
+      const d2 = dx * dx + dz * dz
+      if (p.fly > 0 || d2 < r2) {
+        p.fly += dt
+        const d = Math.sqrt(d2) || 1
+        const s = Math.min(d, (9 + p.fly * 46) * dt)
+        p.x += (dx / d) * s
+        p.z += (dz / d) * s
+        if (d < 1.1) {
+          w.gain({ [p.kind]: p.v })
+          p.life = -99
+          coins++
+        }
+        continue
+      }
+    }
+    if (p.life <= 0) {
+      // os aldeões recolhem o que ficou para trás, com perda
+      w.gain({ [p.kind]: p.v * BALANCE.economy.autoCollectRatio })
+      p.life = -99
+    }
+  }
+  if (coins) w.sfx('moeda', h.x, h.z)
+  w.pickups = w.pickups.filter(p => p.life > -90)
+}
+
+export function income(w: World): Record<ResourceKey, number> {
+  const out = { gold: 0, wood: 0, stone: 0, crystals: 0 }
+  const k = 1 + (w.mods.resourcePct ?? 0) / 100
+  for (const b of w.buildings) {
+    if (!b.ready) continue
+    const l = Math.pow(b.level, 1.15)
+    if (b.type === 'mina') {
+      const vein = w.map.pois.some(p => p.kind === 'veio' && (p.x - b.x) ** 2 + (p.z - b.z) ** 2 < 100)
+      out.gold += 0.5 * l * (vein ? 2 : 1)
+      out.stone += 0.35 * l
+    } else if (b.type === 'fazenda') {
+      out.wood += 0.75 * l
+      out.gold += 0.12 * l
+    } else if (b.type === 'castelo') {
+      out.gold += 0.3 * b.level
+      out.wood += 0.4 * b.level
+      out.stone += 0.2 * b.level
+    }
+  }
+  poiIncome(w, out)
+  for (const r of Object.keys(out) as ResourceKey[]) out[r] *= k
+  return out
+}
+
+const list: Actor[] = []
+export function updateEconomy(w: World, dt: number) {
+  w.econT += dt
+  if (w.econT < 0.5) return
+  const t = w.econT
+  w.econT = 0
+  const inc = income(w)
+  w.gain(inc, t)
+  for (const b of w.buildings) {
+    if (b.type === 'hospital' && b.ready) {
+      const n = w.hash.query(b.x, b.z, 13 + b.level, ALLY, list)
+      const v = (3 + b.level * 2.4) * (1 + w.castle.level * 0.15)
+      for (let i = 0; i < n; i++) heal(w, list[i]!, v * t, false)
+    }
+  }
+  if (w.castle.alive) w.castle.hp = Math.min(w.castle.maxHp, w.castle.hp + w.castle.maxHp * BALANCE.castle.regen * t * (w.wave.phase === 'prep' ? 4 : 1))
+}
+
+/** Troca no mercado: vende um recurso ou compra com ouro. Lotes de 50 (cristais: 1). */
+export function trade(w: World, kind: Exclude<ResourceKey, 'gold'>, mode: 'comprar' | 'vender'): boolean {
+  const lvl = w.bestLevel('mercado')
+  if (!lvl) return false
+  const { lot, buy, sell } = tradePrice(w, kind)
+  if (mode === 'comprar') {
+    if (w.res.gold < buy) return false
+    w.res.gold -= buy
+    w.res[kind] += lot
+  } else {
+    if (w.res[kind] < lot) return false
+    w.res[kind] -= lot
+    w.res.gold += sell
+  }
+  w.sfx('moeda')
+  return true
+}
+export function tradePrice(w: World, kind: Exclude<ResourceKey, 'gold'>) {
+  const lvl = Math.max(1, w.bestLevel('mercado'))
+  const lot = kind === 'crystals' ? 1 : 50
+  const unit = kind === 'wood' ? 1 : kind === 'stone' ? 1.3 : 110
+  const r = BALANCE.economy.marketRates
+  return { lot, buy: Math.round(lot * unit * (r.buy - lvl * 0.06)), sell: Math.round(lot * unit * (r.sell + lvl * 0.05)) }
+}

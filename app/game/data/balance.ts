@@ -1,0 +1,121 @@
+/**
+ * Todos os números globais de balanceamento ficam aqui.
+ * Valores específicos de cada tropa/inimigo/construção estão nos respectivos arquivos de dados.
+ */
+export const BALANCE = {
+  tick: 1 / 30,
+
+  map: { size: 200, cell: 2, baseRadius: 25 },
+
+  start: { gold: 150, wood: 120, stone: 60, crystals: 0, soldiers: 3 },
+
+  combat: {
+    /** dano final = dano * k / (k + armadura) */
+    armorK: 60,
+    critBase: 0.05,
+    critDmgBase: 1.6,
+    maxCdr: 0.6,
+    maxLifesteal: 0.4,
+    shieldFrontReduction: 0.7,
+    executeThreshold: 0.12,
+  },
+
+  hero: {
+    energyMax: 100,
+    energyRegen: 16,
+    dodgeCost: 30,
+    dodgeTime: 0.38,
+    dodgeSpeed: 17,
+    respawnBase: 8,
+    respawnPerDeath: 4,
+    respawnMax: 45,
+    pickupRadius: 5.5,
+    interactRadius: 5,
+    skillUnlock: { q: 1, e: 2, c: 4, r: 6 },
+    /** xp necessário para sair do nível L */
+    xpForLevel: (l: number) => Math.round(24 + 16 * l + 5.2 * Math.pow(l, 1.62)),
+  },
+
+  army: {
+    hardCap: 60,
+    xpPerLevel: (l: number) => 30 + 26 * l,
+    maxLevel: 10,
+    levelBonus: 0.12,
+    engageFollow: 11,
+    engageAttack: 40,
+    engageHold: 7,
+    refund: 0.4,
+    /** cura fora de combate por segundo (fração da vida) */
+    restRegen: 0.012,
+  },
+
+  waves: {
+    prepTime: 20,
+    firstPrep: 25,
+    earlyBonusPerSecond: (w: number) => 1.5 + w * 0.25,
+    rewardGold: (w: number) => Math.round(30 + w * 9 + Math.pow(w, 1.35)),
+    rewardWood: (w: number) => Math.round(34 + w * 6),
+    rewardStone: (w: number) => Math.round(20 + w * 4),
+    budget: (w: number) => 8 + 4.4 * (w - 1) + 0.12 * Math.pow(w - 1, 1.8),
+    hpScale: (w: number) => 1 + 0.07 * (w - 1) + 0.0042 * Math.pow(w - 1, 1.95),
+    dmgScale: (w: number) => 1 + 0.04 * (w - 1) + 0.0014 * Math.pow(w - 1, 1.85),
+    armorScale: (w: number) => 1 + 0.012 * (w - 1),
+    goldScale: (w: number) => 1 + 0.03 * (w - 1),
+    eliteChance: (w: number) => Math.min(0.25, Math.max(0, (w - 8) * 0.008)),
+    maxActive: 120,
+    spawnInterval: (w: number) => Math.max(0.16, 0.7 - w * 0.012),
+    /** segundos sem novos spawns até a próxima preparação começar mesmo com sobreviventes */
+    stallTimeout: 150,
+  },
+
+  castle: {
+    /** nível 1..5 têm modelos próprios; acima disso os atributos crescem continuamente */
+    hp: (l: number) => (l <= 5 ? [2200, 3600, 5800, 9000, 14000][l - 1]! : Math.round(14000 * (1 + 0.18 * (l - 5)))),
+    armor: (l: number) => 8 + l * 4,
+    pop: (l: number) => (l <= 5 ? [6, 9, 13, 17, 22][l - 1]! : 22 + (l - 5)),
+    buildRadius: (l: number) => 32 + Math.min(l, 8) * 5,
+    dmg: (l: number) => 12 + l * 10,
+    range: 17,
+    interval: 1.1,
+    upgradeCost: (l: number) => {
+      const table = [
+        { gold: 260, wood: 160, stone: 60, crystals: 0 },
+        { gold: 620, wood: 320, stone: 280, crystals: 2 },
+        { gold: 1400, wood: 620, stone: 700, crystals: 6 },
+        { gold: 3000, wood: 1200, stone: 1500, crystals: 14 },
+      ]
+      if (l <= 4) return table[l - 1]!
+      const k = Math.pow(1.22, l - 5)
+      return { gold: Math.round(4200 * k), wood: Math.round(1500 * k), stone: Math.round(1900 * k), crystals: Math.round(16 * k) }
+    },
+    names: ['Acampamento', 'Vila', 'Fortaleza', 'Cidadela', 'Castelo Real'],
+    /** células mínima e máxima do anel de muralhas em volta do castelo */
+    ringMin: 39,
+    ringMax: 60,
+    regen: 0.0015,
+  },
+
+  building: {
+    levelStat: (l: number) => Math.pow(1.42, l - 1),
+    levelCost: (l: number) => 0.8 * Math.pow(1.62, l),
+    sellRatio: 0.6,
+    repairCostRatio: 0.35,
+    combatCostMul: 1.25,
+  },
+
+  economy: {
+    pickupLife: 16,
+    autoCollectRatio: 0.75,
+    maxPickups: 140,
+    towerXpRatio: 0.7,
+    marketRates: { sell: 0.45, buy: 1.6 },
+    itemDropChance: 0.018,
+  },
+
+  legacy: {
+    points: (w: number, kills: number, bosses: number) =>
+      Math.floor(w * 1.2 + Math.pow(w, 1.25) * 0.6 + kills / 40 + bosses * 5),
+  },
+
+  day: { length: 240 },
+} as const

@@ -1,0 +1,43 @@
+import type { World } from '../core/World'
+import { BALANCE } from '../data/balance'
+import { TROOPS } from '../data/troops'
+import type { Cost, TroopId } from '../data/types'
+import type { Unit } from '../entities/Unit'
+import { BUILDINGS } from '../data/buildings'
+import { scaleCost } from '../entities/Building'
+
+export function troopLock(w: World, id: TroopId): string | null {
+  const r = TROOPS[id].req
+  if (r.legacy && !w.opts.legacy[r.legacy]) return 'Libere na Árvore de Legado'
+  if (r.castle && w.castle.level < r.castle) return `Requer ${BALANCE.castle.names[r.castle - 1]}`
+  if (r.barracks && w.bestLevel('quartel') < r.barracks) return `Requer Quartel nível ${r.barracks}`
+  if (r.building && !w.bestLevel(r.building)) return `Requer ${BUILDINGS[r.building].name}`
+  return null
+}
+
+export function recruitCost(w: World, id: TroopId): Cost {
+  // o preço acompanha a força recebida das construções para manter o recrutamento uma decisão
+  return scaleCost(TROOPS[id].cost, 1 + Math.max(0, w.wave.n - 5) * 0.012)
+}
+
+export function recruit(w: World, id: TroopId): string | null {
+  const lock = troopLock(w, id)
+  if (lock) return lock
+  if (w.popUsed + TROOPS[id].pop > w.popMax) return 'Limite do exército atingido'
+  const c = recruitCost(w, id)
+  if (!w.canAfford(c)) return 'Recursos insuficientes'
+  w.pay(c)
+  const from = w.buildings.find(b => b.type === (id === 'montado' ? 'estabulo' : 'quartel') && b.ready) ?? w.castle
+  w.addSoldier(id, from.x, from.z + from.hd + 1.5, 1 + Math.floor(Math.max(0, w.bestLevel('quartel') - 1) / 2))
+  w.stats.recruited++
+  w.sfx('pronto', from.x, from.z)
+  return null
+}
+
+export function dismiss(w: World, u: Unit) {
+  if (!u.alive || u.summoned) return
+  const c = scaleCost(TROOPS[u.def as TroopId].cost, BALANCE.army.refund)
+  for (const k of Object.keys(c) as (keyof Cost)[]) w.res[k] += c[k]!
+  u.alive = false
+  w.emit({ t: 'dust', x: u.x, z: u.z, n: 5 })
+}

@@ -1,0 +1,14 @@
+node_modules
+.nuxt
+.output
+.data
+.nitro
+.cache
+.vercel
+dist
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+test-results

@@ -1,0 +1,591 @@
+import type { World } from '../core/World'
+import { BALANCE } from '../data/balance'
+import { TROOPS } from '../data/troops'
+import type { TroopId } from '../data/types'
+import { ALLY, FOE, type Actor } from '../entities/Actor'
+import type { Building } from '../entities/Building'
+import type { DamageType, Projectile } from '../entities/Projectile'
+import { applySoldierStats } from '../entities/Soldier'
+import type { Unit } from '../entities/Unit'
+import { wrapAngle } from '../core/math'
+import { pointToActor } from './CollisionSystem'
+import { dropLoot } from './LootSystem'
+import { gainXp } from './ProgressionSystem'
+
+export interface DamageSource {
+  type: DamageType
+  /** ator que causou o dano (para retaliação, espinhos, roubo de vida) */
+  from?: Actor | null
+  hero?: boolean
+  tower?: boolean
+  skill?: boolean
+  crit?: boolean
+  pure?: boolean
+  siege?: number
+  melee?: boolean
+  dot?: boolean
+  /** origem do golpe, usada pela defesa frontal dos escudeiros */
+  ox?: number
+  oz?: number
+}
+
+export interface Zone {
+  kind: 'chuva' | 'armadilha' | 'gelo' | 'meteoro' | 'chamas'
+  x: number
+  z: number
+  r: number
+  t: number
+  total: number
+  tick: number
+  every: number
+  dmg: number
+  type: DamageType
+  id: number
+}
+let zoneId = 1
+
+export function addZone(w: World, kind: Zone['kind'], x: number, z: number, r: number, t: number, every: number, dmg: number, type: DamageType) {
+  w.zones.push({ kind, x, z, r, t, total: t, tick: every, every, dmg, type, id: zoneId++ })
+}
+
+const tmp: Actor[] = []
+const tmp2: Actor[] = []
+
+export function damage(w: World, a: Actor, amount: number, src: DamageSource): number {
+  if (!a.alive || amount <= 0) return 0
+  let v = amount
+
+  if (a.kind === 'hero') {
+    const h = w.hero
+    if (h.invulnT > 0) return 0
+    h.lastHitT = 0
+    if (h.cls === 'guerreiro') {
+      const n = w.hash.query(h.x, h.z, 6, FOE, tmp2)
+      v *= 1 - Math.min(0.3, Math.floor(n / 3) * 0.1)
+    }
+    if (h.buffT > 0 && h.cls === 'paladino') v *= 0.8
+  } else if (a.kind === 'soldier') {
+    if (w.hero.alive && w.hero.cls === 'paladino') {
+      const dx = a.x - w.hero.x
+      const dz = a.z - w.hero.z
+      if (dx * dx + dz * dz < 144) v *= 0.8
+    }
+    if (w.formation === 'parede' && w.command !== 'atacar') v *= 0.75
+  } else if (a.kind === 'building') {
+    v *= src.siege ?? 1
+    if ((a as Building).def.walkable) v *= 0.2
+  } else {
+    const u = a as Unit
+    if (u.ai === 'shield' && !src.dot && !src.pure && src.ox !== undefined && u.stunT <= 0 && u.freezeT <= 0) {
+      const ang = Math.atan2(src.ox - u.x, src.oz! - u.z)
+      if (Math.abs(wrapAngle(ang - u.rot)) < 1.05) {
+        v *= 1 - BALANCE.combat.shieldFrontReduction
+        w.sfx('escudo', u.x, u.z)
+      }
+    }
+    if (u.camp && !u.target && src.from) u.target = src.from
+    if (src.crit && src.hero && u.slowT > 0 && w.synergies.has('estilhaco')) v *= 1.5
+  }
+
+  if (!src.pure) v = (v * BALANCE.combat.armorK) / (BALANCE.combat.armorK + Math.max(0, a.armor))
+  if (a.shield > 0) {
+    const s = Math.min(a.shield, v)
+    a.shield -= s
+    v -= s
+    if (a.shield <= 0.01 && a.kind === 'hero' && w.synergies.has('bastiao')) {
+      explode(w, a.x, a.z, 5, w.hero.stats.dmg * 1.5, 'sagrado', { hero: true })
+    }
+    if (v <= 0) {
+      a.flash = Math.max(a.flash, 0.4)
+      return 0
+    }
+  }
+  a.hp -= v
+  a.flash = 1
+  const y = a.kind === 'building' ? (a as Building).def.height * 0.6 : 2 * ((a as Unit).scale || 1)
+  if (a.team === FOE || a.kind === 'hero') w.emit({ t: 'dmg', x: a.x, y, z: a.z, v, crit: !!src.crit, type: src.type, team: a.team, hero: !!src.hero })
+  if (src.hero && a.team === FOE) w.stats.damage += v
+
+  if (src.melee && src.from?.alive && a.kind !== 'enemy') {
+    const thorns = a.kind === 'hero' ? w.effect('thorns') * 0.25 : a.kind === 'building' && (a as Building).type === 'barricada' ? 0.35 : 0
+    if (thorns > 0) damage(w, src.from, amount * thorns, { type: 'fisico', pure: true, dot: true, hero: a.kind === 'hero' })
+  }
+  if (a.hp <= 0) kill(w, a, src)
+  return v
+}
+
+export function kill(w: World, a: Actor, src: DamageSource) {
+  if (!a.alive) return
+  a.hp = 0
+  a.alive = false
+  if (a.kind === 'hero') {
+    onHeroDeath(w)
+  } else if (a.kind === 'building') {
+    const b = a as Building
+    w.emit({ t: 'collapse', b })
+    w.sfx('destruir', b.x, b.z)
+    w.emit({ t: 'shake', v: b.type === 'castelo' ? 1.2 : 0.35 })
+    if (b === w.castle) {
+      w.over = true
+      w.emit({ t: 'gameover' })
+      return
+    }
+    w.removeBuilding(b)
+    w.recalc()
+    if (b.type !== 'muralha' && b.type !== 'barricada' && b.type !== 'espinhos') w.notice(`${b.def.name} destruída!`, 'ruim', b.def.icon)
+  } else if (a.kind === 'soldier') {
+    const u = a as Unit
+    w.emit({ t: 'death', unit: u })
+    w.sfx('morte', u.x, u.z)
+    if (!u.summoned) w.fallen.push({ def: u.def as TroopId, level: u.level, t: 25 })
+  } else {
+    onEnemyKilled(w, a as Unit, src)
+  }
+}
+
+function onHeroDeath(w: World) {
+  const h = w.hero
+  if (w.effect('secondwind') && h.secondCd <= 0) {
+    h.alive = true
+    h.hp = h.maxHp * 0.5
+    h.secondCd = 120
+    h.invulnT = 2
+    w.emit({ t: 'pillar', x: h.x, z: h.z, r: 3, color: 0xffe08a })
+    w.sfx('cura')
+    w.notice('Segundo Fôlego!', 'epico', 'angel-wings')
+    return
+  }
+  const B = BALANCE.hero
+  h.deaths++
+  const temple = w.bestLevel('templo')
+  h.respawnTotal = h.respawnT = Math.min(B.respawnMax, B.respawnBase + B.respawnPerDeath * (h.deaths - 1)) * (1 - temple * 0.08)
+  h.shield = 0
+  h.dashT = h.dodgeT = 0
+  h.windup = -1
+  w.sfx('heroi_morte')
+  w.emit({ t: 'shake', v: 0.6 })
+  w.notice('O herói tombou. A fortaleza resiste!', 'ruim', 'broken-shield')
+}
+
+function onEnemyKilled(w: World, u: Unit, src: DamageSource) {
+  w.stats.kills++
+  w.emit({ t: 'death', unit: u })
+  w.sfx('morte', u.x, u.z)
+  const k = src.tower && !src.hero ? BALANCE.economy.towerXpRatio : 1
+  gainXp(w, u.xpValue * k)
+  dropLoot(w, u)
+  // experiência para quem deu o golpe e para os soldados ao redor
+  const n = w.hash.query(u.x, u.z, 9, ALLY, tmp)
+  for (let i = 0; i < n; i++) {
+    const s = tmp[i]!
+    if (s.kind === 'soldier') gainSoldierXp(w, s as Unit, (u.xpValue * (s === src.from ? 1 : 0.35)) | 0)
+  }
+  const ex = w.effect('explode')
+  if (ex && src.hero && !src.dot) {
+    const fire = w.synergies.has('incendio')
+    const r = (2.6 + ex * 0.6) * (fire ? 1.7 : 1)
+    const x = u.x
+    const z = u.z
+    w.after(0.08, () => explode(w, x, z, r, w.hero.stats.dmg * (0.45 + 0.3 * ex), fire ? 'fogo' : 'fisico', { hero: true, dot: true }, fire, w.synergies.has('praga')))
+  }
+}
+
+export function gainSoldierXp(w: World, s: Unit, v: number) {
+  if (s.summoned || s.level >= BALANCE.army.maxLevel) return
+  s.xp += v
+  const need = BALANCE.army.xpPerLevel(s.level)
+  if (s.xp >= need) {
+    s.xp -= need
+    s.level++
+    applySoldierStats(s, w.army)
+    s.hp = Math.min(s.maxHp, s.hp + s.maxHp * 0.4)
+    w.emit({ t: 'ring', x: s.x, z: s.z, r: 1.8, color: 0xffd76a })
+  }
+}
+
+export function heal(w: World, a: Actor, v: number, show = true) {
+  if (!a.alive || a.hp >= a.maxHp) return
+  const real = Math.min(v, a.maxHp - a.hp)
+  a.hp += real
+  if (show && real >= 1) w.emit({ t: 'heal', x: a.x, z: a.z, v: real })
+}
+
+export function applyEffect(w: World, a: Actor, type: DamageType, power: number, base: number) {
+  if (a.kind !== 'enemy') {
+    if (type === 'fogo' && a.kind !== 'building') {
+      const u = a as Unit
+      if (a.kind === 'soldier') {
+        u.burnT = 2
+        u.burnDps = Math.max(u.burnDps, base * 0.12)
+      }
+    }
+    return
+  }
+  const u = a as Unit
+  const bossK = u.boss ? 0.45 : 1
+  switch (type) {
+    case 'fogo':
+      u.burnT = 3
+      u.burnDps = Math.max(u.burnDps, base * 0.28 * power)
+      break
+    case 'gelo':
+      u.slowT = Math.max(u.slowT, 2)
+      u.slowF = Math.min(u.slowT > 0 ? u.slowF : 1, 1 - Math.min(0.65, 0.35 + 0.08 * power) * bossK)
+      break
+    case 'veneno':
+      u.poisonT = 5
+      u.poisonDps = Math.min(u.poisonDps + base * 0.16 * power, base * 1.6 * power)
+      break
+    case 'raio':
+      if (!u.boss) u.stunT = Math.max(u.stunT, 0.25)
+      break
+  }
+}
+
+export function knock(a: Actor, fx: number, fz: number, force: number) {
+  if (a.kind === 'building' || a.kind === 'hero') return
+  const u = a as Unit
+  const m = u.boss ? 0 : u.radius > 1 ? 0.25 : 1
+  const dx = u.x - fx
+  const dz = u.z - fz
+  const d = Math.sqrt(dx * dx + dz * dz) || 1
+  u.kx += (dx / d) * force * m
+  u.kz += (dz / d) * force * m
+}
+
+/** Explosão contra inimigos do jogador. */
+export function explode(w: World, x: number, z: number, r: number, dmg: number, type: DamageType, src: Omit<DamageSource, 'type'>, burn = false, plague = false) {
+  w.emit({ t: 'boom', x, z, r, type })
+  w.sfx('explosao', x, z)
+  const list: Actor[] = []
+  w.hash.query(x, z, r, FOE, list)
+  for (const a of list) {
+    damage(w, a, dmg, { type, ...src })
+    knock(a, x, z, 5)
+    if (burn || type === 'fogo') applyEffect(w, a, 'fogo', 1, dmg)
+    if (type === 'gelo') applyEffect(w, a, 'gelo', 2, dmg)
+    if (plague) applyEffect(w, a, 'veneno', 1, dmg)
+  }
+}
+
+/** Raio que salta entre inimigos. */
+export function chainLightning(w: World, from: { x: number; z: number; y: number }, first: Actor, jumps: number, dmg: number, src: Omit<DamageSource, 'type'>) {
+  const pts = [from.x, from.y, from.z]
+  const seen = new Set<number>()
+  let cur: Actor | null = first
+  let v = dmg
+  for (let i = 0; i <= jumps && cur; i++) {
+    seen.add(cur.id)
+    pts.push(cur.x, 1.3, cur.z)
+    const cx: number = cur.x
+    const cz: number = cur.z
+    damage(w, cur, v, { type: 'raio', ...src })
+    applyEffect(w, cur, 'raio', 1, v)
+    v *= 0.8
+    cur = w.hash.nearest(cx, cz, 7, FOE, a => !seen.has(a.id))
+  }
+  w.emit({ t: 'beam', pts, color: 0x9fd8ff })
+  w.sfx('raio', from.x, from.z)
+}
+
+/** Efeitos de ataque do herói: fogo, gelo, veneno, raio, execução, roubo de vida. */
+export function heroHit(w: World, a: Actor, mul: number, opts: { type?: DamageType; skill?: boolean; melee?: boolean; ox?: number; oz?: number; proc?: number } = {}) {
+  const h = w.hero
+  const s = h.stats
+  const crit = w.rng.chance(s.crit)
+  let v = s.dmg * mul * (crit ? s.critDmg : 1) * (opts.skill ? s.skill : 1)
+  if (h.buffT > 0 && h.cls === 'guerreiro') v *= 1.35
+  const u = a as Unit
+  const dealt = damage(w, a, v, { type: opts.type ?? 'fisico', from: h, hero: true, skill: opts.skill, crit, melee: false, ox: opts.ox ?? h.x, oz: opts.oz ?? h.z })
+  if (crit) w.emit({ t: 'shake', v: 0.06 })
+  if (s.lifesteal > 0 && dealt > 0) heal(w, h, dealt * s.lifesteal, false)
+  const proc = opts.proc ?? 1
+  if (w.effect('flame')) applyEffect(w, a, 'fogo', w.effect('flame') * proc, s.dmg)
+  if (w.effect('frost')) applyEffect(w, a, 'gelo', w.effect('frost'), s.dmg)
+  if (w.effect('poison')) applyEffect(w, a, 'veneno', w.effect('poison') * proc, s.dmg)
+  const shock = w.effect('shock')
+  if (shock && w.rng.chance((0.17 + shock * 0.08) * proc * (w.synergies.has('tempestade') ? 2 : 1))) {
+    const next = w.hash.nearest(a.x, a.z, 7, FOE, o => o !== a)
+    if (next) chainLightning(w, { x: a.x, y: 1.3, z: a.z }, next, w.synergies.has('corrente') ? 4 : 0, s.dmg * (0.5 + shock * 0.12), { hero: true, dot: true })
+  }
+  const exe = w.effect('execute')
+  if (exe && u.alive && !u.boss && u.hp < u.maxHp * (BALANCE.combat.executeThreshold + exe * 0.03)) {
+    kill(w, u, { type: 'fisico', hero: true, from: h })
+    w.emit({ t: 'spark', x: u.x, y: 1.4, z: u.z, type: 'veneno' })
+    if (w.synergies.has('ceifador')) heal(w, h, h.maxHp * 0.06)
+  }
+}
+
+/* ------------------------------------------------------------------ ataques de unidades */
+
+/** Momento do impacto de um ataque de soldado ou inimigo. */
+export function resolveUnitAttack(w: World, u: Unit) {
+  const t = u.windTarget
+  u.windTarget = null
+  if (!t || !t.alive) return
+  let dmg = u.dmg
+  if (u.boss && u.boss.rageT > 0) dmg *= 1.25
+  if (u.ai === 'healer' && t.team === ALLY) {
+    heal(w, t, u.dmg)
+    w.emit({ t: 'beam', pts: [u.x, 2, u.z, t.x, 1.2, t.z], color: 0xfff0a8 })
+    w.sfx('cura', u.x, u.z)
+    return
+  }
+  if (u.projectile) {
+    fireAt(w, u, t, dmg)
+    return
+  }
+  const gap = pointToActor(u.x, u.z, t) - u.radius
+  if (gap > u.range + 1.6) return
+  if (u.def === 'lanceiro' && t.kind === 'enemy' && (t as Unit).ai === 'cavalry') dmg *= 2
+  if (u.chargeT > 0) {
+    dmg *= 2.5
+    u.chargeT = 0
+    knock(t, u.x, u.z, 9)
+    w.emit({ t: 'dust', x: t.x, z: t.z, n: 8 })
+  }
+  const src: DamageSource = { type: 'fisico', from: u, siege: u.siege, melee: true, ox: u.x, oz: u.z }
+  if (u.splash > 0) {
+    const fx = u.x + Math.sin(u.rot) * (u.range * 0.7 + u.radius)
+    const fz = u.z + Math.cos(u.rot) * (u.range * 0.7 + u.radius)
+    w.emit({ t: 'dust', x: fx, z: fz, n: 14 })
+    w.emit({ t: 'ring', x: fx, z: fz, r: u.splash, color: 0xc9b48a })
+    w.emit({ t: 'shake', v: 0.12 })
+    const list: Actor[] = []
+    w.hash.query(fx, fz, u.splash, 1 - u.team, list)
+    if (!list.includes(t)) list.push(t)
+    for (const a of list) {
+      damage(w, a, dmg, src)
+      knock(a, u.x, u.z, 6)
+    }
+  } else {
+    damage(w, t, dmg, src)
+    w.emit({ t: 'spark', x: (u.x + t.x) / 2, y: 1.2, z: (u.z + t.z) / 2, type: 'fisico' })
+  }
+  w.sfx(w.rng.chance(0.5) ? 'espada' : 'impacto', u.x, u.z)
+}
+
+const SPEED: Record<string, number> = { flecha: 30, bala: 24, fogo: 19, gelo: 22, raio: 40, veneno: 18, arcano: 19, pedra: 15, luz: 24, osso: 18 }
+
+export function fireAt(w: World, u: Actor & { projectile?: Projectile['kind']; splash?: number; siege?: number; scale?: number; flying?: boolean }, t: Actor, dmg: number) {
+  const p = w.freeProjectile()
+  p.active = true
+  p.kind = u.projectile!
+  p.team = u.team
+  p.source = u
+  p.dmg = dmg
+  p.splash = u.splash ?? 0
+  p.siege = u.siege ?? 1
+  p.speed = SPEED[p.kind]!
+  const y0 = w.map.height(u.x, u.z) + (u.flying ? 4 : 1.5 * (u.scale ?? 1))
+  launch(w, p, u.x, y0, u.z, t)
+  if (p.kind === 'fogo') p.effect = 'fogo'
+  if (p.kind === 'flecha') w.sfx('flecha', u.x, u.z)
+  else if (p.kind === 'pedra') w.sfx('canhao', u.x, u.z)
+  else w.sfx('magia', u.x, u.z)
+}
+
+export function launch(w: World, p: Projectile, x: number, y: number, z: number, t: Actor) {
+  p.x = p.px = p.sx = x
+  p.y = p.py = p.sy = y
+  p.z = p.pz = p.sz = z
+  p.target = t
+  p.t = 0
+  aimAt(w, p, t)
+  const d = Math.sqrt((p.tx - x) ** 2 + (p.tz - z) ** 2)
+  p.dur = Math.max(0.12, d / p.speed)
+  if (p.kind === 'pedra' || p.kind === 'bala' || p.kind === 'veneno') {
+    p.mode = 'lob'
+    p.arc = p.kind === 'pedra' ? 3 + d * 0.28 : 0.8 + d * 0.1
+    // prevê o movimento do alvo
+    if (t.kind !== 'building') {
+      const u = t as Unit
+      p.tx += u.vx * p.dur * 0.8
+      p.tz += u.vz * p.dur * 0.8
+    }
+  } else {
+    p.mode = 'homing'
+    p.arc = p.kind === 'flecha' ? d * 0.06 : 0
+  }
+}
+
+function aimAt(w: World, p: Projectile, t: Actor) {
+  p.tx = t.x
+  p.tz = t.z
+  p.ty = w.map.height(t.x, t.z) + (t.kind === 'building' ? (t as Building).def.height * 0.4 : (t as Unit).flying ? 3.4 : 1.1 * ((t as Unit).scale || 1))
+}
+
+export function updateProjectiles(w: World, dt: number) {
+  const list: Actor[] = []
+  for (const p of w.projectiles) {
+    if (!p.active) continue
+    if (p.mode === 'line') {
+      p.x += p.vx * dt
+      p.z += p.vz * dt
+      const ground = w.map.height(p.x, p.z)
+      p.y += (ground + 1.2 - p.y) * Math.min(1, dt * 6)
+      p.life -= dt
+      const n = w.hash.query(p.x, p.z, 0.35 * p.size + 0.25, 1 - p.team, list)
+      for (let i = 0; i < n && p.active; i++) {
+        const a = list[i]!
+        if (p.hit.has(a.id)) continue
+        p.hit.add(a.id)
+        if (p.splash > 0) {
+          impact(w, p, a)
+          p.active = false
+        } else {
+          if (p.hero) heroHit(w, a, p.dmg, { skill: p.skill, ox: p.x - p.vx * 0.05, oz: p.z - p.vz * 0.05, type: p.effect ?? 'fisico' })
+          else damage(w, a, p.dmg, { type: 'fisico', from: p.source, ox: p.x - p.vx * 0.05, oz: p.z - p.vz * 0.05 })
+          w.emit({ t: 'spark', x: p.x, y: p.y, z: p.z, type: p.effect ?? 'fisico' })
+          w.sfx('flecha_hit', p.x, p.z)
+          if (p.pierce-- <= 0) p.active = false
+        }
+      }
+      if (p.active && (p.life <= 0 || ground > 7)) {
+        if (p.splash > 0) impact(w, p, null)
+        p.active = false
+      }
+      continue
+    }
+    if (p.mode === 'homing' && p.target?.alive) aimAt(w, p, p.target)
+    p.t += dt
+    const k = Math.min(1, p.t / p.dur)
+    p.x = p.sx + (p.tx - p.sx) * k
+    p.z = p.sz + (p.tz - p.sz) * k
+    p.y = p.sy + (p.ty - p.sy) * k + Math.sin(k * Math.PI) * p.arc
+    if (k >= 1) {
+      impact(w, p, p.mode === 'homing' && p.target?.alive ? p.target : null)
+      p.active = false
+    }
+  }
+}
+
+function impact(w: World, p: Projectile, direct: Actor | null) {
+  const type: DamageType = p.effect ?? (p.kind === 'fogo' ? 'fogo' : p.kind === 'gelo' ? 'gelo' : p.kind === 'arcano' || p.kind === 'osso' ? 'arcano' : p.kind === 'luz' ? 'sagrado' : p.kind === 'veneno' ? 'veneno' : 'fisico')
+  const src: DamageSource = { type, from: p.source, tower: p.tower, siege: p.siege, ox: p.sx, oz: p.sz }
+  if (p.splash > 0) {
+    w.emit({ t: 'boom', x: p.x, z: p.z, r: p.splash, type })
+    w.sfx(type === 'fisico' ? 'explosao' : type === 'gelo' ? 'gelo' : type === 'fogo' ? 'fogo' : 'magia', p.x, p.z)
+    const list: Actor[] = []
+    w.hash.query(p.x, p.z, p.splash, 1 - p.team, list)
+    for (const a of list) {
+      if (p.hero) {
+        heroHit(w, a, p.dmg, { type, skill: p.skill, ox: p.sx, oz: p.sz, proc: 0.7 })
+        if (type === 'fogo') applyEffect(w, a, 'fogo', 1.4, w.hero.stats.dmg * p.dmg)
+      } else {
+        damage(w, a, p.dmg, src)
+        if (p.effect) applyEffect(w, a, p.effect, p.effectPower, p.dmg)
+      }
+      if (p.kind === 'pedra' || p.kind === 'bala') knock(a, p.x, p.z, 7)
+    }
+    if (p.team === FOE) {
+      for (const b of w.buildings.slice()) if (b.alive && pointToActor(p.x, p.z, b) < p.splash) damage(w, b, p.dmg, src)
+    }
+    return
+  }
+  if (!direct) return
+  if (p.hero) heroHit(w, direct, p.dmg, { type, skill: p.skill, ox: p.sx, oz: p.sz })
+  else {
+    damage(w, direct, p.dmg, src)
+    if (p.effect) applyEffect(w, direct, p.effect, p.effectPower, p.dmg)
+  }
+  w.emit({ t: 'spark', x: p.x, y: p.y, z: p.z, type })
+  if (p.kind === 'flecha') w.sfx('flecha_hit', p.x, p.z)
+}
+
+/* ------------------------------------------------------------------ zonas e estados */
+
+export function updateZones(w: World, dt: number) {
+  if (!w.zones.length) return
+  const list: Actor[] = []
+  for (const zn of w.zones) {
+    zn.t -= dt
+    zn.tick -= dt
+    if (zn.kind === 'armadilha') {
+      if (zn.tick <= 0 && w.hash.query(zn.x, zn.z, zn.r * 0.45, FOE, list) && list.some(a => !(a as Unit).flying)) {
+        zn.t = 0
+        w.hash.query(zn.x, zn.z, zn.r, FOE, list)
+        w.emit({ t: 'boom', x: zn.x, z: zn.z, r: zn.r, type: 'fisico' })
+        w.sfx('explosao', zn.x, zn.z)
+        for (const a of list) {
+          heroHit(w, a, zn.dmg, { skill: true })
+          const u = a as Unit
+          if (!u.boss) u.stunT = Math.max(u.stunT, 1.6)
+        }
+      }
+    } else if (zn.kind === 'meteoro') {
+      if (zn.t <= 0) {
+        w.hash.query(zn.x, zn.z, zn.r, FOE, list)
+        w.emit({ t: 'boom', x: zn.x, z: zn.z, r: zn.r, type: 'fogo' })
+        w.emit({ t: 'shake', v: 0.3 })
+        w.sfx('explosao', zn.x, zn.z)
+        for (const a of list) {
+          heroHit(w, a, zn.dmg, { skill: true, type: 'fogo', proc: 0.5 })
+          applyEffect(w, a, 'fogo', 1.5, w.hero.stats.dmg)
+          knock(a, zn.x, zn.z, 6)
+        }
+      }
+    } else if (zn.tick <= 0) {
+      zn.tick += zn.every
+      w.hash.query(zn.x, zn.z, zn.r, FOE, list)
+      for (const a of list) {
+        heroHit(w, a, zn.dmg, { skill: true, type: zn.type, proc: 0.35 })
+        if (zn.type === 'gelo') applyEffect(w, a, 'gelo', 2, 1)
+      }
+      if (zn.kind === 'chuva') w.sfx('flecha_hit', zn.x, zn.z)
+    }
+  }
+  w.zones = w.zones.filter(z => z.t > 0)
+}
+
+export function updateStatus(w: World, dt: number) {
+  const tick = (u: Unit) => {
+    u.flash = Math.max(0, u.flash - dt * 6)
+    u.slowT -= dt
+    if (u.slowT <= 0) u.slowF = 1
+    u.stunT -= dt
+    u.freezeT -= dt
+    u.tauntT -= dt
+    u.hasteT -= dt
+    if (u.burnT > 0 || u.poisonT > 0) {
+      u.burnT -= dt
+      u.poisonT -= dt
+      u.dotT -= dt
+      if (u.dotT <= 0) {
+        u.dotT = 0.5
+        const isFoe = u.team === FOE
+        if (u.burnT > 0) damage(w, u, u.burnDps * 0.5, { type: 'fogo', dot: true, hero: isFoe, pure: false })
+        if (u.alive && u.poisonT > 0) damage(w, u, u.poisonDps * 0.5, { type: 'veneno', dot: true, pure: true, hero: isFoe })
+      }
+      if (u.burnT <= 0) u.burnDps = 0
+      if (u.poisonT <= 0) u.poisonDps = 0
+    }
+    if (u.ghostT > 0 && (u.ghostT -= dt) <= 0 && u.alive) {
+      u.alive = false
+      w.emit({ t: 'death', unit: u })
+    }
+  }
+  const h = w.hero
+  const aura = w.effect('aura')
+  const legion = w.synergies.has('legiao')
+  const auraRegen = aura * (0.8 + h.level * 0.08) * (legion ? 2 : 1)
+  const pal = h.cls === 'paladino' && h.alive
+  for (const u of w.soldiers) {
+    if (!u.alive) continue
+    tick(u)
+    if (!u.alive) continue
+    let r = w.army.regen
+    const dx = u.x - h.x
+    const dz = u.z - h.z
+    const near = dx * dx + dz * dz < 144
+    if (aura && h.alive && (legion || near)) r += auraRegen
+    if (pal && near) r += 1.2 + h.level * 0.12
+    if (w.wave.phase === 'prep') r += u.maxHp * BALANCE.army.restRegen
+    if (r > 0) u.hp = Math.min(u.maxHp, u.hp + r * dt)
+    u.shield = Math.max(0, u.shield - dt * 4)
+  }
+  for (const u of w.enemies) if (u.alive) tick(u)
+  h.flash = Math.max(0, h.flash - dt * 6)
+}
+
+export const troopName = (id: TroopId) => TROOPS[id].name

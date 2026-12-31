@@ -1,0 +1,90 @@
+import type { World } from '../core/World'
+import { BALANCE } from '../data/balance'
+import type { Rarity } from '../data/types'
+import { RARITIES, UPGRADE_MAP, UPGRADES, type UpgradeDef } from '../data/upgrades'
+import { heal } from './CombatSystem'
+
+export function gainXp(w: World, v: number) {
+  const h = w.hero
+  h.xp += v * (1 + (w.mods.xpPct ?? 0) / 100)
+  let need = BALANCE.hero.xpForLevel(h.level)
+  while (h.xp >= need) {
+    h.xp -= need
+    h.level++
+    w.pendingLevels++
+    need = BALANCE.hero.xpForLevel(h.level)
+    w.recalc()
+    if (h.alive) {
+      h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.35)
+      h.mana = Math.min(h.stats.mana, h.mana + h.stats.mana * 0.5)
+    }
+    w.emit({ t: 'levelup' })
+    w.emit({ t: 'pillar', x: h.x, z: h.z, r: 2.2, color: 0xffd76a })
+    w.sfx('nivel')
+  }
+}
+
+/** Sorteia três cartas distintas respeitando raridade, classe e limite de acúmulo. */
+export function rollCards(w: World): UpgradeDef[] {
+  const luck = w.mods.luck ?? 0
+  const weight = (r: Rarity) => {
+    const b = RARITIES[r].weight
+    return r === 'comum' ? b / (1 + luck * 0.12) : r === 'incomum' ? b : b * (1 + luck * 0.14 + w.hero.level * 0.012)
+  }
+  const pool = UPGRADES.filter(u => (w.cards[u.id] ?? 0) < u.max && (!u.classes || u.classes.includes(w.hero.cls))
+    && (u.instant !== 'golem' && u.instant !== 'soldado' && u.instant !== 'soldados3' && u.instant !== 'cavaleiros' || w.soldiers.length < BALANCE.army.hardCap))
+  const out: UpgradeDef[] = []
+  while (out.length < 3 && pool.length) {
+    // primeiro a raridade, depois a carta: a quantidade de cartas por raridade não distorce as chances
+    const present = [...new Set(pool.map(p => p.rarity))]
+    const r = w.rng.weighted(present, weight)!
+    const c = w.rng.pick(pool.filter(p => p.rarity === r))
+    out.push(c)
+    pool.splice(pool.indexOf(c), 1)
+  }
+  return out
+}
+
+export function openCards(w: World) {
+  if (w.pendingLevels > 0 && !w.cardChoices) {
+    w.rerolls = 1
+    w.cardChoices = rollCards(w)
+  }
+}
+
+export const rerollCost = (w: World) => 15 + w.hero.level * 8
+
+export function rerollCards(w: World): boolean {
+  const c = rerollCost(w)
+  if (!w.cardChoices || w.rerolls <= 0 || w.res.gold < c) return false
+  w.res.gold -= c
+  w.rerolls--
+  w.cardChoices = rollCards(w)
+  return true
+}
+
+export function chooseCard(w: World, id: string) {
+  const c = UPGRADE_MAP[id]
+  if (!c || !w.cardChoices?.includes(c)) return
+  w.cardChoices = null
+  w.pendingLevels = Math.max(0, w.pendingLevels - 1)
+  w.cards[id] = (w.cards[id] ?? 0) + 1
+  w.stats.cards++
+  const h = w.hero
+  const hp0 = h.maxHp
+  w.recalc()
+  if (h.alive && h.maxHp > hp0) h.hp += h.maxHp - hp0 > 0 ? Math.min(h.maxHp - h.hp, h.maxHp - hp0) : 0
+  const tier = 1 + Math.floor(w.wave.n / 12)
+  switch (c.instant) {
+    case 'soldado': w.addSoldier(w.wave.n > 8 ? 'espadachim' : 'recruta', h.x + 2, h.z + 1, tier); break
+    case 'soldados3': for (let i = 0; i < 3; i++) w.addSoldier('espadachim', h.x + i - 1, h.z + 2, tier); break
+    case 'cavaleiros': for (let i = 0; i < 2; i++) w.addSoldier('cavaleiro', h.x + i * 2 - 1, h.z + 2, tier); break
+    case 'golem': w.addSoldier('golem', h.x + 2, h.z + 2, tier); break
+    case 'ouro': w.gain({ gold: 45 + w.wave.n * 14 }); break
+    case 'cura': heal(w, h, h.maxHp); break
+    case 'reparo':
+      for (const b of w.buildings) b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.35)
+      break
+  }
+  w.sfx('carta')
+}

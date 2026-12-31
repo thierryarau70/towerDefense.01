@@ -1,0 +1,57 @@
+import { BALANCE } from '../data/balance'
+import { HEROES, type HeroClassDef } from '../data/heroes'
+import type { ClassId, SkillSlot } from '../data/types'
+import { ALLY, Actor } from './Actor'
+
+export interface HeroStats {
+  dmg: number; armor: number; speed: number; interval: number; range: number; crit: number; critDmg: number
+  regen: number; lifesteal: number; mana: number; manaRegen: number; cdr: number; skill: number; pickup: number
+}
+
+export class Hero extends Actor {
+  cls: ClassId
+  def: HeroClassDef
+  level = 1
+  xp = 0
+  mana = 0
+  energy = BALANCE.hero.energyMax as number
+  stats!: HeroStats
+  cds: Record<SkillSlot, number> = { q: 0, e: 0, c: 0, r: 0 }
+  atkCd = 0
+  windup = -1
+  aimRot = 0
+  combo = 0
+  heading = Math.PI
+  vx = 0
+  vz = 0
+  dodgeT = 0
+  dashT = 0
+  dashKind: 'esquiva' | 'investida' = 'esquiva'
+  dashHit = new Set<number>()
+  dvx = 0
+  dvz = 0
+  invulnT = 0
+  buffT = 0
+  shieldCd = 0
+  summonCd = 6
+  meteorCd = 5
+  secondCd = 0
+  respawnT = 0
+  respawnTotal = 1
+  deaths = 0
+  lastHitT = 99
+  walk = 0
+  move = 0
+  attackAnim = 0
+  attackDur = 0.4
+  castAnim = 0
+
+  constructor(cls: ClassId) {
+    super()
+    this.kind = 'hero'
+    this.team = ALLY
+    this.cls = cls
+    this.def = HEROES[cls]
+    this.radius = 0.65
+  }
+}

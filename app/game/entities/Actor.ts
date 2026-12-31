@@ -1,0 +1,36 @@
+export type ActorKind = 'hero' | 'soldier' | 'enemy' | 'building'
+export const ALLY = 0
+export const FOE = 1
+
+let nextId = 1
+export const newId = () => nextId++
+export const bumpId = (id: number) => {
+  if (id >= nextId) nextId = id + 1
+}
+
+/** Base comum a tudo que pode ser alvo de ataques. Classe simples e "plana" para manter o V8 rápido. */
+export class Actor {
+  id = newId()
+  kind: ActorKind = 'enemy'
+  team = FOE
+  x = 0
+  z = 0
+  /** posição no passo anterior, usada na interpolação visual */
+  px = 0
+  pz = 0
+  rot = 0
+  prot = 0
+  radius = 0.5
+  hp = 1
+  maxHp = 1
+  armor = 0
+  shield = 0
+  alive = true
+  /** 1 → 0 depois de receber dano (brilho visual) */
+  flash = 0
+
+  setPos(x: number, z: number) {
+    this.x = this.px = x
+    this.z = this.pz = z
+  }
+}
