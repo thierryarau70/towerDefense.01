@@ -22,6 +22,7 @@ watch(() => [dica.show, dica.x, dica.y], async () => {
     <div v-if="dica.show.tags?.length" class="mt-1.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1"><span v-for="t in dica.show.tags" :key="t[1]" class="flex items-center gap-1.5 text-[1rem] font-bold text-[#fff1cd]"><GIcon :name="t[0]" size="1.55rem" class="text-ouro" />{{ t[1] }}</span></div>
     <div v-if="dica.show.stats?.length" class="mt-1.5 flex justify-center gap-2 pb-0.5"><span v-for="s in dica.show.stats" :key="s.icon" class="cova num flex items-center gap-1.5 px-2.5 py-0.5 text-[1rem]" :class="s.bad && 'text-[#ffb08a]'"><GIcon :name="s.icon" size="1.15rem" :style="{ color: s.icon === 'water-drop' ? '#7fb4ff' : '#e9c878' }" />{{ s.v }}</span></div>
     <p v-if="dica.show.combo" class="m-0 mt-1.5 rounded-md bg-[#0006] px-2 py-1 text-center text-[.9rem] leading-tight text-[#ffe9a6]">{{ dica.show.combo }}</p>
+    <p v-if="dica.show.path" class="m-0 mt-1 rounded-md bg-[#2c1a4a99] px-2 py-1 text-center text-[.9rem] leading-tight text-[#e6d4ff]">{{ dica.show.path }}</p>
     <span class="sr-only">{{ dica.show.text }}</span>
   </div>
   <div v-else-if="dica.show" ref="el" role="tooltip" data-teste="dica" class="placa pointer-events-none fixed z-[60] w-max max-w-[19rem] px-3.5 py-2.5 leading-snug" :style="{ left: `${dica.x + dx}px`, top: `${dica.y}px`, transform: `translate(-50%, ${dica.below ? '0' : '-100%'})` }">

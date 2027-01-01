@@ -4,6 +4,8 @@ import { useAccountStore, saver, type RunResult } from './account'
 import { GameEngine, type Diagnostics } from '~/game/core/GameEngine'
 import { buildHud, type Hud } from '~/game/core/hud'
 import { deserialize } from '~/game/core/Serializer'
+import type { SpecId } from '~/game/data/specs'
+import { chooseSpec, postponeSpec } from '~/game/systems/SpecSystem'
 import type { GameEvent } from '~/game/core/events'
 import type { KeyAction } from '~/game/core/InputManager'
 import { ACHIEVEMENTS, type AchievementDef } from '~/game/data/achievements'
@@ -38,6 +40,8 @@ export const useGameStore = defineStore('jogo', () => {
   const panel = ref<Panel>(null)
   const hud = shallowRef<Hud | null>(null)
   const cards = shallowRef<UpgradeDef[] | null>(null)
+  /** escolha de especialização aberta */
+  const path = ref(false)
   const rerolls = ref(0)
   const selected = ref<number | null>(null)
   const notices = ref<Notice[]>([])
@@ -80,7 +84,7 @@ export const useGameStore = defineStore('jogo', () => {
     debug.value = new URLSearchParams(location.search).has('debug')
     const unlock = () => engine.value?.audio.unlock()
     for (const t of ['pointerup', 'keydown', 'touchend']) window.addEventListener(t, unlock, { once: true })
-    if (import.meta.dev || debug.value) Object.assign(window, { __EB: { damage, engine: engine.value, store: { screen, page, panel, hud, start, resume, toMenu, openPanel, openBuilding, pick } } })
+    if (import.meta.dev || debug.value) Object.assign(window, { __EB: { damage, engine: engine.value, store: { screen, page, panel, hud, start, resume, toMenu, openPanel, openBuilding, pick, pickSpec } } })
     toMenu()
   }
 
@@ -89,12 +93,15 @@ export const useGameStore = defineStore('jogo', () => {
     if (!e?.world || e.mode !== 'jogo') return
     hud.value = buildHud(e)
     cards.value = e.world.cardChoices
+    path.value = !e.world.cardChoices && e.pauses.has('caminho')
     rerolls.value = e.world.rerolls
     if (debug.value) diag.value = { ...e.diag }
     const hp = e.world.castle.hp
     if (hp < castleHp - 1) hurt.value++
     castleHp = hp
-    if (hud.value?.boss && unlocked.value) {
+    // com chefe ou uma janela aberta, a placa espera a vez
+    const busy = !!hud.value?.boss || !!cards.value || path.value || !!panel.value
+    if (busy && unlocked.value) {
       // a placa já estava aberta quando o chefe entrou: volta para a fila
       clearTimeout(toastT)
       queue.unshift(unlocked.value)
@@ -105,7 +112,7 @@ export const useGameStore = defineStore('jogo', () => {
       checkT = now
       const got = account.checkAchievements(e.world)
       queue.push(...got)
-      if (queue.length && !unlocked.value) nextUnlocked()
+      if (queue.length && !unlocked.value && !busy) nextUnlocked()
     }
   }
 
@@ -359,7 +366,7 @@ export const useGameStore = defineStore('jogo', () => {
   /* ---------------------------------------------------------------- painéis */
   function openPanel(p: Panel) {
     const e = engine.value
-    if (!e || screen.value !== 'jogo' || result.value || cards.value) return
+    if (!e || screen.value !== 'jogo' || result.value || cards.value || path.value) return
     if (e.build) e.cancelBuild()
     if (panel.value === p && p !== 'construcao') return closePanel()
     panel.value = p
@@ -427,6 +434,17 @@ export const useGameStore = defineStore('jogo', () => {
     refresh()
   }
 
+  function pickSpec(id: SpecId | null) {
+    const e = engine.value!
+    if (id) chooseSpec(e.world!, id)
+    else postponeSpec(e.world!)
+    e.scene?.refreshHero()
+    path.value = false
+    rev.value++
+    e.resume('caminho')
+    refresh()
+  }
+
   function reroll() {
     if (!rerollCards(engine.value!.world!)) engine.value!.audio.play('erro')
     refresh()
@@ -461,7 +479,7 @@ export const useGameStore = defineStore('jogo', () => {
   }
 
   return {
-    engine, screen, page, panel, hud, cards, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, word, ui, cine, unlocked, buildLevel, tutorial, endTutorial, replayTutorial,
+    engine, screen, page, panel, hud, cards, path, pickSpec, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, word, ui, cine, unlocked, buildLevel, tutorial, endTutorial, replayTutorial,
     nextUnlocked, init, refresh, toast, toMenu, leave, quit, load, newsFrom, checkNews, closeNews, start, resume, abandon, openPanel, closePanel, openBuilding, applySettings, toggleAuto, toggleSpeed, pick, reroll, build, callWave, click, act, autosave,
   }
 })

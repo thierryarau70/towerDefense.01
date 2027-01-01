@@ -269,7 +269,7 @@ export class EffectsRenderer {
       let d = this.byId.get(key)
       if (!d) {
         d = this.rings.get()
-        const c = z.kind === 'gelo' ? 0x9fe6ff : z.kind === 'chuva' ? 0xd8c88a : z.kind === 'armadilha' ? 0xe0a050 : 0xff7a2a
+        const c = z.kind === 'gelo' ? 0x9fe6ff : z.kind === 'chuva' ? 0xd8c88a : z.kind === 'armadilha' ? 0xe0a050 : z.kind === 'luz' ? 0xe8ffb0 : z.type === 'gelo' ? 0x9fe6ff : 0xff7a2a
         d.place(z.kind === 'meteoro' ? SHAPE.circulo : SHAPE.selecao, z.x, z.z, 0, z.r, { color: c, alpha: 0.7 })
         d.life = d.total = 99
         this.byId.set(key, d)
@@ -281,7 +281,7 @@ export class EffectsRenderer {
         E.set(0, 0, -0.35)
         M.compose(P.set(z.x + h * 0.35, gy + h, z.z), Q.setFromEuler(E), S.setScalar(0.6 + z.r * 0.2))
         this.meteor.push(M)
-        this.fx.ember(z.x + h * 0.35, gy + h + 1, z.z)
+        this.fx.ember(z.x + h * 0.35, gy + h + 1, z.z, z.type === 'gelo' ? 'gelo' : undefined)
       } else if (z.kind === 'chuva') {
         for (let i = 0; i < 16; i++) {
           const f = (time * 2.6 + i * 0.371) % 1
@@ -291,11 +291,11 @@ export class EffectsRenderer {
           M.compose(P.set(z.x + Math.cos(s * 1.7) * r, gy + (1 - f) * 13, z.z + Math.sin(s * 1.7) * r), Q.setFromEuler(E), S.setScalar(1.25))
           push('flecha')
         }
-      } else if (z.kind === 'gelo' || z.kind === 'chamas') {
+      } else if (z.kind === 'gelo' || z.kind === 'chamas' || z.kind === 'luz') {
         if (Math.random() < dt * 26) {
           const q = Math.random() * 6.28
           const r = Math.sqrt(Math.random()) * z.r
-          this.fx.ember(z.x + Math.cos(q) * r, gy + 0.2, z.z + Math.sin(q) * r, z.kind === 'gelo' ? 'gelo' : 'fogo')
+          this.fx.ember(z.x + Math.cos(q) * r, gy + 0.2, z.z + Math.sin(q) * r, z.kind === 'gelo' ? 'gelo' : z.kind === 'luz' ? 'sagrado' : 'fogo')
         }
       }
     }

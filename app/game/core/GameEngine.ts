@@ -15,6 +15,7 @@ import { SQUADS, squadCount } from '../systems/SquadSystem'
 import { COMMANDS, FORMATIONS, setCommand, setFormation, type FormationId } from '../systems/FormationSystem'
 import { skillReady } from '../systems/HeroSystem'
 import { openCards } from '../systems/ProgressionSystem'
+import { specAvailable } from '../systems/SpecSystem'
 import { poiAction, usePoi } from '../systems/PoiSystem'
 import { startWave } from '../systems/WaveSystem'
 import { buyFromMerchant, merchantAction } from '../systems/WorldEventSystem'
@@ -28,7 +29,7 @@ import { World, type WorldOptions } from './World'
 
 /** Pausas em que o teclado, o toque e o mouse não comandam o herói. */
 const DEAF: PauseReason[] = ['pausa', 'painel', 'cartas', 'fim', 'girar', 'carga']
-export type PauseReason = 'pausa' | 'painel' | 'cartas' | 'cena' | 'oculto' | 'contexto' | 'fim' | 'girar' | 'carga'
+export type PauseReason = 'pausa' | 'painel' | 'cartas' | 'caminho' | 'cena' | 'oculto' | 'contexto' | 'fim' | 'girar' | 'carga'
 export interface Diagnostics { fps: number; ms: number; p50: number; p95: number; losses: number; sim: number; calls: number; tris: number; entities: number; queued: number; mem: number; quality: QualityId; scale: number; geometries: number }
 export interface EngineHooks {
   event: (e: GameEvent) => void
@@ -406,6 +407,9 @@ export class GameEngine {
           if (this.world.pendingLevels > 0 && !this.world.cardChoices && !this.scene.camera.inCinematic) {
             openCards(this.world)
             this.pause('cartas')
+            this.hooks.hud()
+          } else if (!this.world.cardChoices && !this.world.hold && !this.scene.camera.inCinematic && specAvailable(this.world)) {
+            this.pause('caminho')
             this.hooks.hud()
           }
         }

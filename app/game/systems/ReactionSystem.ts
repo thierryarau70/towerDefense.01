@@ -5,6 +5,7 @@ import type { Unit } from '../entities/Unit'
 import { damage, explode, type DamageSource } from './CombatSystem'
 
 const UNDEAD = new Set(['esqueleto', 'necromante', 'ossario', 'mordrak'])
+export const undead = (u: Unit) => UNDEAD.has(u.def)
 /** Molhado: na ponte ou na margem de um rio de água. */
 export const wet = (w: World, a: { x: number; z: number }) => w.map.def.riverKind === 'agua' && w.map.riverDist(a.x, a.z) < BALANCE.combat.wetBank
 

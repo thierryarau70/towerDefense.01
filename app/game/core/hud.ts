@@ -3,6 +3,9 @@ import { WORLD_EVENTS } from '../data/worldEvents'
 import { BOSSES } from '../data/enemies'
 import type { SkillSlot } from '../data/types'
 import { COMBOS } from '../data/combos'
+import { SPECS, SPEC_ULT_LEVEL } from '../data/specs'
+import { ultEvolved } from '../systems/SpecSystem'
+import type { World } from './World'
 import { canBlock } from '../systems/GuardSystem'
 import { squadCount } from '../systems/SquadSystem'
 import { moraleName } from '../systems/VeteranSystem'
@@ -10,6 +13,14 @@ import { income } from '../systems/EconomySystem'
 import { skillReady } from '../systems/HeroSystem'
 import { earlyBonus, queued, remaining } from '../systems/WaveSystem'
 import type { GameEngine } from './GameEngine'
+
+/** O que o caminho escolhido muda nesta habilidade. */
+function pathLine(w: World, id: string) {
+  const d = w.spec && SPECS[w.spec]
+  if (!d) return ''
+  if (d.skill.id === id) return `${d.name}: ${d.skill.text}`
+  return d.ult.id === id ? `${d.name}${ultEvolved(w) ? '' : `, no nível ${SPEC_ULT_LEVEL}`}: ${d.ult.text}` : ''
+}
 
 /** Fotografia pequena e imutável do que a interface mostra, tirada ~10 vezes por segundo. */
 export function buildHud(e: GameEngine) {
@@ -22,11 +33,11 @@ export function buildHud(e: GameEngine) {
   const mate = h.lastSkill ? COMBOS.find(c => c.pair.includes(h.lastSkill!))?.pair.find(p => p !== h.lastSkill) : null
   return {
     hero: {
-      cls: h.cls, name: h.def.name, level: h.level, hp: h.hp, maxHp: h.maxHp, shield: h.shield, mana: h.mana, maxMana: h.stats.mana, energy: h.energy / BALANCE.hero.energyMax,
+      cls: h.cls, spec: w.spec, name: w.spec ? SPECS[w.spec].name : h.def.name, level: h.level, hp: h.hp, maxHp: h.maxHp, shield: h.shield, mana: h.mana, maxMana: h.stats.mana, energy: h.energy / BALANCE.hero.energyMax,
       xp: h.xp, need: BALANCE.hero.xpForLevel(h.level), alive: h.alive, respawn: Math.max(0, h.respawnT), block: canBlock(w), blocking: h.blocking, counter: h.counterT > 0, canDodge: h.energy >= BALANCE.hero.dodgeCost, danger: h.alive && h.hp < h.maxHp * 0.28,
     },
     skills: h.def.skills.map(s => ({
-      id: s.id, tags: s.tags, slot: s.slot as SkillSlot, name: s.name, icon: s.icon, mana: s.mana, desc: s.desc, state: skillReady(w, s.slot), combo: s.id === mate, pair: COMBOS.find(c => c.pair.includes(s.id))!, cd: h.cds[s.slot], max: s.cd * (1 - h.stats.cdr), unlock: BALANCE.hero.skillUnlock[s.slot],
+      id: s.id, tags: s.tags, slot: s.slot as SkillSlot, name: s.name, icon: s.icon, mana: s.mana, desc: s.desc, state: skillReady(w, s.slot), combo: s.id === mate, path: pathLine(w, s.id), pair: COMBOS.find(c => c.pair.includes(s.id))!, cd: h.cds[s.slot], max: s.cd * (1 - h.stats.cdr), unlock: BALANCE.hero.skillUnlock[s.slot],
     })),
     castle: { hp: w.castle.hp, max: w.castle.maxHp, level: w.castle.level, name: w.buildingName(w.castle) },
     wave: {

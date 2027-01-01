@@ -19,11 +19,17 @@ page.on('pageerror', e => console.error(e.message))
 await page.goto('http://localhost:5198/tests/visual/retratos.html')
 await page.waitForFunction('window.ready')
 const ids = await page.evaluate('window.ids')
-const save = (f, u) => writeFileSync(join(pub, f), Buffer.from(u.split(',')[1], 'base64'))
-const shot = (k, i, t, s, f, w) => page.evaluate(([k, i, t, s, f, w]) => window.shot(k, i, t, s, f, w), [k, i, t, s, f, w ?? s])
+// `retratos <filtro>` refaz só os arquivos cujo nome casa com o filtro
+const only = process.argv[2] === 'retratos' && process.argv[3] ? new RegExp(process.argv[3]) : null
+const save = (f, u) => { if (u && (!only || only.test(f))) writeFileSync(join(pub, f), Buffer.from(u.split(',')[1], 'base64')) }
+const shot = async (k, i, t, s, f, w) => only && !only.test(i) ? {} : page.evaluate(([k, i, t, s, f, w]) => window.shot(k, i, t, s, f, w), [k, i, t, s, f, w ?? s])
 for (const c of ['guerreiro', 'arqueiro', 'mago', 'paladino']) {
   save(`img/retratos/heroi-${c}.webp`, (await shot('heroi', c, 1, 192, 'busto')).u)
   for (const t of [0, 2, 4]) save(`img/retratos/heroi-${c}-${t}.webp`, (await shot('heroi', c, t, 520, 'corpo', 420)).u)
+}
+for (const i of ids.specs) {
+  save(`img/retratos/caminho-${i}.webp`, (await shot('caminho', i, 2, 360, 'corpo', 300)).u)
+  save(`img/retratos/caminho-${i}-b.webp`, (await shot('caminho', i, 2, 192, 'busto')).u)
 }
 for (const i of [...ids.troops, ...ids.enemies]) save(`img/retratos/${i}.webp`, (await shot('unidade', i, 0, 200, 'busto')).u)
 for (const i of ids.bosses) save(`img/retratos/${i}.webp`, (await shot('unidade', i, 0, 200, 'busto')).u)

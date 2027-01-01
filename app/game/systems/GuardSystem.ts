@@ -2,7 +2,8 @@ import type { World } from '../core/World'
 import { angleTo, wrapAngle } from '../core/math'
 import { BALANCE } from '../data/balance'
 import { FOE } from '../entities/Actor'
-import { knock, type DamageSource } from './CombatSystem'
+import { specCard } from '../data/specs'
+import { damage, knock, type DamageSource } from './CombatSystem'
 
 /** Só quem carrega escudo bloqueia; os outros contam com a esquiva. */
 export const canBlock = (w: World) => w.hero.cls === 'guerreiro' || w.hero.cls === 'paladino'
@@ -18,7 +19,7 @@ export function updateGuard(w: World, dt: number) {
   if (!want) return
   h.blockAge += dt
   // enquanto segura o escudo a energia não volta
-  h.energy = Math.max(0, h.energy - (B.drain + BALANCE.hero.energyRegen) * dt)
+  h.energy = Math.max(0, h.energy - (B.drain * (w.spec === 'guardiao' ? 0.5 : 1) + BALANCE.hero.energyRegen) * dt)
 }
 
 /** Golpe que chegaria ao herói. Devolve a fração que passa. */
@@ -34,9 +35,10 @@ export function guardHit(w: World, v: number, src: DamageSource): number {
     if (src.melee && src.from) knock(src.from, h.x, h.z, 9)
     return 0
   }
-  h.energy = Math.max(0, h.energy - Math.min(40, (v / h.maxHp) * 160))
+  h.energy = Math.max(0, h.energy - Math.min(40, (v / h.maxHp) * 160) * (w.spec === 'guardiao' ? 0.5 : 1))
   w.sfx('escudo', h.x, h.z)
   w.emit({ t: 'spark', x: h.x + Math.sin(h.rot), y: 1.3, z: h.z + Math.cos(h.rot), type: 'fisico' })
+  if (w.spec === 'guardiao' && src.from?.kind === 'enemy') damage(w, src.from, v * (1 + 0.5 * (w.cards[specCard('guardiao', 0)] ?? 0)), { type: 'fisico', from: h, hero: true, dot: true, pure: true })
   return B.through
 }
 

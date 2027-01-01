@@ -71,6 +71,49 @@ export function horse(b: MeshBuilder, o: { coat: string; mane: string; cloth: st
   }
 }
 
+/** Lobo de caça: corpo baixo, peito fundo e cauda cheia. */
+export function wolf(b: MeshBuilder, o: { coat: string; dark: string; belly: string; eye: string; size?: number }) {
+  const c = o.coat
+  const k = o.size ?? 1
+  b.reg(SURF.casca, c, o.dark, o.belly)
+  b.push([0, 0, 0], [0, 0, 0], k)
+  b.bone(BONE.corpo)
+  b.push([0, 0, 0], [Math.PI / 2, 0, 0])
+  const S = (z: number, w: number, d: number, y: number) => ({ y: z, w, d, z: -y })
+  b.body([S(-0.6, 0.12, 0.14, 0.74), S(-0.5, 0.26, 0.28, 0.72), S(-0.28, 0.29, 0.3, 0.7), S(-0.02, 0.28, 0.33, 0.69), S(0.24, 0.34, 0.44, 0.7), S(0.42, 0.3, 0.42, 0.76), S(0.52, 0.16, 0.2, 0.82)], { c })
+  b.pop()
+  // dorso escuro e juba em mechas
+  for (let i = 0; i < (b.hi ? 12 : 5); i++) {
+    const t = i / (b.hi ? 11 : 4)
+    b.cyl(0, 0.075, 0.2, 4, { c: o.dark, p: [(i % 2 ? 0.05 : -0.05), 0.88 + t * 0.12, -0.42 + t * 0.9], r: [-1.05, 0, 0] })
+  }
+  b.bone(BONE.cabeca, [0, 0.88, 0.48])
+  b.body([{ y: -0.06, w: 0.26, d: 0.34 }, { y: 0.14, w: 0.25, d: 0.34 }, { y: 0.3, w: 0.19, d: 0.24 }], { c, p: [0, 0.82, 0.42], r: [0.8, 0, 0] })
+  b.ball(0.16, { c, p: [0, 1.06, 0.68], s: [0.95, 0.88, 1.05] })
+  b.body([{ y: 0, w: 0.17, d: 0.15 }, { y: 0.14, w: 0.11, d: 0.11 }, { y: 0.26, w: 0.075, d: 0.075 }], { c, p: [0, 1.01, 0.77], r: [1.45, 0, 0] })
+  b.body([{ y: 0, w: 0.1, d: 0.05 }, { y: 0.2, w: 0.055, d: 0.035 }], { c: o.belly, p: [0, 0.94, 0.78], r: [1.5, 0, 0] })
+  b.ball(0.03, { c: '#15100d', p: [0, 1.0, 1.04] })
+  for (const s of [1, -1]) {
+    b.cyl(0, 0.06, 0.17, 4, { c: o.dark, p: [0.085 * s, 1.23, 0.64], r: [-0.12, 0, -0.18 * s] })
+    b.ball(0.022, { c: o.eye, glow: 1, p: [0.085 * s, 1.09, 0.8] })
+    b.cyl(0, 0.014, 0.05, 4, { c: '#f2ead2', p: [0.035 * s, 0.94, 0.98], r: [Math.PI, 0, 0] })
+  }
+  b.bone(BONE.cauda, [0, 0.78, -0.56])
+  b.tube([[0, 0.78, -0.56], [0, 0.72, -0.76], [0, 0.56, -0.94], [0, 0.42, -1.0]], [0.05, 0.085, 0.08, 0], 6, { c: o.dark })
+  const legs: [number, number, boolean][] = [[0.12, 0.34, true], [-0.12, 0.34, false], [0.12, -0.42, false], [-0.12, -0.42, true]]
+  for (const [x, z, first] of legs) {
+    const hip: [number, number, number] = [x, 0.62, z]
+    const knee: [number, number, number] = [x, 0.33, z]
+    const hind = z < 0 ? 1.3 : 1
+    b.bone(first ? BONE.pernaE : BONE.pernaD, hip)
+    b.body([{ y: 0.3, w: 0.07, d: 0.08 }, { y: 0.45, w: 0.1, d: 0.14 * hind }, { y: 0.64, w: 0.13, d: 0.22 * hind }, { y: 0.74, w: 0.08, d: 0.13 }], { c, p: [x, 0, z] })
+    b.bone(first ? BONE.canelaE : BONE.canelaD, knee, hip)
+    b.body([{ y: 0.05, w: 0.05, d: 0.055 }, { y: 0.2, w: 0.05, d: 0.06 }, { y: 0.34, w: 0.07, d: 0.08 }], { c: o.dark, p: [x, 0, z] })
+    b.ball(0.055, { c: o.dark, p: [x, 0.035, z + 0.03], s: [0.95, 0.6, 1.35] })
+  }
+  b.pop()
+}
+
 export function rider(b: MeshBuilder, h: Parameters<typeof horse>[1], r: HumanoidOpts) {
   horse(b, h)
   humanoid(b, { ...r, mounted: true })

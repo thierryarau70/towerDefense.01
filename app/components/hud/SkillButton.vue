@@ -6,6 +6,7 @@ const pct = computed(() => (p.s.state === 'nivel' ? 1 : p.s.cd > 0 ? p.s.cd / p.
 const tip = computed(() => ({
   title: p.s.name, text: p.s.desc, art: p.s.id, tags: p.s.tags, key: g.ui.touch ? undefined : p.s.slot.toUpperCase(),
   combo: `Emende com ${g.hud?.skills.find(k => k.id === p.s.pair.pair.find(x => x !== p.s.id))?.name}: ${p.s.pair.name}. ${p.s.pair.desc}`,
+  path: p.s.path,
   stats: [{ icon: 'water-drop', v: p.s.state === 'mana' ? `${p.s.mana}, falta mana` : String(p.s.mana), bad: p.s.state === 'mana' }, { icon: 'hourglass', v: `${dec(p.s.max)} s` }],
   lock: p.s.state === 'nivel' ? `Nível ${p.s.unlock}` : undefined,
 }))

@@ -12,6 +12,7 @@ import { UPGRADE_MAP } from '../data/upgrades'
 import type { WavePlan } from '../data/waves'
 import { World, type WorldOptions } from './World'
 import { BALANCE } from '../data/balance'
+import { SPECS } from '../data/specs'
 import type { SoldierData } from '../data/army'
 import { SQUADS } from '../systems/SquadSystem'
 import { packSoldier, unpackSoldier } from '../systems/VeteranSystem'
@@ -64,6 +65,8 @@ export interface RunSnapshot {
   nextSid?: number
   morale?: number
   squads?: World['squads']
+  spec?: World['spec']
+  specWait?: number
   mats?: World['mats']
   uniques?: string[]
   tele?: (Omit<Telegraph, 'id' | 'rev' | 'owner'> & { o: number })[]
@@ -166,6 +169,7 @@ export function serialize(w: World): RunSnapshot {
     command: w.command, formation: w.formation, rally: { ...w.rally }, stats: { ...w.stats },
     ring: 2, grid: GRID, event: w.event ? { ...w.event } : null, eventT: w.eventT, lastEvent: w.lastEvent, builders: w.builders.length, autoRepair: w.autoRepair, earned: [...w.earned],
     downed: copy(w.downed), ward: copy(w.ward), fallen: copy(w.fallen), memorial: copy(w.memorial), nextSid: w.nextSid, morale: r2(w.morale), squads: copy(w.squads),
+    spec: w.spec, specWait: w.specWait,
     mats: { ...w.mats }, uniques: [...w.uniques],
     tele: w.telegraphs.filter(t => t.owner?.alive).map(({ id: _i, rev: _r, owner, ...t }) => ({ ...t, x: r2(t.x), z: r2(t.z), dmg: r2(t.dmg), o: foes.indexOf(owner!) })),
   }
@@ -196,6 +200,8 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   w.lastEvent = s.lastEvent ?? null
   w.autoRepair = s.autoRepair ?? true
   w.earned = s.earned ?? []
+  w.spec = s.spec && SPECS[s.spec] ? s.spec : null
+  w.specWait = s.specWait ?? 0
   w.mats = { ...s.mats }
   w.uniques = [...(s.uniques ?? [])]
   w.downed = s.downed ?? []

@@ -21,6 +21,10 @@ export class Hero extends Actor {
   windup = -1
   aimRot = 0
   combo = 0
+  /** especialização: tempo parado mirando, efeito da suprema e próxima ação da passiva */
+  aimT = 0
+  specT = 0
+  specCd = 1
   heading = Math.PI
   vx = 0
   vz = 0

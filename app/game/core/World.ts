@@ -3,6 +3,7 @@ import { BUILDINGS } from '../data/buildings'
 import type { EquipSlot, Item } from '../data/equipment'
 import { SETS, type SetId } from '../data/equipment'
 import { LEGACY } from '../data/legacy'
+import { SPECS, type SpecId } from '../data/specs'
 import { MAPS } from '../data/maps'
 import type { Mats } from '../data/materials'
 import { TROOPS } from '../data/troops'
@@ -138,6 +139,11 @@ export class World {
   blessing: { id: 'furia' | 'vida' | 'vento'; t: number } | null = null
   pendingLevels = 0
   cardChoices: UpgradeDef[] | null = null
+  /** caminho escolhido e nível em que a oferta volta, se foi adiada */
+  spec: SpecId | null = null
+  specWait = 0
+  /** segundos em que nenhum aliado perto do Protetor pode cair */
+  sanctT = 0
   rerolls = 1
   /** reações elementais que ainda cabem neste passo */
   reactions = 0
@@ -349,6 +355,11 @@ export class World {
         add(SETS[s].bonus4)
         eff(SETS[s].effect4)
       }
+    }
+    if (this.spec) {
+      const d = SPECS[this.spec]
+      add(d.mods)
+      add(d.gear.mods, this.setCounts[d.gear.set] ?? 0)
     }
     const forge = this.bestLevel('ferreiro')
     add({ armyDmgPct: forge * 6, armyArmor: forge * 2 })

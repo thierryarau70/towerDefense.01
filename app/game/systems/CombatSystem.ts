@@ -15,6 +15,7 @@ import { dropLoot } from './LootSystem'
 import { gainXp } from './ProgressionSystem'
 import { NIGHT } from '../data/daynight'
 import { guardHit, perfectDodge } from './GuardSystem'
+import { auraCut, cometFreeze, pierceGain, rained, spared, specArmy, specDeals, specHit, specKill, specLanding, specTakes, trapped } from './SpecSystem'
 import { orderOf } from './SquadSystem'
 import { addMorale, soldierDeals, soldierDown, soldierTakes } from './VeteranSystem'
 import { bleed, react, steam } from './ReactionSystem'
@@ -39,7 +40,7 @@ export interface DamageSource {
 }
 
 export interface Zone {
-  kind: 'chuva' | 'armadilha' | 'gelo' | 'meteoro' | 'chamas'
+  kind: 'chuva' | 'armadilha' | 'gelo' | 'meteoro' | 'chamas' | 'luz'
   x: number
   z: number
   r: number
@@ -69,7 +70,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
     if (src.from?.kind === 'enemy') v *= NIGHT.foeDmg * (w.event?.id === 'lua' ? 1.2 : 1)
     else if (a.team === FOE && (src.type === 'fogo' || src.type === 'sagrado')) v *= NIGHT.holyFire
   }
-  if (src.from?.kind === 'soldier') v *= soldierDeals(w, src.from as Unit, !!(a as Unit).boss)
+  if (src.from?.kind === 'soldier') v *= soldierDeals(w, src.from as Unit, !!(a as Unit).boss) * specArmy(w, src.from as Unit)
   if (w.event?.id === 'nevoeiro' && src.from?.kind === 'soldier') v *= 1.25
 
   if (a.kind === 'hero') {
@@ -86,12 +87,13 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
       v *= 1 - Math.min(0.3, Math.floor(n / 3) * 0.1)
     }
     if (h.buffT > 0 && h.cls === 'paladino') v *= 0.8
+    v *= specTakes(w)
     if (h.hp < h.maxHp * 0.35) v *= 1 - 0.3 * Math.min(2, w.effect('guard'))
   } else if (a.kind === 'soldier') {
     if (w.hero.alive && w.hero.cls === 'paladino') {
       const dx = a.x - w.hero.x
       const dz = a.z - w.hero.z
-      if (dx * dx + dz * dz < 144) v *= 0.8
+      if (dx * dx + dz * dz < 144) v *= auraCut(w)
     }
     const o = orderOf(w, a as Unit)
     if (o.formation === 'parede' && o.command !== 'atacar') v *= 0.75
@@ -137,6 +139,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
       return 0
     }
   }
+  if (v >= a.hp && spared(w, a)) v = Math.max(0, a.hp - 1)
   w.probe?.(a, Math.min(v, a.hp), src)
   a.hp -= v
   a.flash = 1
@@ -245,6 +248,7 @@ function onEnemyKilled(w: World, u: Unit, src: DamageSource) {
   gainXp(w, u.xpValue * k * (w.night ? NIGHT.loot : 1))
   dropLoot(w, u)
   if (src.hero && w.hero.alive) {
+    specKill(w, u, !!src.skill, !!src.chain)
     const reap = w.effect('reap')
     if (reap) {
       heal(w, w.hero, w.hero.maxHp * 0.02 * reap, false)
@@ -398,6 +402,7 @@ export function heroHit(w: World, a: Actor, mul: number, opts: { type?: DamageTy
   const u = a as Unit
   const low = 1 - h.hp / h.maxHp
   v *= 1 + 0.5 * w.effect('berserk') * low + 0.3 * w.effect('overload') * (h.mana / Math.max(1, s.mana))
+  v *= specDeals(w, u, !!opts.skill)
   if (w.night) v *= 1 + 0.3 * w.effect('nightblade')
   if (u.boss) v *= 1 + 0.3 * w.effect('giantslayer')
   if (a.hp > a.maxHp * 0.9) v *= 1 + 0.4 * w.effect('opener')
@@ -407,6 +412,7 @@ export function heroHit(w: World, a: Actor, mul: number, opts: { type?: DamageTy
     if ((opts.type ?? 'fisico') === 'fisico' && u.alive) bleed(u, v)
   }
   if (s.lifesteal > 0 && dealt > 0) heal(w, h, dealt * s.lifesteal * (low > 0.5 && w.synergies.has('sangria') ? 2 : 1), false)
+  specHit(w, u, opts.type ?? 'fisico', !!opts.skill)
   const proc = opts.proc ?? 1
   if (w.effect('flame')) applyEffect(w, a, 'fogo', w.effect('flame') * proc, s.dmg)
   if (w.effect('frost')) applyEffect(w, a, 'gelo', w.effect('frost'), s.dmg)
@@ -552,7 +558,7 @@ export function updateProjectiles(w: World, dt: number) {
           impact(w, p, a)
           p.active = false
         } else {
-          if (p.hero) heroHit(w, a, p.dmg, { skill: p.skill, ox: p.x - p.vx * 0.05, oz: p.z - p.vz * 0.05, type: p.effect ?? 'fisico' })
+          if (p.hero) heroHit(w, a, p.dmg * (p.skill && p.pierce > 20 ? 1 + Math.min(1.5, pierceGain(w) * (p.hit.size - 1)) : 1), { skill: p.skill, ox: p.x - p.vx * 0.05, oz: p.z - p.vz * 0.05, type: p.effect ?? 'fisico' })
           else damage(w, a, p.dmg, { type: 'fisico', from: p.source, ox: p.x - p.vx * 0.05, oz: p.z - p.vz * 0.05 })
           w.emit({ t: 'spark', x: p.x, y: p.y, z: p.z, type: p.effect ?? 'fisico' })
           w.sfx('flecha_hit', p.x, p.z)
@@ -583,6 +589,7 @@ function impact(w: World, p: Projectile, direct: Actor | null) {
   const src: DamageSource = { type, from: p.source, tower: p.tower, siege: p.siege, ox: p.sx, oz: p.sz }
   if (p.splash > 0) {
     w.emit({ t: 'boom', x: p.x, z: p.z, r: p.splash, type })
+    if (p.hero && p.skill && type === 'fogo') specLanding(w, 'bola', p.x, p.z)
     w.sfx(type === 'fisico' ? 'explosao' : type === 'gelo' ? 'gelo' : type === 'fogo' ? 'fogo' : 'magia', p.x, p.z)
     const list: Actor[] = []
     w.hash.query(p.x, p.z, p.splash, 1 - p.team, list)
@@ -630,26 +637,36 @@ export function updateZones(w: World, dt: number) {
           heroHit(w, a, zn.dmg, { skill: true })
           const u = a as Unit
           control(u, 'stunT', 1.6)
+          trapped(w, u)
         }
       }
     } else if (zn.kind === 'meteoro') {
       if (zn.t <= 0) {
         w.hash.query(zn.x, zn.z, zn.r, FOE, list)
-        w.emit({ t: 'boom', x: zn.x, z: zn.z, r: zn.r, type: 'fogo' })
+        const ice = zn.type === 'gelo'
+        w.emit({ t: 'boom', x: zn.x, z: zn.z, r: zn.r, type: zn.type })
+        specLanding(w, 'meteoro', zn.x, zn.z)
         w.emit({ t: 'shake', v: 0.3 })
         w.sfx('explosao', zn.x, zn.z)
         for (const a of list) {
-          heroHit(w, a, zn.dmg, { skill: true, type: 'fogo', proc: 0.5 })
-          applyEffect(w, a, 'fogo', 1.5, w.hero.stats.dmg)
+          heroHit(w, a, zn.dmg, { skill: true, type: zn.type, proc: 0.5 })
+          applyEffect(w, a, zn.type, 1.5, w.hero.stats.dmg)
+          if (ice && a.alive) control(a as Unit, 'freezeT', cometFreeze(w))
           knock(a, zn.x, zn.z, 6)
         }
       }
     } else if (zn.tick <= 0) {
       zn.tick += zn.every
+      if (zn.kind === 'luz') {
+        w.hash.query(zn.x, zn.z, zn.r, ALLY, list)
+        for (const a of list) heal(w, a, a.maxHp * zn.dmg, false)
+        continue
+      }
       w.hash.query(zn.x, zn.z, zn.r, FOE, list)
       for (const a of list) {
         heroHit(w, a, zn.dmg, { skill: true, type: zn.type, proc: 0.35 })
         if (zn.type === 'gelo') applyEffect(w, a, 'gelo', 2, 1)
+        if (zn.kind === 'chuva') rained(w, a as Unit)
       }
       if (zn.kind === 'chuva') w.sfx('flecha_hit', zn.x, zn.z)
     }

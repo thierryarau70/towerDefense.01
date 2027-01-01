@@ -1,7 +1,8 @@
 import type { BufferGeometry } from 'three'
 import type { BossId, ClassId, EnemyId, TroopId } from '../../data/types'
 import { MeshBuilder } from '../MeshBuilder'
-import { catapult, dragon, golem, ram, rider } from './creatures'
+import type { SpecId } from '../../data/specs'
+import { catapult, dragon, golem, ram, rider, wolf } from './creatures'
 import { attackStyle, humanoid, type HumanoidOpts } from './humanoid'
 
 const AZUL = '#284a8c'
@@ -75,6 +76,8 @@ export function rankModel(m: UnitModel, rank: number): UnitModel {
 /** Personagens de eventos e da base. */
 export const EXTRA_MODELS: Record<string, UnitModel> = {
   goblin: foe({ armor: 1, helm: 'capuz', weapon: 'nenhuma', shield: 'nenhum', skin: '#7fb24a', cloth: '#7a5a2a', cloth2: '#4c3a22', trim: '#ffd45a', cape: '#c99a2e', bulk: 0.92, hunch: 0.3, eyes: '#ffe45a' }),
+  lobo: { make: b => wolf(b, { coat: '#6a6258', dark: '#3c3832', belly: '#a89c88', eye: '#ffd24a' }), style: 0 },
+  servo: foe({ armor: 0, helm: 'nenhum', weapon: 'espada', shield: 'redondo', skeleton: true, eyes: '#58f0a8', cloth: '#1f3a30', cloth2: '#16251f', trim: '#58c48a', weaponGlow: '#58f0a8' }),
   construtor: ally({ armor: 1, helm: 'chapeu', weapon: 'martelo', shield: 'nenhum', cloth: '#a8743a', cloth2: '#6b4a2c', beard: '#6b4426', bulk: 1.08, weaponScale: 0.72 }),
   mercador: ally({ armor: 0, helm: 'mago', weapon: 'cajado', shield: 'nenhum', cloth: '#7a3a8c', cloth2: '#c9962e', beard: '#d8d2c4', robe: true, bulk: 1.12 }),
 }
@@ -133,6 +136,7 @@ export const BOSS_MODELS: Record<BossId, UnitModel> = {
 
 export interface HeroLook {
   cls: ClassId
+  spec?: SpecId | null
   /** 0..4: evolui com o nível do herói */
   tier: number
   armorColor?: string
@@ -145,6 +149,27 @@ export interface HeroLook {
 
 /** O modelo do herói é reconstruído quando ele sobe de patamar ou troca de equipamento. */
 export function heroModel(l: HeroLook): UnitModel {
+  const m = baseHero(l)
+  return l.spec ? hum({ ...m.opts!, ...SPEC_LOOKS[l.spec](l, m.opts!) }) : m
+}
+
+/** O que cada caminho muda na silhueta. Cores de equipamento continuam valendo. */
+const SPEC_LOOKS: Record<SpecId, (l: HeroLook, o: HumanoidOpts) => Partial<HumanoidOpts>> = {
+  berserker: (l, o) => ({ armor: 0, bare: true, helm: 'chifres', weapon: 'machadao', shield: 'nenhum', fur: '#4a3a2e', beard: '#9a4a22', cloth: '#7a2420', cloth2: '#3c2a22', bulk: 1.22, shoulders: 1.2, cape: l.capeColor ?? '#5c1c1c', weaponScale: (o.weaponScale ?? 1) * 0.95 }),
+  guardiao: () => ({ armor: 4, helm: 'grande', shield: 'torre', bulk: 1.2, shoulders: 1.55, cloth: '#2f4f7c', fur: undefined, plume: '#9fc0ff' }),
+  comandante: l => ({ helm: 'alado', plume: '#c8342e', cape: l.capeColor ?? '#a3232a', cloth: '#8c1f28', cloth2: '#33261a', trim: '#f0cf72', fur: '#e8dcc0', emblem: '#f0cf72', shoulders: 1.3 }),
+  elite: l => ({ helm: 'chapeu', cloth: '#4a5a34', cloth2: '#2c2f24', cape: l.capeColor ?? '#1f2a20', weaponScale: 1.22, weaponGlow: l.weaponGlow, armor: 1, shoulders: 0.9 }),
+  cacador: l => ({ helm: 'capuz', fur: '#6b5440', cloth: '#6e4f30', cloth2: '#3c2c1e', cape: l.capeColor ?? '#4a3826', bulk: 1.08, beard: '#5a3a22', shoulders: 1.1 }),
+  elemental: l => ({ helm: 'coroa', cloth: '#2c6a7a', cloth2: '#1c3a4a', cape: l.capeColor ?? '#1f5a6c', weaponGlow: l.weaponGlow ?? '#8ff0ff', emblem: '#8ff0ff', trim: '#bfe8f0' }),
+  piromante: l => ({ cloth: '#8a2f1c', cloth2: '#3c1712', cape: l.capeColor ?? '#b5481e', helm: 'capuz', beard: '#c8502a', weaponGlow: l.weaponGlow ?? '#ff8a3a', emblem: '#ffb04a', trim: '#f0a040' }),
+  criomante: l => ({ cloth: '#4f86b0', cloth2: '#24405c', cape: l.capeColor ?? '#cfe6f4', helm: 'coroa', fur: '#e6eef4', weaponGlow: l.weaponGlow ?? '#a8ecff', emblem: '#a8ecff', trim: '#dbeaf2', shoulders: 1.1 }),
+  necromante: l => ({ cloth: '#24302a', cloth2: '#141c18', cape: l.capeColor ?? '#1a2420', helm: 'caveira', beard: undefined, skin: '#b9c2a8', eyes: '#6affb0', weapon: 'foice', weaponGlow: l.weaponGlow ?? '#58f0a8', emblem: '#58f0a8', trim: '#8a9a7a' }),
+  inquisidor: l => ({ cloth: '#7a1c20', cloth2: '#2a1a14', cape: l.capeColor ?? '#5c1418', helm: 'chapeu', shield: 'nenhum', weapon: 'montante', weaponGlow: l.weaponGlow ?? '#ffe08a', trim: '#f0cf72' }),
+  protetor: l => ({ armor: 4, helm: 'grande', shield: 'torre', bulk: 1.24, shoulders: 1.6, cloth: '#3f5f94', cloth2: '#22365a', cape: l.capeColor ?? '#dfe8f4', emblem: '#dff0ff' }),
+  sacerdote: l => ({ armor: 1, robe: true, helm: 'mitra', shield: 'nenhum', weapon: 'cajado', cloth: '#f2ead6', cloth2: '#7f9a4a', cape: l.capeColor ?? '#a8c46a', shoulders: 0.5, weaponGlow: l.weaponGlow ?? '#eaffa0', bulk: 1 }),
+}
+
+function baseHero(l: HeroLook): UnitModel {
   const t = l.tier
   const gold = '#e4bd55'
   const metals = ['#8d939c', '#a7afbb', '#bcc5d2', '#d3dbe6', '#f0d890']

@@ -1,3 +1,4 @@
+import { specCard, SPECS, type SpecId } from './specs'
 import type { ClassId, EffectKey, Rarity, StatMods } from './types'
 
 export const RARITIES: Record<Rarity, { name: string; color: string; weight: number; mult: number }> = {
@@ -21,6 +22,8 @@ export interface UpgradeDef {
   effect?: EffectKey
   instant?: 'soldado' | 'soldados3' | 'ouro' | 'cura' | 'reparo' | 'cavaleiros' | 'golem'
   classes?: ClassId[]
+  /** só aparece para quem escolheu este caminho */
+  spec?: SpecId
 }
 const u = (d: UpgradeDef) => d
 
@@ -107,7 +110,9 @@ export const UPGRADES: UpgradeDef[] = [
   u({ id: 'avatar', name: 'Avatar da Guerra', desc: '+60% de dano, +25% de velocidade de ataque e +300 de vida', icon: 'crowned-skull', rarity: 'mitico', max: 2, mods: { dmgPct: 60, atkSpeedPct: 25, hp: 300 } }),
   u({ id: 'colosso', name: 'Coração de Pedra', desc: 'Um Golem jura lealdade. +20 de armadura', icon: 'rock-golem', rarity: 'mitico', max: 2, mods: { armor: 20 }, instant: 'golem' }),
 ]
-export const UPGRADE_MAP = Object.fromEntries(UPGRADES.map(x => [x.id, x])) as Record<string, UpgradeDef>
+/** Três cartas exclusivas de cada especialização. */
+export const SPEC_CARDS: UpgradeDef[] = Object.values(SPECS).flatMap(s => s.cards.map(([name, desc, icon], i) => u({ id: specCard(s.id, i as 0 | 1 | 2), name, desc, icon, rarity: i === 2 ? 'epico' : 'raro', max: 3, classes: [s.cls], spec: s.id })))
+export const UPGRADE_MAP = Object.fromEntries([...UPGRADES, ...SPEC_CARDS].map(x => [x.id, x])) as Record<string, UpgradeDef>
 
 export interface SynergyDef { id: string; name: string; desc: string; needs: [string, string]; icon: string }
 /** Combinações: ativadas quando as duas cartas estão presentes. */

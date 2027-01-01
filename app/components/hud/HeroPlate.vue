@@ -6,7 +6,7 @@ const BLESS = { furia: 'Fúria', vida: 'Vida', vento: 'Vento' }
 <template>
   <div class="flex items-start gap-2">
     <div class="relative shrink-0">
-      <div class="moldura !rounded-full" :class="[slim ? 'size-[3.6rem]' : 'size-[4.6rem]', !h.hero.alive && 'grayscale']"><img :src="`/img/retratos/heroi-${h.hero.cls}.webp`" alt="" class="size-full scale-110 object-cover" draggable="false"></div>
+      <div class="moldura !rounded-full" :class="[slim ? 'size-[3.6rem]' : 'size-[4.6rem]', !h.hero.alive && 'grayscale']"><img :src="h.hero.spec ? `/img/retratos/caminho-${h.hero.spec}-b.webp` : `/img/retratos/heroi-${h.hero.cls}.webp`" alt="" class="size-full scale-110 object-cover" draggable="false"></div>
       <span class="num absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-md bg-[#23180d] px-2 text-[.95rem] leading-snug text-ouro shadow-[0_0_0_.1rem_#c79a45]" :aria-label="`Nível ${h.hero.level}`">{{ h.hero.level }}</span>
     </div>
     <div class="pt-0.5 portrait:w-[7.5rem]" :class="slim ? 'w-[10rem]' : 'w-[13.5rem]'">

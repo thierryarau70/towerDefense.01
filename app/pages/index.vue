@@ -60,11 +60,11 @@ async function retry() {
       <Banners />
       <Tutorial v-if="g.tutorial" />
       <Transition name="sobe">
-        <div v-if="g.panel && !g.cards" :key="g.panel" class="pointer-events-none absolute inset-0 grid overflow-hidden pb-[max(.8rem,var(--sb))] pl-[max(1.2rem,var(--sl))] pr-[max(1.2rem,var(--sr))] pt-[max(1.5rem,var(--st))] [grid-template-rows:minmax(0,1fr)]" :class="{ 'pointer-events-auto bg-[#070b0999]': ['pausa', 'inventario', 'ajustes', 'ajuda', 'conquistas'].includes(g.panel), 'place-items-center': !['construir', 'construcao'].includes(g.panel), 'items-end justify-items-center': g.panel === 'construir', 'items-center justify-items-end': g.panel === 'construcao' }">
+        <div v-if="g.panel && !g.cards && !g.path" :key="g.panel" class="pointer-events-none absolute inset-0 grid overflow-hidden pb-[max(.8rem,var(--sb))] pl-[max(1.2rem,var(--sl))] pr-[max(1.2rem,var(--sr))] pt-[max(1.5rem,var(--st))] [grid-template-rows:minmax(0,1fr)]" :class="{ 'pointer-events-auto bg-[#070b0999]': ['pausa', 'inventario', 'ajustes', 'ajuda', 'conquistas'].includes(g.panel), 'place-items-center': !['construir', 'construcao'].includes(g.panel), 'items-end justify-items-center': g.panel === 'construir', 'items-center justify-items-end': g.panel === 'construcao' }">
           <PauseMenu v-if="g.panel === 'pausa'" /><BuildPanel v-else-if="g.panel === 'construir'" /><ArmyPanel v-else-if="g.panel === 'exercito'" /><InventoryPanel v-else-if="g.panel === 'inventario'" /><BuildingPanel v-else-if="g.panel === 'construcao'" /><SettingsPage v-else-if="g.panel === 'ajustes'" @close="g.closePanel()" /><AchievementsPage v-else-if="g.panel === 'conquistas'" /><HelpPage v-else-if="g.panel === 'ajuda'" @close="g.closePanel()" />
         </div>
       </Transition>
-      <CardsModal v-if="g.cards" />
+      <CardsModal v-if="g.cards" /><SpecModal v-else-if="g.path" />
       <GameOver v-if="g.result" />
       <AchievementToast />
       <RotateNotice />

@@ -223,7 +223,7 @@ export class GameScene {
 
   refreshHero() {
     const w = this.world
-    return this.units.setHero(heroLook(w.hero.cls, w.hero.level, w.equipped))
+    return this.units.setHero(heroLook(w.hero.cls, w.hero.level, w.equipped, w.spec))
   }
 
   resize(w: number, h: number, pr: number) {

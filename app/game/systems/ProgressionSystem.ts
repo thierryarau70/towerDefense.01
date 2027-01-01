@@ -1,8 +1,10 @@
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
 import type { Rarity } from '../data/types'
-import { RARITIES, UPGRADE_MAP, UPGRADES, type UpgradeDef } from '../data/upgrades'
+import { RARITIES, SPEC_CARDS, UPGRADE_MAP, UPGRADES, type UpgradeDef } from '../data/upgrades'
+import { specCard } from '../data/specs'
 import { heal } from './CombatSystem'
+import { ultEvolved } from './SpecSystem'
 
 export function gainXp(w: World, v: number) {
   const h = w.hero
@@ -31,14 +33,16 @@ export function rollCards(w: World): UpgradeDef[] {
     const b = RARITIES[r].weight
     return r === 'comum' ? b / (1 + luck * 0.12) : r === 'incomum' ? b : b * (1 + luck * 0.14 + w.hero.level * 0.012)
   }
-  const pool = UPGRADES.filter(u => (w.cards[u.id] ?? 0) < u.max && (!u.classes || u.classes.includes(w.hero.cls))
+  // as cartas do caminho só entram depois da escolha; a da suprema, depois que ela evolui
+  const own = SPEC_CARDS.filter(u => u.spec === w.spec && (u.id !== specCard(w.spec!, 2) || ultEvolved(w)))
+  const pool = [...UPGRADES, ...own].filter(u => (w.cards[u.id] ?? 0) < u.max && (!u.classes || u.classes.includes(w.hero.cls))
     && (u.instant !== 'golem' && u.instant !== 'soldado' && u.instant !== 'soldados3' && u.instant !== 'cavaleiros' || w.soldiers.length < BALANCE.army.hardCap))
   const out: UpgradeDef[] = []
   while (out.length < 3 && pool.length) {
     // primeiro a raridade, depois a carta: a quantidade de cartas por raridade não distorce as chances
     const present = [...new Set(pool.map(p => p.rarity))]
     const r = w.rng.weighted(present, weight)!
-    const c = w.rng.pick(pool.filter(p => p.rarity === r))
+    const c = w.rng.weighted(pool.filter(p => p.rarity === r), p => (p.spec ? 3 : 1))!
     out.push(c)
     pool.splice(pool.indexOf(c), 1)
   }

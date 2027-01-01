@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { BALANCE } from '~/game/data/balance'
 import { HEROES } from '~/game/data/heroes'
+import { SPEC_LEVEL, specsOf } from '~/game/data/specs'
 import type { ClassId } from '~/game/data/types'
 const g = useGameStore()
 const a = useAccountStore()
@@ -19,6 +20,8 @@ const R = { ataque: 'Ataque', defesa: 'Defesa', mobilidade: 'Mobilidade', suport
         <div class="grid grid-cols-2 gap-x-6 gap-y-1"><div v-for="(n, k) in R" :key="k" class="flex items-center gap-2"><span class="w-[6rem] text-areia">{{ n }}</span><span class="flex gap-1"><i v-for="i in 5" :key="i" class="h-3 w-5 rounded-sm" :class="i <= h.ratings[k] ? 'bg-ouro' : 'bg-[#0008]'" /></span></div></div>
         <p class="papel mb-2 mt-3 px-3 py-2"><b>Passiva.</b> {{ h.passive }}</p>
         <ul class="m-0 grid list-none gap-2 p-0 lg:grid-cols-2"><li v-for="s in h.skills" :key="s.id" class="cova overflow-hidden p-1.5"><img :src="`/img/artes/${s.id}.webp`" :alt="`Pintura da habilidade ${s.name}`" class="mb-1.5 block aspect-[2/1] w-full rounded-md object-cover shadow-[0_0_0_.12rem_#c79a45]"><span class="block px-1 pb-1 leading-tight"><b class="titulo text-[1rem] text-[#fff1cd]">{{ s.name }}</b> <span class="tecla">{{ s.slot.toUpperCase() }}</span><br>{{ s.desc }}<br><small class="num text-areia">Nível {{ BALANCE.hero.skillUnlock[s.slot] }}, {{ s.mana }} de mana, recarga {{ s.cd }} s</small></span></li></ul>
+        <h4 class="mb-1.5 mt-3 text-[1.15rem] text-ouro">Três caminhos, a partir do nível {{ SPEC_LEVEL }}</h4>
+        <ul class="m-0 grid list-none gap-2 p-0 lg:grid-cols-3"><li v-for="s in specsOf(cls)" :key="s.id" class="papel flex flex-col items-center p-2 text-center text-[.95rem] leading-tight"><img :src="`/img/retratos/caminho-${s.id}.webp`" alt="" class="h-[8rem] object-contain" loading="lazy"><b class="titulo text-[1.05rem]">{{ s.name }}</b><span>{{ s.passive }}</span></li></ul>
       </div>
     </div>
   </Janela>
