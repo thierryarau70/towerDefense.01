@@ -2,6 +2,17 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 12, title: 'Novas formas de jogar', items: [
+      ['open-book', 'Campanha de cinco capítulos', 'Da Ponte Velha ao Abismo, cada capítulo tem história, objetivos, um chefe e um brasão.'],
+      ['hourglass', 'Oito modos', 'Blitz de 12 minutos, desafio diário, caçada aos nove chefes, sobrevivente solo, comandante e hardcore, além da sobrevivência e da campanha.'],
+      ['daemon-skull', 'Quatro dificuldades', 'Aventureiro, Veterano, Pesadelo e Inferno mudam a horda e o jeito de os chefes atacarem. Veterano é o jogo que você já conhecia.'],
+      ['trophy-cup', 'Salão dos Heróis', 'Troféus, brasões, memorial, bestiário e coleções em um só lugar.'],
+      ['scroll-unfurled', 'Missões sem prazo', 'Chegam novas todo dia e toda semana. As que você não fizer esperam por você.'],
+      ['podium', 'Relatório da partida', 'Veja de onde veio o dano, para onde foram os recursos e o que mudar na próxima. Dá para compartilhar em imagem.'],
+      ['anvil', 'Campo de testes', 'Recursos infinitos e qualquer chefe à sua escolha, sem mexer no seu progresso.'],
+    ],
+  },
+  {
     id: 11, title: 'Do seu jeito', items: [
       ['treasure-map', 'Mapa grande do vale', 'Toque no minimapa, ou aperte M, para ver tudo e levar a câmera até qualquer ponto.'],
       ['sheikah-eye', 'Setas na borda da tela', 'Chefes, fendas, castelo sob ataque e feridos fora da tela aparecem com direção e distância. Tocar leva a câmera até lá.'],

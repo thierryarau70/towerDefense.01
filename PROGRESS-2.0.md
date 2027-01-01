@@ -1,11 +1,11 @@
 # Eternal Bastion 2.0 • Registro de execução
 
-**Estado** — Etapas 01 e 03 a 10 implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário (só prévia). Produção segue em `2b5cd8e`.
+**Estado** — Etapas 01 e 03 a 10 e 12 implementadas e testadas por máquina; 11 só sem as falas. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário (só prévia). Produção segue em `2b5cd8e`.
 
-**Próxima ação** — Etapa 12 (Modos e progressão): modos, dificuldades, Salão dos Heróis, missões, relatório de fim de partida, campanha e ranking. Depois, as falas da etapa 11 e a etapa 02.
+**Próxima ação** — Etapa 02 (Direção de arte). Depois, as falas em português da etapa 11.
 
-- Próximo comando: `npm run typecheck` e `npx vitest run tests/unit/controles.test.ts`.
-- Próximo teste a escrever: cada modo começa, termina com vitória ou derrota e volta igual do salvamento.
+- Próximo comando: `npm run typecheck` e `npx vitest run tests/unit/modos.test.ts`.
+- Próximo teste a escrever: o menu vivo mostra o maior castelo conquistado e o herói atual.
 
 ## Etapas
 
@@ -20,7 +20,7 @@
 - [x] 09 • Fortaleza — cinco rumos
 - [x] 10 • Eras e hordas — nove eras, 25 tipos de wave, dez eventos com decisão
 - [ ] 11 • Interface, mobile e som — **parcial**: interface, controles e som prontos; só faltam as falas em português, que dependem de baixar uma voz
-- [ ] 12 • Modos e progressão
+- [x] 12 • Modos e progressão — nove modos, quatro dificuldades, campanha, Salão, missões, relatório; ranking online pronto e desligado; cooperativo como protótipo isolado
 
 ## Primeira entrega verificável
 
@@ -45,6 +45,18 @@
 - Retratos de um modelo só: `node scripts/build-images.mjs retratos <filtro>`.
 
 ## Sessões
+
+### 01/01/2027 • etapa 12
+
+**Feito.** Modos e dificuldades (`docs/MODOS.md`), campanha de cinco capítulos, objetivos na tela, campo de testes isolado, relatório com gráfico, conselhos e cartaz, Salão dos Heróis, 16 brasões, missões que não vencem, recordes por modo, dificuldade e versão, música de vitória. Ranking online com conferência no servidor, desligado (`docs/RANKING.md`). Cooperativo em `experimentos/coop/` (`docs/COOP.md`).
+
+**Defeitos achados pelos testes e corrigidos.** A muralha dos capítulos que começam com castelo maior nascia sobre outra construção. A placa de conquista cobria o relatório final.
+
+**Medições automáticas.** 446 testes de unidade passam. Sobrevivência em Veterano idêntica à anterior. Salvamento da wave 150: 57 a 59 KB. Passo da simulação com 120 soldados, 141 inimigos e chefe: mediana 0,59 ms, p95 4,51 ms, medido com outras tarefas rodando junto.
+
+**Não verificado por pessoas.** Diversão e dificuldade de cada modo, capítulo 3 em especial; folha de compartilhar do celular; música de vitória de ouvido.
+
+**Depende de autorização.** Migração e função do ranking no projeto remoto.
 
 ### 01/01/2027 • etapa 11
 
