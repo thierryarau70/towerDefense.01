@@ -109,6 +109,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
       return 0
     }
   }
+  w.probe?.(a, Math.min(v, a.hp), src)
   a.hp -= v
   a.flash = 1
   const y = a.kind === 'building' ? (a as Building).def.height * 0.6 : 2 * ((a as Unit).scale || 1)

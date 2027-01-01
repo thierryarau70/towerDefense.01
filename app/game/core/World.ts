@@ -15,7 +15,7 @@ import { applySoldierStats, makeSoldier } from '../entities/Soldier'
 import type { Unit } from '../entities/Unit'
 import { updateAI } from '../systems/AISystem'
 import { updateBosses, type Telegraph, updateTelegraphs } from '../systems/BossSystem'
-import { updateProjectiles, updateStatus, updateZones, type Zone } from '../systems/CombatSystem'
+import { type DamageSource, updateProjectiles, updateStatus, updateZones, type Zone } from '../systems/CombatSystem'
 import { createCastleRing, updateBuildings } from '../systems/ConstructionSystem'
 import { type Pickup, updateEconomy, updatePickups } from '../systems/EconomySystem'
 import { updateFormation, type FormationId } from '../systems/FormationSystem'
@@ -114,6 +114,8 @@ export class World {
   res: Resources = { gold: 0, wood: 0, stone: 0, crystals: 0 }
   mods: Required<StatMods> = {} as Required<StatMods>
   effects: Partial<Record<EffectKey, number>> = {}
+  /** medição: recebe cada dano aplicado (simulações e testes) */
+  probe: ((a: Actor, v: number, src: DamageSource) => void) | null = null
   synergies = new Set<string>()
   cards: Record<string, number> = {}
   setCounts: Partial<Record<SetId, number>> = {}
