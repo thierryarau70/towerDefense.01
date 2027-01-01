@@ -1,8 +1,7 @@
 import { Howl, Howler } from 'howler'
 import type { SfxId } from './events'
+import type { AmbientId, MusicId } from './score'
 
-export type MusicId = 'menu' | 'campo' | 'noite' | 'batalha' | 'chefe'
-export type AmbientId = 'ambiente' | 'ambiente_noite' | 'chuva'
 /** [volume, variação de tom, intervalo mínimo em ms] */
 const SFX: Record<SfxId, [number, number, number]> = {
   espada: [0.32, 0.14, 60], impacto: [0.36, 0.16, 55], escudo: [0.4, 0.12, 80], flecha: [0.26, 0.16, 60], flecha_hit: [0.24, 0.16, 70], canhao: [0.6, 0.1, 90],
@@ -12,16 +11,25 @@ const SFX: Record<SfxId, [number, number, number]> = {
   esquiva: [0.36, 0.1, 120], cavalo: [0.34, 0.1, 260], passo: [0.13, 0.2, 190], clique: [0.4, 0.05, 40], erro: [0.4, 0, 160], item: [0.55, 0.04, 140],
   trombeta: [0.5, 0.03, 500], terremoto: [0.8, 0.06, 250],
   martelo: [0.22, 0.14, 120], evento: [0.7, 0, 800], mau_agouro: [0.75, 0, 800], noite: [0.7, 0, 1000], amanhecer: [0.65, 0, 1000], conquista: [0.85, 0, 600], rugido: [1, 0.05, 600], coruja: [0.2, 0.08, 4000],
+  trava: [0.5, 0.02, 200], corte: [0.6, 0.06, 150], salto: [0.6, 0.06, 300], queda: [0.85, 0.06, 250], carga: [0.7, 0.05, 400], sopro: [0.85, 0.05, 500], asas: [0.5, 0.08, 350],
+  chicote: [0.65, 0.05, 300], ossos: [0.5, 0.1, 300], sombra: [0.55, 0.08, 150], guarda: [0.65, 0.04, 400], quebra: [0.85, 0, 500], invocar: [0.6, 0.05, 500], canalizar: [0.65, 0, 600],
+  brado: [0.95, 0.04, 600], risada: [0.95, 0.04, 600], rugido_dragao: [1, 0.03, 600], rugido_pedra: [1, 0.03, 600],
+  hit_pedra: [0.34, 0.14, 90], hit_madeira: [0.34, 0.14, 90], critico: [0.42, 0.08, 120], perfeita: [0.6, 0.03, 250], combo: [0.65, 0.03, 300], reforco: [0.8, 0, 1000], promocao: [0.7, 0, 500], sino: [0.75, 0, 1500], sela: [0.4, 0.08, 200],
 }
-const FREQUENT: SfxId[] = ['espada', 'impacto', 'escudo', 'flecha', 'flecha_hit', 'canhao', 'explosao', 'fogo', 'gelo', 'raio', 'magia', 'moeda', 'morte', 'passo', 'clique', 'construir', 'cavalo']
+const FREQUENT: SfxId[] = ['espada', 'impacto', 'escudo', 'flecha', 'flecha_hit', 'canhao', 'explosao', 'fogo', 'gelo', 'raio', 'magia', 'moeda', 'morte', 'passo', 'clique', 'construir', 'cavalo', 'trava', 'hit_pedra', 'hit_madeira', 'critico', 'perfeita']
 
 /** sons muito repetidos têm mais de uma gravação */
-const TAKES: Partial<Record<SfxId, number>> = { espada: 3, impacto: 3, flecha: 3, flecha_hit: 3, morte: 3, passo: 3, martelo: 3 }
+const TAKES: Partial<Record<SfxId, number>> = { espada: 3, impacto: 3, flecha: 3, flecha_hit: 3, morte: 3, passo: 3, martelo: 3, hit_pedra: 3, hit_madeira: 3 }
 /** anúncios que abaixam a música por um instante (segundos) */
-const DUCK: Partial<Record<SfxId, number>> = { rugido: 2.6, chefe: 3, wave: 2, nivel: 1.4, vitoria: 2, conquista: 1.8, noite: 2.6, amanhecer: 2.2, mau_agouro: 2.2, evento: 1.6, heroi_morte: 2, terremoto: 1 }
+const DUCK: Partial<Record<SfxId, number>> = { rugido: 2.6, brado: 1.6, risada: 2, rugido_dragao: 3, rugido_pedra: 2.4, quebra: 1.2, reforco: 1.8, sino: 2, chefe: 3, wave: 2, nivel: 1.4, vitoria: 2, conquista: 1.8, noite: 2.6, amanhecer: 2.2, mau_agouro: 2.2, evento: 1.6, heroi_morte: 2, terremoto: 1 }
 /** trechos calmos tocam mais baixo que os de combate */
-const MUSIC_VOL: Record<MusicId, number> = { menu: 0.55, campo: 0.46, noite: 0.4, batalha: 0.58, chefe: 0.6 }
-const AMB_VOL: Record<AmbientId, number> = { ambiente: 0.35, ambiente_noite: 0.42, chuva: 0.4 }
+const MUSIC_VOL: Record<MusicId, number> = { menu: 0.55, campo: 0.46, preparo: 0.46, noite: 0.4, batalha: 0.58, cerco: 0.56, chefe: 0.6, lenda: 0.58, ascensao: 0.56, fim: 0.36 }
+/** camada que abre com o perigo, gravada no mesmo compasso da música de base */
+const LAYER: Partial<Record<MusicId, string>> = { batalha: 'batalha_forte', chefe: 'chefe_forte', lenda: 'lenda_forte' }
+const LAYER_VOL = 0.62
+/** músicas prontas na memória: cada uma ocupa dezenas de MB depois de decodificada */
+const KEEP = 3
+const AMB_VOL: Record<AmbientId, number> = { ambiente: 0.35, ambiente_noite: 0.42, ambiente_gelo: 0.38, ambiente_cinzas: 0.38, chuva: 0.4 }
 
 /** Som só é inicializado depois da primeira interação, como exigem iOS e Android. */
 export class AudioManager {
@@ -36,6 +44,10 @@ export class AudioManager {
   private playing: MusicId | null = null
   private musicVol = 0.6
   private sfxVol = 0.8
+  private ambVol = 0.8
+  private layer: { of: MusicId; h: Howl; on: boolean } | null = null
+  private heat = 0
+  private recent: MusicId[] = []
   private ready = false
   private active = 0
   private suspended = false
@@ -77,15 +89,64 @@ export class AudioManager {
     return h
   }
 
-  setVolumes(music: number, sfx: number) {
+  setVolumes(music: number, sfx: number, amb: number) {
     this.musicVol = music
     this.sfxVol = sfx
+    this.ambVol = amb
+    if (this.layer?.on) this.layer.h.volume(this.layerLevel())
     if (this.playing) this.music.get(this.playing)?.volume(this.musicLevel())
-    for (const [id, h] of this.amb) if (this.ambWant.includes(id)) h.volume(AMB_VOL[id] * sfx)
+    for (const [id, h] of this.amb) if (this.ambWant.includes(id)) h.volume(AMB_VOL[id] * amb)
   }
 
   private musicLevel() {
     return this.musicVol * (this.playing ? MUSIC_VOL[this.playing] : 0.55)
+  }
+
+  private layerLevel() { return this.musicLevel() * LAYER_VOL * this.heat }
+
+  /** Perigo de 0 a 1: a camada forte da música abre e fecha aos poucos. */
+  intensity(v: number) {
+    const k = Math.round(v * 5) / 5
+    if (k === this.heat) return
+    this.heat = k
+    const l = this.layer
+    if (l?.on) l.h.fade(l.h.volume() as number, this.layerLevel(), 1400)
+  }
+
+  /** Toca a camada exatamente no ponto em que a base está; só entra com as duas carregadas. */
+  private syncLayer(id: MusicId, base: Howl) {
+    const old = this.layer
+    if (old?.of === id) return
+    if (old) {
+      this.layer = null
+      old.h.fade(old.h.volume() as number, 0, 1100)
+      setTimeout(() => old.h.unload(), 1200)
+    }
+    const src = LAYER[id]
+    if (!src) return
+    const l = { of: id, h: new Howl({ src: [`/audio/musica/${src}.mp3`], loop: true, volume: 0 }), on: false }
+    this.layer = l
+    const start = () => {
+      if (l.on || this.layer !== l || base.state() !== 'loaded' || l.h.state() !== 'loaded' || !base.playing()) return
+      l.on = true
+      const n = l.h.play()
+      l.h.seek(base.seek() as number, n)
+      l.h.fade(0, this.layerLevel(), 1400)
+    }
+    l.h.once('load', start)
+    base.on('play', start)
+    if (base.state() !== 'loaded') base.once('load', start)
+    start()
+  }
+
+  /** Descarrega as músicas que não tocam há mais tempo. */
+  private trim(id: MusicId) {
+    this.recent = [id, ...this.recent.filter(x => x !== id)]
+    for (const x of this.recent.splice(KEEP)) {
+      const h = this.music.get(x)
+      this.music.delete(x)
+      setTimeout(() => h?.unload(), 1400)
+    }
   }
 
   setListener(x: number, z: number, yaw: number) {
@@ -146,7 +207,14 @@ export class AudioManager {
       }, 1250)
     }
     this.playing = id
-    if (!id) return
+    if (!id) {
+      if (this.layer) {
+        this.layer.h.unload()
+        this.layer = null
+      }
+      return
+    }
+    this.trim(id)
     let m = this.music.get(id)
     if (!m) {
       m = new Howl({ src: [`/audio/musica/${id}.mp3`], loop: true, volume: 0 })
@@ -154,6 +222,7 @@ export class AudioManager {
     }
     if (!m.playing()) m.play()
     m.fade(0, this.musicLevel(), 1600)
+    this.syncLayer(id, m)
   }
 
   /** Camadas de ambiente: as pedidas entram aos poucos e as outras saem. */
@@ -175,7 +244,7 @@ export class AudioManager {
         this.amb.set(id, h)
       }
       if (!h.playing()) h.play()
-      h.fade(0, AMB_VOL[id] * this.sfxVol, 1800)
+      h.fade(0, AMB_VOL[id] * this.ambVol, 1800)
     }
   }
 
@@ -189,6 +258,8 @@ export class AudioManager {
     for (const h of this.sfx.values()) h.unload()
     for (const h of this.music.values()) h.unload()
     for (const h of this.amb.values()) h.unload()
+    this.layer?.h.unload()
+    this.layer = null
     clearTimeout(this.duckT)
     this.sfx.clear()
     this.music.clear()

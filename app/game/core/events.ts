@@ -8,6 +8,9 @@ export type SfxId =
   | 'espada' | 'impacto' | 'escudo' | 'flecha' | 'flecha_hit' | 'canhao' | 'explosao' | 'fogo' | 'gelo' | 'raio' | 'magia' | 'cura'
   | 'construir' | 'pronto' | 'destruir' | 'moeda' | 'nivel' | 'carta' | 'chefe' | 'wave' | 'vitoria' | 'derrota' | 'morte' | 'heroi_morte'
   | 'esquiva' | 'cavalo' | 'passo' | 'clique' | 'erro' | 'item' | 'trombeta' | 'terremoto'
+  | 'trava' | 'corte' | 'salto' | 'queda' | 'carga' | 'sopro' | 'asas' | 'chicote' | 'ossos' | 'sombra' | 'guarda' | 'quebra' | 'invocar' | 'canalizar'
+  | 'brado' | 'risada' | 'rugido_dragao' | 'rugido_pedra'
+  | 'hit_pedra' | 'hit_madeira' | 'critico' | 'perfeita' | 'combo' | 'reforco' | 'promocao' | 'sino' | 'sela'
   | 'martelo' | 'evento' | 'mau_agouro' | 'noite' | 'amanhecer' | 'conquista' | 'rugido' | 'coruja'
 
 /** Eventos emitidos pela simulação e consumidos por gráficos, áudio e interface. */

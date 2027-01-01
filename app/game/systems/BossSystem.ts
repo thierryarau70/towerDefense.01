@@ -1,4 +1,5 @@
 import type { World } from '../core/World'
+import type { SfxId } from '../core/events'
 import { BALANCE } from '../data/balance'
 import { BOSS_PHASES, type BossAbility, type BossDef } from '../data/enemies'
 import { ALLY, FOE, type Actor } from '../entities/Actor'
@@ -70,6 +71,13 @@ export function insideTelegraph(t: Telegraph, x: number, z: number, pad: number)
 
 const TYPE: Record<Telegraph['effect'], DamageType> = { fogo: 'fogo', gelo: 'gelo', raio: 'raio', terra: 'fisico', sombra: 'arcano' }
 
+/** O som do golpe diz a forma e o elemento dele. */
+function hitSound(t: Telegraph): SfxId {
+  if (t.shape === 'cone') return t.effect === 'fogo' && t.r >= 12 ? 'sopro' : 'corte'
+  if (t.stun && t.shape === 'circulo') return 'queda'
+  return t.effect === 'terra' ? 'terremoto' : t.effect === 'raio' ? 'raio' : t.effect === 'sombra' ? 'sombra' : t.effect === 'gelo' ? 'gelo' : 'explosao'
+}
+
 export function updateTelegraphs(w: World, dt: number) {
   if (!w.telegraphs.length) return
   // quem preparava o golpe caiu: o aviso some na hora
@@ -96,7 +104,7 @@ export function updateTelegraphs(w: World, dt: number) {
     }
     else w.emit({ t: 'boom', x: cx, z: cz, r: t.r, type })
     w.emit({ t: 'shake', v: Math.min(0.5, 0.12 + t.r * 0.03) })
-    w.sfx(t.effect === 'terra' ? 'terremoto' : t.effect === 'raio' ? 'raio' : 'explosao', cx, cz)
+    w.sfx(hitSound(t), cx, cz)
     const reach = Math.max(t.r, t.len) + 1
     const list: Actor[] = []
     const hit: Actor[] = []
@@ -246,7 +254,7 @@ function enterPhase(w: World, u: Unit, phase: number) {
   w.emit({ t: 'ring', x: u.x, z: u.z, r: 9, color: 0xff5040 })
   w.emit({ t: 'pillar', x: u.x, z: u.z, r: 3, color: 0xff5040 })
   w.emit({ t: 'shake', v: 0.6 })
-  w.sfx('rugido', u.x, u.z)
+  w.sfx(s.def.voice, u.x, u.z)
   const list: Actor[] = []
   w.hash.query(u.x, u.z, 8, ALLY, list)
   for (const a of list) {
@@ -265,7 +273,7 @@ function breakPoise(w: World, u: Unit) {
   w.notice(`Postura de ${s.def.name} quebrada! Ataque!`, 'epico', 'broken-shield')
   w.emit({ t: 'ring', x: u.x, z: u.z, r: 6, color: 0xffe08a })
   w.emit({ t: 'shake', v: 0.35 })
-  w.sfx('escudo', u.x, u.z)
+  w.sfx('quebra', u.x, u.z)
 }
 
 /** Golpes de alcance buscam o herói mesmo fora do corpo a corpo: é ele quem precisa se mexer. */
@@ -331,6 +339,7 @@ function startCast(w: World, u: Unit, i: number, t: Actor, left?: number) {
   u.hasWp = false
   setMode(s, 'preparo', windup)
   w.emit({ t: 'cast', name: a.name })
+  if (a.weak) w.sfx('canalizar', u.x, u.z)
   const stand = u.range + 1
   const base = { x: u.x, z: u.z, rot, t: windup, dmg: u.dmg * a.dmg * (s.rageT > 0 ? 1.15 : 1), effect: a.effect ?? 'terra' as const, owner: u, stun: a.stun ?? 0, aiming: !!a.lock }
   switch (a.kind) {
@@ -394,7 +403,7 @@ function prepare(w: World, u: Unit, dt: number) {
       g.aiming = !c.locked
       g.rev++
     }
-    if (c.locked) w.sfx('impacto', u.x, u.z)
+    if (c.locked) w.sfx(jumps(a) ? (u.flying ? 'asas' : 'salto') : 'trava', u.x, u.z)
   }
   // salto: no ar entre travar a mira e cair exatamente no centro da área
   if (jumps(a) && c.locked && s.t > 0) {
@@ -421,6 +430,7 @@ function release(w: World, u: Unit) {
     case 'investida':
       s.dash = { t: a.length! / 26, vx: Math.sin(c.rot) * 26, vz: Math.cos(c.rot) * 26, dmg: u.dmg * a.dmg, hit: new Set(), radius: a.radius! }
       setMode(s, 'execucao', a.length! / 26)
+      w.sfx(u.flying ? 'asas' : 'carga', u.x, u.z)
       return
     case 'invocar':
       if (w.enemies.length > 170) break
@@ -438,19 +448,21 @@ function release(w: World, u: Unit) {
         e.xpValue *= 0.5
       }
       w.emit({ t: 'ring', x: u.x, z: u.z, r: 5, color: 0xd05040 })
+      w.sfx(a.summon === 'esqueleto' && !a.mirror ? 'ossos' : 'invocar', u.x, u.z)
       break
     case 'guarda':
       s.wardT = B.ward.time
       w.emit({ t: 'ring', x: u.x, z: u.z, r: 4, color: 0x9fc4ff })
-      w.sfx('escudo', u.x, u.z)
+      w.sfx('guarda', u.x, u.z)
       break
     case 'comando':
       for (const e of w.enemies) if (e.alive && !e.boss && !e.camp && Math.hypot(e.x - u.x, e.z - u.z) < B.command.radius) e.hasteT = B.command.time
       w.emit({ t: 'ring', x: u.x, z: u.z, r: B.command.radius, color: 0xffb040 })
-      w.sfx('trombeta', u.x, u.z)
+      w.sfx(u.def === 'brakk' ? 'chicote' : 'trombeta', u.x, u.z)
       break
     case 'furia':
       s.rageT = 8
+      w.sfx(s.def.voice, u.x, u.z)
       w.emit({ t: 'ring', x: u.x, z: u.z, r: 5, color: 0xff4020 })
       break
     case 'cura':

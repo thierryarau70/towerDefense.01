@@ -186,6 +186,37 @@ const FX = {
   rugido: [3.2, (o) => { growl(o, 0, 2.3, 92, 46, 1.2, 24); growl(o, 0.05, 2, 139, 70, 0.8, 31); growl(o, 0.02, 1.6, 230, 120, 0.4, 41); tone(o, 0, 2, 60, 30, 0.9, 2.4); hiss(o, 0.05, 2, 900, 300, 0.8, 0.7, 2.6, 0.12); reverb(o, 0.42, 1.35) }],
   coruja: [2, (o) => { for (const [t, s, f] of [[0, 0.22, 392], [0.42, 0.14, 380], [0.6, 0.5, 372]]) flute(o, t, s, f, 0.5); reverb(o, 0.55, 1.35) }],
   terremoto: [2.6, (o) => { for (const t of [0, 0.16, 0.34]) { tone(o, t, 1.2, 80, 22, 1.2, 3.6); hiss(o, t, 0.9, 700, 50, 0.9, 1, 4.4) } hiss(o, 0, 2.3, 130, 45, 0.9, 1.2, 2); for (let i = 0; i < 26; i++) hiss(o, 0.15 + rnd() * 1.6, 0.06, 700 + rnd() * 1700, 280, 0.7, 0.34, 6); reverb(o, 0.3, 1.1) }],
+
+  /* golpes de chefe: cada tipo de ataque se reconhece de olhos fechados */
+  trava: [0.5, (o) => { metal(o, 0, 0.42, 1180, 0.45, 6, [1, 2.01, 3.03, 4.9]); metal(o, 0.07, 0.38, 1570, 0.5, 6, [1, 2.01, 3.03]); thump(o, 0, 88, 0.5, 0.1); reverb(o, 0.2, 0.6) }],
+  corte: [0.9, (o) => { hiss(o, 0, 0.34, 320, 3600, 0.4, 1.1, 2.2, 0.09); hiss(o, 0.16, 0.4, 4200, 500, 0.4, 0.8, 4); metal(o, 0.17, 0.6, 980, 0.3, 6); tone(o, 0.12, 0.3, 120, 48, 0.9, 4); reverb(o, 0.24, 0.9) }],
+  salto: [1, (o) => { thump(o, 0, 60, 1, 0.2); hiss(o, 0.02, 0.12, 1400, 300, 0.8, 0.9, 5); hiss(o, 0.06, 0.8, 260, 1900, 0.5, 0.8, 1.6, 0.25); tone(o, 0.06, 0.6, 70, 150, 0.35, 2) }],
+  queda: [2, (o) => { hiss(o, 0, 0.05, 4200, 900, 0.8, 1.2, 4, 0.0005); tone(o, 0, 1.1, 96, 24, 1.6, 4); hiss(o, 0, 0.8, 1300, 70, 0.8, 1.2, 4.4); for (let i = 0; i < 24; i++) { const t = 0.12 + rnd() * 1; thump(o, t, 120 + rnd() * 180, 0.16 * (1 - t * 0.6), 0.06); hiss(o, t, 0.04, 1600 + rnd() * 1600, 500, 0.6, 0.25, 5) } reverb(o, 0.34, 1.15) }],
+  carga: [1.3, (o) => { for (let i = 0; i < 9; i++) { const t = i * 0.115; thump(o, t, 62 + rnd() * 14, 0.55 + i * 0.05, 0.12); hiss(o, t, 0.05, 1100, 300, 0.8, 0.5, 5) } hiss(o, 0, 1.15, 240, 1200, 0.6, 0.8, 0.9, 0.3); reverb(o, 0.18, 0.8) }],
+  sopro: [2.2, (o) => { hiss(o, 0, 0.28, 2600, 700, 0.35, 0.5, 2, 0.16); hiss(o, 0.18, 1.8, 260, 1300, 0.7, 1.5, 1.7, 0.12); hiss(o, 0.2, 1.7, 2600, 900, 0.5, 0.7, 2.2, 0.16); tone(o, 0.18, 1.5, 74, 40, 0.9, 1.8); for (let i = 0; i < 30; i++) hiss(o, 0.3 + rnd() * 1.3, 0.014 + rnd() * 0.02, 4600, 1800, 0.4, 0.4, 4, 0.0005); reverb(o, 0.26, 1.1) }],
+  asas: [0.95, (o) => { hiss(o, 0, 0.42, 130, 520, 0.7, 1.4, 2, 0.13); hiss(o, 0.4, 0.46, 620, 130, 0.7, 1.2, 2.4, 0.08); tone(o, 0.05, 0.4, 46, 66, 0.9, 2); tone(o, 0.42, 0.4, 72, 36, 0.8, 3) }],
+  chicote: [0.6, (o) => { hiss(o, 0, 0.16, 700, 6000, 0.35, 0.6, 0.6, 0.12); hiss(o, 0.15, 0.03, 9000, 3000, 0.5, 2.2, 5, 0.0003); tone(o, 0.15, 0.05, 2600, 300, 1, 6); reverb(o, 0.26, 1) }],
+  ossos: [1.3, (o) => { for (let i = 0; i < 30; i++) { const t = Math.pow(rnd(), 1.25) * 0.95; const f = 620 + rnd() * 1300; pluck(o, t, f, 0.06, 0.8, 0.95); tone(o, t, 0.04, f * 1.6, f, 0.35, 6) } hiss(o, 0, 0.9, 380, 180, 0.8, 0.3, 2); reverb(o, 0.24, 0.8) }],
+  sombra: [1.7, (o) => { hiss(o, 0, 0.3, 3600, 400, 0.5, 0.5, 1.2, 0.22); tone(o, 0.24, 1.1, 130, 27, 1.5, 3.6); hiss(o, 0.24, 0.9, 900, 90, 0.7, 1.1, 4); for (const f of [233, 246.9, 349]) choir(o, 0.1, 1.3, f, 0.16); reverb(o, 0.42, 1.25) }],
+  guarda: [1, (o) => { thump(o, 0, 70, 1.1, 0.22); metal(o, 0, 0.9, 410, 0.55, 6, [1, 1.47, 2.09, 2.56, 3.9, 5.2]); metal(o, 0.13, 0.7, 540, 0.35, 7); reverb(o, 0.26, 0.9) }],
+  quebra: [1.8, (o) => { hiss(o, 0, 0.07, 7200, 2000, 0.6, 1.4, 4, 0.0004); thump(o, 0, 54, 1.3, 0.34); for (let i = 0; i < 22; i++) { const t = Math.pow(rnd(), 1.6) * 0.75; metal(o, t, 0.24 + rnd() * 0.25, 1500 + rnd() * 3200, 0.13, 7, [1, 1.53, 2.37]) } for (const f of [392, 587.3, 784]) tone(o, 0.05, 1.3, f, f, 0.16, 4); reverb(o, 0.34, 1) }],
+  invocar: [1.9, (o) => { tone(o, 0, 1.3, 60, 240, 0.7, 0.9); tone(o, 0.05, 1.2, 91, 362, 0.3, 0.9, 'tri'); hiss(o, 0, 1.2, 300, 2400, 0.35, 0.6, 0.5, 0.8); choir(o, 0.1, 1.6, 155.6, 0.2); choir(o, 0.1, 1.6, 233, 0.12); thump(o, 1.15, 50, 1.1, 0.3); reverb(o, 0.45, 1.25) }],
+  canalizar: [2.6, (o) => { for (const [f, g] of [[110, 0.3], [164.8, 0.22], [220, 0.16], [311, 0.1]]) tone(o, 0, 2.5, f, f * 1.5, g, 0.2, 'tri'); add(o, 0, 2.5, (t, k) => noise() * 0.16 * k * (0.55 + 0.45 * Math.sin(t * TAU * (4 + k * 14)))); choir(o, 0, 2.5, 220, 0.14); reverb(o, 0.4, 1.1) }],
+  /* vozes: um timbre por chefe */
+  brado: [1.9, (o) => { growl(o, 0, 1.05, 128, 96, 1.2, 12); growl(o, 0.03, 0.95, 192, 140, 0.6, 15); brass(o, 0.12, 1.4, 98, 0.4); brass(o, 0.12, 1.4, 146.8, 0.3); metal(o, 0, 0.8, 620, 0.2, 7); reverb(o, 0.4, 1.3) }],
+  risada: [2.5, (o) => { [0, 0.24, 0.46, 0.67, 0.87, 1.08].forEach((t, i) => { growl(o, t, 0.2, 210 - i * 14, 150 - i * 12, 1.1 - i * 0.1, 9); growl(o, t, 0.18, 322 - i * 20, 230 - i * 15, 0.4, 13) }); choir(o, 0, 2.2, 116.5, 0.12); reverb(o, 0.55, 1.4) }],
+  rugido_dragao: [3.8, (o) => { growl(o, 0, 2.9, 74, 38, 1.3, 19); growl(o, 0.05, 2.5, 168, 74, 0.9, 27); add(o, 0.1, 2, (t, k) => { const f = 620 + 420 * Math.sin(Math.min(1, k * 1.8) * Math.PI); return Math.sin(t * TAU * f + 3 * Math.sin(t * TAU * 71)) * 0.34 * Math.sin(Math.PI * k) }); hiss(o, 0.05, 2.6, 1200, 300, 0.8, 0.8, 2, 0.16); tone(o, 0, 2.4, 52, 25, 1, 2); reverb(o, 0.46, 1.4) }],
+  rugido_pedra: [3, (o) => { growl(o, 0, 2.2, 58, 34, 1.4, 15); growl(o, 0.04, 1.9, 87, 50, 0.8, 19); for (let i = 0; i < 34; i++) { const t = rnd() * 1.8; thump(o, t, 90 + rnd() * 120, 0.2, 0.08); hiss(o, t, 0.06, 900 + rnd() * 900, 300, 0.8, 0.3, 5) } reverb(o, 0.38, 1.25) }],
+  /* combate: material atingido, crítico, esquiva no instante certo e bloqueio */
+  hit_pedra: [0.5, (o) => { thump(o, 0, 140 + rnd() * 30, 0.9, 0.1); hiss(o, 0, 0.06, 2300, 700, 0.7, 1, 5); for (let i = 0; i < 6; i++) hiss(o, 0.04 + rnd() * 0.24, 0.025, 1500 + rnd() * 1800, 600, 0.5, 0.35, 5); reverb(o, 0.14, 0.5) }],
+  hit_madeira: [0.45, (o) => { thump(o, 0, 175 + rnd() * 40, 0.9, 0.09); pluck(o, 0, 125 + rnd() * 30, 0.26, 1, 0.9); hiss(o, 0, 0.04, 2600, 800, 0.7, 0.8, 6); reverb(o, 0.12, 0.45) }],
+  critico: [0.7, (o) => { thump(o, 0, 62, 1.1, 0.2); hiss(o, 0, 0.05, 6500, 1800, 0.6, 1.3, 4, 0.0004); metal(o, 0.004, 0.55, 1900, 0.35, 7); hiss(o, 0.02, 0.18, 800, 240, 0.8, 0.8, 5); reverb(o, 0.18, 0.6) }],
+  perfeita: [1.1, (o) => { hiss(o, 0, 0.26, 900, 5200, 0.35, 0.6, 1.4, 0.09); [1174.7, 1568, 2349].forEach((f, i) => tone(o, 0.05 + i * 0.045, 0.8, f, f, 0.3, 5)); metal(o, 0.05, 0.7, 2350, 0.16, 6); reverb(o, 0.36, 0.9) }],
+  combo: [1.3, (o) => { [[0, 293.7], [0.07, 440], [0.14, 587.3], [0.21, 880]].forEach(([t, f]) => { pluck(o, t, f, 0.9, 0.7); tone(o, t, 0.8, f * 2, f * 2, 0.1, 5) }); thump(o, 0.21, 58, 1, 0.24); hiss(o, 0.21, 0.5, 3600, 500, 0.5, 0.5, 4); reverb(o, 0.3, 0.9) }],
+  reforco: [2.4, (o) => { brass(o, 0, 0.3, 196, 0.5); brass(o, 0.32, 0.3, 293.7, 0.55); brass(o, 0.64, 1.2, 392, 0.55); brass(o, 0.64, 1.2, 293.7, 0.4); brass(o, 0.64, 1.2, 98, 0.35); for (const t of [0, 0.32, 0.64]) drum(o, t, 0.9, 58); reverb(o, 0.42, 1.2) }],
+  promocao: [1.7, (o) => { [[0, 392], [0.11, 523], [0.22, 659], [0.36, 784]].forEach(([t, f]) => { brass(o, t, t > 0.3 ? 0.9 : 0.14, f / 2, 0.45); pluck(o, t, f, 0.8, 0.45) }); drum(o, 0.36, 0.8, 62); reverb(o, 0.34, 1) }],
+  sino: [3.2, (o) => { metal(o, 0, 3, 262, 0.6, 3.6, [0.5, 1, 1.19, 1.5, 2, 2.74, 3.76]); tone(o, 0, 0.05, 1200, 500, 0.5, 5); reverb(o, 0.42, 1.3) }],
+  sela: [0.5, (o) => { for (let i = 0; i < 5; i++) { pluck(o, i * 0.05 + rnd() * 0.02, 210 + rnd() * 120, 0.14, 0.5, 0.9) } hiss(o, 0, 0.3, 900, 2200, 0.5, 0.3, 2, 0.06) }],
 }
 
 /* ---------------------------------------------------------------- instrumentos */
@@ -399,6 +430,115 @@ const MUSIC = {
     },
   }),
 }
+Object.assign(MUSIC, {
+  /** a trégua: tambor de coração e acordes que não se resolvem */
+  preparo: () => song({
+    bpm: 84, bars: 16, root: 146.83, mode: 'eolio', chords: [0, 5, 3, 4, 0, 5, 6, 4],
+    melody: seq(`-:16 4:3:b 3:1:b 2:4:b 0:2:b 2:2:b 1:4:b 4:3 5:1 7:4 6:2 5:2 4:4 -:16`),
+    layers: ({ b, t, beat, ch, h, L, R, D }) => {
+      for (let i = 0; i < 8; i++) lute(i % 2 ? L : R, t + i * beat * 0.5, h(ch + [0, 4, 0, 7, 0, 4, 2, 4][i] - 7), 0.7, i % 4 ? 0.26 : 0.42, 0.55)
+      strings(L, t, 4 * beat + 0.3, h(ch - 7), 0.13, 0.5)
+      strings(R, t, 4 * beat + 0.3, h(ch - 3), 0.08, 0.5)
+      bass(D, t, 3.6 * beat, h(ch - 14), 0.26)
+      drum(D, t, 0.7, 50); drum(D, t + beat * 0.34, 0.4, 50); drum(D, t + beat * 2, 0.6, 50); drum(D, t + beat * 2.34, 0.34, 50)
+      if (b % 4 === 3) for (let i = 0; i < 6; i++) drum(D, t + beat * (2.5 + i * 0.25), 0.2 + i * 0.07, 82)
+    },
+  }),
+  /** muralhas cedendo: o sino, o coro e a marcha pesada */
+  cerco: () => song({
+    bpm: 100, bars: 24, root: 130.81, mode: 'eolio', chords: [0, 0, 5, 4, 3, 0, 5, 4],
+    melody: seq(`0:3:b 2:1:b 4:4:b 5:3:b 4:1:b 1:4:b 3:2:b 5:2:b 4:3:b 2:1:b 0:2:b 3:2:b 4:4:b
+      7:4:b 6:2:b 4:2:b 5:4:b 4:2:b 1:2:b 3:3:b 2:1:b 0:4:b 5:2:b 7:2:b 8:4:b -:32`),
+    layers: ({ b, t, beat, ch, h, L, R, D }) => {
+      for (let i = 0; i < 8; i++) strings(i % 2 ? L : R, t + i * beat * 0.5, beat * 0.44, h(ch - 7 + (i % 4 === 3 ? 2 : 0)), i % 2 ? 0.18 : 0.28, 0.02)
+      choir(L, t, 4 * beat + 0.3, h(ch), 0.08)
+      choir(R, t, 4 * beat + 0.3, h(ch + 2), 0.06)
+      bass(D, t, beat * 1.9, h(ch - 14), 0.34)
+      bass(D, t + beat * 2, beat * 1.9, h(ch - 14), 0.3)
+      for (const [q, g, f] of [[0, 1.2, 44], [1, 0.7, 52], [1.5, 0.55, 64], [2, 1.1, 44], [3, 0.8, 52], [3.5, 0.6, 64], [3.75, 0.5, 70]]) drum(D, t + q * beat, g, f)
+      if (b % 2 === 0) metal(D, t, 3, 261.6, 0.16, 4, [0.5, 1, 1.19, 1.5, 2, 2.74])
+    },
+  }),
+  /** Ignarys e Aetherion: compasso largo, coro cheio e metais em oitavas */
+  lenda: () => song({
+    bpm: 120, bars: 32, root: 123.47, mode: 'frigio', chords: [0, 1, 0, 5, 3, 1, 5, 1],
+    melody: seq(`0:4:b 1:4:b 4:6:b 3:2:b 5:4:b 4:2:b 1:2:b 0:8:b 7:4:b 8:4:b 7:3:b 5:1:b 4:4:b 3:4:b 1:4:b 5:4:b 1:4:b
+      0:1:b 0:1:b 0:2:b 4:4:b 5:1:b 5:1:b 5:2:b 7:4:b 8:4:b 7:4:b 5:4:b 4:4:b 3:2:b 4:2:b 5:4:b 1:8:b 0:16:b`),
+    layers: ({ b, t, beat, ch, h, L, R, D }) => {
+      for (let i = 0; i < 16; i++) strings(i % 2 ? L : R, t + i * beat * 0.25, beat * 0.2, h(ch - 7 + [0, 0, 4, 0, 1, 0, 4, 0][i % 8]), i % 4 ? 0.15 : 0.27, 0.01)
+      for (const k of [0, 2, 4]) { choir(L, t, 4 * beat + 0.3, h(ch + k), 0.07); choir(R, t, 4 * beat + 0.3, h(ch + k + 7), 0.035) }
+      brass(R, t, beat * 2.6, h(ch - 14), 0.42)
+      brass(L, t, beat * 2.6, h(ch - 7), 0.3)
+      bass(D, t, beat * 3.8, h(ch - 14), 0.4)
+      for (const [q, g, f] of [[0, 1.4, 40], [0.5, 0.6, 58], [1.5, 1, 44], [2, 1.2, 40], [2.5, 0.6, 58], [3, 0.9, 50], [3.25, 0.6, 62], [3.5, 0.8, 56], [3.75, 0.7, 68]]) drum(D, t + q * beat, g, f)
+      if (b % 4 === 0) metal(D, t, 3, 185, 0.22, 4)
+    },
+  }),
+  /** depois da wave 100: a batalha vira outra coisa, mais clara e mais alta */
+  ascensao: () => song({
+    bpm: 126, bars: 32, root: 164.81, mode: 'dorico', chords: [0, 3, 5, 4, 0, 6, 3, 4],
+    melody: seq(`-:16 7:2:b 8:1:b 9:1:b 11:4:b 9:2:b 8:2:b 7:4:b 4:2:b 5:1:b 7:1:b 9:4:b 8:3:b 7:1:b 4:4:b
+      -:32 11:2 9:1 8:1 7:3 8:1 9:2 11:2 12:4 11:2 9:2 7:4 8:1 7:1 5:2 4:4 0:2:b 4:2:b 7:4:b`),
+    layers: ({ b, t, beat, ch, h, L, R, D }) => {
+      for (let i = 0; i < 16; i++) lute(i % 2 ? L : R, t + i * beat * 0.25, h(ch + [0, 4, 7, 9, 11, 9, 7, 4][i % 8] - 7), 0.5, i % 4 ? 0.2 : 0.36, 0.6)
+      for (let i = 0; i < 8; i++) strings(L, t + i * beat * 0.5, beat * 0.4, h(ch - 7), i % 2 ? 0.12 : 0.2, 0.02)
+      choir(R, t, 4 * beat + 0.3, h(ch + 7), 0.06)
+      choir(L, t, 4 * beat + 0.3, h(ch + 4), 0.06)
+      bass(D, t, beat * 1.9, h(ch - 14), 0.32)
+      bass(D, t + beat * 2, beat * 1.9, h(ch - 14), 0.28)
+      for (const [q, g, f] of [[0, 1.1, 50], [1, 0.6, 72], [1.5, 0.6, 62], [2, 1, 50], [2.75, 0.5, 72], [3, 0.8, 62], [3.5, 0.6, 72]]) drum(D, t + q * beat, g, f)
+      for (let i = 0; i < 8; i++) tamb(D, t + i * beat * 0.5, i % 2 ? 0.6 : 0.3)
+    },
+  }),
+  /** tela de fim: lamento curto de alaúde e coro */
+  fim: () => song({
+    bpm: 60, bars: 12, root: 146.83, mode: 'eolio', chords: [0, 5, 3, 4, 0, 4],
+    melody: seq(`-:8 4:3 2:1 3:2 1:2 0:4 7:3 6:1 5:2 4:2 1:2 2:1 1:1 0:8 -:8`),
+    layers: ({ t, beat, ch, h, L, R, D }) => {
+      for (let i = 0; i < 4; i++) lute(i % 2 ? L : R, t + i * beat, h(ch + [0, 4, 7, 4][i] - 7), 2.4, i ? 0.28 : 0.42, 0.3)
+      strings(L, t, 4 * beat + 0.8, h(ch - 7), 0.13, 1)
+      choir(R, t, 4 * beat + 0.8, h(ch), 0.06)
+      bass(D, t, 3.8 * beat, h(ch - 14), 0.26)
+    },
+  }),
+})
+/**
+ * Camadas de intensidade: mesmo andamento, mesmos acordes e mesma duração da música de base.
+ * O jogo toca as duas em sincronia e abre a camada conforme o perigo.
+ */
+const LAYER = {
+  batalha_forte: () => song({
+    bpm: 112, bars: 32, root: 146.83, mode: 'eolio', chords: [0, 0, 5, 6, 0, 3, 5, 4], melody: [],
+    layers: ({ b, t, beat, ch, h, L, R, D }) => {
+      for (let i = 0; i < 16; i++) strings(i % 2 ? L : R, t + i * beat * 0.25, beat * 0.2, h(ch + [0, 2, 4, 2][i % 4]), i % 4 ? 0.13 : 0.24, 0.01)
+      brass(L, t, beat * 0.8, h(ch - 7), 0.34)
+      brass(R, t + beat * 1.5, beat * 2, h(ch - 7 + 4), 0.26)
+      for (let i = 0; i < 16; i++) drum(D, t + i * beat * 0.25, i % 4 === 0 ? 0.9 : i % 4 === 2 ? 0.42 : 0.24, i % 4 === 0 ? 48 : 92)
+      if (b % 4 === 0) metal(D, t, 2.4, 350, 0.18, 4)
+      choir(L, t, 4 * beat + 0.2, h(ch), 0.08)
+    },
+  }),
+  chefe_forte: () => song({
+    bpm: 132, bars: 32, root: 130.81, mode: 'frigio', chords: [0, 0, 1, 0, 5, 1, 3, 1], melody: [],
+    layers: ({ b, t, beat, ch, h, L, R, D }) => {
+      for (let i = 0; i < 16; i++) strings(i % 2 ? L : R, t + i * beat * 0.25, beat * 0.19, h(ch + (i % 8 === 6 ? 1 : i % 4 === 2 ? 4 : 0)), i % 4 ? 0.14 : 0.26, 0.01)
+      for (const q of [0, 1.5, 3]) { brass(R, t + q * beat, beat * 0.7, h(ch - 7), 0.34); brass(L, t + q * beat, beat * 0.7, h(ch - 3), 0.26) }
+      for (const k of [0, 4, 7]) choir(k === 4 ? R : L, t, 4 * beat + 0.2, h(ch + k), 0.07)
+      for (let i = 0; i < 16; i++) drum(D, t + i * beat * 0.25, i % 8 === 0 ? 1.2 : i % 4 === 0 ? 0.8 : 0.3, i % 4 === 0 ? 44 : 86)
+      if (b % 2 === 0) metal(D, t, 2, 240, 0.2, 4)
+    },
+  }),
+  lenda_forte: () => song({
+    bpm: 120, bars: 32, root: 123.47, mode: 'frigio', chords: [0, 1, 0, 5, 3, 1, 5, 1], melody: [],
+    layers: ({ b, t, beat, ch, h, L, R, D }) => {
+      for (let i = 0; i < 12; i++) strings(i % 2 ? L : R, t + (i * beat) / 3, beat * 0.28, h(ch + 7 + (i % 3)), i % 3 ? 0.1 : 0.2, 0.01)
+      for (const q of [0, 1, 2, 3]) brass(q % 2 ? L : R, t + q * beat, beat * 0.8, h(ch - 7 + q), 0.3)
+      for (const k of [0, 2, 4, 7]) choir(k % 4 ? R : L, t, 4 * beat + 0.2, h(ch + k + 7), 0.05)
+      for (let i = 0; i < 16; i++) drum(D, t + i * beat * 0.25, i % 4 === 0 ? 1.1 : 0.34, i % 4 === 0 ? 42 : 78)
+      metal(D, t, 2, b % 2 ? 210 : 278, 0.2, 4)
+    },
+  }),
+}
 /** fecha o laço cruzando o fim com o começo */
 function loopable(ch, s) {
   const n = Math.floor(s * SR)
@@ -454,6 +594,32 @@ const AMB = {
     ch.forEach((o, i) => reverb(o, 0.5, 1.35, i * 23))
     return loopable(ch, s).map(x => norm(x, 0.55))
   },
+  /** Fronteira Gélida: rajadas longas e agudas */
+  ambiente_gelo: () => {
+    const s = 20
+    const ch = [buf(s + 1.5), buf(s + 1.5)]
+    ch.forEach((o, i) => {
+      wind(o, 1.3, 0.6 + i * 1.9)
+      for (let t = 0.2; t < s; t += 3.4 + rnd() * 2) hiss(o, t, 3 + rnd() * 1.6, 520 + rnd() * 380, 820 + rnd() * 500, 0.16, 0.16, 0.6, 1.4)
+      for (let k = 0; k < 7; k++) tone(o, rnd() * s, 0.5, 2600 + rnd() * 1800, 2500, 0.02, 5)
+      reverb(o, 0.42, 1.3, i * 23)
+    })
+    return loopable(ch, s).map(x => norm(x, 0.55))
+  },
+  /** Terras Cinzentas: brasa, borbulha e trovão ao longe */
+  ambiente_cinzas: () => {
+    const s = 20
+    const ch = [buf(s + 1.5), buf(s + 1.5)]
+    ch.forEach((o, i) => {
+      wind(o, 0.8, 1.1 + i * 1.3)
+      hiss(o, 0, s + 1.4, 90, 70, 0.6, 0.5, 0, 0.3)
+      for (let k = 0; k < 90; k++) hiss(o, rnd() * s, 0.012 + rnd() * 0.02, 3200 + rnd() * 2400, 1500, 0.4, 0.14, 4, 0.0005)
+      for (let k = 0; k < 24; k++) { const t = rnd() * s; tone(o, t, 0.16, 90 + rnd() * 60, 190 + rnd() * 90, 0.12, 3) }
+      reverb(o, 0.34, 1.2, i * 23)
+    })
+    for (const t of [5, 14.5]) ch.forEach((o, i) => { hiss(o, t + i * 0.2, 3.4, 160, 50, 0.8, 0.5, 2.4, 0.3) })
+    return loopable(ch, s).map(x => norm(x, 0.55))
+  },
   /** chuva para tempestades */
   chuva: () => {
     const s = 12
@@ -492,7 +658,7 @@ const save = (ch, name, rate) => {
   jobs.push(run('ffmpeg', ['-y', '-loglevel', 'error', '-i', f, '-codec:a', 'libmp3lame', '-b:a', rate, join(out, name + '.mp3')]))
 }
 /** golpes repetidos têm três gravações diferentes, sorteadas pelo jogo */
-const VARY = ['espada', 'impacto', 'flecha', 'flecha_hit', 'morte', 'passo', 'martelo']
+const VARY = ['espada', 'impacto', 'flecha', 'flecha_hit', 'morte', 'passo', 'martelo', 'hit_pedra', 'hit_madeira']
 for (const [id, [s, f]] of Object.entries(FX)) {
   for (let v = 1; v <= (VARY.includes(id) ? 3 : 1); v++) {
     const name = v > 1 ? `${id}_${v}` : id
@@ -507,6 +673,8 @@ for (const [id, [s, f]] of Object.entries(FX)) {
   }
 }
 for (const [id, f] of Object.entries(MUSIC)) save(() => { seed = 77; return f() }, `musica/${id}`, '96k')
+// a camada entra em um canal só: metade da memória, e a base já abre o estéreo
+for (const [id, f] of Object.entries(LAYER)) save(() => { seed = 77; const [l, r] = f(); return [l.map((v, i) => (v + r[i]) * 0.5)] }, `musica/${id}`, '64k')
 for (const [id, f] of Object.entries(AMB)) save(() => { seed = 99; return f() }, id, '64k')
 await Promise.all(jobs)
 rmSync(tmp, { recursive: true, force: true })

@@ -125,7 +125,10 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
   a.flash = 1
   const y = a.kind === 'building' ? (a as Building).def.height * 0.6 : 2 * ((a as Unit).scale || 1)
   if (a.team === FOE || a.kind === 'hero') w.emit({ t: 'dmg', x: a.x, y, z: a.z, v, crit: !!src.crit, type: src.type, team: a.team, hero: !!src.hero })
-  if (src.hero && a.team === FOE) w.stats.damage += v
+  if (src.hero && a.team === FOE) {
+    w.stats.damage += v
+    if (src.crit) w.sfx('critico', a.x, a.z)
+  }
   const foe = a.kind === 'enemy' ? (a as Unit).boss : null
   const by = a.kind === 'enemy' ? null : src.from as Unit | null | undefined
   if (by?.boss && by.alive && !src.dot) modDealt(w, by, v)
@@ -429,9 +432,11 @@ export function resolveUnitAttack(w: World, u: Unit) {
     damage(w, t, dmg, src)
     w.emit({ t: 'spark', x: (u.x + t.x) / 2, y: 1.2, z: (u.z + t.z) / 2, type: 'fisico' })
   }
-  w.sfx(w.rng.chance(0.5) ? 'espada' : 'impacto', u.x, u.z)
+  const swing = w.rng.chance(0.5) ? 'espada' as const : 'impacto' as const
+  w.sfx(t.kind === 'building' ? (WOODEN.includes((t as Building).type) ? 'hit_madeira' : 'hit_pedra') : swing, u.x, u.z)
 }
 
+const WOODEN: string[] = ['barricada', 'espinhos', 'torre_arqueiros', 'quartel', 'portao', 'mercado', 'estabulo', 'fazenda']
 const SPEED: Record<string, number> = { flecha: 30, bala: 24, fogo: 19, gelo: 22, raio: 40, veneno: 18, arcano: 19, pedra: 15, luz: 24, osso: 18 }
 
 export function fireAt(w: World, u: Actor & { projectile?: Projectile['kind']; splash?: number; siege?: number; scale?: number; flying?: boolean }, t: Actor, dmg: number) {

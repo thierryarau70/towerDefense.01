@@ -17,7 +17,8 @@ import { openCards } from '../systems/ProgressionSystem'
 import { poiAction, usePoi } from '../systems/PoiSystem'
 import { startWave } from '../systems/WaveSystem'
 import { buyFromMerchant, merchantAction } from '../systems/WorldEventSystem'
-import { AudioManager, type MusicId } from './AudioManager'
+import { AudioManager } from './AudioManager'
+import { ambientFor, musicFor, tension, type MusicId } from './score'
 import type { GameEvent } from './events'
 import { InputManager, type KeyAction } from './InputManager'
 import type { Settings } from './SaveManager'
@@ -62,6 +63,7 @@ export class GameEngine {
   build: { type: BuildingId; level: number; turn: number; cx: number; cz: number; err: string | null } | null = null
   hooks: EngineHooks
   private scoreKey = ''
+  private track: MusicId | null = null
   private owlT = 0
   readonly pauses = new Set<PauseReason>()
   readonly diag: Diagnostics = { fps: 60, ms: 16, sim: 0, calls: 0, tris: 0, entities: 0, queued: 0, mem: 0, quality: 'media', scale: 1, geometries: 0 }
@@ -277,7 +279,7 @@ export class GameEngine {
 
   applySettings(s: Settings) {
     this.settings = s
-    this.audio.setVolumes(s.music, s.sfx)
+    this.audio.setVolumes(s.music, s.sfx, s.ambient)
     const sc = this.scene
     if (sc) {
       sc.camera.shakeScale = s.shake ? 1 : 0
@@ -428,7 +430,7 @@ export class GameEngine {
     u.attackAnim = r > 0 && r < 1.5 ? 1 - r / 1.5 : 0
     if (r > 0.55 && !i.roar) {
       i.roar = true
-      this.audio.play('rugido')
+      this.audio.play(BOSSES[u.def as BossId].voice)
       s.camera.shake(0.75)
       s.effects.handle({ t: 'dust', x: u.x, z: u.z, n: 26 }, s.overlay)
       s.effects.handle({ t: 'ring', x: u.x, z: u.z, r: 9, color: new THREE.Color(BOSSES[u.def as BossId].color).getHex() }, s.overlay)
@@ -438,13 +440,15 @@ export class GameEngine {
   /** Trilha e ambiente conforme o momento: exploração, noite, combate, chefe e tempestade. */
   private score(force = false) {
     const w = this.world!
-    const m: MusicId | null = w.over ? null : w.enemies.some(e => e.boss) ? 'chefe' : w.wave.phase === 'combate' ? 'batalha' : w.night ? 'noite' : 'campo'
-    const storm = w.event?.id === 'tempestade'
-    const key = `${m}${w.night}${storm}`
+    this.audio.intensity(tension(w))
+    const m = musicFor(w, this.track)
+    const amb = ambientFor(w)
+    const key = `${m}${amb}`
     if (key === this.scoreKey && !force) return
     this.scoreKey = key
+    this.track = m
     this.audio.playMusic(m)
-    this.audio.ambient(w.over ? [] : [w.night ? 'ambiente_noite' : 'ambiente', ...(storm ? ['chuva' as const] : [])])
+    this.audio.ambient(amb)
   }
 
   private consume() {

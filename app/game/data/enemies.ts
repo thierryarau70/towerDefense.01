@@ -1,3 +1,4 @@
+import type { SfxId } from '../core/events'
 import type { BossId, EnemyId, UnitDef } from './types'
 
 export interface EnemyDef extends UnitDef {
@@ -80,6 +81,8 @@ export interface BossDef extends UnitDef {
   /** mini (waves 5, 15…), chefe (10, 20…) e lenda (50 e 100) */
   tier: 'mini' | 'chefe' | 'lenda'
   title: string
+  /** grito de entrada e de mudança de fase */
+  voice: SfxId
   xp: number
   gold: number
   crystals: number
@@ -98,22 +101,22 @@ export const BOSS_PHASES: BossPhase[] = [{ at: 0.7, name: 'muda de postura' }, {
 const b = (d: BossDef) => d
 
 export const BOSSES: Record<BossId, BossDef> = {
-  brakk: b({ id: 'brakk', name: 'Brakk', title: 'o Capataz da Horda', tier: 'mini', hp: 620, dmg: 26, armor: 8, speed: 4.4, range: 2.8, interval: 1.5, radius: 1.1, scale: 1.75, ai: 'boss', siege: 1.6, xp: 90, gold: 90, crystals: 1, color: '#8fae4a', abilities: [
+  brakk: b({ id: 'brakk', name: 'Brakk', title: 'o Capataz da Horda', voice: 'rugido', tier: 'mini', hp: 620, dmg: 26, armor: 8, speed: 4.4, range: 2.8, interval: 1.5, radius: 1.1, scale: 1.75, ai: 'boss', siege: 1.6, xp: 90, gold: 90, crystals: 1, color: '#8fae4a', abilities: [
     { kind: 'circulo', name: 'Esmagar', cd: 7, windup: 1.2, lock: 0.55, recover: 1.6, phase: 1, dmg: 1.8, radius: 4.5, stun: 0.8, effect: 'terra' },
     { kind: 'comando', name: 'Estalo do Chicote', cd: 15, windup: 1, recover: 1.2, phase: 1, dmg: 0 },
     { kind: 'invocar', name: 'Chamado da Horda', cd: 16, windup: 1.2, recover: 1, phase: 2, dmg: 0, count: 4, summon: 'recruta_ini' },
   ], phases: [{ at: 0.5, name: 'chama reforços', opens: 2 }], enter: 0.35, tip: 'O chicote apressa a horda: derrube-o antes de limpar o resto.' }),
-  corvo: b({ id: 'corvo', name: 'Sir Corvo', title: 'o Cavaleiro Perjuro', tier: 'mini', hp: 720, dmg: 30, armor: 18, speed: 5.4, range: 2.8, interval: 1.2, radius: 0.95, scale: 1.55, ai: 'boss', siege: 1.4, xp: 100, gold: 100, crystals: 1, color: '#7d8597', abilities: [
+  corvo: b({ id: 'corvo', name: 'Sir Corvo', title: 'o Cavaleiro Perjuro', voice: 'brado', tier: 'mini', hp: 720, dmg: 30, armor: 18, speed: 5.4, range: 2.8, interval: 1.2, radius: 0.95, scale: 1.55, ai: 'boss', siege: 1.4, xp: 100, gold: 100, crystals: 1, color: '#7d8597', abilities: [
     { kind: 'investida', name: 'Carga Sombria', cd: 8, windup: 1, lock: 0.45, recover: 1.5, phase: 1, dmg: 1.7, length: 15, radius: 1.8, effect: 'sombra' },
     { kind: 'salto', name: 'Bote das Sombras', cd: 9, windup: 1.3, lock: 0.5, recover: 1.5, phase: 1, dmg: 1.9, radius: 3.4, length: 18, effect: 'sombra' },
     { kind: 'cone', name: 'Corte Largo', cd: 6, windup: 0.9, lock: 0.45, recover: 1.1, phase: 2, dmg: 1.7, radius: 7, angle: 1.8, effect: 'sombra' },
   ], phases: [{ at: 0.5, name: 'some nas sombras e volta atacando', opens: 1 }], enter: 0.6, tip: 'Ele salta em quem está longe. Guarde a esquiva para o bote e revide enquanto ele se recompõe.' }),
-  ossario: b({ id: 'ossario', name: 'Ossário', title: 'a Pilha Inquieta', tier: 'mini', hp: 800, dmg: 30, armor: 6, speed: 4.2, range: 3, interval: 1.6, radius: 1.2, scale: 1.8, ai: 'boss', siege: 1.5, xp: 105, gold: 100, crystals: 1, color: '#d8d2b8', abilities: [
+  ossario: b({ id: 'ossario', name: 'Ossário', title: 'a Pilha Inquieta', voice: 'risada', tier: 'mini', hp: 800, dmg: 30, armor: 6, speed: 4.2, range: 3, interval: 1.6, radius: 1.2, scale: 1.8, ai: 'boss', siege: 1.5, xp: 105, gold: 100, crystals: 1, color: '#d8d2b8', abilities: [
     { kind: 'invocar', name: 'Erguer Ossos', cd: 12, windup: 1, recover: 1.2, phase: 1, dmg: 0, count: 5, summon: 'esqueleto' },
     { kind: 'aneis', name: 'Estilhaços', cd: 10, windup: 1.2, recover: 1.7, phase: 1, dmg: 1.5, radius: 9, effect: 'sombra' },
     { kind: 'cura', name: 'Remontar', cd: 14, windup: 2.6, recover: 1, phase: 2, dmg: 0, weak: true },
   ], phases: [{ at: 0.5, name: 'começa a se remontar', opens: 2 }], enter: 0.25, tip: 'Enquanto se remonta a postura dele é frágil: bata forte e interrompa a cura.' }),
-  mordrak: b({ id: 'mordrak', name: 'Mordrak', title: 'o Rei Bárbaro', tier: 'chefe', hp: 1700, dmg: 38, armor: 12, speed: 5, range: 3.3, interval: 1.3, radius: 1.3, scale: 2.05, ai: 'boss', siege: 1.25, xp: 220, gold: 240, crystals: 4, color: '#c8542c', abilities: [
+  mordrak: b({ id: 'mordrak', name: 'Mordrak', title: 'o Rei Bárbaro', voice: 'rugido', tier: 'chefe', hp: 1700, dmg: 38, armor: 12, speed: 5, range: 3.3, interval: 1.3, radius: 1.3, scale: 2.05, ai: 'boss', siege: 1.25, xp: 220, gold: 240, crystals: 4, color: '#c8542c', abilities: [
     { kind: 'circulo', name: 'Machado Rachador', cd: 6.5, windup: 1.15, lock: 0.55, recover: 1.5, phase: 1, dmg: 2.2, radius: 6, crowd: 3, stun: 1.2, effect: 'terra' },
     { kind: 'salto', name: 'Salto do Rei', cd: 10, windup: 1.6, lock: 0.7, recover: 1.9, phase: 1, dmg: 2.7, radius: 5, length: 22, stun: 1, effect: 'terra' },
     { kind: 'investida', name: 'Fúria Desenfreada', cd: 12, windup: 1.1, lock: 0.5, recover: 1.9, chain: 1, phase: 2, dmg: 2.2, length: 20, radius: 2.2, effect: 'terra' },
@@ -122,14 +125,14 @@ export const BOSSES: Record<BossId, BossDef> = {
     { kind: 'cone', name: 'Rugido Cortante', cd: 9, windup: 1, lock: 0.5, recover: 1.5, phase: 3, dmg: 2.4, radius: 10, angle: 1.5, effect: 'fogo' },
     { kind: 'furia', name: 'Sangue Fervente', cd: 24, windup: 1.2, phase: 3, dmg: 0 },
   ], phases: [{ at: 0.7, name: 'chama o clã e parte para a corrida', opens: 2 }, { at: 0.35, name: 'racha a terra em fúria', opens: 4 }], enter: 0.45, tip: 'Saia da marca do salto e da corrida: depois de cada um ele fica exposto por quase dois segundos.' }),
-  galdor: b({ id: 'galdor', name: 'Galdor', title: 'o Destruidor de Muralhas', tier: 'chefe', hp: 2300, dmg: 52, armor: 24, speed: 3.6, range: 4, interval: 2, radius: 1.7, scale: 2.5, ai: 'boss', siege: 2.1, xp: 260, gold: 280, crystals: 5, color: '#a08a63', abilities: [
+  galdor: b({ id: 'galdor', name: 'Galdor', title: 'o Destruidor de Muralhas', voice: 'rugido_pedra', tier: 'chefe', hp: 2300, dmg: 52, armor: 24, speed: 3.6, range: 4, interval: 2, radius: 1.7, scale: 2.5, ai: 'boss', siege: 2.1, xp: 260, gold: 280, crystals: 5, color: '#a08a63', abilities: [
     { kind: 'linha', name: 'Fenda Sísmica', cd: 8, windup: 1.3, lock: 0.6, recover: 1.6, phase: 1, dmg: 1.8, length: 20, radius: 2.4, stun: 0.8, effect: 'terra' },
     { kind: 'chuva', name: 'Pedregulhos', cd: 12, windup: 1.5, recover: 1.5, phase: 1, dmg: 1.2, radius: 3, count: 7, effect: 'terra' },
     { kind: 'investida', name: 'Aríete Vivo', cd: 13, windup: 1.4, lock: 0.6, recover: 2, phase: 2, dmg: 2.2, length: 22, radius: 2.8, effect: 'terra' },
     { kind: 'aneis', name: 'Abalo Total', cd: 14, windup: 1.5, recover: 2.2, phase: 2, dmg: 1.7, radius: 13, stun: 0.8, effect: 'terra' },
     { kind: 'invocar', name: 'Equipe de Cerco', cd: 22, windup: 1, recover: 1, phase: 3, dmg: 0, count: 2, summon: 'ariete' },
   ], phases: [{ at: 0.7, name: 'vira um aríete', opens: 2 }, { at: 0.35, name: 'abala o vale inteiro', opens: 3 }], enter: 0.55, tip: 'Na corrida, se bater numa construção ele perde o equilíbrio por mais tempo.' }),
-  darius: b({ id: 'darius', name: 'Darius', title: 'o General de Ferro', tier: 'chefe', hp: 2300, dmg: 48, armor: 32, speed: 5, range: 3.4, interval: 1.2, radius: 1.15, scale: 1.95, ai: 'boss', siege: 1.6, xp: 280, gold: 300, crystals: 5, color: '#b9c0cc', abilities: [
+  darius: b({ id: 'darius', name: 'Darius', title: 'o General de Ferro', voice: 'brado', tier: 'chefe', hp: 2300, dmg: 48, armor: 32, speed: 5, range: 3.4, interval: 1.2, radius: 1.15, scale: 1.95, ai: 'boss', siege: 1.6, xp: 280, gold: 300, crystals: 5, color: '#b9c0cc', abilities: [
     { kind: 'cone', name: 'Varredura de Ferro', cd: 6, windup: 1, lock: 0.5, recover: 1.3, phase: 1, dmg: 1.8, radius: 8, angle: 2, effect: 'raio' },
     { kind: 'invocar', name: 'Legião, em forma!', cd: 18, windup: 1, recover: 1, phase: 1, dmg: 0, count: 5, summon: 'escudeiro' },
     { kind: 'guarda', name: 'Muralha de Ferro', cd: 15, windup: 0.8, recover: 0.2, phase: 1, dmg: 0 },
@@ -137,7 +140,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     { kind: 'chuva', name: 'Salva de Lanças', cd: 11, windup: 1.3, recover: 1.4, phase: 3, dmg: 1.3, radius: 2.6, count: 10, effect: 'raio' },
     { kind: 'comando', name: 'Ordem de Avanço', cd: 20, windup: 1, recover: 1, phase: 3, dmg: 0 },
   ], phases: [{ at: 0.7, name: 'manda a cavalaria de um homem só', opens: 3 }, { at: 0.35, name: 'ordena o ataque total', opens: 4 }], enter: 0.3, tip: 'Com a guarda erguida quase nada passa pela frente. Dê a volta e ataque pelas costas.' }),
-  valthor: b({ id: 'valthor', name: 'Valthor', title: 'o Necromante', tier: 'chefe', hp: 2200, dmg: 46, armor: 10, speed: 4.2, range: 13, interval: 1.8, radius: 1.05, scale: 1.95, ai: 'boss', projectile: 'osso', splash: 2.4, xp: 300, gold: 320, crystals: 6, color: '#58d6a0', abilities: [
+  valthor: b({ id: 'valthor', name: 'Valthor', title: 'o Necromante', voice: 'risada', tier: 'chefe', hp: 2200, dmg: 46, armor: 10, speed: 4.2, range: 13, interval: 1.8, radius: 1.05, scale: 1.95, ai: 'boss', projectile: 'osso', splash: 2.4, xp: 300, gold: 320, crystals: 6, color: '#58d6a0', abilities: [
     { kind: 'invocar', name: 'Maré de Ossos', cd: 13, windup: 1, recover: 1.3, phase: 1, dmg: 0, count: 7, summon: 'esqueleto' },
     { kind: 'chuva', name: 'Covas Abertas', cd: 9, windup: 1.3, recover: 1.5, phase: 1, dmg: 1.4, radius: 3, count: 8, effect: 'sombra' },
     { kind: 'invocar', name: 'Mil Rostos', cd: 24, windup: 1.2, recover: 0.8, phase: 2, dmg: 0, count: 3, summon: 'esqueleto', mirror: true },
@@ -145,7 +148,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     { kind: 'aneis', name: 'Círculo Profano', cd: 12, windup: 1.4, recover: 2, phase: 3, dmg: 1.9, radius: 12, effect: 'sombra' },
     { kind: 'linha', name: 'Lança de Almas', cd: 10, windup: 1.2, lock: 0.55, recover: 1.3, phase: 1, dmg: 1.7, length: 18, radius: 1.8, effect: 'sombra' },
   ], phases: [{ at: 0.7, name: 'se esconde entre ilusões', opens: 2 }, { at: 0.35, name: 'abre o círculo profano', opens: 4 }], enter: 0.5, keep: 7, tip: 'As ilusões caem com um golpe e não têm barra de chefe. Interrompa Drenar Almas quebrando a postura.' }),
-  ignarys: b({ id: 'ignarys', name: 'Ignarys', title: 'o Dragão Ancestral', tier: 'lenda', hp: 4600, dmg: 70, armor: 26, speed: 6, range: 12, interval: 2, radius: 2.4, scale: 2.3, ai: 'boss', projectile: 'fogo', splash: 3.4, siege: 1.6, flying: true, xp: 520, gold: 620, crystals: 14, color: '#ff7a2e', abilities: [
+  ignarys: b({ id: 'ignarys', name: 'Ignarys', title: 'o Dragão Ancestral', voice: 'rugido_dragao', tier: 'lenda', hp: 4600, dmg: 70, armor: 26, speed: 6, range: 12, interval: 2, radius: 2.4, scale: 2.3, ai: 'boss', projectile: 'fogo', splash: 3.4, siege: 1.6, flying: true, xp: 520, gold: 620, crystals: 14, color: '#ff7a2e', abilities: [
     { kind: 'cone', name: 'Sopro Ancestral', cd: 7, windup: 1.4, lock: 0.65, recover: 1.6, phase: 1, dmg: 2, radius: 15, angle: 1.1, effect: 'fogo' },
     { kind: 'pouso', name: 'Queda do Dragão', cd: 14, windup: 1.8, lock: 0.8, recover: 5, phase: 1, dmg: 2.2, radius: 6, length: 20, stun: 1, effect: 'fogo' },
     { kind: 'chuva', name: 'Céu em Chamas', cd: 11, windup: 1.5, recover: 1.5, phase: 1, dmg: 1.4, radius: 3.6, count: 10, effect: 'fogo' },
@@ -153,7 +156,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     { kind: 'invocar', name: 'Ninhada', cd: 26, windup: 1.2, recover: 1, phase: 2, dmg: 0, count: 2, summon: 'dragao' },
     { kind: 'aneis', name: 'Coração de Brasa', cd: 18, windup: 3.2, recover: 2, phase: 3, dmg: 2.2, radius: 16, effect: 'fogo', weak: true },
   ], phases: [{ at: 0.7, name: 'chama a ninhada', opens: 4 }, { at: 0.35, name: 'acende o coração de brasa', opens: 5 }], enter: 0.25, tip: 'Depois da Queda do Dragão ele fica no chão: é a hora do corpo a corpo. Quebrar a postura também o derruba.' }),
-  aetherion: b({ id: 'aetherion', name: 'Aetherion', title: 'o Imperador das Cinzas', tier: 'lenda', hp: 7200, dmg: 90, armor: 34, speed: 5, range: 4, interval: 1.2, radius: 1.5, scale: 2.5, ai: 'boss', siege: 2, xp: 900, gold: 1200, crystals: 30, color: '#e2455f', abilities: [
+  aetherion: b({ id: 'aetherion', name: 'Aetherion', title: 'o Imperador das Cinzas', voice: 'brado', tier: 'lenda', hp: 7200, dmg: 90, armor: 34, speed: 5, range: 4, interval: 1.2, radius: 1.5, scale: 2.5, ai: 'boss', siege: 2, xp: 900, gold: 1200, crystals: 30, color: '#e2455f', abilities: [
     { kind: 'cone', name: 'Lâmina das Cinzas', cd: 6, windup: 1, lock: 0.5, recover: 1.3, chain: 1, phase: 1, dmg: 1.6, radius: 11, angle: 1.9, effect: 'fogo' },
     { kind: 'salto', name: 'Descida do Imperador', cd: 11, windup: 1.5, lock: 0.7, recover: 1.7, phase: 1, dmg: 2.2, radius: 6, length: 22, stun: 1, effect: 'fogo' },
     { kind: 'chuva', name: 'Juízo Final', cd: 10, windup: 1.4, recover: 1.5, phase: 2, dmg: 1.4, radius: 3.4, count: 14, effect: 'sombra' },
