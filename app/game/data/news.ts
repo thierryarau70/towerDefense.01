@@ -4,7 +4,7 @@ export const NEWS: News[] = [
   {
     id: 13, title: 'Um reino mais vivo', items: [
       ['flame', 'A horda reage a você', 'Da wave 8 em diante, vencer com folga aumenta a fúria: inimigos mais fortes, mais elites e mais ouro. Se a defesa sofrer, ela diminui.'],
-      ['shouting', 'Novas vozes', 'O Guerreiro e os construtores ganharam vozes brasileiras mais naturais.'],
+      ['shouting', 'Novas vozes', 'Heróis, tropa, arauto e os nove chefes falam com vozes brasileiras mais naturais e com emoção.'],
       ['bow-arrow', 'Armas com som de verdade', 'Arco, besta, espada, maça e magia agora usam gravações reais. Cada herói tem o seu som.'],
       ['hourglass', 'Velocidade 3x', 'O botão de velocidade agora vai de 1x a 3x, para as waves que você já domina.'],
       ['castle', 'O menu é o seu reino', 'Seu maior castelo, seu herói, patrulhas, ferreiro e mercado. Em Aparência você troca o mapa, o herói e o céu, ou deixa a câmera parada.'],

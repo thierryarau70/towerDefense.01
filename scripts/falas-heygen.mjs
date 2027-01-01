@@ -1,11 +1,12 @@
 /**
  * Falas gravadas pelo HeyGen. O serviço fala um personagem por vez; aqui a gravação é cortada em falas.
  *   node scripts/falas-heygen.mjs texto [personagem]   mostra o que pedir ao HeyGen (voz, tom, ritmo, texto)
+ *   HEYGEN_API_KEY=... node scripts/falas-heygen.mjs gerar [personagem]   grava pela API o que falta (gasta crédito)
  *   node scripts/falas-heygen.mjs cortar [personagem]  corta scripts/falas/<personagem>_<parte>.mp3 em public/audio/fala
  * Só corta quem tem todas as partes: metade de um personagem com cada voz soaria como duas pessoas.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 
 const at = f => new URL(f, import.meta.url).pathname
 const cast = JSON.parse(readFileSync(at('./falas/elenco.json'), 'utf8'))
@@ -54,12 +55,23 @@ for (const [who, c] of Object.entries(cast)) {
   const parts = []
   for (let i = 0; i < lines.length; i += step) parts.push(lines.slice(i, i + step))
   const file = i => at(`./falas/${who}_${i + 1}.mp3`)
-  if (cmd === 'texto') {
-    parts.forEach((p, i) => {
-      if (existsSync(file(i))) return
-      console.log(`\n# ${who}_${i + 1}: voz ${c.name} ${c.voice}, tom ${c.pitch ?? 0}, ritmo ${c.speed ?? 1}`)
-      console.log(p.map(l => { const t = c.tags[lines.indexOf(l)]; return `${t ? `[${t}] ` : ''}${l.text}` }).join('\n[pause] [pause] [pause]\n'))
-    })
+  if (cmd !== 'cortar') {
+    for (const [i, p] of parts.entries()) {
+      if (existsSync(file(i))) continue
+      const text = p.map(l => { const t = c.tags[lines.indexOf(l)]; return `${t ? `[${t}] ` : ''}${l.text}` }).join('\n[pause] [pause] [pause]\n')
+      if (cmd === 'texto') { console.log(`\n# ${who}_${i + 1}: voz ${c.name} ${c.voice}, tom ${c.pitch ?? 0}, ritmo ${c.speed ?? 1}\n${text}`); continue }
+      // uma tentativa só: repetir depois de erro pode cobrar duas vezes
+      const r = await fetch('https://api.heygen.com/v3/models/audio/tts', {
+        method: 'POST', headers: { 'X-Api-Key': process.env.HEYGEN_API_KEY ?? '', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ voice_id: c.voice, text, language: 'pt', pitch_shift: c.pitch ?? 0, speed: c.speed ?? 1, output_format: { encoding: 'mp3', sample_rate_hertz: SR, bitrate_bps: 192000 } }),
+      })
+      const q = await r.json()
+      if (!r.ok) throw new Error(`${who}_${i + 1}: ${r.status} ${JSON.stringify(q.error ?? q)}`)
+      console.log(`${who}_${i + 1}: ${q.data.duration.toFixed(1)} s`)
+      const a = await fetch(q.data.audio_url)
+      if (!a.ok) throw new Error(`${who}_${i + 1}: gravada, mas o arquivo não baixou (${a.status}): ${q.data.audio_url}`)
+      writeFileSync(file(i), Buffer.from(await a.arrayBuffer()))
+    }
     continue
   }
   const missing = parts.filter((_, i) => !existsSync(file(i))).length

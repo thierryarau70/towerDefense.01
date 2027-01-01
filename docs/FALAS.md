@@ -1,6 +1,6 @@
 # Falas em português
 
-106 falas originais em `app/game/data/falas.json`, ditas por 16 personagens: arauto, quatro heróis, tropa, obras e os nove chefes. Gravações em `public/audio/fala/<assunto>_<n>.mp3` (mono, 56 kbps, 2 MB ao todo), carregadas só quando ditas.
+106 falas originais em `app/game/data/falas.json`, ditas por 16 personagens: arauto, quatro heróis, tropa, obras e os nove chefes. Gravações em `public/audio/fala/<assunto>_<n>.mp3` (mono, 56 kbps, 2,4 MB ao todo), carregadas só quando ditas.
 
 ## Quem fala e quando
 
@@ -13,25 +13,22 @@
 
 Nas configurações: volume próprio em **Falas** (`voice`) e **Legendas das falas** (`captions`). Com o volume em zero e as legendas ligadas, o texto continua aparecendo.
 
-## Vozes do HeyGen
+## Como gravar de novo
 
-Pedido de 01/01/2027: refazer todas as vozes pelo HeyGen, em português do Brasil. Prontos: **guerreiro** e **obras**. O arauto tem uma parte de três. A cota gratuita de voz da conta conectada acabou, então os demais continuam com a voz anterior.
+Em 01/01/2027 as 106 falas foram refeitas com o HeyGen, em português do Brasil. São vozes prontas do catálogo deles, geradas por computador; a tela de configurações informa isso. Antes eram do Supertonic 3, que roda sem internet (`scripts/build-falas.py` continua funcionando como alternativa).
 
-- Elenco, tom, ritmo e emoção de cada fala: `scripts/falas/elenco.json`. Gravações originais: `scripts/falas/<personagem>_<parte>.mp3`.
-- `node scripts/falas-heygen.mjs texto` lista as 16 partes que faltam, com a voz e o texto a enviar.
-- Cada resposta vira `scripts/falas/<personagem>_<parte>.mp3`. Depois, `node scripts/falas-heygen.mjs cortar` separa as falas e substitui as antigas. Personagem incompleto não é trocado.
-- O plano gratuito também não permite criar vozes próprias; por isso o elenco usa vozes prontas com o tom alterado.
+- **Elenco:** `scripts/falas/elenco.json` guarda voz, tom, ritmo, efeito e a emoção de cada fala.
+- **Gravações originais:** `scripts/falas/<personagem>_<parte>.mp3`. O jogo usa os recortes em `public/audio/fala`.
+- **Refazer um personagem:** apague as partes dele e rode os comandos abaixo. `gerar` gasta crédito da API e só grava o que falta; a chave vem de `HEYGEN_API_KEY` e nunca fica no repositório.
 
-## Como gravar com o modelo local
+```bash
+node scripts/falas-heygen.mjs texto brakk
+HEYGEN_API_KEY=... node scripts/falas-heygen.mjs gerar brakk
+node scripts/falas-heygen.mjs cortar brakk
+```
 
-As demais vozes são geradas por computador com o Supertonic 3, de Supertone (código MIT, pesos OpenRAIL-M), rodando nesta máquina, sem serviço pago. Nenhuma pessoa real foi imitada, e a tela de configurações informa que as vozes são geradas por computador, como a licença pede.
-
-1. Obter os arquivos do modelo (`duration_predictor.onnx`, `text_encoder.onnx`, `vector_estimator.onnx`, `vocoder.onnx`, `tts.json`, `unicode_indexer.bin`, `voice.bin`). Foram lidos do pacote npm `@3sln/donki-lle-voice-multi` (três partes, blocos em base64), porque a Hugging Face é bloqueada no ambiente.
-2. `pip install sherpa-onnx sherpa-onnx-core numpy`
-3. `python scripts/build-falas.py <pasta do modelo> [filtro]`
-
-Personagem novo: acrescente em `SPEAKERS` (`core/falas.ts`) e em `CAST` (`build-falas.py`). O teste `falas.test.ts` acusa fala sem gravação.
+Personagem novo: acrescente em `SPEAKERS` (`core/falas.ts`) e em `elenco.json`. O teste `falas.test.ts` acusa fala sem gravação.
 
 ## Falta ouvir
 
-Nenhuma fala foi ouvida por uma pessoa. Conferir pronúncia, entonação e se a voz combina com cada personagem, em especial os chefes com a altura mais baixa (Galdor e Ignarys).
+Os cortes foram conferidos pelo tempo de cada trecho. Nenhuma fala foi ouvida por quem desenvolveu: pronúncia, emoção e se a voz combina com cada personagem são de quem joga. São quatro vozes masculinas para 16 personagens, diferenciadas por tom e efeito.
