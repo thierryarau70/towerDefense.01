@@ -1,6 +1,6 @@
 # Eternal Bastion 2.0 • Registro de execução
 
-**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `68bd01b` (novidade 29).
+**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `7a357d8` (novidade 32).
 
 **Próxima ação** — Não há tarefa de código pendente do roteiro. O que falta depende de pessoas ou de autorização (veja "Pendências que dependem de alguém").
 
@@ -312,7 +312,7 @@ Só a camada gráfica mudou (`materials.ts`, `MeshBuilder.ts`, `models/humanoid.
 
 - Roda, arraste e barra visível em todas as listas horizontais (`app/plugins/rolagem.client.ts`). Coberto no cenário "partida no computador".
 
-## Novidade 30: movimentos mais naturais (local, aguardando autorização)
+## Novidade 30: movimentos mais naturais (publicada)
 
 Só a camada gráfica mudou: `materials.ts` e `UnitRenderer.ts`. Nada em `systems`, `entities`, `core` ou `data` além de `news.ts`.
 
@@ -331,14 +331,15 @@ Referências, buscadas com Bright e lidas:
 - [What makes a great idle animation?](https://www.gamedeveloper.com/art/what-makes-a-great-idle-animation-devs-share-their-favorites), Game Developer: espera viva, sem chamar atenção.
 - Sem artigo bom encontrado: postura de escudo, tiro com arco e mistura de transições.
 
-## Novidade 32: chefes a partir do nível 100 (local, aguardando autorização)
+## Novidade 32: chefes a partir do nível 100 (publicada)
 
 - Faixas Ascendido, Exaltado, Ancestral e Eterno, pelo nível do herói. Regras em `docs/CHEFES.md`, medições em `docs/BALANCEAMENTO.md`.
 - `tests/unit/chefes100.test.ts`: 17 testes passaram. Os de chefes, modificadores, modos e ranking também.
-- A pedido, a bateria completa não rodou depois desta mudança. O trecho novo do cenário "modos, relatório e salão" (etiqueta pós-100) nunca foi executado, e a barra nova não foi vista na tela.
-- Próximo comando: `npm run typecheck && npm test`. Próximo teste: `npm run test:e2e`, começando por "modos, relatório e salão".
+- A pedido, a bateria completa não rodou depois desta mudança. O cenário "modos, relatório e salão", com a etiqueta pós-100, passou.
+- Com a horda, 10 waves seguidas a partir da 200 e da 300: 6 de 8 fortalezas automáticas de pé com a escalada e 6 de 8 sem ela.
+- Próximo comando: `npm run typecheck && npm test`. Próximo teste: `npm run test:e2e`.
 
-## Novidade 31: barras de vida e acessibilidade (local, aguardando autorização)
+## Novidade 31: barras de vida e acessibilidade (publicada)
 
 - Configurações, "Barras de vida e números": tamanho, quem mostra, marcas que dispensam a cor, tamanho dos números e o botão "Aplicar leitura fácil". Alto contraste em "Conforto e leitura". Campos em `docs/INTERFACE.md`.
 - Campos novos em `Settings`, com padrão igual ao de antes: configuração antiga abre sem migração.

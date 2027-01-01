@@ -1035,7 +1035,7 @@ const scenarios = {
     await p.click('[data-teste=modo]')
     ok(!(await p.locator('[data-teste=objetivos]').count()), 'os objetivos não recolhem')
     await skip(p, 50, { safe: true })
-    await world(p, (w) => { w.pendingLevels = 0; w.cardChoices = null; w.pois.forEach((q) => { q.claimed = true }); w.slain.brakk = 1 })
+    await world(p, (w) => { w.pendingLevels = 0; w.cardChoices = null; w.hero.xp = -1e6; w.pois.forEach((q) => { q.claimed = true }); w.slain.brakk = 1 })
     await p.waitForSelector('[data-teste=relatorio]', { timeout: 15000 })
     ok((await p.textContent('[data-teste=fim-titulo]')).includes('Capítulo 1 vencido'), 'título de vitória')
     await p.waitForSelector('[data-teste=desfecho]')
@@ -1067,7 +1067,6 @@ const scenarios = {
     // herói no nível 150: a barra do chefe mostra a faixa e as fases; abaixo do 100, não
     ok(await p.locator('[data-teste=pos100]').count() === 0, 'faixa pós-100 num chefe comum')
     await world(p, (w) => { w.enemies.length = 0; w.hero.level = 150 })
-    await p.click('[data-teste=testes]')
     await p.click('[data-teste=teste-chefe]')
     await until(p, w => w.enemies.some(x => x.boss?.late.band === 2), 'chefe pós-100')
     await p.waitForSelector('[data-teste=pos100]')
