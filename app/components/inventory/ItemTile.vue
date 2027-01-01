@@ -10,5 +10,7 @@ defineProps<{ it?: Item | null; empty?: string; label?: string; on?: boolean }>(
     <GIcon v-else-if="empty" :name="empty" size="52%" class="opacity-20" />
     <span v-if="it?.plus" class="num absolute right-1 top-0.5 text-[.8rem] text-ouro [text-shadow:0_0_.2rem_#000]">+{{ it.plus }}</span>
     <span v-if="it?.set" class="absolute bottom-1 left-1 size-2 rounded-full bg-ouro shadow-[0_0_.3rem_#ecc868]" />
+    <GIcon v-if="it?.lock" name="padlock" size=".95rem" class="absolute left-0.5 top-0.5 text-ouro drop-shadow-[0_0_.15rem_#000]" />
+    <GIcon v-if="it?.fav" name="round-star" size=".95rem" class="absolute bottom-0.5 right-0.5 text-ouro drop-shadow-[0_0_.15rem_#000]" />
   </button>
 </template>

@@ -1,3 +1,4 @@
+import type { RuneId } from './runes'
 import type { EffectKey, Rarity, StatKey, StatMods } from './types'
 
 export type SlotKind = 'capacete' | 'peitoral' | 'luvas' | 'botas' | 'arma' | 'escudo' | 'colar' | 'anel' | 'capa'
@@ -29,6 +30,12 @@ export interface Item {
   effect?: EffectKey
   /** peça única: nome e aparência próprios */
   unique?: 'coracao'
+  runes?: RuneId[]
+  /** de onde veio: quem deixou e em que wave */
+  from?: string
+  /** favorito aparece primeiro; travado não pode ser vendido, derretido, desmontado nem fundido */
+  fav?: boolean
+  lock?: boolean
 }
 
 export type SetId = 'leao' | 'corvo' | 'chama' | 'aurora'

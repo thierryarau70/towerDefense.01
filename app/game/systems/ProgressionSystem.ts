@@ -1,7 +1,7 @@
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
 import type { Rarity } from '../data/types'
-import { RARITIES, SPEC_CARDS, UPGRADE_MAP, UPGRADES, type UpgradeDef } from '../data/upgrades'
+import { RARITIES, type CardTag, CONFLICTS, EVO_CARDS, EVO_NEED, SPEC_CARDS, SYNERGIES, tagsOf, UPGRADE_MAP, UPGRADES, type UpgradeDef } from '../data/upgrades'
 import { specCard } from '../data/specs'
 import { heal } from './CombatSystem'
 import { ultEvolved } from './SpecSystem'
@@ -26,6 +26,27 @@ export function gainXp(w: World, v: number) {
   }
 }
 
+/** Cartas que o jogador já tem e que brigam com esta. */
+export const conflictsOf = (w: World, id: string) => CONFLICTS.filter(c => (c[0] === id && w.cards[c[1]]) || (c[1] === id && w.cards[c[0]])).map(c => ({ card: UPGRADE_MAP[c[0] === id ? c[1] : c[0]]!, why: c[2] }))
+
+/** Peso dentro da raridade: o que combina com a partida aparece mais; o que atrapalha, menos. */
+function affinity(w: World) {
+  const have: Partial<Record<CardTag, number>> = {}
+  for (const id in w.cards) if (UPGRADE_MAP[id]) for (const t of tagsOf(UPGRADE_MAP[id]!)) have[t] = (have[t] ?? 0) + w.cards[id]!
+  return (c: UpgradeDef) => {
+    let k = c.spec ? 3 : 1
+    k *= 1 + 0.2 * Math.min(4, Math.max(0, ...tagsOf(c).map(t => have[t] ?? 0)))
+    if (SYNERGIES.some(s => !w.synergies.has(s.id) && s.needs.includes(c.id) && s.needs.some(n => n !== c.id && w.cards[n]))) k *= 1.6
+    return conflictsOf(w, c.id).length ? k * 0.35 : k
+  }
+}
+
+/** Os três ramos da primeira base pronta para evoluir. */
+export function evolutions(w: World): UpgradeDef[] | null {
+  const c = EVO_CARDS.find(e => (w.cards[e.evo!] ?? 0) >= EVO_NEED && !EVO_CARDS.some(o => o.evo === e.evo && w.cards[o.id]))
+  return c ? EVO_CARDS.filter(e => e.evo === c.evo) : null
+}
+
 /** Sorteia três cartas distintas respeitando raridade, classe e limite de acúmulo. */
 export function rollCards(w: World): UpgradeDef[] {
   const luck = w.mods.luck ?? 0
@@ -36,13 +57,15 @@ export function rollCards(w: World): UpgradeDef[] {
   // as cartas do caminho só entram depois da escolha; a da suprema, depois que ela evolui
   const own = SPEC_CARDS.filter(u => u.spec === w.spec && (u.id !== specCard(w.spec!, 2) || ultEvolved(w)))
   const pool = [...UPGRADES, ...own].filter(u => (w.cards[u.id] ?? 0) < u.max && (!u.classes || u.classes.includes(w.hero.cls))
+    && (u.effect !== 'lonely' || w.soldiers.filter(s => s.alive && !s.summoned).length < 10)
     && (u.instant !== 'golem' && u.instant !== 'soldado' && u.instant !== 'soldados3' && u.instant !== 'cavaleiros' || w.soldiers.length < BALANCE.army.hardCap))
+  const fit = affinity(w)
   const out: UpgradeDef[] = []
   while (out.length < 3 && pool.length) {
     // primeiro a raridade, depois a carta: a quantidade de cartas por raridade não distorce as chances
     const present = [...new Set(pool.map(p => p.rarity))]
     const r = w.rng.weighted(present, weight)!
-    const c = w.rng.weighted(pool.filter(p => p.rarity === r), p => (p.spec ? 3 : 1))!
+    const c = w.rng.weighted(pool.filter(p => p.rarity === r), fit)!
     out.push(c)
     pool.splice(pool.indexOf(c), 1)
   }
@@ -51,18 +74,19 @@ export function rollCards(w: World): UpgradeDef[] {
 
 export function openCards(w: World) {
   if (w.pendingLevels > 0 && !w.cardChoices) {
-    w.rerolls = 1
-    w.cardChoices = rollCards(w)
+    w.rerolls = 2
+    w.cardChoices = evolutions(w) ?? rollCards(w)
   }
 }
 
-export const rerollCost = (w: World) => 15 + w.hero.level * 8
+/** A segunda troca do mesmo nível custa o dobro. Trocar os ramos de evolução por cartas comuns é de graça: eles voltam no nível seguinte. */
+export const rerollCost = (w: World) => (w.cardChoices?.[0]?.evo ? 0 : (15 + w.hero.level * 8) * (w.rerolls >= 2 ? 1 : 2))
 
 export function rerollCards(w: World): boolean {
   const c = rerollCost(w)
   if (!w.cardChoices || w.rerolls <= 0 || w.res.gold < c) return false
   w.res.gold -= c
-  w.rerolls--
+  if (!w.cardChoices[0]?.evo) w.rerolls--
   w.cardChoices = rollCards(w)
   return true
 }

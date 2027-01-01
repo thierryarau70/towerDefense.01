@@ -21,6 +21,8 @@ export type EffectKey =
   | 'bounty' | 'dodgeblast' | 'meteor'
   | 'opener' | 'berserk' | 'reap' | 'rush' | 'nova' | 'guard' | 'giantslayer' | 'nightblade' | 'mend' | 'thunder' | 'phoenix'
   | 'charge' | 'quake' | 'mark' | 'trapper' | 'ricochet' | 'echo' | 'overload' | 'familiar' | 'smite' | 'bless'
+  | 'undeadarmy' | 'lonely' | 'walker' | 'endlessrain' | 'scorch' | 'laststand' | 'pact' | 'engineer' | 'brotherhood' | 'beasts'
+  | 'fireburst' | 'firespread' | 'embers' | 'conductor' | 'skywrath' | 'stormhost' | 'deepwinter' | 'shards' | 'rime' | 'toxic' | 'paralytic' | 'lethal'
 
 export type ClassId = 'guerreiro' | 'arqueiro' | 'mago' | 'paladino'
 export type SkillSlot = 'q' | 'e' | 'r' | 'c'

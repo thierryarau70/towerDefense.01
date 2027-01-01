@@ -70,7 +70,7 @@ function sell() {
         </div>
         <BuilderCard v-if="info.castle" slim />
         <button v-if="info.castle" class="btn w-full" @click="g.openPanel('exercito')"><GIcon name="rally-the-troops" />Recrutar tropas</button>
-        <button v-if="b!.type === 'ferreiro'" class="btn w-full" @click="g.openPanel('inventario')"><GIcon name="hammer-nails" />Abrir a forja</button>
+        <button v-if="b!.type === 'ferreiro'" class="btn w-full" @click="g.forge = true; g.openPanel('inventario')"><GIcon name="hammer-nails" />Abrir a forja</button>
       </div>
       <div v-if="info.market" class="papel mt-4 p-2.5">
         <h3 class="text-[1rem]">Comércio</h3>

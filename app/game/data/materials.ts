@@ -2,9 +2,10 @@ import type { Item } from './equipment'
 import type { BossId } from './types'
 
 /** Materiais raros: só chefes deixam. Servem para a forja e para a torre dracônica. */
-export type MatId = 'insignia' | 'coracao' | 'coroa'
+export type MatId = 'po' | 'insignia' | 'coracao' | 'coroa'
 export const MATERIALS: Record<MatId, { name: string; icon: string; color: string; desc: string }> = {
-  insignia: { name: 'Insígnia de Chefe', icon: 'medal', color: '#d9b04a', desc: 'Todo chefe deixa. Usada na forja.' },
+  po: { name: 'Pó de Forja', icon: 'powder', color: '#c9b48a', desc: 'Sobra dos itens desmontados. Refina, reforja e grava runas.' },
+  insignia: { name: 'Insígnia de Chefe', icon: 'medal', color: '#d9b04a', desc: 'Todo chefe deixa. Reforja itens, grava runas e paga fusões épicas.' },
   coracao: { name: 'Coração de Ignarys', icon: 'heart-wings', color: '#ff7a2e', desc: 'Ainda bate. Ergue a Torre Dracônica.' },
   coroa: { name: 'Fragmento da Coroa', icon: 'crown', color: '#e2455f', desc: 'Um pedaço da coroa de Aetherion. Transforma um item em mítico.' },
 }

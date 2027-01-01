@@ -38,6 +38,10 @@ export interface Settings {
   fps: 0 | 30 | 45 | 60
   /** menos resolução, sem partículas de clima e 30 quadros */
   battery: boolean
+  /** mostra o rosto do herói mesmo de capacete */
+  hideHelm: boolean
+  /** vende sozinho o que cair abaixo desta raridade (0 desliga, 1 comuns, 2 incomuns, 3 raros) */
+  autoSell: number
   /** planos de batalha: ordem e formação do exército e de cada esquadrão */
   plans: (BattlePlan | null)[]
   leftHanded: boolean
@@ -53,7 +57,7 @@ export interface Settings {
   news: number
 }
 export const DEFAULT_SETTINGS: Settings = {
-  quality: 'auto', music: 0.6, sfx: 0.8, ambient: 0.8, shake: true, shakeK: 1, numbers: true, autoAttack: false, autoSkills: false, dayNight: true, weather: true, fps: 0, battery: false, plans: [null, null, null], leftHanded: false, hudScale: 1,
+  quality: 'auto', music: 0.6, sfx: 0.8, ambient: 0.8, shake: true, shakeK: 1, numbers: true, autoAttack: false, autoSkills: false, dayNight: true, weather: true, fps: 0, battery: false, hideHelm: false, autoSell: 0, plans: [null, null, null], leftHanded: false, hudScale: 1,
   joystick: 'fixo', cleanHud: true, minimap: true, landscape: true, news: 0,
 }
 export const newAccount = (): Account => ({

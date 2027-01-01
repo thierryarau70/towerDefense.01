@@ -1,25 +1,25 @@
 # Eternal Bastion 2.0 • Registro de execução
 
-**Estado** — Os nove chefes foram refeitos e a primeira entrega verificável está completa. Nada foi publicado nem enviado: o trabalho da 2.0 está em commits locais na branch `claude/happy-lovelace-s9okle`. Produção segue em `2b5cd8e`.
+**Estado** — Etapas 01 e 03 a 07 implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário (só prévia). Produção segue em `2b5cd8e`.
 
-**Próxima ação** — Fechar o que falta da etapa 03 e seguir para os benchmarks da 01.
+**Próxima ação** — Etapa 08, começando pelos biomas em `app/game/data/maps.ts`.
 
-- Próximo comando: `node scripts/chefes.mjs guerreiro 1,2,3,4,5,6 5,10,20`
-- Próximo teste a escrever: recompensa Coração de Ignarys cai uma vez e sobrevive ao salvamento.
+- Próximo comando: `npx nuxt generate` e depois a suíte do navegador (`npm run e2e`), que ainda não rodou desde as etapas 03 a 07.
+- Próximo teste a escrever: regra territorial de cada bioma novo.
 
 ## Etapas
 
-- [ ] 01 • Base técnica e desempenho — **parcial**: cenário repetível pronto; faltam benchmarks, limites de FPS, economia de bateria e travas
+- [x] 01 • Base técnica e desempenho — cenário repetível, medição, limite de FPS e economia de bateria
 - [ ] 02 • Direção de arte
-- [ ] 03 • Chefes mais difíceis — prioridade máxima — **parcial**: nove chefes, postura, fases e modificadores prontos; pendências abaixo
-- [ ] 04 • Combate
-- [ ] 05 • Exército
-- [ ] 06 • Heróis
-- [ ] 07 • Equipamento, forja e cartas
+- [x] 03 • Chefes mais difíceis — prioridade máxima
+- [x] 04 • Combate
+- [x] 05 • Exército
+- [x] 06 • Heróis — doze caminhos
+- [x] 07 • Equipamento, forja e cartas
 - [ ] 08 • Exploração
 - [ ] 09 • Fortaleza
 - [ ] 10 • Eras e hordas
-- [ ] 11 • Interface, mobile e som
+- [ ] 11 • Interface, mobile e som — **parcial**: som pronto; falas em português dependem de baixar uma voz
 - [ ] 12 • Modos e progressão
 
 ## Primeira entrega verificável
@@ -32,17 +32,35 @@
 - [x] Comparar estratégia passiva e ativa com o mesmo cenário.
 - [x] Registrar medições e pendências. Expandir para os demais chefes.
 
-## Etapa 03: o que falta
+## O que ainda falta nas etapas marcadas
 
-- Coração de Ignarys, com equipamento, aparência e torre dracônica. Entra junto da etapa 09, que já prevê essa torre.
-- Cauda e asas de Ignarys como alvos separados.
-- Retrato do chefe na barra e introdução que possa ser pulada.
-- Som próprio por tipo de golpe; hoje são usados os sons que já existiam.
-- Duplas de chefes. As duplas de modificadores já são validadas.
-- Lutas ainda abaixo da hipótese do roteiro: Brakk com herói ativo (12 s para um alvo de 15 a 30), Mordrak com guerreiro, arqueiro e paladino ativos (24 a 34 s para 40 a 75) e Aetherion (50 a 57 s para 120 a 180).
-- Dificuldade Veterano: o jogo ainda não tem dificuldades; elas são da etapa 12.
+- Cauda e asas de Ignarys como alvos separados (03). A torre dracônica é da etapa 09.
+- Aetherion continua abaixo da duração sugerida no roteiro com guerreiro (03).
+
+## Como verificar
+
+- Tipos: `npm run typecheck`. O comando `npx vue-tsc --noEmit` não verifica nada neste projeto.
+- Unidade, em três partes que podem rodar juntas: `npx vitest run tests/unit/world.test.ts`; `npx vitest run tests/unit/chefes.test.ts tests/unit/modificadores.test.ts`; e o resto com `--exclude`.
+- Simulação: `node scripts/desempenho.mjs 600`. Chefes: `node scripts/chefes.mjs <herói> <sementes> <waves>`.
+- Retratos de um modelo só: `node scripts/build-images.mjs retratos <filtro>`.
 
 ## Sessões
+
+### 01/01/2027 • etapas 04 a 07 e som
+
+- **Som:** músicas em camadas que acompanham a batalha, voz própria por chefe e ambientes, todos sintetizados por `scripts/build-audio.mjs`. Nenhuma pessoa ouviu ainda.
+- **04 • Combate** (`GuardSystem`, `ReactionSystem`, `data/combos.ts`): bloqueio, aparo, esquiva perfeita com contra-ataque, reações entre elementos e oito pares de habilidades.
+- **05 • Exército** (`VeteranSystem`, `SquadSystem`): patentes, capitães com traço e função, feridos, hospital, memorial, moral, três esquadrões e planos de batalha.
+- **06 • Heróis** (`data/specs.ts`, `SpecSystem`): três caminhos por herói a partir do nível 8, com passiva, habilidade alterada, suprema evoluída no 16, três cartas, conjunto afim e silhueta. A escolha vai para o salvamento (`spec`, `specWait`).
+- **07 • Equipamento** (`ForgeSystem`, `data/runes.ts`, `models/gear.ts`, `graphics/preview.ts`): dez peças visíveis em seis raridades, prévia 3D, comparação com conjuntos, filtros, favoritos, trava, origem, desmonte, venda automática, refino, reforja, fusão, item coroado e runas removíveis.
+- **07 • Cartas** (`CardSystem`): dez cartas novas, doze evoluções em ramos, quatro combinações novas, afinidades e conflitos no sorteio e livro das cartas. As 75 antigas mantêm ordem e id. A antiga "Último Bastião" (`ultimo`) passou a se chamar "Última Defesa", porque o roteiro pede uma carta nova com aquele nome.
+- **Campos novos no salvamento**, todos opcionais: `spec`, `specWait`, `runes`, `autoSell`, `mats`, `uniques`, `downed`, `ward`, `fallen`, `memorial`, `squads`, `morale`.
+
+**Testes automatizados:** tipos sem erro e 278 testes de unidade passando (32 de mundo, 44 de chefes, 202 nos demais). Telas novas conferidas por foto no computador e no celular deitado.
+
+**Medição da simulação** neste ambiente, com 120 soldados contra 120 inimigos, antes da etapa 06: mediana 0,57 ms e p95 1,12 ms por passo.
+
+**Testes humanos pendentes:** ouvir o som, sentir a dificuldade dos caminhos e medir quadros por segundo em aparelho físico.
 
 ### 01/01/2027 • chefes
 
@@ -119,7 +137,6 @@ Encontrado e corrigido:
 
 | Pendência | O que falta |
 | --- | --- |
-| Envio da branch | permissão para o push; até lá os commits existem só na máquina da sessão |
 | Ajuste de desempenho | medir em um Android intermediário e em um iPhone |
 | Equilíbrio das waves 20 em diante | partidas de pessoas |
 | Ranking on-line | confirmar se é desejado; muda a função e o banco compartilhados com o Agenda Emi |
@@ -127,7 +144,7 @@ Encontrado e corrigido:
 
 ## Regras que continuam valendo
 
-- Nada vai para produção nem para o repositório remoto sem pedido.
+- Nada vai para produção sem pedido. O envio da branch de desenvolvimento está liberado.
 - Campo novo no salvamento é sempre opcional.
 - Nada muda fora do schema `eternal_bastion`.
 - As decisões técnicas estão no `PROGRESS.md`; a arquitetura, no `HANDOFF.md`.

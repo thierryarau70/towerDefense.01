@@ -25,6 +25,15 @@ export class Hero extends Actor {
   aimT = 0
   specT = 0
   specCd = 1
+  /** recargas das cartas de regra */
+  walkCd = 1
+  rainCd = 1
+  packCd = 0
+  emberCd = 0
+  spreadCd = 1
+  /** golpes seguidos no mesmo alvo */
+  chillId = 0
+  chillN = 0
   heading = Math.PI
   vx = 0
   vz = 0

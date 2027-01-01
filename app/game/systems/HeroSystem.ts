@@ -8,6 +8,7 @@ import { addZone, applyEffect, chainLightning, control, damage, explode, heal, h
 import { resolveCollision } from './CollisionSystem'
 import { updateGuard } from './GuardSystem'
 import { reviveFallen, unpackSoldier } from './VeteranSystem'
+import { cardTick } from './CardSystem'
 import { arrowKind, freezeReach, frenzy, meteors, reviveAnyway, reviveCount, specHaste, specSkill, specSkillMul, specTick } from './SpecSystem'
 import { steam } from './ReactionSystem'
 import { COMBO_WINDOW, comboOf } from '../data/combos'
@@ -52,6 +53,7 @@ export function updateHero(w: World, dt: number) {
 
   passives(w, dt)
   specTick(w, dt)
+  cardTick(w, dt)
 
   // movimento
   let mx = inp.mx

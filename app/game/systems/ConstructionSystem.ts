@@ -1,4 +1,5 @@
 import type { World } from '../core/World'
+import { lastStand, tuned } from './CardSystem'
 import { CELL, cellIndex, GRID, HALF, T_FREE, T_WATER } from '../core/WorldMap'
 import { clamp } from '../core/math'
 import { BALANCE } from '../data/balance'
@@ -264,7 +265,7 @@ const list: Actor[] = []
 
 /** Obras, torres de defesa, castelo e espinhos. */
 export function updateBuildings(w: World, dt: number) {
-  const towerMul = 1 + (w.mods.towerDmgPct ?? 0) / 100
+  const towerMul = (1 + (w.mods.towerDmgPct ?? 0) / 100) * lastStand(w)
   for (const b of w.buildings) {
     b.flash = Math.max(0, b.flash - dt * 5)
     b.attackAnim = Math.max(0, b.attackAnim - dt * 3)
@@ -313,7 +314,7 @@ export function updateBuildings(w: World, dt: number) {
     b.aim = Math.atan2(t.x - b.x, t.z - b.z)
     b.attackAnim = 1
     const dmg = (castle ? BALANCE.castle.dmg(b.level) : a.dmg * BALANCE.building.levelStat(b.level)) * towerMul * (w.event?.id === 'tempestade' && a.projectile === 'raio' ? 1.5 : 1)
-    b.cd = a.interval / (1 + (b.level - 1) * 0.03)
+    b.cd = a.interval / (1 + (b.level - 1) * 0.03) / tuned(w, b)
     const top = w.map.groundHeight(b.x, b.z) + b.def.height
     if (a.projectile === 'raio') {
       chainLightning(w, { x: b.x, y: top, z: b.z }, t, 3 + Math.floor(b.level / 3), dmg, { tower: true })

@@ -45,21 +45,27 @@ export function summon(w: World, def: 'espadachim' | 'berserker', look: string |
 }
 const count = (w: World, look: string) => w.soldiers.reduce((t, u) => t + (u.alive && u.look === look ? 1 : 0), 0)
 
+/** Matilha permanente, do Caçador e da carta Senhor das Feras. Cada lobo perdido volta em 14 s. */
+function pack(w: World, dt: number) {
+  const want = (is(w, 'cacador') ? 1 + n(w, 0) : 0) + 2 * w.effect('beasts') + (w.synergies.has('alcateia') ? 2 : 0)
+  const h = w.hero
+  if (!want || !h.alive || (h.packCd -= dt) > 0) return
+  const have = w.soldiers.filter(u => u.alive && u.look === 'lobo' && u.ghostT > 500).length
+  if (have < want) summon(w, 'berserker', 'lobo', 1, h.x, h.z, 1e6)
+  h.packCd = have + 1 < want ? 1 : 14
+}
+
 /* ------------------------------------------------------------ a cada passo */
 
 export function specTick(w: World, dt: number) {
   const h = w.hero
   h.specT = Math.max(0, h.specT - dt)
   w.sanctT = Math.max(0, w.sanctT - dt)
+  pack(w, dt)
   if (!w.spec) return
   h.aimT = h.move < 0.12 && h.dashT <= 0 ? h.aimT + dt : 0
   if ((h.specCd -= dt) > 0) return
-  if (is(w, 'cacador')) {
-    const want = 1 + n(w, 0)
-    const have = w.soldiers.filter(u => u.alive && u.look === 'lobo' && u.ghostT > 500).length
-    if (have < want) summon(w, 'berserker', 'lobo', 1, h.x, h.z, 1e6)
-    h.specCd = have + 1 < want ? 1 : 14
-  } else if (is(w, 'sacerdote')) {
+  if (is(w, 'sacerdote')) {
     h.specCd = 2
     const l: Actor[] = []
     w.hash.query(h.x, h.z, 14, ALLY, l)
@@ -103,7 +109,7 @@ export function specKill(w: World, u: Unit, skill: boolean, chained: boolean) {
     const { x, z } = u
     w.after(0.1, () => explode(w, x, z, 3, h.stats.dmg * 0.8 * (1 + 0.4 * n(w, 0)), 'fogo', { hero: true, dot: true, chain: true }))
   }
-  if (is(w, 'necromante') && !u.boss && count(w, 'servo') < 5 + n(w, 0) && w.rng.chance(0.18 + 0.06 * n(w, 0))) summon(w, 'espadachim', 'servo', 1, u.x, u.z, 20)
+  if (is(w, 'necromante') && !u.boss && count(w, 'servo') < 5 + n(w, 0) + (w.effect('undeadarmy') ? 6 : 0) && w.rng.chance(0.18 + 0.06 * n(w, 0))) summon(w, 'espadachim', 'servo', 1, u.x, u.z, 20)
 }
 
 /** Dano que chega ao herói. */

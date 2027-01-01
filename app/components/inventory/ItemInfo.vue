@@ -1,16 +1,13 @@
 <script setup lang="ts">
-import { SETS, type Item } from '~/game/data/equipment'
+import { SETS, type EquipSlot, type Item } from '~/game/data/equipment'
+import { RUNES, SOCKETS } from '~/game/data/runes'
 import type { StatKey } from '~/game/data/types'
 import { RARITIES, UPGRADES } from '~/game/data/upgrades'
-const p = defineProps<{ it: Item; vs?: Item | null; count?: number }>()
-const mul = (i: Item) => 1 + i.plus * 0.12
-const rows = computed(() => (Object.keys(p.it.mods) as StatKey[]).map(k => ({ k, v: p.it.mods[k]! * mul(p.it) })))
-/** diferença em relação ao item equipado no mesmo espaço */
-const diff = computed(() => {
-  if (!p.vs) return []
-  const keys = new Set([...Object.keys(p.it.mods), ...Object.keys(p.vs.mods)] as StatKey[])
-  return [...keys].map(k => ({ k, v: (p.it.mods[k] ?? 0) * mul(p.it) - (p.vs!.mods[k] ?? 0) * mul(p.vs!) })).filter(d => Math.abs(d.v) >= 0.05)
-})
+import { gearDelta, plusMul } from '~/game/systems/ForgeSystem'
+const p = defineProps<{ it: Item; vs?: Item | null; slotId?: EquipSlot | null; equipped?: Partial<Record<EquipSlot, Item>>; count?: number }>()
+const rows = computed(() => (Object.keys(p.it.mods) as StatKey[]).map(k => ({ k, v: p.it.mods[k]! * plusMul(p.it) })))
+/** o que muda no herói ao trocar, com runas e conjuntos ganhos ou perdidos */
+const diff = computed(() => (p.slotId && p.equipped ? gearDelta(p.equipped, p.slotId, p.it) : null))
 const eff = computed(() => p.it.effect && UPGRADES.find(u => u.effect === p.it.effect))
 </script>
 <template>
@@ -21,7 +18,10 @@ const eff = computed(() => p.it.effect && UPGRADES.find(u => u.effect === p.it.e
     <p v-if="eff" class="my-1 flex gap-1.5"><GIcon :name="eff.icon" size="1.3rem" /><span><b>{{ eff.name }}:</b> {{ eff.desc }}</span></p>
     <div v-if="it.set" class="mt-1.5 border-t border-[#6b431a66] pt-1 text-[.9rem]"><b>Conjunto {{ SETS[it.set].name }}<template v-if="count !== undefined"> ({{ count }})</template></b>
       <div :class="(count ?? 0) < 2 && 'opacity-60'">2 peças: {{ SETS[it.set].text2 }}</div><div :class="(count ?? 0) < 4 && 'opacity-60'">4 peças: {{ SETS[it.set].text4 }}</div></div>
-    <div v-if="vs" class="mt-1.5 border-t border-[#6b431a66] pt-1 text-[.92rem]"><b>Trocando por {{ vs.name }}:</b>
-      <div v-for="d in diff" :key="d.k" class="num" :class="d.v > 0 ? 'text-[#33661a]' : 'text-[#9c1f1f]'">{{ statLine(d.k, d.v) }}</div><div v-if="!diff.length">sem diferença</div></div>
+    <div v-if="SOCKETS[it.rarity]" class="mt-1.5 border-t border-[#6b431a66] pt-1 text-[.9rem]"><b>Runas ({{ it.runes?.length ?? 0 }} de {{ SOCKETS[it.rarity] }})</b><div v-for="(r, i) in it.runes ?? []" :key="i" class="flex items-center gap-1"><GIcon :name="RUNES[r].icon" size="1.1rem" />{{ RUNES[r].text }}</div></div>
+    <div v-if="diff" class="mt-1.5 border-t border-[#6b431a66] pt-1 text-[.92rem]"><b>{{ vs ? `No lugar de ${vs.name}:` : 'Ao vestir:' }}</b>
+      <div v-for="d in diff.stats" :key="d.k" class="num" :class="d.v > 0 ? 'text-[#33661a]' : 'text-[#9c1f1f]'">{{ statLine(d.k, d.v) }}</div><div v-if="!diff.stats.length">sem diferença</div>
+      <div v-for="x in diff.sets" :key="x.id" class="font-bold" :class="x.to > x.from ? 'text-[#33661a]' : 'text-[#9c1f1f]'">{{ SETS[x.id].name }}: de {{ x.from }} para {{ x.to }} {{ x.to === 1 ? 'peça' : 'peças' }}</div></div>
+    <div v-if="it.from" class="mt-1.5 border-t border-[#6b431a66] pt-1 text-[.88rem] italic">{{ it.from }}</div>
   </div>
 </template>

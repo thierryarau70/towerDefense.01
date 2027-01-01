@@ -148,7 +148,7 @@ export function buyFromMerchant(w: World): string | null {
   if (w.res.gold < p) return 'Ouro insuficiente'
   w.res.gold -= p
   e.n++
-  giveItem(w, makeItem(w.rng, w.wave.n + 2, rollRarity(w.rng, (w.mods.luck ?? 0) + 1.5, 'incomum')))
+  giveItem(w, makeItem(w.rng, w.wave.n + 2, rollRarity(w.rng, (w.mods.luck ?? 0) + 1.5, 'incomum')), 'Goblin do tesouro')
   w.sfx('moeda')
   if (e.n >= 3) w.notice('O mercador vendeu tudo e agradece', 'bom', 'shop')
   return null

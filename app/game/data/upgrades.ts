@@ -24,6 +24,8 @@ export interface UpgradeDef {
   classes?: ClassId[]
   /** só aparece para quem escolheu este caminho */
   spec?: SpecId
+  /** ramo de evolução: aparece com `EVO_NEED` cópias da carta base e exclui os irmãos */
+  evo?: string
 }
 const u = (d: UpgradeDef) => d
 
@@ -86,7 +88,7 @@ export const UPGRADES: UpgradeDef[] = [
   u({ id: 'maos', name: 'Mãos Santas', desc: 'Suas curas também dão escudo de 10% da vida', icon: 'holy-symbol', rarity: 'raro', max: 3, effect: 'bless', classes: ['paladino'] }),
   // épicas
   u({ id: 'gigantes', name: 'Matador de Gigantes', desc: '+30% de dano contra chefes', icon: 'giant', rarity: 'epico', max: 3, effect: 'giantslayer' }),
-  u({ id: 'ultimo', name: 'Último Bastião', desc: 'Abaixo de 35% da vida, você recebe 30% menos dano', icon: 'heart-bottle', rarity: 'epico', max: 2, effect: 'guard' }),
+  u({ id: 'ultimo', name: 'Última Defesa', desc: 'Abaixo de 35% da vida, você recebe 30% menos dano', icon: 'heart-bottle', rarity: 'epico', max: 2, effect: 'guard' }),
   u({ id: 'tremor', name: 'Punho do Titã', desc: 'A cada 5 golpes, o chão treme, fere e atordoa', icon: 'quake-stomp', rarity: 'epico', max: 3, effect: 'quake', classes: ['guerreiro'] }),
   u({ id: 'certeiro', name: 'Tiro Certeiro', desc: 'A cada 5 disparos, uma flecha enorme de dano 2,5 vezes maior', icon: 'target-arrows', rarity: 'epico', max: 3, effect: 'mark', classes: ['arqueiro'] }),
   u({ id: 'eco', name: 'Eco Arcano', desc: '20% de chance de a habilidade não gastar mana nem recarga', icon: 'echo-ripples', rarity: 'epico', max: 3, effect: 'echo', classes: ['mago'] }),
@@ -109,10 +111,38 @@ export const UPGRADES: UpgradeDef[] = [
   u({ id: 'fenix', name: 'Coração de Fênix', desc: '+20% de vida. Ao tombar, você explode em chamas e volta na metade do tempo', icon: 'bird-claw', rarity: 'mitico', max: 1, mods: { hpPct: 20 }, effect: 'phoenix' }),
   u({ id: 'avatar', name: 'Avatar da Guerra', desc: '+60% de dano, +25% de velocidade de ataque e +300 de vida', icon: 'crowned-skull', rarity: 'mitico', max: 2, mods: { dmgPct: 60, atkSpeedPct: 25, hp: 300 } }),
   u({ id: 'colosso', name: 'Coração de Pedra', desc: 'Um Golem jura lealdade. +20 de armadura', icon: 'rock-golem', rarity: 'mitico', max: 2, mods: { armor: 20 }, instant: 'golem' }),
+  // cartas de regra: mudam o jeito de jogar
+  u({ id: 'exercito_mortos', name: 'Exército dos Mortos', desc: 'Cada soldado que cai se ergue como esqueleto por 16 s, mais 4 s por carta', icon: 'raise-skeleton', rarity: 'lendario', max: 3, effect: 'undeadarmy' }),
+  u({ id: 'rei_solitario', name: 'Rei Solitário', desc: 'Sem exército, você causa o dobro de dano e sofre 30% menos. Cada soldado tira um décimo do bônus', icon: 'throne-king', rarity: 'lendario', max: 1, effect: 'lonely' }),
+  u({ id: 'fortaleza_ambulante', name: 'Fortaleza Ambulante', desc: 'Uma balista nas suas costas atira sozinha com o bônus das torres. +20 de armadura', icon: 'ballista', rarity: 'epico', max: 3, mods: { armor: 20 }, effect: 'walker' }),
+  u({ id: 'chuva_infinita', name: 'Chuva Infinita', desc: 'Flechas caem sem parar sobre o inimigo mais próximo', icon: 'heavy-arrow', rarity: 'lendario', max: 3, effect: 'endlessrain', classes: ['arqueiro'] }),
+  u({ id: 'terra_arrasada', name: 'Terra Arrasada', desc: 'O chão queima por 3 s onde você elimina um inimigo', icon: 'burning-forest', rarity: 'epico', max: 3, effect: 'scorch' }),
+  u({ id: 'ultimo_bastiao', name: 'Último Bastião', desc: 'Com o castelo abaixo de metade da vida, você, as torres e o exército causam 40% mais dano e ele sofre 30% menos', icon: 'castle-ruins', rarity: 'lendario', max: 2, effect: 'laststand' }),
+  u({ id: 'pacto', name: 'Pacto Demoníaco', desc: '+70% de dano e +8% de roubo de vida. Em combate, você perde 1,5% da vida por segundo', icon: 'evil-hand', rarity: 'lendario', max: 1, mods: { dmgPct: 70, lifesteal: 8 }, effect: 'pact' }),
+  u({ id: 'mestre_engenheiro', name: 'Mestre Engenheiro', desc: 'Torres a até 14 m de você atiram 30% mais rápido. +12% de dano das torres', icon: 'gears', rarity: 'epico', max: 3, mods: { towerDmgPct: 12 }, effect: 'engineer' }),
+  u({ id: 'irmandade', name: 'Irmandade de Ferro', desc: 'Cada soldado a até 10 m tira 3% do dano que você e eles sofrem, até 30%', icon: 'shield-bash', rarity: 'lendario', max: 2, effect: 'brotherhood' }),
+  u({ id: 'senhor_feras', name: 'Senhor das Feras', desc: 'Dois lobos lutam ao seu lado. Quem cai volta em 14 s', icon: 'wolf-head', rarity: 'lendario', max: 3, effect: 'beasts' }),
+]
+
+/** Evoluções: com três cópias da base, o próximo nível oferece os três ramos; só um pode ser seguido. */
+export const EVO_NEED = 3
+export const EVO_CARDS: UpgradeDef[] = [
+  u({ id: 'fogo_explosivo', evo: 'flamejante', name: 'Fogo Explosivo', desc: 'Quem morre em chamas explode em um raio de 3 m', icon: 'fire-bomb', rarity: 'lendario', max: 1, effect: 'fireburst' }),
+  u({ id: 'fogo_alastra', evo: 'flamejante', name: 'Fogo que Alastra', desc: 'A cada segundo, as chamas passam para um inimigo vizinho', icon: 'wildfires', rarity: 'lendario', max: 1, effect: 'firespread' }),
+  u({ id: 'fogo_meteoros', evo: 'flamejante', name: 'Chuva de Brasas', desc: 'Ferir um inimigo em chamas chama um meteoro, no máximo a cada 2,5 s', icon: 'meteor-impact', rarity: 'lendario', max: 1, effect: 'embers' }),
+  u({ id: 'raio_condutor', evo: 'eletrico', name: 'Condutor', desc: 'Seus raios atordoam por 0,7 s e saltam por mais dois alvos', icon: 'electric', rarity: 'lendario', max: 1, effect: 'conductor' }),
+  u({ id: 'raio_ceu', evo: 'eletrico', name: 'Ira do Céu', desc: 'Seus críticos chamam um raio que fere em um raio de 3 m', icon: 'lightning-storm', rarity: 'lendario', max: 1, effect: 'skywrath' }),
+  u({ id: 'raio_tropa', evo: 'eletrico', name: 'Lâminas Carregadas', desc: 'Golpes dos seus soldados têm 15% de chance de soltar um raio', icon: 'charged-arrow', rarity: 'lendario', max: 1, effect: 'stormhost' }),
+  u({ id: 'gelo_profundo', evo: 'gelo', name: 'Inverno Profundo', desc: 'O quinto golpe seguido no mesmo alvo o congela por 1,5 s', icon: 'ice-cube', rarity: 'lendario', max: 1, effect: 'deepwinter' }),
+  u({ id: 'gelo_lascas', evo: 'gelo', name: 'Lascas', desc: 'Inimigos lentos eliminados por você estouram em gelo e atrasam os vizinhos', icon: 'ice-bolt', rarity: 'lendario', max: 1, effect: 'shards' }),
+  u({ id: 'gelo_manto', evo: 'gelo', name: 'Manto de Geada', desc: 'Inimigos lentos causam 25% menos dano, e quem bate em você fica lento', icon: 'frozen-block', rarity: 'lendario', max: 1, effect: 'rime' }),
+  u({ id: 'veneno_nuvem', evo: 'veneno', name: 'Nuvem Tóxica', desc: 'Envenenados eliminados espalham o veneno em um raio de 4 m', icon: 'poison-gas', rarity: 'lendario', max: 1, effect: 'toxic' }),
+  u({ id: 'veneno_paralisa', evo: 'veneno', name: 'Toxina Paralisante', desc: 'Inimigos envenenados causam 25% menos dano e andam 20% mais devagar', icon: 'snake-bite', rarity: 'lendario', max: 1, effect: 'paralytic' }),
+  u({ id: 'veneno_letal', evo: 'veneno', name: 'Veneno Letal', desc: 'Você causa 30% mais dano em inimigos envenenados', icon: 'death-juice', rarity: 'lendario', max: 1, effect: 'lethal' }),
 ]
 /** Três cartas exclusivas de cada especialização. */
 export const SPEC_CARDS: UpgradeDef[] = Object.values(SPECS).flatMap(s => s.cards.map(([name, desc, icon], i) => u({ id: specCard(s.id, i as 0 | 1 | 2), name, desc, icon, rarity: i === 2 ? 'epico' : 'raro', max: 3, classes: [s.cls], spec: s.id })))
-export const UPGRADE_MAP = Object.fromEntries([...UPGRADES, ...SPEC_CARDS].map(x => [x.id, x])) as Record<string, UpgradeDef>
+export const UPGRADE_MAP = Object.fromEntries([...UPGRADES, ...SPEC_CARDS, ...EVO_CARDS].map(x => [x.id, x])) as Record<string, UpgradeDef>
 
 export interface SynergyDef { id: string; name: string; desc: string; needs: [string, string]; icon: string }
 /** Combinações: ativadas quando as duas cartas estão presentes. */
@@ -134,4 +164,41 @@ export const SYNERGIES: SynergyDef[] = [
   { id: 'juizo', name: 'Luz do Juízo', needs: ['julgamento', 'aura'], icon: 'holy-symbol', desc: 'O Martelo do Juízo também cura os aliados próximos.' },
   { id: 'cataclismo', name: 'Cataclismo', needs: ['tremor', 'giro'], icon: 'quake-stomp', desc: 'O tremor fica 50% maior.' },
   { id: 'redemoinho', name: 'Redemoinho', needs: ['giro', 'ritmo'], icon: 'tornado', desc: 'O giro acontece a cada 3 golpes.' },
+  { id: 'cinzas', name: 'Campo de Cinzas', needs: ['terra_arrasada', 'flamejante'], icon: 'burning-forest', desc: 'O chão queimado dura o dobro.' },
+  { id: 'alcateia', name: 'Alcateia', needs: ['senhor_feras', 'marcha'], icon: 'wolf-howl', desc: 'Mais dois lobos lutam ao seu lado.' },
+  { id: 'baluarte', name: 'Baluarte', needs: ['fortaleza_ambulante', 'torres'], icon: 'ballista', desc: 'A balista atira em três alvos.' },
+  { id: 'cripta', name: 'Cripta Aberta', needs: ['exercito_mortos', 'tropa_vida'], icon: 'raise-skeleton', desc: 'Os erguidos lutam pelo dobro do tempo.' },
 ]
+
+/** Cartas que puxam para lados opostos: continuam possíveis, mas aparecem menos e com aviso. */
+export const CONFLICTS: [string, string, string][] = [
+  ...['lideranca', 'ordem', 'comitiva', 'irmandade', 'exercito_mortos', 'estandarte', 'recrutas', 'colosso'].map(c => ['rei_solitario', c, 'cada soldado enfraquece o Rei Solitário'] as [string, string, string]),
+  ['pacto', 'segundo', 'o Pacto deixa você sempre ferido'],
+  ['pacto', 'abertura', 'o Pacto pede luta longa, não o primeiro golpe'],
+  ['gelo', 'flamejante', 'fogo derrete o gelo e vira vapor'],
+  ['mestre_engenheiro', 'noturno', 'um prende você às torres, o outro pede caça'],
+]
+export type CardTag = 'fogo' | 'gelo' | 'raio' | 'veneno' | 'critico' | 'vida' | 'golpe' | 'magia' | 'exercito' | 'torres' | 'riqueza'
+export const TAGS: Record<CardTag, { name: string; icon: string }> = {
+  fogo: { name: 'Fogo', icon: 'flame' }, gelo: { name: 'Gelo', icon: 'snowflake-1' }, raio: { name: 'Raio', icon: 'lightning-arc' }, veneno: { name: 'Veneno', icon: 'poison-bottle' },
+  critico: { name: 'Crítico', icon: 'bullseye' }, vida: { name: 'Resistência', icon: 'heart-plus' }, golpe: { name: 'Golpes', icon: 'crossed-swords' }, magia: { name: 'Habilidades', icon: 'magic-swirl' },
+  exercito: { name: 'Exército', icon: 'rally-the-troops' }, torres: { name: 'Castelo e torres', icon: 'watchtower' }, riqueza: { name: 'Riqueza e saber', icon: 'coins' },
+}
+const TAGGED: Record<CardTag, string> = {
+  fogo: 'flamejante meteoro fenix explosao terra_arrasada piromante',
+  gelo: 'gelo nova criomante',
+  raio: 'eletrico trovao elemental',
+  veneno: 'veneno',
+  critico: 'olho furia aguia certeiro executor abertura elite',
+  vida: 'vigor couro pocao tita muralha_humana espinhos aura colheita ultimo escudo segundo juramento irmandade fenix vampiro fervor pacto berserker guardiao',
+  golpe: 'forca ritmo passos perfurar flechas giro ricochete tremor julgamento embalo esquiva gigantes noturno avatar rei_solitario pacto',
+  magia: 'foco arsenal grimorio mente sobrecarga eco familiar investida cacadas maos chuva_infinita',
+  exercito: 'recrutas marcha broqueis lideranca tropa_dano tropa_vida invocar comitiva ordem estandarte colosso exercito_mortos irmandade senhor_feras comandante necromante cacador protetor sacerdote',
+  torres: 'pedreiros muralhas engenho remendo torres ultimo_bastiao mestre_engenheiro fortaleza_ambulante',
+  riqueza: 'bolsa sabio provisoes sorte cobica cacador_recompensa inquisidor',
+}
+/** Famílias de uma carta. Evoluções herdam as da base; cartas de caminho, as do caminho. */
+export const tagsOf = (c: UpgradeDef) => {
+  const id = c.spec ?? c.evo ?? c.id
+  return (Object.keys(TAGGED) as CardTag[]).filter(t => TAGGED[t].split(' ').includes(!c.spec && id === 'cacador' ? 'cacador_recompensa' : id))
+}

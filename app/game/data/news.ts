@@ -2,6 +2,16 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 7, title: 'Doze caminhos e a forja completa', items: [
+      ['crossed-swords', 'Escolha seu caminho', 'No nível 8 cada herói segue um de três caminhos, com visual, passiva, habilidades e cartas próprias. No 16 a suprema evolui.'],
+      ['visored-helm', 'Herói em 3D no inventário', 'Gire e aproxime. As dez peças aparecem no corpo e mudam com a raridade, e dá para ocultar o capacete.'],
+      ['anvil', 'Forja completa', 'Refine, reforje, funda três itens em um melhor, coroe um item e encaixe runas que podem ser retiradas.'],
+      ['padlock', 'Mochila organizada', 'Trave, favorite, filtre, ordene, desmonte e escolha o que vender ao coletar. A comparação já conta os conjuntos.'],
+      ['card-random', 'Dez cartas e doze evoluções', 'Três cópias de fogo, gelo, raio ou veneno abrem três ramos. O jogo avisa o que combina e o que atrapalha.'],
+      ['open-book', 'Livro das cartas', 'Veja todas as cartas e combinações no menu ou na pausa.'],
+    ],
+  },
+  {
     id: 6, title: 'Veteranos, combate e som', items: [
       ['medal', 'Soldados com história', 'Cada soldado tem nome e patente. Quem sobrevive vira veterano, elite, capitão e até lenda, com visual próprio.'],
       ['healing', 'Feridos e hospital', 'Soldados com patente caem feridos. Chegue perto para levantá-los ou deixe o Hospital cuidar deles.'],

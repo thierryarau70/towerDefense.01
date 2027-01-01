@@ -69,7 +69,7 @@ export function usePoi(w: World, p: Poi) {
       s.readyWave = w.wave.n + 8
       w.stats.chests++
       w.gain({ gold: 25 + w.wave.n * 9, wood: 15 + w.wave.n * 2 })
-      giveItem(w, makeItem(w.rng, w.wave.n + 1, rollRarity(w.rng, (w.mods.luck ?? 0) + 2, 'incomum')))
+      giveItem(w, makeItem(w.rng, w.wave.n + 1, rollRarity(w.rng, (w.mods.luck ?? 0) + 2, 'incomum')), 'Baú do vale')
       w.emit({ t: 'pillar', x: p.x, z: p.z, r: 1.4, color: 0xffd76a })
       break
     }
@@ -109,7 +109,7 @@ export function checkCamps(w: World) {
     s.readyWave = w.wave.n + 6
     w.stats.camps++
     w.gain({ gold: 60 + w.wave.n * 14, wood: 40, stone: 30, crystals: 1 })
-    giveItem(w, makeItem(w.rng, w.wave.n + 2, rollRarity(w.rng, (w.mods.luck ?? 0) + 2, 'raro')))
+    giveItem(w, makeItem(w.rng, w.wave.n + 2, rollRarity(w.rng, (w.mods.luck ?? 0) + 2, 'raro')), 'Acampamento de bandidos')
     w.notice('Acampamento de bandidos limpo!', 'epico', 'campfire')
   }
 }

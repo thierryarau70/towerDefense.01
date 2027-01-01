@@ -19,5 +19,10 @@ export const TIPS = [
   'Soldado que sobrevive sobe de patente. Chegue perto dos feridos para levantá-los.',
   'Um Hospital recolhe os feridos que você não alcançou.',
   'Divida o exército em três esquadrões e dê uma ordem diferente a cada um.',
+  'No nível 8 seu herói escolhe um de três caminhos. Dá para adiar a decisão.',
+  'Trave um item para ele nunca ser vendido, desmontado ou fundido.',
+  'Desmontar itens rende pó, que paga o refino, a reforja e as runas.',
+  'Três cópias da mesma carta de fogo, gelo, raio ou veneno abrem uma evolução.',
+  'O livro das cartas, na pausa, mostra as combinações que faltam só uma carta.',
   'Entre na sua conta para continuar o progresso em outro aparelho.',
 ] as const

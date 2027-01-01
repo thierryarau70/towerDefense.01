@@ -304,7 +304,14 @@ export class GameEngine {
       sc.camera.shakeScale = s.shake ? s.shakeK : 0
       sc.overlay.showNumbers = s.numbers
       sc.light.cycle = s.dayNight
-      if (this.world && this.mode === 'jogo') this.world.dayCycle = s.dayNight
+      if (this.world && this.mode === 'jogo') {
+        this.world.dayCycle = s.dayNight
+        this.world.autoSell = s.autoSell
+      }
+      if (sc.hideHelm !== s.hideHelm) {
+        sc.hideHelm = s.hideHelm
+        sc.refreshHero()
+      }
       sc.weather.enabled = s.weather && !s.battery
     }
     const q = s.quality === 'auto' ? this.quality : s.quality

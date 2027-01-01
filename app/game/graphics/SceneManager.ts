@@ -221,9 +221,12 @@ export class GameScene {
     })
   }
 
+  /** preferência do jogador: esconde o capacete sem tirar os atributos */
+  hideHelm = false
+
   refreshHero() {
     const w = this.world
-    return this.units.setHero(heroLook(w.hero.cls, w.hero.level, w.equipped, w.spec))
+    return this.units.setHero(heroLook(w.hero.cls, w.hero.level, w.equipped, w.spec, this.hideHelm))
   }
 
   resize(w: number, h: number, pr: number) {

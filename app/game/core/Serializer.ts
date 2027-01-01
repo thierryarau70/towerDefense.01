@@ -67,6 +67,8 @@ export interface RunSnapshot {
   squads?: World['squads']
   spec?: World['spec']
   specWait?: number
+  runes?: World['runes']
+  autoSell?: number
   mats?: World['mats']
   uniques?: string[]
   tele?: (Omit<Telegraph, 'id' | 'rev' | 'owner'> & { o: number })[]
@@ -170,7 +172,7 @@ export function serialize(w: World): RunSnapshot {
     ring: 2, grid: GRID, event: w.event ? { ...w.event } : null, eventT: w.eventT, lastEvent: w.lastEvent, builders: w.builders.length, autoRepair: w.autoRepair, earned: [...w.earned],
     downed: copy(w.downed), ward: copy(w.ward), fallen: copy(w.fallen), memorial: copy(w.memorial), nextSid: w.nextSid, morale: r2(w.morale), squads: copy(w.squads),
     spec: w.spec, specWait: w.specWait,
-    mats: { ...w.mats }, uniques: [...w.uniques],
+    runes: { ...w.runes }, autoSell: w.autoSell, mats: { ...w.mats }, uniques: [...w.uniques],
     tele: w.telegraphs.filter(t => t.owner?.alive).map(({ id: _i, rev: _r, owner, ...t }) => ({ ...t, x: r2(t.x), z: r2(t.z), dmg: r2(t.dmg), o: foes.indexOf(owner!) })),
   }
 }
@@ -202,6 +204,8 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   w.earned = s.earned ?? []
   w.spec = s.spec && SPECS[s.spec] ? s.spec : null
   w.specWait = s.specWait ?? 0
+  w.runes = { ...s.runes }
+  w.autoSell = s.autoSell ?? 0
   w.mats = { ...s.mats }
   w.uniques = [...(s.uniques ?? [])]
   w.downed = s.downed ?? []

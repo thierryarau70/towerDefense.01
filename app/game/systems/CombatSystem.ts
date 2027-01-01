@@ -15,6 +15,7 @@ import { dropLoot } from './LootSystem'
 import { gainXp } from './ProgressionSystem'
 import { NIGHT } from '../data/daynight'
 import { guardHit, perfectDodge } from './GuardSystem'
+import { besieged, brothers, cardFallen, cardHit, cardKill, cardTeam, lonely } from './CardSystem'
 import { auraCut, cometFreeze, pierceGain, rained, spared, specArmy, specDeals, specHit, specKill, specLanding, specTakes, trapped } from './SpecSystem'
 import { orderOf } from './SquadSystem'
 import { addMorale, soldierDeals, soldierDown, soldierTakes } from './VeteranSystem'
@@ -71,6 +72,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
     else if (a.team === FOE && (src.type === 'fogo' || src.type === 'sagrado')) v *= NIGHT.holyFire
   }
   if (src.from?.kind === 'soldier') v *= soldierDeals(w, src.from as Unit, !!(a as Unit).boss) * specArmy(w, src.from as Unit)
+  v *= cardTeam(w, a, src)
   if (w.event?.id === 'nevoeiro' && src.from?.kind === 'soldier') v *= 1.25
 
   if (a.kind === 'hero') {
@@ -87,7 +89,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
       v *= 1 - Math.min(0.3, Math.floor(n / 3) * 0.1)
     }
     if (h.buffT > 0 && h.cls === 'paladino') v *= 0.8
-    v *= specTakes(w)
+    v *= specTakes(w) * brothers(w, h) * (1 - 0.3 * lonely(w))
     if (h.hp < h.maxHp * 0.35) v *= 1 - 0.3 * Math.min(2, w.effect('guard'))
   } else if (a.kind === 'soldier') {
     if (w.hero.alive && w.hero.cls === 'paladino') {
@@ -97,10 +99,11 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
     }
     const o = orderOf(w, a as Unit)
     if (o.formation === 'parede' && o.command !== 'atacar') v *= 0.75
-    v *= soldierTakes(w, a as Unit, !src.dot)
+    v *= soldierTakes(w, a as Unit, !src.dot) * brothers(w, a)
     if (v <= 0) return 0
   } else if (a.kind === 'building') {
     v *= src.siege ?? 1
+    if (a === w.castle && besieged(w)) v *= 1 - 0.3 * Math.min(2, w.effect('laststand'))
     if ((a as Building).def.walkable) v *= 0.2
   } else {
     const u = a as Unit
@@ -200,6 +203,7 @@ export function kill(w: World, a: Actor, src: DamageSource) {
     w.emit({ t: 'death', unit: u })
     w.sfx('morte', u.x, u.z)
     soldierDown(w, u, src.from)
+    cardFallen(w, u)
   } else {
     onEnemyKilled(w, a as Unit, src)
   }
@@ -249,6 +253,7 @@ function onEnemyKilled(w: World, u: Unit, src: DamageSource) {
   dropLoot(w, u)
   if (src.hero && w.hero.alive) {
     specKill(w, u, !!src.skill, !!src.chain)
+    cardKill(w, u, !!src.chain)
     const reap = w.effect('reap')
     if (reap) {
       heal(w, w.hero, w.hero.maxHp * 0.02 * reap, false)
@@ -372,6 +377,8 @@ export function chainLightning(w: World, from: { x: number; z: number; y: number
   const seen = new Set<number>()
   let cur: Actor | null = first
   let v = dmg
+  const wire = src.hero ? w.effect('conductor') : 0
+  jumps += wire * 2
   for (let i = 0; i <= jumps && cur; i++) {
     seen.add(cur.id)
     pts.push(cur.x, 1.3, cur.z)
@@ -379,6 +386,7 @@ export function chainLightning(w: World, from: { x: number; z: number; y: number
     const cz: number = cur.z
     damage(w, cur, v, { type: 'raio', ...src })
     applyEffect(w, cur, 'raio', 1, v)
+    if (wire && cur.alive && !(cur as Unit).boss) control(cur as Unit, 'stunT', 0.7)
     v *= 0.8
     cur = w.hash.nearest(cx, cz, 7, FOE, a => !seen.has(a.id))
   }
@@ -402,7 +410,7 @@ export function heroHit(w: World, a: Actor, mul: number, opts: { type?: DamageTy
   const u = a as Unit
   const low = 1 - h.hp / h.maxHp
   v *= 1 + 0.5 * w.effect('berserk') * low + 0.3 * w.effect('overload') * (h.mana / Math.max(1, s.mana))
-  v *= specDeals(w, u, !!opts.skill)
+  v *= specDeals(w, u, !!opts.skill) * (1 + lonely(w)) * (u.poisonT > 0 ? 1 + 0.3 * w.effect('lethal') : 1)
   if (w.night) v *= 1 + 0.3 * w.effect('nightblade')
   if (u.boss) v *= 1 + 0.3 * w.effect('giantslayer')
   if (a.hp > a.maxHp * 0.9) v *= 1 + 0.4 * w.effect('opener')
@@ -414,6 +422,7 @@ export function heroHit(w: World, a: Actor, mul: number, opts: { type?: DamageTy
   if (s.lifesteal > 0 && dealt > 0) heal(w, h, dealt * s.lifesteal * (low > 0.5 && w.synergies.has('sangria') ? 2 : 1), false)
   specHit(w, u, opts.type ?? 'fisico', !!opts.skill)
   const proc = opts.proc ?? 1
+  cardHit(w, u, crit, proc)
   if (w.effect('flame')) applyEffect(w, a, 'fogo', w.effect('flame') * proc, s.dmg)
   if (w.effect('frost')) applyEffect(w, a, 'gelo', w.effect('frost'), s.dmg)
   if (w.effect('poison')) applyEffect(w, a, 'veneno', w.effect('poison') * proc, s.dmg)

@@ -1,6 +1,7 @@
 import type { BufferGeometry } from 'three'
 import type { BossId, ClassId, EnemyId, TroopId } from '../../data/types'
 import { MeshBuilder } from '../MeshBuilder'
+import type { GearLook } from './gear'
 import type { SpecId } from '../../data/specs'
 import { catapult, dragon, golem, ram, rider, wolf } from './creatures'
 import { attackStyle, humanoid, type HumanoidOpts } from './humanoid'
@@ -145,12 +146,17 @@ export interface HeroLook {
   weaponGlow?: string
   shieldTier: number
   bootsTier: number
+  gear?: GearLook
+  hideHelm?: boolean
 }
 
 /** O modelo do herói é reconstruído quando ele sobe de patamar ou troca de equipamento. */
 export function heroModel(l: HeroLook): UnitModel {
   const m = baseHero(l)
-  return l.spec ? hum({ ...m.opts!, ...SPEC_LOOKS[l.spec](l, m.opts!) }) : m
+  const o = { ...m.opts!, ...(l.spec ? SPEC_LOOKS[l.spec](l, m.opts!) : {}), gear: l.gear }
+  // sem o capacete aparece o cabelo; o elmo de ossos do Necromante é o próprio rosto dele
+  if (l.hideHelm && o.helm !== 'caveira') o.helm = 'nenhum'
+  return hum(o)
 }
 
 /** O que cada caminho muda na silhueta. Cores de equipamento continuam valendo. */

@@ -23,12 +23,12 @@ import { damage } from '~/game/systems/CombatSystem'
 import { chooseCard, rerollCards } from '~/game/systems/ProgressionSystem'
 import { startWave } from '~/game/systems/WaveSystem'
 
-export type MenuPage = null | 'classe' | 'herois' | 'exercito' | 'inventario' | 'legado' | 'conquistas' | 'ranking' | 'ajustes' | 'instalar' | 'ajuda' | 'conta' | 'novidades'
-export type Panel = null | 'pausa' | 'construir' | 'exercito' | 'inventario' | 'construcao' | 'ajustes' | 'ajuda' | 'conquistas'
+export type MenuPage = null | 'classe' | 'herois' | 'exercito' | 'inventario' | 'legado' | 'conquistas' | 'cartas' | 'ranking' | 'ajustes' | 'instalar' | 'ajuda' | 'conta' | 'novidades'
+export type Panel = null | 'pausa' | 'construir' | 'exercito' | 'inventario' | 'construcao' | 'ajustes' | 'ajuda' | 'conquistas' | 'cartas'
 export interface Notice { id: number; text: string; tone: string; icon?: string }
 
 /** Painéis que congelam a batalha. Construir e exército mantêm o jogo correndo. */
-const FREEZES: Panel[] = ['pausa', 'inventario', 'ajustes', 'ajuda', 'conquistas']
+const FREEZES: Panel[] = ['pausa', 'inventario', 'ajustes', 'ajuda', 'conquistas', 'cartas']
 let nid = 1
 const screen_ = globalThis.screen
 
@@ -42,6 +42,8 @@ export const useGameStore = defineStore('jogo', () => {
   const cards = shallowRef<UpgradeDef[] | null>(null)
   /** escolha de especialização aberta */
   const path = ref(false)
+  /** o inventário abre direto na forja */
+  const forge = ref(false)
   const rerolls = ref(0)
   const selected = ref<number | null>(null)
   const notices = ref<Notice[]>([])
@@ -481,7 +483,7 @@ export const useGameStore = defineStore('jogo', () => {
   }
 
   return {
-    engine, screen, page, panel, hud, cards, path, pickSpec, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, word, ui, cine, unlocked, buildLevel, tutorial, endTutorial, replayTutorial,
+    engine, screen, page, panel, hud, cards, path, forge, pickSpec, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, word, ui, cine, unlocked, buildLevel, tutorial, endTutorial, replayTutorial,
     nextUnlocked, init, refresh, toast, toMenu, leave, quit, load, newsFrom, checkNews, closeNews, start, resume, abandon, openPanel, closePanel, openBuilding, applySettings, toggleAuto, toggleSpeed, pick, reroll, build, callWave, click, act, autosave,
   }
 })

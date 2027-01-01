@@ -6,11 +6,12 @@ import type { BossId, Cost, EffectKey, Rarity, StatKey } from '../data/types'
 import { RARITIES, RARITY_ORDER } from '../data/upgrades'
 import type { Unit } from '../entities/Unit'
 import type { Rng } from '../core/math'
+import { ENEMIES } from '../data/enemies'
 import { spawnPickup } from './EconomySystem'
 import { goblinLoot } from './WorldEventSystem'
 import { NIGHT } from '../data/daynight'
 
-const LEGEND_EFFECTS: EffectKey[] = ['flame', 'shock', 'frost', 'poison', 'thorns', 'aura', 'explode', 'execute', 'shield', 'pierce']
+export const LEGEND_EFFECTS: EffectKey[] = ['flame', 'shock', 'frost', 'poison', 'thorns', 'aura', 'explode', 'execute', 'shield', 'pierce']
 const EPITHETS: Record<Rarity, string[]> = {
   comum: ['de Segunda Mão', 'Simples', 'de Recruta'], incomum: ['de Viajante', 'de Aço Claro', 'da Patrulha'], raro: ['do Capitão', 'das Runas', 'da Vigília'],
   epico: ['do Juramento', 'da Tempestade', 'do Carrasco'], lendario: ['dos Reis Antigos', 'da Última Muralha', 'do Eclipse'], mitico: ['do Bastião Eterno', 'da Primeira Chama', 'do Fim dos Tempos'],
@@ -23,10 +24,9 @@ export function rollRarity(rng: Rng, luck: number, min: Rarity = 'comum'): Rarit
   return rng.weighted(opts, r => RARITIES[r].weight * (r === 'comum' ? 1 / (1 + luck * 0.15) : r === 'incomum' ? 1 : 1 + luck * 0.18))!
 }
 
-export function makeItem(rng: Rng, ilvl: number, rarity: Rarity, kind?: SlotKind): Item {
-  const k = kind ?? rng.pick(Object.keys(ITEM_BASES) as SlotKind[])
+/** Atributos de um item: o principal do tipo e os afixos da raridade. */
+export function rollMods(rng: Rng, k: SlotKind, ilvl: number, rarity: Rarity): Item['mods'] {
   const base = ITEM_BASES[k]
-  const i = rng.int(0, base.names.length - 1)
   const mult = RARITIES[rarity].mult
   const mods: Item['mods'] = {}
   const round = (v: number) => Math.max(0.5, Math.round(v * 10) / 10)
@@ -44,6 +44,19 @@ export function makeItem(rng: Rng, ilvl: number, rarity: Rarity, kind?: SlotKind
     const af = pool.splice(rng.int(0, pool.length - 1), 1)[0]!
     add(af.key, (af.base + af.per * ilvl) * rng.range(0.75, 1.2) * Math.pow(mult, 0.35))
   }
+  return mods
+}
+
+/** Nome novo depois de subir de raridade; peças de conjunto mantêm o nome. */
+export function renameItem(rng: Rng, it: Item) {
+  if (!it.set) it.name = `${rng.pick(ITEM_BASES[it.kind].names)} ${rng.pick(EPITHETS[it.rarity])}`
+}
+
+export function makeItem(rng: Rng, ilvl: number, rarity: Rarity, kind?: SlotKind): Item {
+  const k = kind ?? rng.pick(Object.keys(ITEM_BASES) as SlotKind[])
+  const base = ITEM_BASES[k]
+  const i = rng.int(0, base.names.length - 1)
+  const mods = rollMods(rng, k, ilvl, rarity)
   const item: Item = {
     uid: `${Date.now().toString(36)}${Math.floor(rng.next() * 1e9).toString(36)}`,
     kind: k, rarity, ilvl, plus: 0, mods,
@@ -59,7 +72,8 @@ export function makeItem(rng: Rng, ilvl: number, rarity: Rarity, kind?: SlotKind
   return item
 }
 
-export function giveItem(w: World, it: Item) {
+export function giveItem(w: World, it: Item, from: string) {
+  it.from = `${from}, wave ${w.wave.n}`
   w.stats.items++
   if (it.rarity === 'lendario' || it.rarity === 'mitico') w.stats.legendaryItems++
   const free = EQUIP_SLOTS.find(s => s.kind === it.kind && !w.equipped[s.id])
@@ -67,6 +81,9 @@ export function giveItem(w: World, it: Item) {
     w.equipped[free.id] = it
     w.recalc()
     w.notice(`${it.name} equipado`, 'bom', it.icon)
+  } else if (!it.unique && RARITY_ORDER.indexOf(it.rarity) < w.autoSell) {
+    w.gain({ gold: sellValue(it) })
+    w.notice(`${it.name} vendido: ${sellValue(it)} de ouro`, 'info', it.icon)
   } else if (w.bag.length < BAG_LIMIT) {
     w.bag.push(it)
     w.notice(`${it.name} guardado`, RARITY_ORDER.indexOf(it.rarity) >= 3 ? 'epico' : 'bom', it.icon)
@@ -109,7 +126,7 @@ export function unequipItem(w: World, slot: EquipSlot): boolean {
 
 export function sellItem(w: World, uid: string): boolean {
   const i = w.bag.findIndex(b => b.uid === uid)
-  if (i < 0) return false
+  if (i < 0 || w.bag[i]!.lock) return false
   w.gain({ gold: sellValue(w.bag[i]!) })
   w.bag.splice(i, 1)
   w.sfx('moeda')
@@ -119,10 +136,10 @@ export function sellItem(w: World, uid: string): boolean {
 /** Vende vários itens da mochila de uma vez (os equipados ficam). Devolve o ouro recebido. */
 export function sellMany(w: World, uids: readonly string[]): number {
   const out = new Set(uids)
-  const gone = w.bag.filter(b => out.has(b.uid))
+  const gone = w.bag.filter(b => out.has(b.uid) && !b.lock)
   if (!gone.length) return 0
   const gold = gone.reduce((t, it) => t + sellValue(it), 0)
-  w.bag = w.bag.filter(b => !out.has(b.uid))
+  w.bag = w.bag.filter(b => !gone.includes(b))
   w.gain({ gold })
   w.sfx('moeda')
   return gold
@@ -147,6 +164,8 @@ export function forgeItem(w: World, uid: string): string | null {
   return null
 }
 
+const enemyName = (u: Unit) => ENEMIES[u.def as keyof typeof ENEMIES]?.name ?? 'Inimigo'
+
 /** Recompensas ao eliminar um inimigo. */
 export function dropLoot(w: World, u: Unit) {
   if (u.look === 'goblin') return goblinLoot(w, u)
@@ -162,7 +181,7 @@ export function dropLoot(w: World, u: Unit) {
     w.stats.bosses++
     const n = mini ? 1 : 2
     const names: string[] = []
-    const reward = (it: Item) => { names.push(it.name); giveItem(w, it) }
+    const reward = (it: Item) => { names.push(it.name); giveItem(w, it, u.boss!.def.name) }
     for (let i = 0; i < n; i++) reward(makeItem(rng, w.wave.n, rollRarity(rng, luck + 3, mini ? 'incomum' : 'raro')))
     const mats = bossMats(u.def as BossId, u.boss.def.tier)
     for (const k of Object.keys(mats) as MatId[]) w.mats[k] = (w.mats[k] ?? 0) + mats[k]!
@@ -177,7 +196,7 @@ export function dropLoot(w: World, u: Unit) {
     return
   }
   const chance = BALANCE.economy.itemDropChance * (1 + luck * 0.1) * (u.elite ? 5 : 1)
-  if (rng.chance(chance)) giveItem(w, makeItem(rng, w.wave.n, rollRarity(rng, luck + (u.elite ? 1.5 : 0))))
+  if (rng.chance(chance)) giveItem(w, makeItem(rng, w.wave.n, rollRarity(rng, luck + (u.elite ? 1.5 : 0))), u.elite ? `${enemyName(u)} de elite` : enemyName(u))
   if (u.elite && rng.chance(0.12)) spawnPickup(w, 'crystals', u.x, u.z, 1)
   else if (rng.chance(0.08)) spawnPickup(w, rng.chance(0.6) ? 'wood' : 'stone', u.x, u.z, 4 + w.wave.n * 0.5)
 }

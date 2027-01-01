@@ -98,17 +98,23 @@ export const useAccountStore = defineStore('conta', {
       this.account.stash.push(it)
       void this.save()
     },
+    mark(uid: string, k: 'fav' | 'lock') {
+      const it = [...this.account.stash, ...Object.values(this.account.loadout)].find(i => i?.uid === uid)
+      if (!it) return
+      it[k] = !it[k]
+      void this.save()
+    },
     melt(uid: string) {
       const i = this.account.stash.findIndex(x => x.uid === uid)
-      if (i < 0) return
+      if (i < 0 || this.account.stash[i]!.lock) return
       this.account.points += meltValue(this.account.stash[i]!)
       this.account.stash.splice(i, 1)
       void this.save()
     },
     meltMany(uids: readonly string[]) {
       const out = new Set(uids)
-      this.account.points += this.account.stash.reduce((t, it) => t + (out.has(it.uid) ? meltValue(it) : 0), 0)
-      this.account.stash = this.account.stash.filter(it => !out.has(it.uid))
+      this.account.points += this.account.stash.reduce((t, it) => t + (out.has(it.uid) && !it.lock ? meltValue(it) : 0), 0)
+      this.account.stash = this.account.stash.filter(it => it.lock || !out.has(it.uid))
       void this.save()
     },
     /* ---------------------------------------------------------- conquistas */
@@ -165,7 +171,7 @@ export const useAccountStore = defineStore('conta', {
       const pool = new Map<string, Item>()
       for (const i of [...a.stash, ...Object.values(a.loadout) as Item[], ...w.bag]) if (!worn.has(i.uid)) pool.set(i.uid, i)
       a.loadout = JSON.parse(JSON.stringify(w.equipped))
-      a.stash = [...pool.values()].sort((x, y) => RARITY_ORDER.indexOf(y.rarity) - RARITY_ORDER.indexOf(x.rarity) || y.ilvl - x.ilvl).slice(0, STASH_LIMIT)
+      a.stash = [...pool.values()].sort((x, y) => Number(!!y.lock || !!y.fav) - Number(!!x.lock || !!x.fav) || RARITY_ORDER.indexOf(y.rarity) - RARITY_ORDER.indexOf(x.rarity) || y.ilvl - x.ilvl).slice(0, STASH_LIMIT)
       this.run = null
       await this.save()
       await saver.clearRun()

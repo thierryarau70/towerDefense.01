@@ -1,5 +1,7 @@
 import { SURF } from '../materials'
 import { BONE, type MeshBuilder } from '../MeshBuilder'
+import * as G from './gear'
+import type { GearLook } from './gear'
 
 type V3 = [number, number, number]
 export type Helm = 'nenhum' | 'capuz' | 'gorro' | 'chapeu' | 'elmo' | 'grande' | 'chifres' | 'coroa' | 'alado' | 'caveira' | 'mago' | 'mitra'
@@ -37,6 +39,8 @@ export interface HumanoidOpts {
   mounted?: boolean
   emblem?: string
   plume?: string
+  /** peças de equipamento por cima do modelo base (só o herói) */
+  gear?: GearLook
 }
 
 const HIP = 0.92
@@ -129,6 +133,7 @@ export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
         b.box(0.022, 0.026, 0.012, { c: trim, metal: 0.8, p: [0.058 * k * s, 0.22, 0.03] })
       }
     }
+    if (o.gear && !o.robe) G.boots(b, o.gear.boots, s, k)
     b.pop()
   }
 
@@ -166,6 +171,7 @@ export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
       b.box(0.05, 0.045, 0.018, { c: trim, metal: 0.85, p: [-0.035 * k, 1.24, 0.139 * k], r: [0, 0, 0.7] })
     }
     clothes(b, o, k, metal, trim, leather)
+    if (o.gear) G.torso(b, o.gear, k, (plate ? 0.176 : A === 2 ? 0.152 : o.bare ? 0.16 : 0.138) * k)
   }
 
   /* --------------------------------------------------------- ombreiras */
@@ -199,6 +205,7 @@ export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
   b.push([0, 1.71, 0.012 + lean * 0.3], [-lean * 0.6, 0, 0], 1.1)
   head(b, o, skin, bone)
   helm(b, o, metal, trim, leather)
+  if (o.gear && o.helm !== 'nenhum') G.helmet(b, o.gear.helm)
   b.pop()
 
   /* ------------------------------------------------------------ braços */
@@ -239,6 +246,10 @@ export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
         }
       }
       hand(b, hx, hY, s, plate ? '#6a6660' : A >= 1 ? '#3a2616' : skin, plate ? 0.6 : 0, Math.sqrt(k))
+      if (o.gear) {
+        G.gloves(b, o.gear.gloves, hx, s, k)
+        G.rings(b, o.gear.rings[s > 0 ? 0 : 1], hx, hY, s)
+      }
     }
     // o que está na mão gira pelo punho (o shader acha a mão a partir do cotovelo e do ombro)
     b.bone(s < 0 ? BONE.arma : BONE.escudo, elb, sho)
@@ -770,6 +781,7 @@ function offhand(b: MeshBuilder, o: HumanoidOpts, x: number, y: number, metal: s
       b.ball(0.05, { c: o.emblem ?? trim, metal: 0.95, p: [0, h * 0.18, 0.03], s: [1, 1, 0.6] })
       b.torus(0.075, 0.011, 14, { c: trim, metal: 0.92, p: [0, h * 0.18, 0.024] })
     }
+    if (o.gear) G.shield(b, o.gear.shield, h, W)
   }
   b.pop()
 }

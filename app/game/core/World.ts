@@ -4,6 +4,8 @@ import type { EquipSlot, Item } from '../data/equipment'
 import { SETS, type SetId } from '../data/equipment'
 import { LEGACY } from '../data/legacy'
 import { SPECS, type SpecId } from '../data/specs'
+import type { RuneId } from '../data/runes'
+import { eachGear } from '../systems/ForgeSystem'
 import { MAPS } from '../data/maps'
 import type { Mats } from '../data/materials'
 import { TROOPS } from '../data/troops'
@@ -139,6 +141,9 @@ export class World {
   blessing: { id: 'furia' | 'vida' | 'vento'; t: number } | null = null
   pendingLevels = 0
   cardChoices: UpgradeDef[] | null = null
+  /** runas soltas e raridade abaixo da qual o que cai é vendido na hora (0 desliga) */
+  runes: Partial<Record<RuneId, number>> = {}
+  autoSell = 0
   /** caminho escolhido e nível em que a oferta volta, se foi adiada */
   spec: SpecId | null = null
   specWait = 0
@@ -342,20 +347,7 @@ export class World {
       add(c.mods, this.cards[id])
       eff(c.effect, this.cards[id])
     }
-    this.setCounts = {}
-    for (const it of Object.values(this.equipped)) {
-      if (!it) continue
-      add(it.mods, 1 + it.plus * 0.12)
-      eff(it.effect)
-      if (it.set) this.setCounts[it.set] = (this.setCounts[it.set] ?? 0) + 1
-    }
-    for (const s of Object.keys(this.setCounts) as SetId[]) {
-      if (this.setCounts[s]! >= 2) add(SETS[s].bonus2)
-      if (this.setCounts[s]! >= 4) {
-        add(SETS[s].bonus4)
-        eff(SETS[s].effect4)
-      }
-    }
+    this.setCounts = eachGear(this.equipped, add, eff)
     if (this.spec) {
       const d = SPECS[this.spec]
       add(d.mods)

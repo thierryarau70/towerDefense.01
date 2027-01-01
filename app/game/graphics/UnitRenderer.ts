@@ -47,7 +47,7 @@ function lunge(anim: number) {
 }
 
 /** Aparência do herói a partir do nível e do equipamento. */
-export function heroLook(cls: ClassId, level: number, eq: Partial<Record<EquipSlot, Item>>, spec: SpecId | null = null): HeroLook {
+export function heroLook(cls: ClassId, level: number, eq: Partial<Record<EquipSlot, Item>>, spec: SpecId | null = null, hideHelm = false): HeroLook {
   const tier = level >= 30 ? 4 : level >= 20 ? 3 : level >= 12 ? 2 : level >= 5 ? 1 : 0
   const rk = (s: EquipSlot) => (eq[s] ? ORDER.indexOf(eq[s]!.rarity) + 1 : 0)
   const chest = eq.peitoral
@@ -56,7 +56,8 @@ export function heroLook(cls: ClassId, level: number, eq: Partial<Record<EquipSl
     cls, spec, tier, helmTier: rk('capacete'), shieldTier: rk('escudo'), bootsTier: rk('botas'),
     armorColor: chest ? (chest.set ? SETS[chest.set].color : RARE_METAL[chest.rarity]) : undefined,
     capeColor: cape ? (cape.set ? SETS[cape.set].color : RARE_CAPE[cape.rarity]) : undefined,
-    weaponGlow: eq.arma ? RARE_GLOW[eq.arma.rarity] : undefined,
+    weaponGlow: eq.arma ? RARE_GLOW[eq.arma.rarity] : undefined, hideHelm,
+    gear: { helm: rk('capacete'), chest: rk('peitoral'), gloves: rk('luvas'), boots: rk('botas'), shield: rk('escudo'), neck: rk('colar'), cape: rk('capa'), rings: [rk('anel1'), rk('anel2')], heart: eq.colar?.unique === 'coracao' },
   }
 }
 
