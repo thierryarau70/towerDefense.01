@@ -70,3 +70,18 @@ node scripts/chefes.mjs guerreiro,arqueiro,mago,paladino 1,2,3,4,5,6 10
 ```
 
 O comando luta a partir de partidas fixas em `tests/fixtures`, com o herói passivo (ignora os avisos) e ativo (desvia e usa habilidades). As partidas das waves 30 em diante são assistidas, e da wave 20 em diante o castelo é restaurado a cada passo: servem para comparar chefes, não para dizer até onde se chega. Não refaça as partidas com `--gravar`: isso troca a base de comparação.
+
+## Duração de Aetherion na wave 100
+
+O roteiro sugere de 120 a 180 s como hipótese. Com o castelo restaurado a cada passo e partidas preparadas pelo comparador (`scripts/estrategias.mjs`, nível 80), a luta durou:
+
+| Montagem | Herói | Semente | Duração |
+| --- | --- | --- | --- |
+| Herói | Guerreiro | 1 | 41 s |
+| Herói | Arqueiro | 1 | 42 s |
+| Híbrida | Guerreiro | 1 | 168 s |
+| Híbrida | Guerreiro | 2 | 49 s |
+| Exército | Guerreiro | 1 | 71 s |
+| Torres | Guerreiro | 1 | 73 s |
+
+A vida dele ficou como está, e a duração continua abaixo da sugerida na maioria das montagens. O multiplicador já é 6, acima do teto de 4 do roteiro, e quase todas as fortalezas automáticas caem entre as waves 100 e 104. Mais vida alongaria uma luta que já derruba o castelo. Falta a opinião de pessoas que cheguem lá.

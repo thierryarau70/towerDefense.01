@@ -11,8 +11,8 @@ const s = await createServer({ configFile: false, server: { middlewareMode: true
 const { Strategist, prepared, specName } = await s.ssrLoadModule('/tests/helpers/estrategia.ts')
 const { makeWorld } = await s.ssrLoadModule('/tests/helpers/bot.ts')
 const { BALANCE: { waves: B } } = await s.ssrLoadModule('/app/game/data/balance.ts')
-// medido na wave 40 de partidas inteiras: o que entrou dividido pela soma dos prêmios, e cristais por wave. O ouro entra sem os bônus, que o próprio jogo soma. O nível do herói daí em diante é suposição.
-const income = { gold: 5, wood: 6, stone: 5.5, crystals: 1.5 }
+// medido na wave 40 de partidas inteiras: o que entrou dividido pela soma dos prêmios, cristais por wave com os chefes grandes. O ouro entra sem os bônus, que o próprio jogo soma. O nível do herói daí em diante é suposição.
+const income = { gold: 5, wood: 6, stone: 5.5, crystals: 4 }
 const level = w => Math.round(50 + (w - 40) * 0.5)
 const pct = o => { const t = Object.values(o).reduce((a, b) => a + b, 0) || 1; return Object.entries(o).filter(e => e[1] / t >= 0.01).map(([k, v]) => `${k} ${Math.round((100 * v) / t)}%`).join(' ') }
 for (const from of how === 'pronta' ? arg.split(',').map(Number) : [1]) for (const cls of classes.split(',')) for (const kind of kinds.split(',')) for (const seed of seeds.split(',').map(Number)) {

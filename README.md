@@ -1,8 +1,8 @@
 # Eternal Bastion
 
-Jogo 3D de navegador que mistura Tower Defense, Action RPG, estratégia e roguelite. Você controla um herói, comanda tropas, ergue uma fortaleza e segura ondas infinitas de inimigos. Tudo em português do Brasil, instalável como aplicativo e jogável sem internet.
+Jogo 3D de navegador que mistura Tower Defense, Action RPG, estratégia e roguelite. Você controla um herói, comanda tropas, ergue uma fortaleza e segura ondas infinitas de inimigos. São nove modos, da sobrevivência sem fim a uma campanha de cinco capítulos. Tudo em português do Brasil, instalável como aplicativo e jogável sem internet.
 
-Vai assumir o projeto? Comece pelo [HANDOFF.md](HANDOFF.md).
+Vai assumir o projeto? Comece pelo [HANDOFF.md](HANDOFF.md). O desenho do jogo e o índice dos documentos estão em [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Rodar
 
@@ -18,6 +18,7 @@ Requer Node 22 ou mais novo.
 | `npm test` | testes da simulação, das waves e do salvamento |
 | `npm run test:e2e` | testes no Chromium contra a versão gerada (requer Playwright na máquina) |
 | `npm run gallery` | galeria dos modelos 3D para inspeção |
+| `node scripts/estrategias.mjs` | compara jeitos de jogar com um jogador automático; os outros medidores estão em [docs/TESTES.md](docs/TESTES.md) |
 
 O service worker só existe na versão gerada. `?debug=1` ou F3 abrem o painel de diagnóstico.
 

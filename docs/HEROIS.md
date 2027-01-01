@@ -1,0 +1,50 @@
+# Heróis, cartas e equipamento
+
+## Os quatro
+
+| Herói | Vida | Dano | Armadura | Alcance | Liderança | Habilidades (recarga em s) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Guerreiro | 260 | 24 | 16 | corpo a corpo | 2 | Investida 7, Provocação 13, Grito de Guerra 22, Terremoto 32 |
+| Arqueiro | 170 | 21 | 7 | 15 m | 1 | Disparo Perfurante 6, Armadilhas 11, Flechas Múltiplas 9, Chuva de Flechas 30 |
+| Mago | 150 | 26 | 5 | 13,5 m | 1 | Bola de Fogo 4,5, Congelamento 12, Teletransporte 8, Meteoros 34 |
+| Paladino | 230 | 25 | 13 | corpo a corpo | 4 | Luz Sagrada 7, Proteção Coletiva 15, Bênção Curativa 13, Ressurreição 60 |
+
+Valores de base, em `app/game/data/heroes.ts`. As habilidades abrem nos níveis 1, 2, 4 e 6.
+
+## Caminhos
+
+No nível 8 o herói escolhe um de três caminhos; no 16 a suprema evolui. A escolha pode ser adiada por dois níveis. Cada caminho tem passiva, habilidade alterada, suprema evoluída e três cartas próprias (`specs.ts`, `SpecSystem.ts`).
+
+- **Guerreiro:** Berserker, Guardião, Comandante.
+- **Arqueiro:** Atirador de Elite, Caçador, Arqueiro Elemental.
+- **Mago:** Piromante, Criomante, Necromante.
+- **Paladino:** Inquisidor, Protetor, Sacerdote.
+
+## Defesa ativa
+
+- **Esquiva:** gasta 30 de 100 de energia. Escapar de um golpe nos primeiros 0,24 s é esquiva perfeita e libera um contra-ataque de 2,2 vezes o dano.
+- **Bloqueio** (Guerreiro e Paladino): passa só 25% do dano que vem da frente. Erguer o escudo até 0,2 s antes do golpe apara tudo.
+
+## Reações elementais
+
+| Situação | Golpe | Efeito |
+| --- | --- | --- |
+| alvo molhado ou lento | raio | +35% e salta para quem está perto |
+| alvo congelado | físico forte | +50% e estilhaça |
+| alvo envenenado | fogo | queima o veneno de uma vez |
+| alvo lento por gelo | fogo | +25% e descongela |
+| alvo sangrando | arcano | +15% |
+| morto-vivo | sagrado | +30% |
+
+Uma reação por inimigo a cada 1,5 s e no máximo cinco por passo. Elas nunca se encadeiam.
+
+## Cartas
+
+- A raridade é sorteada antes da carta: ter mais cartas comuns não muda a chance das raras.
+- O que combina com o que você já tem aparece mais; o que atrapalha, menos.
+- Três cópias de uma base abrem uma evolução com três ramos, e escolher um exclui os outros.
+- Sem exército ou sem obras (modo Solo), as cartas que não fariam nada ficam de fora do sorteio (`ProgressionSystem.ts`).
+
+## Equipamento
+
+Dez espaços, seis raridades, quatro conjuntos com bônus de 2 e 4 peças. A forja aprimora até `2 + 2 × nível do Ferreiro`. Raras e épicas têm um encaixe de runa; lendárias, dois; míticas, três. Materiais raros só saem de chefes.

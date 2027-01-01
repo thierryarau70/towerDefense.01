@@ -1,10 +1,10 @@
 # Handoff do Eternal Bastion
 
-Documento para quem vai assumir o projeto: o que existe, como funciona, como mexer e o que falta. Situação em 01/01/2027, com a versão `2b5cd8e` no ar.
+Documento para quem vai assumir o projeto: o que existe, como funciona, como mexer e o que falta. Situação em 01/01/2027, com a versão `2b5cd8e` no ar e a 2.0 pronta na branch de desenvolvimento, **ainda não publicada**.
 
 - **Jogo:** https://towerdefense01.vercel.app
 - **Código:** `thierryarau70/towerDefense.01`, branch `claude/happy-lovelace-s9okle` (é a branch padrão; não existe `main`). O repositório é público: nunca coloque nele senhas, chaves ou dados de pessoas.
-- **Outros documentos:** `README.md` (comandos e controles) e `PROGRESS.md` (o que está pronto e por que cada decisão foi tomada) e `PROGRESS-2.0.md` (situação da versão 2.0).
+- **Outros documentos:** `README.md` (comandos e controles), `PROGRESS.md` (decisões da 1.0), `PROGRESS-2.0.md` (situação da 2.0) e `docs/DESIGN.md` (desenho do jogo e índice dos demais).
 
 ## 1. Resumo
 
@@ -82,17 +82,20 @@ A separação entre `World` e o resto é a regra mais importante do projeto. Ela
 | Heróis | 4, com 4 habilidades cada (Paladino e Mago são liberados no Legado) | `heroes.ts` |
 | Tropas | 12 | `troops.ts` |
 | Inimigos e chefes | 18 e 9 | `enemies.ts` |
-| Construções | 20, além do castelo | `buildings.ts` |
-| Cartas e combinações | 75 e 17 | `upgrades.ts` |
-| Equipamento | 10 espaços e 4 conjuntos | `equipment.ts` |
-| Conquistas | 29 | `achievements.ts` |
-| Árvore permanente | 18 melhorias | `legacy.ts` |
-| Eventos de mundo | 8 | `worldEvents.ts` |
-| Mapas | 3 | `maps.ts` |
+| Construções | 29, além do castelo, e 5 rumos de fortaleza | `buildings.ts` |
+| Caminhos dos heróis | 12 | `specs.ts` |
+| Cartas, evoluções, cartas de caminho e combinações | 85, 12, 36 e 21 | `upgrades.ts` |
+| Equipamento | 10 espaços, 4 conjuntos e 9 runas | `equipment.ts` |
+| Conquistas | 33 | `achievements.ts` |
+| Árvore permanente | 23 melhorias | `legacy.ts` |
+| Eras e tipos de horda | 9 e 25 | `eras.ts`, `waves.ts` |
+| Modos e dificuldades | 9 e 4 | `modes.ts` |
+| Eventos de mundo | 18 | `worldEvents.ts` |
+| Mapas | 8 | `maps.ts` |
 
 - **Waves:** a cada 5 vem um mini-chefe e a cada 10, um chefe. As waves 25, 50 e 100 (e seus múltiplos) têm evento próprio; vale sempre o maior. As lutas contra chefes, com ajustes e medições, estão em `docs/CHEFES.md`.
 - **Castelo:** dez níveis com nome e aparência próprios e melhorias sem fim depois disso. A muralha se afasta até o nível 8.
-- **Exército:** limite absoluto de 120 soldados. Castelo, quartel (até o nível 15, três vagas por nível) e fazendas aumentam as vagas.
+- **Exército:** limite absoluto de 120 soldados. Castelo, quartel (até o nível 15, três vagas por nível) e fazendas aumentam as vagas. Patentes, capitães e feridos: `docs/EXERCITO.md`.
 - **Noite:** o ciclo dura cinco minutos. No escuro as torres longe de luz perdem alcance, e os inimigos batem mais forte e pagam mais.
 
 **Eras, hordas e decisões:** ver `docs/ERAS.md`. **Interface, controles e conforto:** ver `docs/INTERFACE.md`.
@@ -186,7 +189,7 @@ npm run typecheck && npm test
 npm run generate && npm run test:e2e
 ```
 
-São 177 testes de unidade (simulação, waves, chefes, cartas, salvamento, a auditoria do que os textos prometem e a API real sobre um Postgres embutido) e 11 cenários no Chromium. `npm run test:e2e offline` roda só os cenários com esse texto no nome. Os cenários e os geradores de imagem precisam do Playwright com Chromium instalado na máquina; ele não é dependência do projeto.
+São 465 testes de unidade (simulação, waves, chefes, cartas, salvamento, a auditoria do que os textos prometem e a API real sobre um Postgres embutido) e 16 cenários no Chromium. As medições e o que só uma pessoa confere estão em `docs/TESTES.md`. `npm run test:e2e offline` roda só os cenários com esse texto no nome. Os cenários e os geradores de imagem precisam do Playwright com Chromium instalado na máquina; ele não é dependência do projeto.
 
 Sem placa de vídeo os cenários são lentos. Rode no máximo dois ao mesmo tempo, ou eles falham por tempo.
 
@@ -194,15 +197,17 @@ Sem placa de vídeo os cenários são lentos. Rode no máximo dois ao mesmo temp
 
 - **Aparelhos reais:** desempenho, tela cheia, trava de orientação e instalação não foram medidos por nós em celulares físicos nem com placa de vídeo.
 - **Opera:** o problema foi reproduzido e corrigido no Chromium, que usa o mesmo motor. O próprio Opera não estava disponível para teste.
-- **Som:** volume, duração e distorção foram conferidos; a qualidade ao ouvido, não.
-- **Equilíbrio:** da wave 20 em diante foi ajustado com um jogador automático.
-- **Ranking:** é local, por aparelho.
+- **Som:** volume, duração e distorção foram conferidos; a qualidade ao ouvido, não. As 106 falas geradas também não foram ouvidas por uma pessoa.
+- **Equilíbrio:** da wave 20 em diante foi ajustado com um jogador automático (`docs/BALANCEAMENTO.md`).
+- **Ranking:** é local, por aparelho. O on-line está pronto e desligado: falta autorizar a migração e a função no banco compartilhado (`docs/RANKING.md`).
+- **Cooperativo:** existe só como protótipo isolado em `experimentos/coop/` (`docs/COOP.md`).
 - **iPhone:** o sistema não permite travar a orientação nem oferecer instalação direta; o jogo mostra um guia.
 - **Integração contínua:** `.github/workflows/testes.yml` roda tipos, testes de unidade e geração a cada push. Os cenários no navegador são rodados à mão.
 
 ## 12. Próximos passos sugeridos
 
-1. Criar a `main` e apontar a produção da Vercel para ela.
-2. Jogar em um Android intermediário e em um iPhone, e ajustar `quality.ts`.
-3. Rever o equilíbrio das waves 20 em diante com pessoas jogando.
-4. Se as contas crescerem, mover o jogo para um projeto Supabase próprio e separá-lo de vez da clínica.
+1. Conferir a prévia da 2.0 em aparelhos de verdade e decidir a publicação.
+2. Criar a `main` e apontar a produção da Vercel para ela.
+3. Jogar em um Android intermediário e em um iPhone, e ajustar `quality.ts`.
+4. Rever o equilíbrio das waves 20 em diante com pessoas jogando.
+5. Se as contas crescerem, mover o jogo para um projeto Supabase próprio e separá-lo de vez da clínica.

@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest'
+import { makeWorld } from '../helpers/bot'
+import { PLANS, prepared, type Strategy, Strategist } from '../helpers/estrategia'
+
+// Não mede equilíbrio: garante que nenhum jeito de jogar fica inviável no começo e que a comparação compara coisas diferentes.
+describe('estratégias', () => {
+  it.each(Object.keys(PLANS) as Strategy[])('%s passa da wave 6 com o guerreiro', kind => {
+    const b = new Strategist(makeWorld({ cls: 'guerreiro', seed: 1 }), kind)
+    while (!b.w.over && b.w.wave.n < 7 && b.w.time < 1500) { b.step(); b.w.events.length = 0 }
+    expect(b.w.over).toBeFalsy()
+    expect(b.w.wave.n).toBeGreaterThanOrEqual(7)
+  }, 60_000)
+
+  it('na wave 50, torres, economia e herói investem mais no próprio ramo do que as outras', () => {
+    const part = (s: Strategy) => {
+      const { spent } = prepared(s, 50, { cls: 'guerreiro', seed: 1, level: 55, income: { gold: 5, wood: 6, stone: 5.5, crystals: 4 } })
+      const all = Object.values(spent).reduce((a, b) => a + b, 0)
+      return { torres: spent.torres / all, economia: spent.economia / all, forja: spent.forja / all }
+    }
+    const [t, e, h] = [part('torres'), part('economia'), part('heroi')]
+    expect(t.torres).toBeGreaterThan(Math.max(e.torres, h.torres))
+    expect(e.economia).toBeGreaterThan(Math.max(t.economia, h.economia))
+    expect(h.forja).toBeGreaterThan(Math.max(t.forja, e.forja))
+  }, 60_000)
+})

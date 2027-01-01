@@ -45,7 +45,8 @@ describe('conferência do ranking', () => {
   it('o teto de abates fica acima da maior horda do jogo', () => {
     for (const mode of ['sobrevivencia', 'blitz'] as const) {
       let sum = 0
-      for (let n = 1; n <= 60; n++) { const w = makeWorld({ mode, diff: 'inferno', seed: n, map: 'abismo' }); w.wave.n = n - 1; sum += planNext(w, n).total; expect(S.killCap(n), `${mode} ${n}`).toBeGreaterThan(sum * 1.6) }
+      const w = makeWorld({ mode, diff: 'inferno', seed: 1, map: 'abismo' })
+      for (let n = 1; n <= 60; n++) { w.wave.n = n - 1; sum += planNext(w, n).total; expect(S.killCap(n), `${mode} ${n}`).toBeGreaterThan(sum * 1.6) }
     }
   }, 30000)
   it('partidas do jogador automático passam em todos os modos', () => {

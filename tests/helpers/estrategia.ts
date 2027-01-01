@@ -8,6 +8,7 @@ import { type CardTag, RARITIES, tagsOf } from '../../app/game/data/upgrades'
 import type { World } from '../../app/game/core/World'
 import { hireBuilder } from '../../app/game/systems/BuilderSystem'
 import { buildCost, lockedReason, maxBuildLevel, maxLevelFor, repairAll, upCost, upgradeBuilding } from '../../app/game/systems/ConstructionSystem'
+import { trade, tradePrice } from '../../app/game/systems/EconomySystem'
 import { chooseFort } from '../../app/game/systems/FortressSystem'
 import { equipItem, forgeItem, makeItem } from '../../app/game/systems/LootSystem'
 import { planNext } from '../../app/game/systems/ModeSystem'
@@ -64,16 +65,30 @@ export class Strategist extends Bot {
     const { w, plan } = this
     // junta para o castelo quando ele está atrasado; só o básico passa na frente
     const late = w.wave.n >= w.castle.level * 3 - 1 && w.castle.level < 10
+    if (late) this.shop()
     if (late && !upgradeBuilding(w, w.castle.id)) return true
     if (late && w.castle.hp > w.castle.maxHp * 0.8 && w.res.gold < (upCost(w, w.castle).gold ?? 0) * 1.2 && w.buildings.some(b => TOWERS.includes(b.type))) return false
     const order = (Object.keys(plan.share) as Kind[]).sort((a, b) => this.spent[a] / plan.share[a] - this.spent[b] / plan.share[b])
+    const ratio = (k: Kind) => this.spent[k] / plan.share[k]
+    // um ramo que só gasta ouro não pode engolir o que os outros esperam: passa no máximo metade à frente do mais atrasado
+    const floor = ratio(order[1]!)
     for (const k of order) {
+      if (k === 'forja' && this.spent.forja > 2000 && ratio(k) > floor * 1.5) continue
       const had = worth(w)
       if (!this.buy(k)) continue
       this.spent[k] += had - worth(w)
       return true
     }
     return false
+  }
+
+  /** Com ouro sobrando, compra no mercado o que falta para o castelo. */
+  private shop() {
+    const { w } = this
+    const c = upCost(w, w.castle)
+    for (const k of ['wood', 'stone', 'crystals'] as const) {
+      for (let i = 0; i < 40 && w.res[k] < (c[k] ?? 0) && w.res.gold > (c.gold ?? 0) + tradePrice(w, k).buy; i++) if (!trade(w, k, 'comprar')) return
+    }
   }
 
   override step(dt = 1 / 30) {
@@ -130,7 +145,11 @@ export class Strategist extends Bot {
         const n = w.buildings.filter(b => TOWERS.includes(b.type)).length
         const want = Math.min(24, 3 + Math.floor(w.wave.n / 2))
         const open = TOWERS.filter(t => !lockedReason(w, t))
-        if (n < want && open.length && this.put(open[n % open.length]!, Math.max(1, w.castle.level - 2))) return true
+        const lv = Math.max(1, w.castle.level - 2)
+        for (let i = 0; n < want && i < open.length; i++) {
+          const t = open[(n + i) % open.length]!
+          if (w.canAfford(buildCost(w, t, lv)) && this.put(t, lv)) return true
+        }
         return this.raise(TOWERS)
       }
       case 'exercito': {
