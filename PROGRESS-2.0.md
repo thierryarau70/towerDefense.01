@@ -1,6 +1,6 @@
 # Eternal Bastion 2.0 • Registro de execução
 
-**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `fe2c890` (novidade 28).
+**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `68bd01b` (novidade 29).
 
 **Próxima ação** — Não há tarefa de código pendente do roteiro. O que falta depende de pessoas ou de autorização (veja "Pendências que dependem de alguém").
 
@@ -232,7 +232,7 @@ Encontrado e corrigido:
 | --- | --- |
 | Ajuste de desempenho | medir em um Android intermediário e em um iPhone |
 | Equilíbrio das waves 20 em diante | partidas de pessoas |
-| Publicação da 2.0 | pedido explícito a cada versão; no ar está a `fe2c890` |
+| Publicação da 2.0 | pedido explícito a cada versão; no ar está a `68bd01b` |
 | Ranking on-line | pronto e desligado; ligar muda a função e o banco compartilhados com o Agenda Emi |
 | Falas e músicas | alguém ouvir, com atenção à pronúncia |
 | Branch `main` | decisão de quem cuida do repositório |
@@ -304,10 +304,10 @@ Só a camada gráfica mudou (`materials.ts`, `MeshBuilder.ts`, `models/humanoid.
 - **Conferido por imagem:** galeria (espera, andar, correr, golpe, defesa, queda) e batalha na Esmeralda, na Alta. São quadros parados, não vídeo.
 - **Falta:** ver em celular físico. Túnicas ainda deslizam um pouco. Cavaleiro montado, golem, lobo, dragão e máquinas não mudaram. Os retratos não foram refeitos: a postura em que eles são feitos quase não mudou.
 
-## Novidade 28: comércio em quantidade (em produção, `fe2c890`)
+## Novidade 28: comércio em quantidade (publicada em `fe2c890`)
 
 - No mercado, 1x, 10x, 100x ou Máx. antes de comprar ou vender. Mesmo preço por lote. Teste: `tests/unit/comercio.test.ts`.
 
-## Novidade 29: listas de lado no mouse (aguardando autorização para publicar)
+## Novidade 29: listas de lado no mouse (em produção, `68bd01b`)
 
 - Roda, arraste e barra visível em todas as listas horizontais (`app/plugins/rolagem.client.ts`). Coberto no cenário "partida no computador".
