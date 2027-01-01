@@ -110,24 +110,30 @@ export function updateEconomy(w: World, dt: number) {
   if (w.castle.alive && !fort(w)?.noRegen) w.castle.hp = Math.min(w.castle.maxHp, w.castle.hp + w.castle.maxHp * BALANCE.castle.regen * t * (w.wave.phase === 'prep' ? 4 : 1))
 }
 
-/** Troca no mercado: vende um recurso ou compra com ouro. Lotes de 50 (cristais: 1). */
-export function trade(w: World, kind: Exclude<ResourceKey, 'gold'>, mode: 'comprar' | 'vender'): boolean {
+type Goods = Exclude<ResourceKey, 'gold'>
+/** Quantos lotes o jogador consegue trocar agora. */
+export function tradeMax(w: World, kind: Goods, mode: 'comprar' | 'vender') {
+  const { lot, buy } = tradePrice(w, kind)
+  return Math.max(0, mode === 'comprar' ? Math.floor(w.res.gold / buy) : Math.floor(w.res[kind] / lot))
+}
+
+/** Troca no mercado: vende um recurso ou compra com ouro. Lotes de 50 (cristais: 1), `n` lotes de uma vez pelo mesmo preço cada. */
+export function trade(w: World, kind: Goods, mode: 'comprar' | 'vender', n = 1): boolean {
   const lvl = w.bestLevel('mercado')
   if (!lvl) return false
+  if (!Number.isInteger(n) || n < 1 || n > tradeMax(w, kind, mode)) return false
   const { lot, buy, sell } = tradePrice(w, kind)
   if (mode === 'comprar') {
-    if (w.res.gold < buy) return false
-    w.res.gold -= buy
-    w.res[kind] += lot
+    w.res.gold -= buy * n
+    w.res[kind] += lot * n
   } else {
-    if (w.res[kind] < lot) return false
-    w.res[kind] -= lot
-    w.res.gold += sell
+    w.res[kind] -= lot * n
+    w.res.gold += sell * n
   }
   w.sfx('moeda')
   return true
 }
-export function tradePrice(w: World, kind: Exclude<ResourceKey, 'gold'>) {
+export function tradePrice(w: World, kind: Goods) {
   const lvl = Math.max(1, w.bestLevel('mercado'))
   const lot = kind === 'crystals' ? 1 : 50
   const unit = kind === 'wood' ? 1 : kind === 'stone' ? 1.3 : 110

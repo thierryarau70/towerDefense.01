@@ -2,6 +2,11 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 28, title: 'Comércio em quantidade', items: [
+      ['trade', 'Compre e venda de monte', 'No mercado, escolha 1x, 10x, 100x ou Máx. antes de comprar ou vender madeira, pedra e cristais. O botão mostra a quantidade e o ouro total.'],
+    ],
+  },
+  {
     id: 27, title: 'Personagens mais vivos', items: [
       ['run', 'Passos de verdade', 'Joelhos e tornozelos dobram, e o pé firma no chão em vez de deslizar. Vale para heróis, soldados, inimigos e chefes que andam sobre duas pernas.'],
       ['knight-banner', 'Espera natural', 'Parados, eles respiram, trocam o peso de perna, olham em volta e ajeitam a arma ou o escudo, cada um no seu tempo.'],

@@ -2,7 +2,7 @@
 import { BALANCE } from '~/game/data/balance'
 import { FORT_IDS, FORT_LEVEL } from '~/game/data/fortress'
 import { maxLevelFor, repairBuilding, repairCost, sellBuilding, sellValueOf, upCost, upgradeBuilding } from '~/game/systems/ConstructionSystem'
-import { perMinute, tradePrice, trade } from '~/game/systems/EconomySystem'
+import { perMinute, trade, tradeMax, tradePrice } from '~/game/systems/EconomySystem'
 import { batchCost, batchOf, cancelWork, dequeue, fort, queuedAt, queueUpgrade, upgradeBatch } from '~/game/systems/FortressSystem'
 import { isLit, towerRange } from '~/game/systems/DaySystem'
 import { ringBounds, ringGift } from '~/game/systems/ConstructionSystem'
@@ -35,6 +35,21 @@ const sure = ref(false)
 watch(() => g.selected, () => { sure.value = false })
 watch(b, (v) => { if (!v) g.closePanel() })
 const KINDS = ['wood', 'stone', 'crystals'] as const
+/* quantos lotes por toque no Comércio; 0 é tudo o que der */
+const LOTS = [1, 10, 100, 0] as const
+const lots = ref<number>(1)
+const offers = computed(() => {
+  void g.hud; void g.rev
+  if (!info.value?.market) return []
+  return KINDS.map(k => {
+    const p = tradePrice(w.value, k)
+    const side = (mode: 'comprar' | 'vender', gold: number) => {
+      const max = tradeMax(w.value, k, mode), n = lots.value || Math.max(1, max)
+      return { mode, n, ok: n <= max, amount: n * p.lot, gold: n * gold }
+    }
+    return { k, sides: [side('comprar', p.buy), side('vender', p.sell)] }
+  })
+})
 function upgrade() {
   g.act(() => upgradeBuilding(w.value, b.value!.id))
   g.engine?.select(b.value?.id ?? null)
@@ -88,10 +103,16 @@ function sell() {
       </div>
       <div v-if="info.market" class="papel mt-4 p-2.5">
         <h3 class="text-[1rem]">Comércio</h3>
-        <div v-for="k in KINDS" :key="k" class="mt-1.5 flex items-center gap-2 text-[.9rem]">
-          <GIcon :name="RES[k].icon" size="1.3rem" /><b class="flex-1">{{ RES[k].name }}</b>
-          <button class="btn btn-peq btn-verde" @click="g.act(() => trade(w, k, 'comprar') ? null : 'Ouro insuficiente')">Comprar {{ tradePrice(w, k).lot }} por {{ tradePrice(w, k).buy }}</button>
-          <button class="btn btn-peq" @click="g.act(() => trade(w, k, 'vender') ? null : 'Quantidade insuficiente')">Vender por {{ tradePrice(w, k).sell }}</button>
+        <div class="mt-1.5 grid grid-cols-4 gap-1" role="group" aria-label="Quantidade por toque">
+          <button v-for="n in LOTS" :key="n" class="btn btn-peq !px-1" :class="lots === n && 'btn-ouro'" :aria-pressed="lots === n" :data-teste="`lote-${n || 'max'}`" @click="lots = n">{{ n ? `${n}x` : 'Máx.' }}</button>
+        </div>
+        <div v-for="o in offers" :key="o.k" class="mt-3">
+          <div class="flex items-center gap-1.5 text-[.9rem]"><GIcon :name="RES[o.k].icon" size="1.2rem" /><b>{{ RES[o.k].name }}</b></div>
+          <div class="mt-0.5 grid grid-cols-2 gap-1.5">
+            <button v-for="s in o.sides" :key="s.mode" class="btn btn-peq flex-col !gap-0 !px-1 leading-tight" :class="s.mode === 'comprar' && 'btn-verde'" :disabled="!s.ok" :data-teste="`${s.mode}-${o.k}`" @click="g.act(() => trade(w, o.k, s.mode, s.n) ? null : s.mode === 'comprar' ? 'Ouro insuficiente' : 'Quantidade insuficiente')">
+              <span>{{ s.mode === 'comprar' ? 'Comprar' : 'Vender' }} {{ fmt(s.amount) }}</span><span class="text-[.78rem]">por {{ fmt(s.gold) }} de ouro</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

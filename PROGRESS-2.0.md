@@ -303,3 +303,7 @@ Só a camada gráfica mudou (`materials.ts`, `MeshBuilder.ts`, `models/humanoid.
 - **Galeria:** modos novos `u=`, `s=espera`, `s=golpe`, `s=queda`, `z=` e `tm=` (veja `docs/ARTE.md`).
 - **Conferido por imagem:** galeria (espera, andar, correr, golpe, defesa, queda) e batalha na Esmeralda, na Alta. São quadros parados, não vídeo.
 - **Falta:** ver em celular físico. Túnicas ainda deslizam um pouco. Cavaleiro montado, golem, lobo, dragão e máquinas não mudaram. Os retratos não foram refeitos: a postura em que eles são feitos quase não mudou.
+
+## Novidade 28: comércio em quantidade (aguardando autorização para publicar)
+
+- No mercado, 1x, 10x, 100x ou Máx. antes de comprar ou vender. Mesmo preço por lote. Teste: `tests/unit/comercio.test.ts`.
