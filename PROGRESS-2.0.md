@@ -87,6 +87,7 @@ Jogador automático, 8 sementes por herói, limite na wave 20: 26 de 32 partidas
 **Falhas encontradas e corrigidas**
 
 - O efeito de lentidão do modificador Glacial nunca passava.
+- As setas da corrida apontavam para o chefe, e não para onde ele vai. O erro vinha da versão 1.
 - O herói simulado ficava preso atrás do castelo e distorcia as medições das waves 20 em diante.
 
 **Testes humanos pendentes:** dificuldade sentida por pessoas em cada chefe, leitura dos avisos num celular real e desempenho em aparelho físico.

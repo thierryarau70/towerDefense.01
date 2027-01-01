@@ -22,7 +22,7 @@ void main(){
   } else if (uShape < 3.5) {
     if (abs(vL.x) > uR || vL.y < 0. || vL.y > uLen) discard;
     a = .2 + .34 * step(vL.y, uLen*uProg) + smoothstep(e*1.4, 0., uR - abs(vL.x));
-    float ch = fract((vL.y - abs(vL.x)*.7) * .35 - uTime*1.2); a += smoothstep(.72,.9,ch)*.3;
+    float ch = fract((vL.y + abs(vL.x)*.7) * .35 - uTime*1.2); a += smoothstep(.72,.9,ch)*.3;
   } else if (uShape < 4.5) {
     if (d > uR) discard;
     float s = step(.35, fract(atan(vL.x, vL.y) * uR * .32 + uTime*.35));

@@ -91,6 +91,12 @@ export const useGameStore = defineStore('jogo', () => {
     const hp = e.world.castle.hp
     if (hp < castleHp - 1) hurt.value++
     castleHp = hp
+    if (hud.value?.boss && unlocked.value) {
+      // a placa já estava aberta quando o chefe entrou: volta para a fila
+      clearTimeout(toastT)
+      queue.unshift(unlocked.value)
+      unlocked.value = null
+    }
     const now = performance.now()
     if (now - checkT > 900 && !e.world.over) {
       checkT = now
