@@ -14,7 +14,8 @@ export const canAct = (u: Unit) => u.stunT <= 0 && u.freezeT <= 0
 /** chefe no ar, entre travar a mira do salto e cair */
 export const leaping = (u: Unit) => {
   const c = u.boss?.mode === 'preparo' ? u.boss.cast : null
-  return !!c?.locked && u.boss!.def.abilities[c.i]!.kind === 'salto'
+  const kind = c?.locked && u.boss!.def.abilities[c.i]!.kind
+  return kind === 'salto' || kind === 'pouso'
 }
 
 /** Integra a velocidade desejada definida pela IA (u.wpX/wpZ), com separação e colisão. */

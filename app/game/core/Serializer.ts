@@ -2,10 +2,11 @@ import type { EnemyId, BossId, TroopId } from '../data/types'
 import { Building, buildingMaxHp } from '../entities/Building'
 import { ALLY, FOE } from '../entities/Actor'
 import { GRID } from './WorldMap'
-import { type BossCast, type BossMode, makeBoss, poiseFor } from '../entities/Boss'
+import { type BossCast, type BossMode, grounded, makeBoss, poiseFor } from '../entities/Boss'
 import type { Unit } from '../entities/Unit'
 import { addTelegraph, phaseAt, type Telegraph } from '../systems/BossSystem'
 import { makeEnemy } from '../entities/Enemy'
+import { BOSSES } from '../data/enemies'
 import { UPGRADE_MAP } from '../data/upgrades'
 import type { WavePlan } from '../data/waves'
 import { World, type WorldOptions } from './World'
@@ -74,6 +75,7 @@ interface BossSave {
   ct: number
   cT: number
   r: number
+  w?: number
   st: number
   fz: number
   /** investida em andamento; `h` guarda quem já foi atingido: h (herói), s0 (soldado 0), b3 (construção 3) */
@@ -92,7 +94,7 @@ function saveBoss(w: World, u: Unit): BossSave {
   const d = s.dash
   return {
     ph: s.phase, cd: s.cds.map(r2), m: s.mode, t: s.t, tt: s.total, c: s.cast ? { ...s.cast } : null, l: s.last, f: s.force, g: r2(s.gap), p: r2(s.poise), pm: r2(s.poiseMax),
-    ca: r2(s.calm), br: s.breaks, ct: s.ctrl, cT: r2(s.ctrlT), r: r2(s.rageT), st: Math.max(0, r2(u.stunT)), fz: Math.max(0, r2(u.freezeT)),
+    ca: r2(s.calm), br: s.breaks, ct: s.ctrl, cT: r2(s.ctrlT), r: r2(s.rageT), w: Math.max(0, r2(s.wardT)), st: Math.max(0, r2(u.stunT)), fz: Math.max(0, r2(u.freezeT)),
     d: d && { t: d.t, vx: d.vx, vz: d.vz, dmg: d.dmg, r: d.radius, h: [...d.hit].map(i => ref.get(i)).filter(x => !!x) as string[] },
   }
 }
@@ -116,12 +118,14 @@ function loadBoss(w: World, u: Unit, b: BossSave | undefined) {
   s.ctrl = b.ct
   s.ctrlT = b.cT
   s.rageT = b.r
+  s.wardT = b.w ?? 0
   u.stunT = b.st
   u.freezeT = b.fz
   if (b.c && !s.def.abilities[b.c.i]) return
   s.mode = b.m
   s.t = b.t
   s.total = b.tt
+  if (s.def.flying) u.flying = !grounded(s)
   s.cast = b.c ? { ...b.c } : null
   if (b.d) {
     const list = { s: w.soldiers, b: w.buildings }
@@ -227,6 +231,7 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
     u.stray = !!q.st
     u.flee = !!q.fl
     u.look = q.lk ?? null
+    if (u.look && u.look in BOSSES) u.scale = BOSSES[u.look as BossId].scale
     if (u.flee) {
       u.speed = 6.2
       u.goldValue = 70 + s.wave.n * 18

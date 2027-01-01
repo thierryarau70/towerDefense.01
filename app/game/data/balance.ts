@@ -74,7 +74,7 @@ export const BALANCE = {
 
   /** chefes: multiplicam a ficha de `enemies.ts` e o crescimento por wave */
   boss: {
-    hp: { mini: 1.6, chefe: 3.6, lenda: 3.6 },
+    hp: { mini: 1.6, chefe: 3.6, lenda: 6 },
     dmg: { mini: 1.15, chefe: 1.25, lenda: 1.3 },
     /** dano recebido com a guarda alta, exposto após um golpe, com a postura quebrada e mudando de fase */
     guard: 0.55,
@@ -88,6 +88,12 @@ export const BALANCE = {
     poise: 0.1,
     poiseOthers: 0.25,
     brokenTime: 4.5,
+    /** canalizando: a postura sofre mais, para dar tempo de interromper */
+    poiseWeak: 3,
+    /** guarda erguida: fração do dano que passa pela frente, meia abertura em radianos e duração */
+    ward: { front: 0.2, arc: 1.25, time: 5 },
+    /** chicote e ordens: segundos de pressa e raio */
+    command: { time: 7, radius: 24 },
     /** segundos sem apanhar até a postura voltar, e quanto volta por segundo */
     poiseCalm: 4,
     poiseRegen: 0.08,

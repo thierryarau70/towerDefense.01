@@ -95,6 +95,14 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
     }
     if (u.camp && !u.target && src.from) u.target = src.from
     if (u.boss) v *= bossTaken(u.boss) * (src.from?.kind === 'soldier' ? BALANCE.boss.troops : 1)
+    if (u.boss && u.boss.wardT > 0 && u.boss.mode === 'livre' && !src.dot) {
+      const ox = src.ox ?? src.from?.x
+      const W = BALANCE.boss.ward
+      if (ox !== undefined && Math.abs(wrapAngle(Math.atan2(ox - u.x, (src.oz ?? src.from!.z) - u.z) - u.rot)) < W.arc) {
+        v *= W.front
+        w.sfx('escudo', u.x, u.z)
+      }
+    }
     if (src.crit && src.hero && u.slowT > 0 && w.synergies.has('estilhaco')) v *= 1.5
   }
 

@@ -3,7 +3,7 @@ import { BALANCE } from '../data/balance'
 import { BOSS_PHASES, type BossAbility, type BossDef } from '../data/enemies'
 import { ALLY, FOE, type Actor } from '../entities/Actor'
 import type { DamageType } from '../entities/Projectile'
-import { poiseFor, setMode } from '../entities/Boss'
+import { grounded, poiseFor, setMode } from '../entities/Boss'
 import type { Unit } from '../entities/Unit'
 import { wrapAngle } from '../core/math'
 import { act, followField } from './AISystem'
@@ -145,6 +145,15 @@ export function updateBosses(w: World, dt: number) {
     const s = u.boss
     const B = BALANCE.boss
     s.rageT -= dt
+    s.wardT -= dt
+    if (s.def.flying) {
+      const down = grounded(s)
+      if (down && u.flying) {
+        u.flying = false
+        land(w, u)
+      }
+      u.flying = !down
+    }
     s.calm += dt
     s.ctrlT -= dt
     if (s.ctrlT <= 0) s.ctrl = 0
@@ -244,6 +253,7 @@ function breakPoise(w: World, u: Unit) {
   cancelCast(w, u)
   s.poise = 0
   s.rageT = Math.min(s.rageT, 0)
+  s.wardT = 0
   setMode(s, 'quebrado', BALANCE.boss.brokenTime)
   w.notice(`Postura de ${s.def.name} quebrada! Ataque!`, 'epico', 'broken-shield')
   w.emit({ t: 'ring', x: u.x, z: u.z, r: 6, color: 0xffe08a })
@@ -255,7 +265,7 @@ function breakPoise(w: World, u: Unit) {
 function aimFor(w: World, u: Unit, a: BossAbility, t: Actor): Actor {
   const h = w.hero
   const d = Math.hypot(h.x - u.x, h.z - u.z)
-  if (!h.alive || (a.kind !== 'salto' && a.kind !== 'chuva') || d > (a.length ?? 20) || d < 2) return t
+  if (!h.alive || (a.kind !== 'salto' && a.kind !== 'pouso' && a.kind !== 'chuva') || d > (a.length ?? 20) || d < 2) return t
   return h
 }
 
@@ -289,12 +299,14 @@ function chooseAbility(w: World, u: Unit, t: Actor): number {
   const far = edgeDist(u, t) > 6
   return w.rng.weighted(ready, (i) => {
     const a = s.def.abilities[i]!
-    return 1 + (a.crowd && crowd >= a.crowd ? 1.5 : 0) + (far && (a.kind === 'salto' || a.kind === 'investida' || a.kind === 'linha') ? 1.5 : 0)
+    return 1 + (a.crowd && crowd >= a.crowd ? 1.5 : 0) + (far && (a.kind === 'salto' || a.kind === 'pouso' || a.kind === 'investida' || a.kind === 'linha') ? 1.5 : 0)
   }) ?? ready[0]!
 }
 const scratch: Actor[] = []
 
 const TURN = 2.6
+/** golpes em que o corpo do chefe vai até a marca */
+const jumps = (a: BossAbility) => a.kind === 'salto' || a.kind === 'pouso'
 
 function startCast(w: World, u: Unit, i: number, t: Actor, left?: number) {
   const s = u.boss!
@@ -320,6 +332,7 @@ function startCast(w: World, u: Unit, i: number, t: Actor, left?: number) {
       addTelegraph(w, { ...base, shape: 'circulo', x: u.x + Math.sin(rot) * q, z: u.z + Math.cos(rot) * q, r: a.radius! })
       break
     }
+    case 'pouso':
     case 'salto': addTelegraph(w, { ...base, shape: 'circulo', x: s.cast.x, z: s.cast.z, r: a.radius! }); break
     case 'cone': addTelegraph(w, { ...base, shape: 'cone', r: a.radius!, angle: a.angle! }); break
     case 'linha': addTelegraph(w, { ...base, shape: 'linha', r: a.radius!, len: a.length! }); break
@@ -359,12 +372,12 @@ function prepare(w: World, u: Unit, dt: number) {
       const k = Math.min(1, dt * 5)
       c.x += (u.x + Math.sin(want) * reach - c.x) * k
       c.z += (u.z + Math.cos(want) * reach - c.z) * k
-      u.rot = a.kind === 'salto' ? want : c.rot
+      u.rot = jumps(a) ? want : c.rot
     }
     c.locked = s.t <= a.lock!
     for (const g of w.telegraphs) {
       if (g.owner !== u || !g.aiming) continue
-      if (a.kind === 'salto') { g.x = c.x; g.z = c.z }
+      if (jumps(a)) { g.x = c.x; g.z = c.z }
       else if (a.kind === 'circulo') {
         const q = Math.hypot(g.x - u.x, g.z - u.z)
         g.x = u.x + Math.sin(c.rot) * q
@@ -377,7 +390,7 @@ function prepare(w: World, u: Unit, dt: number) {
     if (c.locked) w.sfx('impacto', u.x, u.z)
   }
   // salto: no ar entre travar a mira e cair exatamente no centro da área
-  if (a.kind === 'salto' && c.locked && s.t > 0) {
+  if (jumps(a) && c.locked && s.t > 0) {
     const k = Math.min(1, dt / (s.t + dt))
     u.x += (c.x - u.x) * k
     u.z += (c.z - u.z) * k
@@ -389,7 +402,9 @@ function release(w: World, u: Unit) {
   const s = u.boss!
   const c = s.cast!
   const a = s.def.abilities[c.i]!
+  const B = BALANCE.boss
   switch (a.kind) {
+    case 'pouso':
     case 'salto':
       u.x = c.x
       u.z = c.z
@@ -406,10 +421,26 @@ function release(w: World, u: Unit) {
         const g = (i / a.count!) * 6.283
         const e = spawnFoe(w, a.summon!, u.x + Math.cos(g) * 3.5, u.z + Math.sin(g) * 3.5)
         e.summoned = true
+        if (a.mirror) {
+          // ilusão: o rosto do chefe, a resistência de um sopro
+          e.look = u.def
+          e.scale = u.scale
+          e.hp = e.maxHp = 1
+        }
         e.goldValue *= 0.4
         e.xpValue *= 0.5
       }
       w.emit({ t: 'ring', x: u.x, z: u.z, r: 5, color: 0xd05040 })
+      break
+    case 'guarda':
+      s.wardT = B.ward.time
+      w.emit({ t: 'ring', x: u.x, z: u.z, r: 4, color: 0x9fc4ff })
+      w.sfx('escudo', u.x, u.z)
+      break
+    case 'comando':
+      for (const e of w.enemies) if (e.alive && !e.boss && !e.camp && Math.hypot(e.x - u.x, e.z - u.z) < B.command.radius) e.hasteT = B.command.time
+      w.emit({ t: 'ring', x: u.x, z: u.z, r: B.command.radius, color: 0xffb040 })
+      w.sfx('trombeta', u.x, u.z)
       break
     case 'furia':
       s.rageT = 8
@@ -474,6 +505,16 @@ function runDash(w: World, u: Unit, dt: number) {
 function moveBoss(w: World, u: Unit, t: Actor | null) {
   if (t) {
     u.target = t
+    const keep = u.boss!.def.keep ?? 0
+    const d = Math.hypot(u.x - t.x, u.z - t.z)
+    if (d < keep && d > 0.1) {
+      // luta de longe: recua um pouco em vez de trocar golpes
+      const p = w.nav.nearestFree(u.x + ((u.x - t.x) / d) * 5, u.z + ((u.z - t.z) / d) * 5, FOE)
+      u.wpX = p.x
+      u.wpZ = p.z
+      u.hasWp = true
+      return
+    }
     if (edgeDist(u, t) > u.range * 0.8) {
       u.wpX = t.x
       u.wpZ = t.z
@@ -508,6 +549,7 @@ function inReach(u: Unit, a: BossAbility, t: Actor) {
     case 'circulo':
     case 'cone': return d < (a.radius ?? 5) * 0.85
     case 'aneis': return d < (a.radius ?? 8) * 0.8
+    case 'pouso': return d < (a.length ?? 22)
     case 'salto': return d > 3 && d < (a.length ?? 22)
     case 'linha':
     case 'investida': return d < (a.length ?? 12) * 0.9 && d > (a.kind === 'investida' ? 3 : -5)

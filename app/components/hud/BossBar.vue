@@ -4,12 +4,13 @@ const p = defineProps<{ b: NonNullable<Hud['boss']> }>()
 /** o que o jogador faz agora: fugir, bater ou esperar */
 const state = computed(() => {
   switch (p.b.mode) {
-    case 'preparo': return { text: p.b.cast, icon: 'crossed-swords', cls: 'bg-[#8c1c12] text-[#ffe3d6]', bar: '#ff6a4a' }
+    case 'preparo': if (p.b.weak) return { text: `${p.b.cast}: interrompa!`, icon: 'broken-shield', cls: 'bg-[#5c2580] text-[#f6e4ff]', bar: '#d79bff' }
+      return { text: p.b.cast, icon: 'crossed-swords', cls: 'bg-[#8c1c12] text-[#ffe3d6]', bar: '#ff6a4a' }
     case 'execucao': return { text: p.b.cast || 'Investida', icon: 'crossed-swords', cls: 'bg-[#8c1c12] text-[#ffe3d6]', bar: '#ff6a4a' }
-    case 'recuperacao': return { text: 'Exposto: ataque!', icon: 'broadsword', cls: 'bg-[#22603a] text-[#e6ffe6]', bar: '#7be08c' }
+    case 'recuperacao': return { text: p.b.grounded ? 'No chão: ataque!' : 'Exposto: ataque!', icon: 'broadsword', cls: 'bg-[#22603a] text-[#e6ffe6]', bar: '#7be08c' }
     case 'quebrado': return { text: 'Postura quebrada: dano maior!', icon: 'broken-shield', cls: 'bg-[#8a6412] text-[#fff3cf]', bar: '#ffd76a' }
     case 'transicao': return { text: `Fase ${p.b.phase}`, icon: 'crowned-skull', cls: 'bg-[#4a1550] text-[#ffe0ff]', bar: '#e08cff' }
-    default: return null
+    default: return p.b.ward ? { text: 'Guarda erguida: ataque por trás', icon: 'shield', cls: 'bg-[#1f3c66] text-[#e2efff]', bar: '#8fc1ff' } : null
   }
 })
 </script>

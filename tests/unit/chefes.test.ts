@@ -166,6 +166,77 @@ describe('fases e postura', () => {
   })
 })
 
+describe('mecânicas próprias', () => {
+  const idx = (id: BossId, kind: string) => BOSSES[id].abilities.findIndex(a => a.kind === kind)
+  const shot = (w: World, b: Unit, x: number, z: number) => { const hp = b.hp; damage(w, b, 100, { type: 'arcano', pure: true, ox: x, oz: z }); return hp - b.hp }
+  it('Darius: a guarda erguida segura a frente e deixa as costas abertas', () => {
+    const { w, b, s } = arena('darius', 4)
+    only(b, idx('darius', 'guarda'))
+    until(w, () => s.mode === 'livre' && s.wardT > 0)
+    const fx = Math.sin(b.rot), fz = Math.cos(b.rot)
+    const front = shot(w, b, b.x + fx * 4, b.z + fz * 4)
+    const back = shot(w, b, b.x - fx * 4, b.z - fz * 4)
+    expect(front / back).toBeCloseTo(BALANCE.boss.ward.front, 2)
+  })
+  it('Ossário e Valthor: quebrar a postura interrompe a cura', () => {
+    for (const id of ['ossario', 'valthor'] as const) for (const stop of [true, false]) {
+      const { w, b, s } = arena(id, 6)
+      s.phase = phaseAt(s.def, 0.4)
+      b.hp = b.maxHp * 0.4
+      only(b, idx(id, 'cura'))
+      until(w, () => s.mode === 'preparo')
+      const hp = b.hp
+      // canalizando, a postura cede com um terço do dano normal
+      if (stop) damage(w, b, s.poiseMax / BALANCE.boss.poiseWeak / BALANCE.boss.guard * 1.05, { type: 'arcano', pure: true, hero: true })
+      until(w, () => s.mode !== 'preparo')
+      expect(s.mode).toBe(stop ? 'quebrado' : 'recuperacao')
+      expect(b.hp > hp).toBe(!stop)
+    }
+  })
+  it('Ignarys: pousa depois do mergulho, cai com a postura quebrada e volta a voar', () => {
+    const { w, b, s } = arena('ignarys', 8)
+    expect(b.flying).toBe(true)
+    only(b, idx('ignarys', 'pouso'))
+    until(w, () => s.mode === 'recuperacao')
+    step(w)
+    expect(b.flying).toBe(false)
+    const n = deserialize(JSON.parse(JSON.stringify(serialize(w))))
+    expect(n.enemies.find(e => e.boss)!.flying).toBe(false)
+    until(w, () => s.mode === 'livre')
+    step(w)
+    expect(b.flying).toBe(true)
+    s.poise = s.calm = 0
+    step(w, 2)
+    expect([s.mode, b.flying]).toEqual(['quebrado', false])
+  })
+  it('Valthor: as ilusões têm o rosto dele, caem com um golpe e sobrevivem ao salvamento', () => {
+    const { w, b } = arena('valthor', 9)
+    b.boss!.phase = 2
+    b.hp = b.maxHp * 0.6
+    only(b, BOSSES.valthor.abilities.findIndex(a => a.mirror))
+    until(w, () => w.enemies.some(e => e.look === 'valthor'))
+    const e = w.enemies.find(x => x.look === 'valthor')!
+    const q = deserialize(JSON.parse(JSON.stringify(serialize(w)))).enemies.find(x => x.look === 'valthor')!
+    expect([q.scale, q.maxHp]).toEqual([b.scale, 1])
+    damage(w, e, 5, { type: 'fisico' })
+    expect(e.alive).toBe(false)
+  })
+  it('Brakk: o chicote apressa a horda por perto', () => {
+    const { w, b } = arena('brakk', 5)
+    const foe = spawnFoe(w, 'orc', b.x + 6, b.z)
+    only(b, idx('brakk', 'comando'))
+    until(w, () => foe.hasteT > 0, 120)
+  })
+  it('todo chefe tem mecânicas bastantes para o tamanho dele', () => {
+    for (const d of Object.values(BOSSES)) {
+      const hits = d.abilities.filter(a => a.dmg > 0).length
+      expect(hits, d.name).toBeGreaterThanOrEqual(d.tier === 'mini' ? 1 : 3)
+      for (const p of d.phases ?? []) expect(d.abilities[p.opens!], `${d.name}: ${p.name}`).toBeTruthy()
+      expect(d.enter > 0 && d.enter < 1).toBe(true)
+    }
+  })
+})
+
 describe('salvar no meio da luta', () => {
   const reload = (w: World) => deserialize(JSON.parse(JSON.stringify(serialize(w))))
   it('no preparo: mantém golpe, mira, tempo restante e recargas', () => {
@@ -227,7 +298,7 @@ describe('todos os chefes', () => {
     const { w, h, b, s } = arena(id, 8)
     const used = new Set<number>()
     b.maxHp = b.hp = 1e9
-    for (let f = 1; f <= 3; f++) {
+    for (let f = 1; f <= 1 + s.def.phases!.length; f++) {
       if (f > 1) b.hp = b.maxHp * (f === 2 ? 0.5 : 0.2)
       for (let i = 0; i < 30 * 60; i++) {
         h.hp = h.maxHp

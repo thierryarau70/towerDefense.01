@@ -5,6 +5,7 @@ import { SETS, type EquipSlot, type Item } from '../data/equipment'
 import type { ClassId, Rarity } from '../data/types'
 import type { Hero } from '../entities/Hero'
 import type { Unit } from '../entities/Unit'
+import { grounded } from '../entities/Boss'
 import { leaping } from '../systems/MovementSystem'
 import { InstancedBatch } from './InstancedBatch'
 import type { MaterialSet } from './materials'
@@ -64,12 +65,15 @@ function bossPose(u: Unit, time: number) {
   const k = s.total > 0 ? 1 - s.t / s.total : 0
   if (leaping(u)) {
     const lock = s.def.abilities[s.cast!.i]!.lock ?? s.total
+    // mergulho do dragão: desce do voo até o chão
+    if (s.def.flying) return { y: -2.5 * Math.min(1, Math.max(0, 1 - s.t / lock)) ** 2, tilt: 0.35, sway: 0 }
     return { y: Math.sin(Math.PI * Math.min(1, Math.max(0, 1 - s.t / lock))) * 5.5, tilt: 0.25, sway: 0 }
   }
   // entra e sai da pose sem estalo
   const ease = Math.min(1, k * 7, (1 - k) * 7)
-  if (s.mode === 'quebrado') return { y: u.flying ? -1.9 * ease : -0.22 * u.scale * ease, tilt: 0.5 * ease, sway: Math.sin(time * 3) * 0.05 }
-  if (s.mode === 'recuperacao') return { y: 0, tilt: 0.2 * ease, sway: Math.sin(time * 6) * 0.02 }
+  const rise = Math.min(1, (1 - k) * 7)
+  if (s.mode === 'quebrado') return { y: s.def.flying ? -2.5 * ease : -0.22 * u.scale * ease, tilt: 0.5 * ease, sway: Math.sin(time * 3) * 0.05 }
+  if (s.mode === 'recuperacao') return { y: grounded(s) && s.def.flying ? -2.5 * rise : 0, tilt: 0.2 * ease, sway: Math.sin(time * 6) * 0.02 }
   if (s.mode === 'preparo') return { y: 0, tilt: -0.16 * Math.min(1, k * 4), sway: s.cast?.locked ? Math.sin(time * 46) * 0.02 : 0 }
   if (s.mode === 'transicao') return { y: 0, tilt: -0.22 * ease, sway: Math.sin(time * 40) * 0.025 }
   return null
@@ -145,7 +149,7 @@ export class UnitRenderer {
   }
 
   unitY(w: World, u: Unit, x: number, z: number) {
-    return w.map.height(x, z) + (u.flying ? 2.6 : 0)
+    return w.map.height(x, z) + (u.flying || u.boss?.def.flying ? 2.6 : 0)
   }
 
   update(w: World, a: number, dt: number, tx: number, tz: number, view: number, showHero = true, eye: THREE.Vector3 | null = null) {

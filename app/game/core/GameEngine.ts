@@ -7,6 +7,7 @@ import { GameScene } from '../graphics/SceneManager'
 import { guessQuality, QUALITY, type QualityId } from '../graphics/quality'
 import { Building } from '../entities/Building'
 import type { Unit } from '../entities/Unit'
+import { channeling, grounded } from '../entities/Boss'
 import { bossPhases } from '../systems/BossSystem'
 import { createCastleRing, maxBuildLevel, placeBuilding, snap, validatePlacement } from '../systems/ConstructionSystem'
 import { COMMANDS, FORMATIONS, setCommand } from '../systems/FormationSystem'
@@ -810,6 +811,7 @@ export class GameEngine {
     return {
       id: best.def as BossId, hp: best.hp, max: best.maxHp, phase: s.phase, marks: bossPhases(s.def).map(p => p.at), mode: s.mode,
       cast: s.cast ? s.def.abilities[s.cast.i]!.name : '', left: s.total > 0 ? Math.max(0, s.t / s.total) : 0, poise: Math.max(0, s.poise / s.poiseMax),
+      weak: channeling(s), ward: s.mode === 'livre' && s.wardT > 0, grounded: !!s.def.flying && grounded(s),
     }
   }
 }

@@ -46,6 +46,8 @@ export interface BossState {
   ctrlT: number
   dash: { t: number; vx: number; vz: number; dmg: number; hit: Set<number>; radius: number } | null
   rageT: number
+  /** guarda erguida: quase nada passa pela frente */
+  wardT: number
 }
 
 export const poiseFor = (u: { maxHp: number }, breaks: number) => u.maxHp * BALANCE.boss.poise * Math.min(2, 1 + breaks * 0.25)
@@ -54,6 +56,12 @@ export function setMode(s: BossState, mode: BossMode, t: number) {
   s.mode = mode
   s.t = s.total = t
 }
+
+/** Canalizando um golpe que pode ser interrompido. */
+export const channeling = (s: BossState) => s.mode === 'preparo' && !!s.cast && !!s.def.abilities[s.cast.i]!.weak
+
+/** Chefe voador no chão: depois de mergulhar ou com a postura quebrada. */
+export const grounded = (s: BossState) => s.mode === 'quebrado' || (s.mode === 'recuperacao' && s.def.abilities[s.last]?.kind === 'pouso')
 
 /** Quanto do dano o chefe recebe no estado em que está. */
 export function bossTaken(s: BossState): number {
@@ -65,7 +73,8 @@ export function bossTaken(s: BossState): number {
 export function hitPoise(s: BossState, v: number, hero: boolean) {
   if (s.mode === 'quebrado' || s.mode === 'transicao') return
   s.calm = 0
-  s.poise -= v * (hero ? 1 : BALANCE.boss.poiseOthers) * (s.mode === 'recuperacao' ? 2 : 1)
+  const B = BALANCE.boss
+  s.poise -= v * (hero ? 1 : B.poiseOthers) * (s.mode === 'recuperacao' ? 2 : channeling(s) ? B.poiseWeak : 1)
 }
 
 export function makeBoss(id: BossId, wave: number, hpMul: number): Unit {
@@ -81,7 +90,7 @@ export function makeBoss(id: BossId, wave: number, hpMul: number): Unit {
   const poise = poiseFor(u, 0)
   u.boss = {
     def, phase: 1, cds: def.abilities.map((_, i) => 0.6 + i * 2.2), mode: 'livre', t: 0, total: 0, cast: null, last: -1, force: -1, gap: 0,
-    poise, poiseMax: poise, calm: 0, breaks: 0, ctrl: 0, ctrlT: 0, dash: null, rageT: 0,
+    poise, poiseMax: poise, calm: 0, breaks: 0, ctrl: 0, ctrlT: 0, dash: null, rageT: 0, wardT: 0,
   }
   return u
 }

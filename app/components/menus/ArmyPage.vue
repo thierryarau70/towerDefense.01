@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { BOSSES, ENEMIES } from '~/game/data/enemies'
+import { BALANCE } from '~/game/data/balance'
 import { TROOPS } from '~/game/data/troops'
 const g = useGameStore()
 const tab = ref<'tropas' | 'inimigos' | 'chefes'>('tropas')
@@ -8,7 +9,7 @@ const HINT: Record<string, string> = { melee: 'Avança em linha reta contra o qu
 const list = computed(() => {
   if (tab.value === 'tropas') return Object.values(TROOPS).map(d => ({ id: d.id as string, name: d.name, sub: '', desc: d.desc, hp: d.hp, dmg: d.dmg }))
   if (tab.value === 'inimigos') return Object.values(ENEMIES).map(d => ({ id: d.id as string, name: d.name, sub: `A partir da wave ${d.minWave}`, desc: HINT[d.ai] ?? '', hp: d.hp, dmg: d.dmg }))
-  return Object.values(BOSSES).map(d => ({ id: d.id as string, name: d.name, sub: d.title, desc: `Golpes: ${d.abilities.map(x => x.name).join(', ')}.`, hp: d.hp, dmg: d.dmg }))
+  return Object.values(BOSSES).map(d => ({ id: d.id as string, name: d.name, sub: d.title, desc: `${d.tip} Golpes: ${d.abilities.map(x => x.name).join(', ')}.`, hp: Math.round(d.hp * BALANCE.boss.hp[d.tier]), dmg: Math.round(d.dmg * BALANCE.boss.dmg[d.tier]) }))
 })
 </script>
 <template>
