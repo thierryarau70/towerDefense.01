@@ -9,6 +9,8 @@ export const NEWS: News[] = [
       ['rank-3', 'Ascensão sem fim', 'Com a classe lendária, a partir do nível 100 o herói ganha 6% de dano e 6% de vida a cada 50 níveis.'],
       ['save', 'Vale na partida em andamento', 'Quem já passou dos níveis escolhe as evoluções pendentes, uma por vez, ao continuar a partida.'],
       ['card-random', 'A carta sai sozinha em 10 segundos', 'Se você não escolher, o jogo pega a melhor das três e a batalha continua. Dá para desligar na própria tela das cartas ou em Configurações.'],
+      ['hourglass', 'Tela do celular mais limpa', 'Wave, inimigos e castelo cabem numa placa pequena. Toque nela para ver era, fúria, objetivos e eventos. Os letreiros grandes também encolheram.'],
+      ['treasure-map', 'Minimapa maior e mais nítido', 'Ele segue o herói de perto. Setas na borda apontam o castelo, os chefes, os inimigos distantes e a entrada da próxima horda. O vale inteiro continua a um toque.'],
       ['spinning-blades', 'Lâminas e orbe aparecem', 'As Lâminas Orbitais e o Orbe Familiar causavam dano, mas não eram desenhados. Agora giram em volta do herói.'],
     ],
   },

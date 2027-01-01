@@ -5,9 +5,9 @@ const g = useGameStore()
 <template>
   <Transition name="some">
     <div v-if="g.banner && !g.boss && !g.feat" :key="g.banner.id" class="pointer-events-none absolute inset-x-0 flex flex-col items-center" :class="g.hud?.boss ? 'top-[46%]' : 'top-[27%]'">
-      <div class="flex w-full animate-[surge_.4s] flex-col items-center py-3" style="background: linear-gradient(90deg, transparent, #0c0704d9 26%, #0c0704d9 74%, transparent)">
-        <div class="titulo dourado text-[3rem] leading-none">{{ g.banner.title }}</div>
-        <div class="mt-1 text-[1.25rem] font-bold" :class="g.banner.tone === 'bom' ? 'text-bom' : 'text-[#ffd9c0]'">{{ g.banner.sub }}</div>
+      <div class="flex w-full animate-[surge_.4s] flex-col items-center px-[max(1rem,var(--sl))] py-3 text-center" :class="g.ui.touch && '!py-1.5'" style="background: linear-gradient(90deg, transparent, #0c0704d9 26%, #0c0704d9 74%, transparent)">
+        <div class="titulo dourado leading-none" :class="g.ui.touch ? 'text-[1.7rem]' : 'text-[3rem]'">{{ g.banner.title }}</div>
+        <div class="mt-1 max-w-[46rem] font-bold leading-tight" :class="[g.ui.touch ? 'text-[.98rem]' : 'text-[1.25rem]', g.banner.tone === 'bom' ? 'text-bom' : 'text-[#ffd9c0]']">{{ g.banner.sub }}</div>
       </div>
     </div>
   </Transition>

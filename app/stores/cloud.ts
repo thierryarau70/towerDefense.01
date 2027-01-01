@@ -229,8 +229,13 @@ export const useCloudStore = defineStore('nuvem', () => {
   async function choose(side: 'nuvem' | 'aqui') {
     const c = conflict.value
     if (!c || !meta.value) return
+    // a janela só fecha depois de gravar: recarregar antes disso traria a pergunta de volta
+    if (side === 'nuvem') {
+      await apply(c.cloud, c.rev)
+      conflict.value = null
+      return
+    }
     conflict.value = null
-    if (side === 'nuvem') return apply(c.cloud, c.rev)
     meta.value.rev = c.rev
     meta.value.dirty = true
     await keep()

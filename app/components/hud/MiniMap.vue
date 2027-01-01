@@ -4,8 +4,10 @@ defineProps<{ slim?: boolean }>()
 const g = useGameStore()
 const a = useAccountStore()
 const cv = ref<HTMLCanvasElement>()
-const S = 200
-const paint = mapDrawer(S)
+/** pontos de tela: nítido também em celular de tela densa */
+const S = 320
+/** metros mostrados em volta do herói; o vale inteiro abre com um toque */
+const paint = mapDrawer(S, 78)
 let timer = 0
 function draw() {
   const w = g.engine?.world
@@ -16,5 +18,5 @@ onMounted(() => { timer = window.setInterval(draw, 160); draw() })
 onBeforeUnmount(() => clearInterval(timer))
 </script>
 <template>
-  <button class="moldura pointer-events-auto !rounded-full max-[700px]:size-[7rem]" :class="slim ? 'size-[6.6rem]' : 'size-[9.4rem]'" aria-label="Abrir o mapa do vale" data-teste="minimapa" @click="g.openPanel('mapa')"><canvas ref="cv" :width="S" :height="S" class="size-full" role="img" aria-label="Minimapa" /></button>
+  <button class="moldura pointer-events-auto !rounded-full" :class="slim ? 'size-[9.6rem]' : 'size-[11rem] max-[700px]:size-[9rem]'" aria-label="Abrir o mapa do vale" data-teste="minimapa" @click="g.openPanel('mapa')"><canvas ref="cv" :width="S" :height="S" class="size-full rounded-full" role="img" aria-label="Minimapa" /></button>
 </template>

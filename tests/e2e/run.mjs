@@ -194,6 +194,13 @@ const scenarios = {
     const cdp = await t.ctx.newCDPSession(p)
     const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) })
     const vp = p.viewportSize()
+    // a placa da horda é pequena e guarda os detalhes atrás de um toque
+    const plate = await (await p.$('[data-teste=placa]')).boundingBox()
+    ok(plate.height < vp.height * 0.13 && plate.width < vp.width * 0.34, `a placa da horda ocupa demais: ${JSON.stringify(plate)}`)
+    ok(!(await p.$('[data-teste=era]')), 'a era aparece sem pedir')
+    await p.tap('[data-teste=placa]')
+    ok((await p.textContent('[data-teste=placa-detalhes]')).includes('Era da'), 'os detalhes da horda não abriram')
+    await p.tap('[data-teste=placa-detalhes]')
     const a = await world(p, w => [w.hero.x, w.hero.z])
     // dois dedos ao mesmo tempo: andar e atacar
     const atk = await (await p.$('[data-teste=atacar]')).boundingBox()

@@ -36,7 +36,7 @@ async function retry() {
 }
 </script>
 <template>
-  <main class="fixed inset-0 overflow-hidden">
+  <main class="absolute inset-0 overflow-hidden">
     <canvas ref="cv" class="absolute inset-0 size-full touch-none" aria-label="Campo de batalha" />
 
     <Transition name="some">

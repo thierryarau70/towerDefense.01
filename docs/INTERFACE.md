@@ -10,6 +10,9 @@
 | Bordas de baixo | ordens, habilidades, construir e inventário |
 | Borda da tela | setas do que está fora do quadro (`EdgeAlerts.vue`) |
 
+- **Placa da horda no celular** (`WaveMini.vue`, com a tela limpa ligada): wave, inimigos, eventos com prazo e a vida do castelo numa peça só. Era, fúria, bênçãos, objetivo e explicações abrem com um toque. Com a tela limpa desligada vale a placa completa (`WavePlate.vue`).
+- **Minimapa:** segue o herói num raio de 78 m. O que fica de fora vira seta na borda: castelo, chefes, inimigos somados por direção e a entrada da próxima horda.
+- **Altura no iPhone instalado** (`plugins/tela.client.ts`): ao girar, o sistema devolve uma página mais baixa que a tela; a altura passa a vir do aparelho. Conferido só por simulação.
 - **Mapa do vale** (`MapPanel.vue`): pausa a batalha, mostra o que há em cada ponto e leva a câmera até ele. Minimapa e mapa usam o mesmo desenho (`utils/mapa.ts`).
 - **Câmera:** `engine.lookAt(ponto, segundos)`. Andar devolve a câmera ao herói.
 - **Setas** (`engine.alerts()`): chefe, castelo ou construção sob ataque, fenda, alvo especial, mercador, missão, ferido e o próprio herói. No máximo seis.

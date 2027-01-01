@@ -21,8 +21,9 @@ const clean = computed(() => g.ui.touch && a.settings.cleanHud)
 
     <EdgeAlerts v-if="!quiet && !h.build" :h="h" />
     <HeroPlate :h="h" :slim="clean" class="absolute left-[max(.8rem,var(--sl))] top-[max(.7rem,var(--st))]" />
-    <WavePlate :h="h" :slim="clean" class="absolute left-1/2 top-[max(.5rem,var(--st))] -translate-x-1/2 portrait:left-[37%] portrait:top-[calc(max(.7rem,var(--st))+7.6rem)]" />
-    <BossBar v-if="h.boss" :b="h.boss" class="absolute left-1/2 top-[calc(max(.5rem,var(--st))+8.2rem)] -translate-x-1/2 portrait:top-[calc(max(.7rem,var(--st))+15.4rem)]" />
+    <WaveMini v-if="clean" :h="h" class="absolute left-1/2 top-[max(.5rem,var(--st))] z-10 -translate-x-1/2 portrait:left-[max(.8rem,var(--sl))] portrait:top-[calc(max(.7rem,var(--st))+6.4rem)] portrait:translate-x-0 portrait:!items-start" />
+    <WavePlate v-else :h="h" class="absolute left-1/2 top-[max(.5rem,var(--st))] -translate-x-1/2 portrait:left-[37%] portrait:top-[calc(max(.7rem,var(--st))+7.6rem)]" />
+    <BossBar v-if="h.boss" :b="h.boss" :class="clean ? 'top-[calc(max(.5rem,var(--st))+3.6rem)] portrait:top-[calc(max(.7rem,var(--st))+14rem)]' : 'top-[calc(max(.5rem,var(--st))+8.2rem)] portrait:top-[calc(max(.7rem,var(--st))+15.4rem)]'" class="absolute left-1/2 -translate-x-1/2" />
 
     <div class="absolute right-[max(.8rem,var(--sr))] top-[max(.6rem,var(--st))] flex flex-col items-end gap-2">
       <ResourceBar :h="h" :slim="clean" />
