@@ -79,7 +79,12 @@ if (mode === 'jogo') {
     gap = 1.9
     const mk = (g: THREE.BufferGeometry, r: typeof rows) => r.forEach((o) => { for (let i = 0; i < 10; i++) { list.push({ g: g.clone(), style: o.st }); rows.push(o) } })
     const hero = (cls: ClassId) => buildUnit(heroModel({ cls, tier: 2, helmTier: 2, shieldTier: 2, bootsTier: 2 }), true)
-    if (q.get('s') === 'andar') mk(hero('guerreiro'), [{ mv: 0, st: 0 }, { mv: 0.5, st: 0 }, { mv: 1, st: 0 }])
+    // `u=i:orc` troca o boneco; `s=ciclo` mostra parado, andando e correndo; `s=golpe` os três golpes dele
+    const [uk, uid] = (q.get('u') ?? '').split(':') as [string, 'recruta']
+    const own = ({ t: TROOP_MODELS, i: ENEMY_MODELS, c: BOSS_MODELS } as Record<string, typeof TROOP_MODELS>)[uk]?.[uid]
+    if (own) mk(buildUnit(own, true), q.get('s') === 'golpe' ? [0, 0.25, 0.5].map(v => ({ mv: 0, st: own.style + v, atk: true })) : [{ mv: 0, st: own.style }, { mv: 0.5, st: own.style }, { mv: 1, st: own.style }].slice(0, q.get('s') === 'espera' ? 1 : 3))
+    else if (q.get('s') === 'queda') mk(hero('guerreiro'), [{ mv: 0, st: 5, atk: true }, { mv: 0, st: 0, dead: true }, { mv: 1, st: 0, atk: true }])
+    else if (q.get('s') === 'andar') mk(hero('guerreiro'), [{ mv: 0, st: 0 }, { mv: 0.5, st: 0 }, { mv: 1, st: 0 }])
     else if (q.get('s') === 'espada') mk(hero('guerreiro'), [{ mv: 0, st: 0, atk: true }, { mv: 0, st: 0.25, atk: true }, { mv: 0, st: 0.5, atk: true }])
     else { mk(hero('arqueiro'), [{ mv: 0, st: 1, atk: true }]); mk(hero('mago'), [{ mv: 0, st: 2, atk: true }]); mk(buildUnit(TROOP_MODELS.lanceiro!, true), [{ mv: 0, st: TROOP_MODELS.lanceiro!.style, atk: true }]) }
   }
@@ -137,7 +142,8 @@ if (mode === 'jogo') {
   const d = gap * cols * 0.9 * N(q.get('d') ?? 1)
   cam.position.set(0, d * 0.62, d * 1.25)
   cam.lookAt(0, gap * 0.25, 0)
-  SHARED.uTime.value = 1.3
+  if (mode === 'poses' && q.get('d')) { const z = q.get('s') === 'espera' ? -gap * 1.7 : N(q.get('z') ?? 0); cam.position.set(0, 1 + d * 0.2, d * 1.1 + z); cam.lookAt(0, 1, z) }
+  SHARED.uTime.value = N(q.get('tm') ?? 1.3)
   r.render(scene, cam)
   Object.assign(window, { ready: true, info: r.info.render, tris: list.map(l => l.g.getAttribute('position').count / 3) })
 }

@@ -55,6 +55,8 @@ const MAIL = '#757c86'
 
 /** Personagem de proporção heroica (cerca de seis cabeças e meia), em camadas: corpo, tecido, armadura e adereços. */
 export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
+  // quem anda com as próprias pernas ganha pé plantado no shader; o cavaleiro não
+  b.biped = !o.mounted
   const k = (o.bulk ?? 1) * 1.1
   const skin = o.skin ?? '#c98f68'
   const metal = o.metal ?? '#a2aab5'
@@ -92,7 +94,7 @@ export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
       continue
     }
     if (!o.robe) {
-      b.bone(s > 0 ? BONE.pernaE : BONE.pernaD, hip)
+      b.bone(s > 0 ? BONE.pernaE : BONE.pernaD, hip, knee)
       if (sk) {
         b.body([{ y: KNEE, w: 0.075, d: 0.08 }, { y: 0.58, w: 0.05, d: 0.05 }, { y: 0.8, w: 0.055, d: 0.055 }, { y: 0.92, w: 0.1, d: 0.09 }], { c: bone, p: [x, 0, 0] })
       } else {

@@ -71,6 +71,10 @@ Tudo continua gerado por código, sem modelo ou textura baixada.
 - **Leitura:** azul é aliado, vermelho é inimigo. `RUBRO` e `AZUL` em `units.ts` valem para os dois exércitos. Couro é fundo, nunca a cor principal: quem usa `armor: 1` leva peitilho e tabardo da cor do exército.
 - **Luz própria:** só os bonecos têm contorno reforçado (`EB_RIM`) e um pouco de luz sem sombra, no fim de `materials.ts`. Sem isso eles somem nas Cinzas.
 - **Silhueta por tipo:** chapéu de palha no camponês, peito nu e pele no orc, no troll e no gigante, roxo no assassino. Opções novas de `humanoid`: `helm: 'palha'` e `paint`.
+- **Pernas (`GAIT` e `ebLeg` em `materials.ts`):** a pose parte do pé. No apoio ele anda para trás na velocidade em que o corpo avança; no ar volta em arco. Coxa, joelho e tornozelo saem dessa posição. Só vale para quem é feito por `humanoid` a pé (`MeshBuilder.biped`, gravado na fração do osso). Cavaleiro montado, golem, lobo, dragão e máquinas seguem com a pose antiga. Túnica usa 40% da passada, e por isso o pé dela ainda desliza um pouco debaixo do pano.
+- **A passada depende das contas de `walk`** em `MovementSystem` e `HeroSystem`. Mudou a velocidade ou a fase, rode `tests/unit/passada.test.ts`: ele reprova se o pé deslizar mais de 15% em velocidade cheia.
+- **Espera:** o peso troca de perna a cada poucos segundos, o peito enche, a cabeça olha em volta e a mão ajeita a arma ou o escudo. Tudo vem de `uTime` e da fase de cada um: é determinístico e não toca na simulação.
+- **Conferir de perto:** `npm run gallery`, `gallery.html?m=poses&u=t:recruta` (ou `i:orc`, `c:aetherion`), com `s=espera`, `s=golpe` ou `s=queda`, `d` para a distância e `tm` para o instante.
 - **Pano:** o osso `BONE.saia` empurra saia, túnica e tabardo com a coxa da frente. A capa tem ondas que descem. Penacho, aba e barba seguem a cabeça com atraso. Tudo no shader, sem custo no processador.
 - **Chefes:** `dressed(modelo, peças)` acrescenta peças presas ao tronco. Cada chefe tem uma que aparece de longe.
 - **Criaturas e máquinas** (`creatures.ts`): as alturas e os eixos de giro são os mesmos de antes.

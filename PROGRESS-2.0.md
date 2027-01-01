@@ -278,13 +278,13 @@ Perigo dos chefes por barra de vida (`BALANCE.boss.peril`, `docs/CHEFES.md`) e b
 - Falta: teste em aparelho físico e opinião de quem joga.
 - Próximo comando: `npm run typecheck && npm test`. Próximo teste: `npm run test:e2e`.
 
-## Novidade 25: Alta mais fluida no celular (local, aguardando autorização)
+## Novidade 25: Alta mais fluida no celular (publicada em `f2f68eb`)
 
 - Relato: no iPhone, na Alta, o jogo começa a travar do nada. Não reproduzido em aparelho físico.
 - Lógica e memória descartadas por medição (49 waves seguidas). Mudanças em `quality.ts`, `GameEngine.adapt`, `SceneManager` e `StaticField`.
 - Próximo passo: confirmar no iPhone do usuário.
 
-## Novidade 26: jornada da partida
+## Novidade 26: jornada da partida (publicada em `f2f68eb`)
 
 - Relíquias, encruzilhada, desafios, mercador, butim, objetivos, vantagem inicial e cinco decisões até o fim: `docs/JORNADA.md`.
 - Campo novo opcional no salvamento: `journey`. Nada muda no servidor nem na progressão permanente. Chefes não mudaram.
@@ -292,3 +292,14 @@ Perigo dos chefes por barra de vida (`BALANCE.boss.peril`, `docs/CHEFES.md`) e b
 - `estrategias.test.ts` passou a exigir duas de três sementes: uma semente só dependia da ordem das compras do jogador automático.
 - Falta: teste em aparelho físico, opinião de quem joga e equilíbrio com conta forte.
 - Próximo passo pedido: modelos e animações dos personagens (articulação, espera viva, passada sem deslizar). O que já existe está em `docs/ARTE.md`, seção "Personagens".
+
+## Novidade 27: passos, espera e golpes dos personagens
+
+Só a camada gráfica mudou (`materials.ts`, `MeshBuilder.ts`, `models/humanoid.ts`). Nada em `systems`, `entities` ou `core`.
+
+- **Causa da rigidez:** as pernas eram um pêndulo de seno, com o joelho travado na espera, e o pé passava sob o corpo mais depressa do que ele avançava.
+- **Agora:** a pose parte do pé firme no chão e calcula quadril, joelho e tornozelo. Peso, respiração, olhar e mãos variam por unidade na espera. Golpe, defesa e dano mexem na base.
+- **Teste novo:** `tests/unit/passada.test.ts` confere o deslize por conta, com as velocidades dos dados: menos de 15% em velocidade cheia e menos de 35% acelerando.
+- **Galeria:** modos novos `u=`, `s=espera`, `s=golpe`, `s=queda`, `z=` e `tm=` (veja `docs/ARTE.md`).
+- **Conferido por imagem:** galeria (espera, andar, correr, golpe, defesa, queda) e batalha na Esmeralda, na Alta. São quadros parados, não vídeo.
+- **Falta:** ver em celular físico. Túnicas ainda deslizam um pouco. Cavaleiro montado, golem, lobo, dragão e máquinas não mudaram. Os retratos não foram refeitos: a postura em que eles são feitos quase não mudou.

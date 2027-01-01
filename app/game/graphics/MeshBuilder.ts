@@ -92,6 +92,8 @@ export class MeshBuilder {
   private mat: number[] = []
   private sur: number[] = []
   private boneId = 0
+  /** o boneco anda com pé plantado: vai na fração do osso, lida em `ebPose` */
+  biped = false
   private pivot: V3 = [0, 0, 0]
   private pivot2: V3 = [0, 0, 0]
   private stack: THREE.Matrix4[] = [new THREE.Matrix4()]
@@ -284,7 +286,7 @@ export class MeshBuilder {
         const down = Math.min(1, Math.max(0, (-va.y - 0.2) / 0.5))
         const a = f * (1 - 0.28 * down * down * (3 - 2 * down)) * (1 - ao * (1 - t))
         this.col.push((colA.r + (colB.r - colA.r) * t) * a, (colA.g + (colB.g - colA.g) * t) * a, (colA.b + (colB.b - colA.b) * t) * a)
-        this.bon.push(this.pivot[0], this.pivot[1], this.pivot[2], this.boneId)
+        this.bon.push(this.pivot[0], this.pivot[1], this.pivot[2], this.boneId + (this.biped ? 0.25 : 0))
         this.pv2.push(this.pivot2[0], this.pivot2[1], this.pivot2[2])
         this.mat.push(o.metal ?? 0, o.glow ?? 0)
         const c = [x, y, z]

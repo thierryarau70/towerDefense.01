@@ -2,6 +2,13 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 27, title: 'Personagens mais vivos', items: [
+      ['run', 'Passos de verdade', 'Joelhos e tornozelos dobram, e o pé firma no chão em vez de deslizar. Vale para heróis, soldados, inimigos e chefes que andam sobre duas pernas.'],
+      ['knight-banner', 'Espera natural', 'Parados, eles respiram, trocam o peso de perna, olham em volta e ajeitam a arma ou o escudo, cada um no seu tempo.'],
+      ['sword-clash', 'Golpes com base', 'O corpo abaixa e dá o passo junto com o golpe, firma na defesa e cede ao levar dano. Alcance, dano e velocidade não mudaram.'],
+    ],
+  },
+  {
     id: 26, title: 'Cada partida, uma jornada', items: [
       ['crossroad', 'Encruzilhadas', 'A cada 3 waves você escolhe um caminho: combate de elite, mercador, santuário, descanso, encontro ou desafio. Dá para ver o custo e o ganho antes, e seguir em frente é sempre possível.'],
       ['amber-mosquito', '21 relíquias', 'Passivas que valem até o fim da partida, cada uma com um custo ou uma condição. Você carrega até 4, e algumas combinam entre si ou com as suas cartas.'],
