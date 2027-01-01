@@ -28,7 +28,7 @@ import { createMaterials, SHARED, type MaterialSet } from './materials'
 import { bridgeGeo, bushGeo, caravanGeo, clutterGeo, flowerGeo, grassGeo, poiGeo, rockGeo, ruinGeo, shoreGeo, treeGeo } from './models/props'
 import { OverlayRenderer } from './OverlayRenderer'
 import { ParticleManager } from './ParticleManager'
-import { QUALITY, type QualityId } from './quality'
+import { handheld, QUALITY, type QualityId } from './quality'
 import { StaticField } from './StaticField'
 import { createTerrain } from './TerrainGenerator'
 import { WaterRenderer } from './WaterRenderer'
@@ -85,6 +85,8 @@ export class GameScene {
   private composer: EffectComposer | null = null
   private bloom: UnrealBloomPass | null = null
   private cullKey = ''
+  private hand = handheld()
+  private shadowTick = false
   private frustum = new THREE.Frustum()
   private vp = new THREE.Matrix4()
   private ghostKey = ''
@@ -177,7 +179,7 @@ export class GameScene {
     if (post) {
       const light = q.post === 'leve'
       const size = renderer.getSize(new THREE.Vector2())
-      const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType) })
+      const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: this.hand ? 2 : 4, depthTexture: new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType) })
       this.composer = new EffectComposer(renderer, rt)
       this.composer.addPass(new RenderPass(this.scene, this.camera.cam))
       this.depth = new DepthPass(this.camera.cam, light ? 7 : 12)
@@ -211,7 +213,7 @@ export class GameScene {
     const up = new THREE.Vector3(0, 1, 0)
     const P = new THREE.Vector3()
     const S = new THREE.Vector3()
-    const g = new StaticField(this.scene, grassGeo(map.def.palette), this.mats, n, 1, false, 58)
+    const g = new StaticField(this.scene, grassGeo(map.def.palette), this.mats, n, 1, false, 58, n > 4e4 ? 0.5 : 0.25)
     const colors = FLOWERS[map.def.id] ?? ['#f2f0dd', '#e8b43a', '#9a6fd0']
     const fl = colors.map(c => new StaticField(this.scene, flowerGeo(c), this.mats, Math.ceil(n / 30), 1, false, 48, 1.3))
     const cnt = colors.map(() => 0)
@@ -435,12 +437,18 @@ export class GameScene {
     this.particles.update()
 
     this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
-    const key = `${cam.position.x.toFixed(0)},${cam.position.y.toFixed(0)},${cam.position.z.toFixed(0)},${cam.rotation.y.toFixed(1)}`
+    // recorta de novo a cada tantos metros, com folga igual: refazer a relva toda a cada passo engasgava o celular
+    const st = Math.max(1, this.camera.dist / 16)
+    const key = `${Math.round(cam.position.x / st)},${Math.round(cam.position.y / st)},${Math.round(cam.position.z / st)},${cam.rotation.y.toFixed(1)}`
     if (key !== this.cullKey) {
       this.cullKey = key
       this.frustum.setFromProjectionMatrix(this.vp)
-      for (const f of this.fields) f.cull(this.frustum, tg.x, tg.z, Math.max(1, this.camera.zoom / 40))
+      for (const f of this.fields) f.cull(this.frustum, tg.x, tg.z, Math.max(1, this.camera.zoom / 40), st)
     }
+    // no celular a sombra é refeita quadro sim, quadro não: custa metade e não se nota
+    const sh = this.renderer.shadowMap
+    sh.autoUpdate = !this.hand
+    if (this.hand && (this.shadowTick = !this.shadowTick || dt === 0)) sh.needsUpdate = true
     if (this.composer) this.composer.render(dt)
     else this.renderer.render(this.scene, cam)
   }

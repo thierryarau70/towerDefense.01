@@ -2,6 +2,11 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 25, title: 'Alta mais fluida no celular', items: [
+      ['run', 'Menos travadas na Alta', 'No celular, a grama e as sombras pesam menos. Se o aparelho não acompanhar, a nitidez cai um pouco sozinha e volta quando houver folga.'],
+    ],
+  },
+  {
     id: 24, title: 'Cartas Aprimoradas e monstros de cara nova', items: [
       ['card-random', 'Dez iguais, uma melhor', 'Junte 10 cópias da mesma carta e ela vira Aprimorada: efeito 50% mais forte, +5% de dano e +5% de vida. Todas as cartas que acumulam chegam a 10, e a que você mais tem aparece mais.'],
       ['spyglass', 'Nítido de longe', 'Com a câmera afastada, heróis, soldados e inimigos aparecem maiores e mais claros, com contorno e sombra mais definidos.'],

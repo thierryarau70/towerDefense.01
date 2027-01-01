@@ -31,8 +31,8 @@ export class StaticField {
     for (const k of [0, 1, 2, 4, 5, 6, 8, 9, 10]) this.mats[i * 16 + k] = 0
   }
 
-  /** `far` cresce com o zoom e leva junto o alcance da relva, que rareia conforme `thin`. */
-  cull(fr: THREE.Frustum, tx: number, tz: number, far = 1) {
+  /** `far` cresce com o zoom e leva junto o alcance da relva, que rareia conforme `thin`. `slack` é a folga em metros até o próximo recorte. */
+  cull(fr: THREE.Frustum, tx: number, tz: number, far = 1, slack = 0) {
     let a = 0
     const A = this.mesh.instanceMatrix.array as Float32Array
     const md = (this.maxDist * far) ** 2
@@ -45,7 +45,7 @@ export class StaticField {
       if ((x - tx) ** 2 + (z - tz) ** 2 > md || (i * 7) % 16 >= keep) continue
       for (let k = 0; k < 5; k++) {
         const p = pl[k]!
-        if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -this.r) continue outer
+        if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -this.r - slack) continue outer
       }
       for (let k = 0; k < 16; k++) A[a * 16 + k] = this.mats[i * 16 + k]!
       a++

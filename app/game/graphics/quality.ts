@@ -21,7 +21,7 @@ export const QUALITY: Record<QualityId, QualityDef> = {
 }
 
 /** pixels que cada qualidade se permite desenhar antes de ficar só na densidade mínima dela */
-const BUDGET: Record<QualityId, [pixels: number, max: number]> = { baixa: [0.9e6, 1.5], media: [2.2e6, 2.6], alta: [2.6e6, 2.5] }
+const BUDGET: Record<QualityId, [pixels: number, max: number]> = { baixa: [0.9e6, 1.5], media: [1.7e6, 2.25], alta: [1.8e6, 2.25] }
 
 /**
  * Densidade mais alta que vale a pena. Tela de celular tem poucos pontos e muitos pixels: ali sobra orçamento para
@@ -38,10 +38,19 @@ export function sharpness(q: QualityId, w: number, h: number, dpr: number) {
   return { base, peak: Math.max(1, densityFor(q, w, h, dpr) / base) }
 }
 
+/** Celular ou tablet: a placa de vídeo divide calor e memória com o resto do aparelho. */
+export const handheld = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
+
+/**
+ * Até onde a resolução pode cair quando o aparelho não acompanha. No Automático o limite baixa mais, porque depois dele
+ * vem a troca de qualidade; na escolhida à mão, cai só um quarto, o bastante para voltar a ficar fluido.
+ */
+export const scaleFloor = (q: QualityId, auto: boolean, far: boolean) => (!auto ? 0.75 : far || q === 'baixa' ? 0.6 : 0.8)
+
 /** Estimativa inicial para o modo Automático; depois disso a taxa de quadros medida manda. */
 export function guessQuality(): QualityId {
   const nav = navigator as Navigator & { deviceMemory?: number }
-  const mobile = matchMedia('(pointer: coarse)').matches
+  const mobile = handheld()
   const cores = nav.hardwareConcurrency || 4
   const mem = nav.deviceMemory ?? (mobile ? 4 : 8)
   if (cores <= 4 && mem <= 4) return mobile ? 'media' : 'baixa'

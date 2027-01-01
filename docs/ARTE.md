@@ -95,4 +95,7 @@ São números de tela, não de percepção: falta confirmar com pessoas, em celu
 - `SHARED.uFar` vai de 0 (câmera a 38 m) a 1 (100 m). Com ele, personagens ganham luz própria e a tela ganha realce de contorno (`DepthPass`, só na Média e na Alta).
 - `SHARED.uBig` aumenta o desenho dos personagens em até 42%. É só visual: alcance, colisão e mira não mudam. Chefes já são grandes e não crescem. O menu e as prévias usam 1.
 - A sombra perde desfoque de longe, e na Média o mapa dela passou de 1536 para 2048. A grama rareia menos (`StaticField.thin`).
-- No celular, a Média pode chegar a 2,6 de densidade e a Baixa a 1,5 se houver folga, e de longe tenta subir na metade do tempo.
+- Densidade: no celular, a Média e a Alta vão até 2,25 e a Baixa até 1,5, se houver folga.
+- Lentidão persistente na qualidade escolhida à mão reduz a densidade em até 25% (`scaleFloor`). Se não adiantar, a nitidez volta.
+- Em aparelhos de toque, a sombra é refeita quadro sim, quadro não, e a suavização usa 2 amostras.
+- O recorte de grama e árvores é refeito a cada `distância / 16` metros, com a mesma folga.

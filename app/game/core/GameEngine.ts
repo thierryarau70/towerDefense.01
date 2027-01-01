@@ -6,7 +6,7 @@ import { WORLD_EVENTS } from '../data/worldEvents'
 import { BOSSES } from '../data/enemies'
 import type { BossId, BuildingId, Cost, SkillSlot } from '../data/types'
 import { GameScene } from '../graphics/SceneManager'
-import { guessQuality, sharpness, QUALITY, type QualityId } from '../graphics/quality'
+import { guessQuality, scaleFloor, sharpness, QUALITY, type QualityId } from '../graphics/quality'
 import { Building } from '../entities/Building'
 import type { Unit } from '../entities/Unit'
 import { biomeOf } from '../systems/EraSystem'
@@ -107,6 +107,9 @@ export class GameEngine {
   private scale = 1
   /** até onde a resolução pode subir além do padrão; baixa de vez quando o aparelho não aguenta */
   private top = Infinity
+  private rose = false
+  /** quadros por segundo antes de aliviar; -1 quando aliviar não ajudou e a imagem voltou ao normal */
+  private eased = 0
   /** a cena já foi liberada por perda de contexto */
   private gone = false
   private slow = 0
@@ -325,7 +328,11 @@ export class GameEngine {
       sc.weather.enabled = s.weather && !s.battery
     }
     const q = s.quality === 'auto' ? this.quality : s.quality
-    if (q !== this.quality) this.setQuality(q)
+    if (q !== this.quality) {
+      this.top = Infinity
+      this.eased = 0
+      this.setQuality(q)
+    }
     else if (saver && sc) this.resize()
   }
 
@@ -619,14 +626,24 @@ export class GameEngine {
       // muito abaixo da meta: vai direto à menor resolução em vez de descer aos poucos
       const far = fps < goal * 0.5
       this.slow = Math.max(0, this.slow) + 1
-      if (this.slow >= 2 || far) {
+      // à mão, espera mais: a imagem só cai se a lentidão persistir
+      if (this.slow >= (auto || this.scale > 1 ? 2 : 4) || (far && (auto || this.slow >= 2))) {
         this.slow = 0
         // subiu e não aguentou: não tenta de novo nesta sessão
         if (this.scale > 1) this.top = this.scale - STEP
+        // recuperou e caiu de novo: fica onde aguenta, em vez de ir e voltar
+        else if (this.rose) this.top = this.scale - STEP
+        this.rose = false
         // borrar a tela é o último recurso: antes disso vale descer um nível de qualidade
-        const floor = !auto ? 1 : far || this.quality === 'baixa' ? 0.6 : 0.8
+        const floor = !auto && this.eased < 0 ? 1 : scaleFloor(this.quality, auto, far)
         if (this.scale > floor + 0.02) {
+          if (!auto && this.scale === 1) this.eased = fps
           this.scale = far ? floor : Math.max(this.scale > 1 ? 1 : floor, this.scale - 0.125)
+          this.resize()
+        } else if (!auto && this.eased > 0 && this.scale < 1 && fps < this.eased * 1.1) {
+          // menos pontos e a mesma lentidão (economia de energia do aparelho, por exemplo): devolve a nitidez
+          this.eased = -1
+          this.scale = this.top = 1
           this.resize()
         } else if (auto && fps < goal * 0.75) {
           this.wantLower = true
@@ -636,10 +653,10 @@ export class GameEngine {
     } else {
       this.slow = Math.max(-6, this.slow - 1)
       const top = this.settings.battery ? 1 : Math.min(this.top, sharpness(this.quality, this.canvas.clientWidth, this.canvas.clientHeight, window.devicePixelRatio).peak)
-      // de longe a nitidez faz mais falta: tenta subir na metade do tempo
-      if (this.slow <= ((this.scene?.camera.zoom ?? 0) > 50 ? -3 : -6) && this.scale < top && fps > Math.min(goal + 8, (this.cap || 60) * 0.94) && this.diag.p95 < 1500 / (this.cap || 60)) {
+      if (this.slow <= -6 && this.scale < top && fps > Math.min(goal + 8, (this.cap || 60) * 0.94) && this.diag.p95 < 1500 / (this.cap || 60)) {
         this.slow = 0
         this.scale = Math.min(this.scale < 1 ? Math.min(1, top) : top, this.scale + STEP)
+        this.rose = true
         this.resize()
       }
     }
