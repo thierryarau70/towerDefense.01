@@ -1,6 +1,6 @@
 # Handoff do Eternal Bastion
 
-Documento para quem vai assumir o projeto: o que existe, como funciona, como mexer e o que falta. Situação em 01/01/2027, com a versão `2b5cd8e` no ar e a 2.0 pronta na branch de desenvolvimento, **ainda não publicada**.
+Documento para quem vai assumir o projeto: o que existe, como funciona, como mexer e o que falta. Situação em 01/01/2027: a 2.0 está no ar na versão `6d9f505` (novidade 20). A novidade 21 está pronta na branch e **ainda não foi publicada**.
 
 - **Jogo:** https://towerdefense01.vercel.app
 - **Código:** `thierryarau70/towerDefense.01`, branch `claude/happy-lovelace-s9okle` (é a branch padrão; não existe `main`). O repositório é público: nunca coloque nele senhas, chaves ou dados de pessoas.
@@ -81,20 +81,24 @@ A separação entre `World` e o resto é a regra mais importante do projeto. Ela
 | --- | --- | --- |
 | Heróis | 4, com 4 habilidades cada (Paladino e Mago são liberados no Legado) | `heroes.ts` |
 | Tropas | 12 | `troops.ts` |
+| Evoluções de classe | 60 (5 por caminho, nos níveis 24, 40 e 60), mais a ascensão do 100 em diante | `evolutions.ts` |
 | Inimigos e chefes | 18 e 9 | `enemies.ts` |
 | Construções | 29, além do castelo, e 5 rumos de fortaleza | `buildings.ts` |
 | Caminhos dos heróis | 12 | `specs.ts` |
-| Cartas, evoluções, cartas de caminho e combinações | 85, 12, 36 e 21 | `upgrades.ts` |
+| Cartas, evoluções, cartas de caminho e combinações | 113, 12, 36 e 31, mais 1 Maestria quando tudo está no máximo | `upgrades.ts` |
 | Equipamento | 10 espaços, 4 conjuntos e 9 runas | `equipment.ts` |
 | Conquistas | 33 | `achievements.ts` |
-| Árvore permanente | 23 melhorias | `legacy.ts` |
+| Árvore permanente | 131 melhorias em 10 galhos | `legacy.ts` |
 | Eras e tipos de horda | 9 e 25 | `eras.ts`, `waves.ts` |
 | Modos e dificuldades | 9 e 4 | `modes.ts` |
 | Eventos de mundo | 18 | `worldEvents.ts` |
-| Mapas | 8 | `maps.ts` |
+| Mapas e cenários | 8 mapas, com traçado sorteado por partida, e 10 cenários que se revezam a cada dez waves | `maps.ts`, `biomes.ts` |
+| Traços de chefe | 9 | `bossMods.ts` |
 
 - **Waves:** a cada 5 vem um mini-chefe e a cada 10, um chefe. As waves 25, 50 e 100 (e seus múltiplos) têm evento próprio; vale sempre o maior. As lutas contra chefes, com ajustes e medições, estão em `docs/CHEFES.md`.
-- **Castelo:** dez níveis com nome e aparência próprios e melhorias sem fim depois disso. A muralha se afasta até o nível 8.
+- **Castelo:** dez níveis com nome e aparência próprios e melhorias sem fim depois disso. A muralha se afasta até o nível 5. **Cada nível a refaz inteira**, portões incluídos, e traz um ganho: duas torres por nível do 6 ao 10 (`GIFTS` em `ConstructionSystem.ts`) e 10% de resistência por nível daí em diante (`BALANCE.castle.ringHp`). O que o jogador construiu não é mexido, e peça dada pelo castelo vale pouco na venda.
+- **Dificuldade que acompanha o jogador:** a fúria da horda sobe quando o herói vence com folga, a horda fica à altura do equipamento e os chefes ganham mais barras de vida (`docs/BALANCEAMENTO.md`, `docs/CHEFES.md`).
+- **Cartas:** sem escolha em 10 segundos, o jogo pega a melhor das três. Dá para desligar.
 - **Exército:** limite absoluto de 120 soldados. Castelo, quartel (até o nível 15, três vagas por nível) e fazendas aumentam as vagas. Patentes, capitães e feridos: `docs/EXERCITO.md`.
 - **Noite:** o ciclo dura cinco minutos. No escuro as torres longe de luz perdem alcance, e os inimigos batem mais forte e pagam mais.
 
@@ -189,7 +193,7 @@ npm run typecheck && npm test
 npm run generate && npm run test:e2e
 ```
 
-São 466 testes de unidade (simulação, waves, chefes, cartas, salvamento, a auditoria do que os textos prometem e a API real sobre um Postgres embutido) e 16 cenários no Chromium. As medições e o que só uma pessoa confere estão em `docs/TESTES.md`. `npm run test:e2e offline` roda só os cenários com esse texto no nome. Os cenários e os geradores de imagem precisam do Playwright com Chromium instalado na máquina; ele não é dependência do projeto.
+São 556 testes de unidade (simulação, waves, chefes, cartas, salvamento, a auditoria do que os textos prometem e a API real sobre um Postgres embutido) e 16 cenários no Chromium. As medições e o que só uma pessoa confere estão em `docs/TESTES.md`. `npm run test:e2e offline` roda só os cenários com esse texto no nome. Os cenários e os geradores de imagem precisam do Playwright com Chromium instalado na máquina; ele não é dependência do projeto.
 
 Sem placa de vídeo os cenários são lentos. Rode no máximo dois ao mesmo tempo, ou eles falham por tempo.
 
@@ -198,16 +202,44 @@ Sem placa de vídeo os cenários são lentos. Rode no máximo dois ao mesmo temp
 - **Aparelhos reais:** desempenho, tela cheia, trava de orientação e instalação não foram medidos por nós em celulares físicos nem com placa de vídeo.
 - **Opera:** o problema foi reproduzido e corrigido no Chromium, que usa o mesmo motor. O próprio Opera não estava disponível para teste.
 - **Som:** volume, duração e distorção foram conferidos; a qualidade ao ouvido, não. As 106 falas geradas também não foram ouvidas por uma pessoa.
+- **Muralha com torres de graça:** a novidade 21 dá dez torres a quem leva o castelo ao nível 10. As tabelas de `docs/BALANCEAMENTO.md` são de antes disso.
 - **Equilíbrio:** da wave 20 em diante foi ajustado com um jogador automático (`docs/BALANCEAMENTO.md`).
 - **Ranking:** é local, por aparelho. O on-line está pronto e desligado: falta autorizar a migração e a função no banco compartilhado (`docs/RANKING.md`).
 - **Cooperativo:** existe só como protótipo isolado em `experimentos/coop/` (`docs/COOP.md`).
 - **iPhone:** o sistema não permite travar a orientação nem oferecer instalação direta; o jogo mostra um guia.
 - **Integração contínua:** `.github/workflows/testes.yml` roda tipos, testes de unidade e geração a cada push. Os cenários no navegador são rodados à mão.
 
-## 12. Próximos passos sugeridos
+## 12. De onde continuar
 
-1. Conferir a prévia da 2.0 em aparelhos de verdade e decidir a publicação.
-2. Criar a `main` e apontar a produção da Vercel para ela.
-3. Jogar em um Android intermediário e em um iPhone, e ajustar `quality.ts`.
-4. Rever o equilíbrio das waves 20 em diante com pessoas jogando.
-5. Se as contas crescerem, mover o jogo para um projeto Supabase próprio e separá-lo de vez da clínica.
+**Pronto e esperando decisão**
+
+| Item | Situação | O que falta |
+| --- | --- | --- |
+| Novidade 21: muralha refeita a cada nível e vida em cima das torres | na branch, testada por máquina | autorização para publicar (seção 9) |
+| Ranking on-line | pronto e desligado | autorização para mexer no banco compartilhado (`docs/RANKING.md`) |
+
+**Combinado e não começado**: a melhoria do 3D foi dividida em três pacotes. O primeiro (mundo: folhas, água, fogo) está no ar.
+
+1. **Chão e construções:** relevo, barracas, telhados, torres e castelo em cada nível. Começa em `graphics/models/buildings.ts` e `graphics/ground.ts`.
+2. **Personagens:** soldados, inimigos, heróis e chefes. Começa em `graphics/models`; confira de perto com `npm run gallery`.
+
+**Precisa de uma pessoa**
+
+1. Jogar em um Android intermediário e em um iPhone com o F3 ligado, e ajustar `quality.ts`.
+2. Confirmar no iPhone que o analógico não prende mais. A causa foi deduzida e simulada, não observada no aparelho.
+3. Jogar da wave 50 em diante com equipamento forte e dizer se os chefes estão na medida.
+4. Ouvir as falas e músicas.
+
+**Estrutura**
+
+1. Criar a `main` e apontar a produção da Vercel para ela.
+2. Se as contas crescerem, mover o jogo para um projeto Supabase próprio e separá-lo de vez da clínica.
+
+## 13. Regras combinadas com o dono do projeto
+
+- Nada vai para o site sem autorização, versão por versão. O envio da branch está liberado.
+- Cada versão publicada ganha uma entrada em `news.ts`.
+- Interface em português do Brasil; imagens, sons e modelos originais ou licenciados, com crédito.
+- Sem botão que não faz nada e sem estimativa apresentada como medição. Teste de máquina e teste de gente são relatados separados.
+- Sair da janela no computador não pausa a partida.
+- O histórico detalhado, etapa por etapa, está no `PROGRESS-2.0.md`.

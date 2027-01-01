@@ -1,6 +1,6 @@
 # Eternal Bastion 2.0 • Registro de execução
 
-**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário (só prévia). Produção está em `9fd07db`.
+**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `6d9f505`; a novidade 21 espera autorização.
 
 **Próxima ação** — Não há tarefa de código pendente do roteiro. O que falta depende de pessoas ou de autorização (veja "Pendências que dependem de alguém").
 
@@ -221,7 +221,8 @@ Encontrado e corrigido:
 - **Partida travada no nível alto:** carta Maestria quando todas estão no máximo. Em produção (`af9dc8f`).
 - **Novidade 18, em produção (`f3a4334`):** traçado de mapa por partida e cenário a cada dez waves (`docs/MUNDO.md`), barras de vida, traços, música e espólio de chefe (`docs/CHEFES.md`), horda à altura do equipamento (`docs/BALANCEAMENTO.md`), 28 cartas e 10 combinações, árvore de habilidades com 131 nós em dez galhos (`legacy.ts`, `utils/arvore.ts`, `LegacyPage.vue`) e herói em 3D na página Heróis.
 - **Novidade 19, em produção (`9fd07db`):** evoluções de classe nos níveis 24, 40 e 60 e ascensão do 100 em diante, carta automática após 10 s, Lâminas Orbitais e Orbe Familiar desenhados (`docs/HEROIS.md`), placa compacta no celular, minimapa de perto com setas na borda e altura corrigida no app do iPhone (`docs/INTERFACE.md`).
-- **Novidade 20, pronta na branch e fora do ar:** pacote Mundo: folhas, água, fogo, transparência e nitidez no celular (`docs/ARTE.md`, `docs/DESEMPENHO.md`); analógico que não prende (`useTouchGuard.ts`), menu de opções que recolhe e avisos no chão legíveis na Baixa. Próximos pacotes combinados: chão e construções; personagens.
+- **Novidade 20, em produção (`6d9f505`):** pacote Mundo: folhas, água, fogo, transparência e nitidez no celular (`docs/ARTE.md`, `docs/DESEMPENHO.md`); analógico que não prende (`useTouchGuard.ts`), menu de opções que recolhe e avisos no chão legíveis na Baixa. Próximos pacotes combinados: chão e construções; personagens.
+- **Novidade 21, pronta na branch e fora do ar:** cada nível do castelo refaz a muralha inteira e traz um ganho (torres do 6 ao 10, resistência depois), e toda torre mostra a vida (`ConstructionSystem.ts`, `OverlayRenderer.ts`, `HANDOFF.md` seção 4).
 - **Próximo comando:** `node tests/e2e/run.mjs`. **Próximo teste humano:** wave 50 em diante com equipamento forte, escolhendo as três evoluções; conferir se a forma lendária deixa chefe fácil demais.
 - **Vozes pelo HeyGen:** as 106 falas refeitas em português do Brasil pela API, uma voz por personagem (`docs/FALAS.md`).
 
@@ -231,7 +232,7 @@ Encontrado e corrigido:
 | --- | --- |
 | Ajuste de desempenho | medir em um Android intermediário e em um iPhone |
 | Equilíbrio das waves 20 em diante | partidas de pessoas |
-| Publicação da 2.0 | pedido explícito; a produção está em `9fd07db` |
+| Publicação da 2.0 | pedido explícito a cada versão; no ar está a `6d9f505` |
 | Ranking on-line | pronto e desligado; ligar muda a função e o banco compartilhados com o Agenda Emi |
 | Falas e músicas | alguém ouvir, com atenção à pronúncia |
 | Branch `main` | decisão de quem cuida do repositório |
