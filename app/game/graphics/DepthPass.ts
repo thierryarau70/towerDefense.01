@@ -17,7 +17,8 @@ export class DepthPass extends Pass {
   private mBlur: THREE.ShaderMaterial
   private mOut: THREE.ShaderMaterial
 
-  constructor(private cam: THREE.PerspectiveCamera) {
+  /** `taps` é quantas leituras a sombra de contato faz por pixel. */
+  constructor(private cam: THREE.PerspectiveCamera, taps = 12) {
     super()
     const o = { depthBuffer: false, type: THREE.UnsignedByteType }
     this.ao = new THREE.WebGLRenderTarget(1, 1, o)
@@ -36,13 +37,13 @@ void main(){
   vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(d.z) ? u : d));
   float a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832;
   float R = 1.5 - p.z * .006; vec2 sr = R / (-p.z) / uP * .5; float o = 0.;
-  for (int i = 0; i < 12; i++) {
-    float k = (float(i) + .5) / 12.; float t = a + float(i) * 2.39996;
+  for (int i = 0; i < ${taps}; i++) {
+    float k = (float(i) + .5) / ${taps}.; float t = a + float(i) * 2.39996;
     vec3 v = vp(vUv + vec2(cos(t), sin(t)) * sr * sqrt(k)) - p;
     float q = dot(v, v); float f = max(0., 1. - q / (R * R));
     o += f * max(0., dot(v, n) - .03 + p.z * .0009) / (sqrt(q) + .02);
   }
-  gl_FragColor = vec4(vec3(clamp(1. - o / 12. * 2.3, 0., 1.)), 1.);
+  gl_FragColor = vec4(vec3(clamp(1. - o / ${taps}. * 2.3, 0., 1.)), 1.);
 }`,
     })
     this.mBlur = new THREE.ShaderMaterial({
@@ -68,7 +69,8 @@ void main(){
   c.rgb = max(vec3(0.), mix(vec3(l), c.rgb, 1.1));
   c.rgb = mix(c.rgb, c.rgb * c.rgb * 1.6, .1);
   vec2 q = vUv - .5; c.rgb *= 1. - dot(q, q) * mix(.42, .62, uNight);
-  gl_FragColor = c;
+  // a cena grava na transparência a cobertura das folhas: a tela final é sempre opaca
+  gl_FragColor = vec4(c.rgb, 1.);
 }`,
     })
   }

@@ -130,6 +130,8 @@ export class LightingManager {
     const fz = Math.round((focus.z - zoom * 0.12) / g) * g
     this.sun.target.position.set(fx, 0, fz)
     this.sun.position.set(fx + Math.sin(a) * r * Math.cos(el), Math.sin(el) * r, fz + Math.cos(a) * r * Math.cos(el) * 0.75)
+    SHARED.uSun.value.copy(this.sun.position).sub(this.sun.target.position).normalize()
+    SHARED.uSunC.value.copy(this.sun.color).multiplyScalar(this.sun.intensity * 0.32)
     const flick = 0.9 + Math.sin(time * 11) * 0.05 + Math.sin(time * 17.3) * 0.05
     if (this.heroLight) {
       this.heroLight.position.set(hero.x, hero.y + 3.2, hero.z)

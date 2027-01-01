@@ -44,9 +44,7 @@ export function torch(b: MeshBuilder, p: V3, s = 1) {
 }
 
 export function flame(b: MeshBuilder, p: V3, r: number, c = '#ff8a22', c2 = '#ffbf4a') {
-  b.bone(BONE.chama, p)
-  b.cyl(0, r, r * 3.2, 5, { c, c2, glow: 2.6, ao: 0, p: [p[0], p[1] + r * 1.6, p[2]] })
-  b.cyl(0, r * 0.6, r * 2.2, 4, { c: c2, glow: 3, ao: 0, p: [p[0] + r * 0.35, p[1] + r * 1.05, p[2] + r * 0.3] })
+  b.fire(p, r * 1.7, r * 4.7, c, c2)
   b.bone(BONE.corpo)
 }
 

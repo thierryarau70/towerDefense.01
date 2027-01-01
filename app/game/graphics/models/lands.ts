@@ -18,9 +18,10 @@ const ring = (n: number, f: (a: number, i: number) => void, from = 0) => { for (
 /* ------------------------------------------------------------------ flora */
 
 /** Árvores próprias de cada bioma; devolve nulo quando vale a mata comum. */
-export function landTree(flora: MapDef['land']['flora'], kind: number, p: Pal, hi: boolean): BufferGeometry | null {
+export function landTree(flora: MapDef['land']['flora'], kind: number, p: Pal, hi: boolean, lush = 1): BufferGeometry | null {
   if (flora === 'mata') return null
   const b = nature(new MeshBuilder(hi), p)
+  b.lush = lush
   b.bone(BONE.folha, [kind, 0, kind * 1.7])
   ;({ deserto, pantano, lua, ceu, abismo } as const)[flora](b, kind, p, hi)
   return b.build()
@@ -77,8 +78,8 @@ function pantano(b: MeshBuilder, k: number, p: Pal, hi: boolean) {
     const h = 3.2 + k * 0.5
     b.tube([[0, 0, 0], [0.25, h * 0.4, 0.1], [-0.15, h * 0.75, 0], [0.1, h, 0.1]], [0.42, 0.3, 0.24, 0.16], 7, { c: p.trunk, ao: 0.45 })
     ring(4, a => b.tube([[Math.sin(a) * 0.3, 0.4, Math.cos(a) * 0.3], [Math.sin(a) * 0.8, 0.12, Math.cos(a) * 0.8], [Math.sin(a) * 1.1, -0.1, Math.cos(a) * 1.1]], [0.16, 0.1, 0.05], 5, { c: p.trunk }))
-    b.rock(1.5, { c: p.leafA, c2: p.leafB, p: [0, h + 0.5, 0], s: [1.2, 0.55, 1.2], jitter: 0.14, ao: 0.5 }, 0.16)
-    if (hi) b.leaves([0, h + 0.5, 0], [1.9, 0.8, 1.9], 30, 0.4, { c: p.leafB })
+    if (hi) b.crown([0, h + 0.5, 0], [1.85, 0.85, 1.85], 38, 1.2, p.leafA, p.leafB)
+    else b.rock(1.5, { c: p.leafA, c2: p.leafB, p: [0, h + 0.5, 0], s: [1.2, 0.55, 1.2], jitter: 0.14, ao: 0.5 }, 0.16)
     ring(hi ? 11 : 6, (a, i) => {
       const r = 1.1 + (i % 3) * 0.3
       const l = 1.1 + (i % 4) * 0.35
@@ -105,17 +106,17 @@ function lua(b: MeshBuilder, k: number, p: Pal, hi: boolean) {
     // pinheiro escuro, fino e alto
     const h = 6 + k * 0.9
     b.cyl(0.1, 0.26, h * 0.5, 6, { c: p.trunk, p: [0, h * 0.25, 0] })
-    const n = hi ? 6 : 4
-    for (let i = 0; i < n; i++) {
-      const t = i / (n - 1)
+    if (hi) b.fir(1, h + 0.2, 1.65, 9, p.leafA, p.leafB)
+    else for (let i = 0; i < 4; i++) {
+      const t = i / 3
       b.cyl(0.02, 1.35 * (1 - t * 0.75), 1.6, 7, { c: i % 2 ? p.leafA : p.leafB, p: [Math.sin(i * 2) * 0.1, h * 0.24 + t * h * 0.66 + 0.3, Math.cos(i * 2) * 0.1], r: [0.06 * Math.sin(i), i, 0.06 * Math.cos(i)], jitter: 0.12, ao: 0.5 })
     }
   } else if (k <= 4) {
     // árvore de copa violeta com frutos de luar
     const h = 2.8 + (k - 3) * 0.5
     b.tube([[0, 0, 0], [0.2, h * 0.5, 0], [-0.1, h, 0.1]], [0.34, 0.22, 0.16], 7, { c: p.trunk, ao: 0.4 })
-    b.rock(1.35, { c: p.leafB, c2: p.leafC, p: [0, h + 0.8, 0], s: [1.15, 0.85, 1.15], jitter: 0.12, ao: 0.5 }, 0.14)
-    if (hi) b.leaves([0, h + 0.8, 0], [1.55, 1.15, 1.55], 40, 0.36, { c: p.leafC })
+    if (hi) b.crown([0, h + 0.85, 0], [1.6, 1.15, 1.6], 42, 1.15, p.leafB, p.leafC)
+    else b.rock(1.35, { c: p.leafB, c2: p.leafC, p: [0, h + 0.8, 0], s: [1.15, 0.85, 1.15], jitter: 0.12, ao: 0.5 }, 0.14)
     ring(5, (a, i) => b.ball(0.09, { c: '#bfe2ff', glow: 2.2, p: [Math.sin(a) * 1.25, h + 0.1 + (i % 2) * 0.5, Math.cos(a) * 1.25] }, 0))
   } else {
     // cogumelos que brilham
@@ -132,8 +133,11 @@ function ceu(b: MeshBuilder, k: number, p: Pal, hi: boolean) {
     const h = 2.6 + k * 0.45
     b.tube([[0, 0, 0], [0.18, h * 0.5, 0.05], [0, h, 0]], [0.3, 0.2, 0.14], 7, { c: p.trunk, ao: 0.3 })
     const c = [p.leafA, p.leafB, p.leafC][k % 3]!
-    ring(3, (a, i) => b.rock(0.95 - i * 0.08, { c, c2: p.leafC, p: [Math.sin(a) * 0.72, h + 0.45 + i * 0.28, Math.cos(a) * 0.72], jitter: 0.1, ao: 0.35 }, 0.14))
-    if (hi) b.leaves([0, h + 0.75, 0], [1.6, 1.05, 1.6], 50, 0.34, { c: p.leafB })
+    ring(3, (a, i) => {
+      const at: V3 = [Math.sin(a) * 0.72, h + 0.45 + i * 0.28, Math.cos(a) * 0.72]
+      if (hi) b.crown(at, [1.1 - i * 0.07, 0.9, 1.1 - i * 0.07], 20, 1.05, p.leafB, c)
+      else b.rock(0.95 - i * 0.08, { c, c2: p.leafC, p: at, jitter: 0.1, ao: 0.35 }, 0.14)
+    })
   } else if (k === 4) {
     // cristal que flutua sobre a pedra
     b.rock(0.6, { c: p.rock, c2: p.rockTop, p: [0, 0.2, 0], s: [1.2, 0.6, 1.2] })

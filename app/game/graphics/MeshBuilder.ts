@@ -5,7 +5,7 @@ import { SURF } from './materials'
 export const BONE = {
   corpo: 0, cabeca: 1, bracoE: 2, bracoD: 3, pernaE: 4, pernaD: 5, capa: 6, asaE: 7, asaD: 8, roda: 9, catapulta: 10, tronco: 11,
   cauda: 12, canelaE: 14, canelaD: 15, anteE: 16, anteD: 17, escudo: 18, arma: 19,
-  bandeira: 20, folha: 21, giro: 22, chama: 23, torreta: 24, flutua: 25,
+  bandeira: 20, folha: 21, giro: 22, chama: 23, torreta: 24, flutua: 25, fogo: 26,
 } as const
 
 type V3 = [number, number, number]
@@ -26,6 +26,8 @@ export interface PartOpts {
   surf?: number
   /** normais apontando para fora deste centro (folhagem) */
   radial?: V3
+  /** coordenadas de textura por vértice, no lugar das deduzidas da forma */
+  uv?: number[]
 }
 /** Cores com textura conhecida, comuns a construções e adereços. */
 const SURF_OF = new Map<string, number>()
@@ -107,6 +109,9 @@ export class MeshBuilder {
     this.full = level === true
     this.mid = level === 'medio'
   }
+
+  /** quantos cartões de folha usar: com menos, cada um fica maior e a copa mantém o volume */
+  lush = 1
 
   get tris() { return this.pos.length / 9 }
 
@@ -278,7 +283,8 @@ export class MeshBuilder {
         this.pv2.push(this.pivot2[0], this.pivot2[1], this.pivot2[2])
         this.mat.push(o.metal ?? 0, o.glow ?? 0)
         const c = [x, y, z]
-        if (round) {
+        if (o.uv) this.sur.push(o.uv[(i * 3 + q) * 2]!, o.uv[(i * 3 + q) * 2 + 1]!, surf)
+        else if (round) {
           let g = Math.abs(x) + Math.abs(z) < 1e-6 ? a0 : Math.atan2(x, z)
           if (g - a0 > Math.PI) g -= Math.PI * 2
           else if (g - a0 < -Math.PI) g += Math.PI * 2
@@ -332,6 +338,100 @@ export class MeshBuilder {
       a.setXYZ(i, a.getX(i) * f, a.getY(i) * f, a.getZ(i) * f)
     }
     return this.geo(g, o, r)
+  }
+
+  /** Chama viva: um plano que o vertex shader vira para a câmera. `w` é a meia largura. */
+  fire(p: V3, w: number, h: number, c: string, c2: string) {
+    vp.set(p[0], p[1], p[2]).applyMatrix4(this.stack[this.stack.length - 1]!)
+    const at: V3 = [vp.x, vp.y, vp.z]
+    const s = this.stack[this.stack.length - 1]!.getMaxScaleOnAxis()
+    const A = new THREE.Color(c2)
+    const B = new THREE.Color(c)
+    const z = SURF.fogo + ((Math.abs(at[0] * 3.7 + at[2] * 5.1 + at[1]) % 1) * 0.4)
+    for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]] as const) {
+      const k = y ? B : A
+      this.pos.push(...at)
+      this.nor.push(0, 1, 0)
+      this.col.push(k.r, k.g, k.b)
+      this.bon.push(...at, BONE.fogo)
+      this.pv2.push(w * s, h * s, 0)
+      this.mat.push(0, 2.8)
+      this.sur.push(x, y, z)
+    }
+    return this
+  }
+
+  /** Cartão de folhagem com as duas faces; cantos em ordem: base esquerda, base direita, ponta direita, ponta esquerda. */
+  private card(A: V3, B: V3, C: V3, D: V3, o: PartOpts, v0 = 0, v1 = 1) {
+    const uv = [0, v0, 1, v0, 1, v1, 0, v0, 1, v1, 0, v1]
+    this.add([...A, ...B, ...C, ...A, ...C, ...D, ...C, ...B, ...A, ...D, ...C, ...A], { jitter: 0, ao: 0, ...o, uv: [...uv, 1, v1, 1, v0, 0, v0, 0, v1, 1, v1, 0, v0] })
+  }
+
+  /** Copa em camadas: ramos de folhas voltados para fora, mais claros no alto, em volta de um miolo escuro. */
+  crown(c: V3, r: V3, n: number, size: number, low: string, top: string) {
+    const A = new THREE.Color(low)
+    const B = new THREE.Color(top)
+    const k = new THREE.Color()
+    n = Math.max(6, Math.round(n * this.lush))
+    size /= Math.sqrt(this.lush)
+    this.geo(new THREE.IcosahedronGeometry(1, 1), { c: k.copy(A).multiplyScalar(0.45).getHex(), c2: k.copy(A).lerp(B, 0.5).multiplyScalar(0.72).getHex(), p: c, s: [r[0] * 0.74, r[1] * 0.74, r[2] * 0.74], ao: 0.3, surf: SURF.folha }, 1)
+    for (let i = 0; i < n; i++) {
+      const y = 1 - ((i + 0.5) / n) * 1.72
+      const a = i * 2.39996 + this.rnd() * 0.6
+      const q = Math.sqrt(Math.max(0, 1 - y * y))
+      // a folha olha para fora, com um desvio que embaralha a silhueta
+      const d = new THREE.Vector3(Math.sin(a) * q + (this.rnd() - 0.5) * 0.8, y + 0.25 + (this.rnd() - 0.5) * 0.7, Math.cos(a) * q + (this.rnd() - 0.5) * 0.8).normalize()
+      const u = new THREE.Vector3(Math.cos(a), (this.rnd() - 0.5) * 0.8, -Math.sin(a)).cross(d).normalize()
+      const v = new THREE.Vector3().crossVectors(d, u)
+      const f = 0.82 + this.rnd() * 0.18
+      const s = size * (0.8 + this.rnd() * 0.45) * 0.5
+      const p = [c[0] + Math.sin(a) * q * r[0] * f, c[1] + y * r[1] * f, c[2] + Math.cos(a) * q * r[2] * f] as const
+      const at = (x: number, z: number): V3 => [p[0] + (u.x * x + v.x * z) * s, p[1] + (u.y * x + v.y * z) * s, p[2] + (u.z * x + v.z * z) * s]
+      const l = Math.min(1, Math.max(0, (y + 0.75) / 1.6)) * 0.85 + this.rnd() * 0.15
+      k.copy(A).lerp(B, l).multiplyScalar((0.62 + 0.42 * l) * (0.9 + this.rnd() * 0.2))
+      this.card(at(-1, -1), at(1, -1), at(1, 1), at(-1, 1), { c: k.getHex(), surf: SURF.folhagem, radial: [c[0], c[1] - r[1] * 0.45, c[2]] })
+    }
+    return this
+  }
+
+  /** Conífera: andares de galhos caídos em volta do tronco, curtos no alto. */
+  fir(y0: number, y1: number, r: number, tiers: number, low: string, top: string, lean = 0) {
+    const A = new THREE.Color(low)
+    const B = new THREE.Color(top)
+    const k = new THREE.Color()
+    const H = y1 - y0
+    // cada ramo de conífera é estreito: ralear demais abriria vãos entre os andares
+    const lush = Math.max(0.85, this.lush)
+    this.cyl(0.04, r * 0.52, H * 0.96, 9, { c: k.copy(A).multiplyScalar(0.5).getHex(), p: [0, y0 + H * 0.5, 0], ao: 0.3, surf: SURF.folha })
+    for (let i = 0; i < tiers; i++) {
+      const t = i / (tiers - 1)
+      const R = r * (1 - t * 0.8)
+      const y = y0 + H * (0.06 + t * 0.8)
+      const n = Math.round((12 - t * 6) * lush)
+      for (let j = 0; j < n; j++) {
+        const a = (j / n) * 6.283 + i * 0.9 + (this.rnd() - 0.5) * 0.3
+        const L = R * (0.9 + this.rnd() * 0.25)
+        const w = (L * 0.27 + 0.13) / lush
+        const X = Math.sin(a)
+        const Z = Math.cos(a)
+        const up = 0.26 + t * 0.3
+        const drop = L * (0.56 - t * 0.2) + this.rnd() * 0.1
+        const at = (q: number, s: number, h: number): V3 => [X * L * q + Z * w * s + lean * y * 0.02, y + h, Z * L * q - X * w * s]
+        k.copy(A).lerp(B, j % 3 === i % 3 ? 1 : t * 0.5).multiplyScalar(0.82 + this.rnd() * 0.3)
+        const o: PartOpts = { c: k.getHex(), surf: SURF.agulha, radial: [0, y - R * 1.1, 0] }
+        const m = (q: number) => up - (up + drop) * q * q
+        if (t > 0.6) {
+          this.card(at(0, -1, m(0)), at(0, 1, m(0)), at(1, 1, m(1) + 0.06), at(1, -1, m(1) + 0.06), o)
+          continue
+        }
+        // dois trechos: o galho sai do tronco e verga
+        this.card(at(0, -1, m(0)), at(0, 1, m(0)), at(0.55, 1, m(0.55) - 0.04), at(0.55, -1, m(0.55) - 0.04), o, 0, 0.55)
+        this.card(at(0.55, -1, m(0.55) - 0.04), at(0.55, 1, m(0.55) - 0.04), at(1, 1, m(1)), at(1, -1, m(1)), o, 0.55, 1)
+      }
+    }
+    // ponteira
+    for (const a of [0, 1.57]) this.card([-0.2 * Math.cos(a), y1 - 0.55, 0.2 * Math.sin(a)], [0.2 * Math.cos(a), y1 - 0.55, -0.2 * Math.sin(a)], [0.2 * Math.cos(a), y1 + 0.35, -0.2 * Math.sin(a)], [-0.2 * Math.cos(a), y1 + 0.35, 0.2 * Math.sin(a)], { c: k.copy(A).lerp(B, 0.6).getHex(), surf: SURF.agulha, radial: [0, y1 - 1, 0] })
+    return this
   }
 
   /** Folhas soltas na superfície de uma copa: quebram a silhueta lisa. */

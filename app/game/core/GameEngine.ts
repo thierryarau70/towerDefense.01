@@ -6,7 +6,7 @@ import { WORLD_EVENTS } from '../data/worldEvents'
 import { BOSSES } from '../data/enemies'
 import type { BossId, BuildingId, Cost, SkillSlot } from '../data/types'
 import { GameScene } from '../graphics/SceneManager'
-import { guessQuality, QUALITY, type QualityId } from '../graphics/quality'
+import { densityFor, guessQuality, QUALITY, type QualityId } from '../graphics/quality'
 import { Building } from '../entities/Building'
 import type { Unit } from '../entities/Unit'
 import { biomeOf } from '../systems/EraSystem'
@@ -41,6 +41,8 @@ export interface EdgeAlert { id: string; icon: string; tone: string; name: strin
 const MARK_ICON = { general: 'flying-flag', campeao: 'crossed-swords', capitao: 'flying-flag', comboio: 'coins', batedor: 'sheikah-eye', furtivo: 'ghost' } as const
 const MARK_NAME = { general: 'General', campeao: 'Campeão', capitao: 'Capitão', comboio: 'Comboio', batedor: 'Batedor', furtivo: 'Assassino' } as const
 export type PauseReason = 'pausa' | 'painel' | 'cartas' | 'caminho' | 'cena' | 'oculto' | 'contexto' | 'fim' | 'girar' | 'carga'
+/** quanto a resolução sobe de cada vez no Automático */
+const STEP = 0.125
 export interface Diagnostics { fps: number; ms: number; p50: number; p95: number; losses: number; sim: number; calls: number; tris: number; entities: number; queued: number; mem: number; quality: QualityId; scale: number; geometries: number }
 export interface EngineHooks {
   event: (e: GameEvent) => void
@@ -103,6 +105,8 @@ export class GameEngine {
   private times = new Float32Array(240)
   private timeN = 0
   private scale = 1
+  /** até onde a resolução pode subir no Automático; baixa de vez quando o aparelho não aguenta */
+  private top = 1.25
   /** a cena já foi liberada por perda de contexto */
   private gone = false
   private slow = 0
@@ -119,7 +123,8 @@ export class GameEngine {
     this.settings = settings
     this.hooks = hooks
     this.quality = settings.quality === 'auto' ? guessQuality() : settings.quality
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: this.quality !== 'baixa', powerPreference: 'high-performance', stencil: false })
+    // a suavização das bordas é do alvo da cena (SceneManager); a tela só recebe a imagem pronta
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false })
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.02
     this.renderer.shadowMap.type = THREE.PCFShadowMap
@@ -356,7 +361,7 @@ export class GameEngine {
     const p = this.canvas.parentElement ?? this.canvas
     const w = Math.max(1, p.clientWidth)
     const h = Math.max(1, p.clientHeight)
-    const pr = Math.min(window.devicePixelRatio || 1, QUALITY[this.quality].pixelRatio) * this.scale * (this.settings.battery ? 0.75 : 1)
+    const pr = Math.min(window.devicePixelRatio || 1, densityFor(this.quality, w, h, window.devicePixelRatio) * this.scale) * (this.settings.battery ? 0.75 : 1)
     this.renderer.setPixelRatio(pr)
     this.renderer.setSize(w, h, false)
     this.scene?.resize(w, h, pr)
@@ -613,6 +618,8 @@ export class GameEngine {
       this.slow = Math.max(0, this.slow) + 1
       if (this.slow >= 2 || far) {
         this.slow = 0
+        // subiu e não aguentou: não tenta de novo nesta sessão
+        if (this.scale > 1) this.top = this.scale - STEP
         // borrar a tela é o último recurso: antes disso vale descer um nível de qualidade
         const floor = far || this.quality === 'baixa' ? 0.6 : 0.8
         if (this.scale > floor + 0.02) {
@@ -625,9 +632,12 @@ export class GameEngine {
       }
     } else {
       this.slow = Math.max(-6, this.slow - 1)
-      if (this.slow <= -6 && this.scale < 1 && fps > goal + 8) {
+      // com folga, a imagem fica mais nítida que o padrão do nível, até a densidade do aparelho
+      const top = this.settings.battery ? 1 : this.top
+      const sharp = densityFor(this.quality, this.canvas.clientWidth, this.canvas.clientHeight, window.devicePixelRatio) * this.scale >= window.devicePixelRatio
+      if (this.slow <= -6 && this.scale < top && !(this.scale >= 1 && sharp) && fps > Math.min(goal + 8, (this.cap || 60) * 0.94) && this.diag.p95 < 1500 / (this.cap || 60)) {
         this.slow = 0
-        this.scale = Math.min(1, this.scale + 0.08)
+        this.scale = Math.min(this.scale < 1 ? 1 : top, this.scale + STEP)
         this.resize()
       }
     }

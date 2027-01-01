@@ -30,7 +30,8 @@ import { OverlayRenderer } from './OverlayRenderer'
 import { ParticleManager } from './ParticleManager'
 import { QUALITY, type QualityId } from './quality'
 import { StaticField } from './StaticField'
-import { createRiver, createTerrain } from './TerrainGenerator'
+import { createTerrain } from './TerrainGenerator'
+import { WaterRenderer } from './WaterRenderer'
 import { LandRenderer } from './LandRenderer'
 import { FaunaRenderer } from './FaunaRenderer'
 import { ScarRenderer } from './ScarRenderer'
@@ -67,6 +68,7 @@ export class GameScene {
   private fields: StaticField[] = []
   private pois: { p: Poi; mesh: THREE.Mesh; look: string }[] = []
   private land: LandRenderer
+  private water: WaterRenderer
   readonly scars: ScarRenderer
   readonly fauna: FaunaRenderer
   private bridges: THREE.Mesh[] = []
@@ -100,7 +102,9 @@ export class GameScene {
     this.camera = new CameraController()
     this.camera.ground = (x, z) => map.height(x, z)
     this.pools = new LightPools(this.scene)
-    this.mats = createMaterials(quality !== 'baixa')
+    // sem alvo de ponto flutuante não há acabamento de tela nem várias amostras por pixel
+    const post = q.post !== 'nao' && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'))
+    this.mats = createMaterials(quality !== 'baixa', post)
     this.light = new LightingManager(this.scene, map.def, q)
     const env = metalEnv(renderer, map.def)
     this.scene.environment = env.texture
@@ -108,9 +112,9 @@ export class GameScene {
     this.owned.push(env)
 
     const ground = createTerrain(map, Math.min(q.ground, renderer.capabilities.maxTextureSize), q.terrainStep)
-    const river = createRiver(map)
-    this.scene.add(ground, river)
-    for (const m of [ground, river]) this.owned.push(m.geometry, m.material as THREE.Material)
+    this.water = new WaterRenderer(map, this.light.sky.u, quality !== 'baixa')
+    this.scene.add(ground, this.water.mesh)
+    this.owned.push(ground.geometry, ground.material as THREE.Material, this.water)
     this.owned.push((ground.material as THREE.MeshStandardMaterial).map!)
 
     const hi = q.lodNear > 0
@@ -123,7 +127,7 @@ export class GameScene {
     for (let k = 0; k < 6; k++) {
       const list = map.trees.filter(t => t.kind === k)
       if (!list.length) continue
-      const f = new StaticField(this.scene, landTree(map.def.land.flora, k, map.def.palette, hi) ?? treeGeo(k, map.def.palette, hi), this.mats, list.length, 10, shadow)
+      const f = new StaticField(this.scene, landTree(map.def.land.flora, k, map.def.palette, hi, q.lush) ?? treeGeo(k, map.def.palette, hi, q.lush), this.mats, list.length, 10, shadow)
       list.forEach((t, i) => {
         f.add(M.compose(P.set(t.x, map.groundHeight(t.x, t.z) - 0.1, t.z), Q.setFromAxisAngle(up, t.rot), S.set(t.s, t.s * (0.92 + (t.rot % 1) * 0.2), t.s)))
         this.treeAt[map.trees.indexOf(t)] = [f, i]
@@ -170,14 +174,20 @@ export class GameScene {
     this.refreshHero()
     this.camera.snapTo(world.hero.x, map.height(world.hero.x, world.hero.z), world.hero.z)
 
-    if (q.bloom) {
+    if (post) {
+      const light = q.post === 'leve'
       const size = renderer.getSize(new THREE.Vector2())
       const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType) })
       this.composer = new EffectComposer(renderer, rt)
       this.composer.addPass(new RenderPass(this.scene, this.camera.cam))
-      this.depth = new DepthPass(this.camera.cam)
+      this.depth = new DepthPass(this.camera.cam, light ? 7 : 12)
       this.composer.addPass(this.depth)
       this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.38, 0.55, 0.92)
+      if (light) {
+        // o brilho é borrado de qualquer jeito: metade do tamanho custa um quarto
+        const size = this.bloom.setSize.bind(this.bloom)
+        this.bloom.setSize = (w, h) => size(w / 2, h / 2)
+      }
       this.composer.addPass(this.bloom)
       this.composer.addPass(new OutputPass())
     }
@@ -240,7 +250,7 @@ export class GameScene {
     const M = new THREE.Matrix4()
     const Q = new THREE.Quaternion()
     const up = new THREE.Vector3(0, 1, 0)
-    const geos = [bushGeo(map.def.palette, 0), bushGeo(map.def.palette, 1), clutterGeo(0, map.def.palette), clutterGeo(1, map.def.palette), clutterGeo(1, map.def.palette)]
+    const geos = [bushGeo(map.def.palette, 0, this.q.lush), bushGeo(map.def.palette, 1, this.q.lush), clutterGeo(0, map.def.palette), clutterGeo(1, map.def.palette), clutterGeo(1, map.def.palette)]
     const per = 380
     const fs = geos.map((g, i) => new StaticField(this.scene, g, this.mats, per, 1.5, this.q.shadow > 0 && i < 3, 70))
     fs.forEach((f) => {
@@ -289,7 +299,6 @@ export class GameScene {
     if (this.composer) {
       this.composer.setPixelRatio(pr)
       this.composer.setSize(w, h)
-      this.bloom!.resolution.set((w * pr) / 2, (h * pr) / 2)
     }
   }
 
@@ -415,6 +424,7 @@ export class GameScene {
     this.pools.update(w, ev?.id === 'mercador' ? { x: ev.x, z: ev.z, r: 6 } : null)
     this.weather.update(dt, tg)
     this.land.update(dt)
+    if (w.map.shallow) this.water.stir([w.hero, ...w.enemies, ...w.soldiers])
     this.scars.update(dt, tg.x, tg.z, view)
     this.fauna.update(dt, tg.x, tg.z, this.menu ? 120 : view)
     this.burn()
@@ -482,7 +492,7 @@ export class GameScene {
         const on = poiActive(w, p)
         if (p.kind === 'bau') mesh.visible = on
         else if (p.kind === 'santuario' && on) this.particles.ember(p.x, mesh.position.y + 1.6, p.z, 'gelo')
-        else if (p.kind === 'acampamento') this.particles.smoke(p.x, mesh.position.y + 1, p.z, 0.8)
+        else if (p.kind === 'acampamento') { this.particles.smoke(p.x, mesh.position.y + 1, p.z, 0.8); this.particles.ember(p.x, mesh.position.y + 0.7, p.z, 'fogo') }
         else if ((p.kind === 'fogueira' || p.kind === 'forja') && on) this.particles.smoke(p.x, mesh.position.y + 2, p.z, 0.8)
         else if (p.kind === 'altar' && on) this.particles.ember(p.x, mesh.position.y + 1.8, p.z, 'fogo')
         else if (p.kind === 'templo' && on) this.particles.ember(p.x, mesh.position.y + 1.8, p.z, 'sagrado')

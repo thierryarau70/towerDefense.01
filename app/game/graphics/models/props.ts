@@ -17,55 +17,47 @@ registerSurfaces(SURF.pano, '#6f2a28', '#8d7a4e')
 const nature = (b: MeshBuilder, p: MapDef['palette']) => b.reg(SURF.folha, p.leafA, p.leafB, p.leafC).reg(SURF.casca, p.trunk).reg(SURF.rocha, p.rock, p.rockTop)
 
 /** Seis variações de árvore; 0-2 coníferas, 3-4 folhosas, 5 seca/bétula. */
-export function treeGeo(kind: number, p: MapDef['palette'], hi: boolean): BufferGeometry {
+export function treeGeo(kind: number, p: MapDef['palette'], hi: boolean, lush = 1): BufferGeometry {
   const b = new MeshBuilder(hi)
+  b.lush = lush
   nature(b, p)
   const leaf = [p.leafA, p.leafB, p.leafC]
   b.bone(BONE.folha, [kind, 0, kind * 1.7])
+  // raízes e galhos dão peso ao tronco
+  const roots = (r: number, n: number) => { for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + kind; b.tube([[Math.sin(a) * r * 0.5, 0.42, Math.cos(a) * r * 0.5], [Math.sin(a) * r * 1.5, 0.12, Math.cos(a) * r * 1.5], [Math.sin(a) * r * 2.3, -0.08, Math.cos(a) * r * 2.3]], [r * 0.55, r * 0.4, r * 0.12], 5, { c: p.trunk }) } }
   if (kind <= 2) {
     const h = 4.6 + kind * 0.7
     b.cyl(0.1, 0.24, h * 0.5, 6, { c: p.trunk, p: [0, h * 0.25, 0] })
-    const n = hi ? 4 + (kind % 2) : 3
-    for (let i = 0; i < n; i++) {
-      const t = i / (n - 1)
-      const r = 1.65 * (1 - t * 0.72)
-      b.cyl(0.02, r, 1.7 - t * 0.35, 8, { c: leaf[0]!, c2: i % 2 ? leaf[1] : leaf[0], p: [Math.sin(i * 2) * 0.08, h * 0.3 + t * h * 0.58 + 0.35, Math.cos(i * 2) * 0.08], r: [0.05 * Math.sin(i), i * 0.7, 0.05 * Math.cos(i)], jitter: 0.14, ao: 0.45 })
-      if (hi) {
-        const y = h * 0.3 + t * h * 0.58 + 0.35 - (1.7 - t * 0.35) / 2
-        const q = 11 - i
-        for (let j = 0; j < q; j++) {
-          const a = (j / q) * 6.283 + i * 0.6
-          const w = 0.2 + r * 0.12
-          const X = Math.sin(a)
-          const Z = Math.cos(a)
-          const A = [X * r * 0.7 - Z * w, y + 0.32, Z * r * 0.7 + X * w]
-          const B = [X * r * 1.22, y - 0.16, Z * r * 1.22]
-          const C = [X * r * 0.7 + Z * w, y + 0.32, Z * r * 0.7 - X * w]
-          b.add([...A, ...B, ...C, ...C, ...B, ...A], { c: leaf[i % 2]!, ao: 0.3, jitter: 0.16, radial: [0, y - 0.6, 0] })
-        }
-      }
+    if (hi) {
+      roots(0.2, 4)
+      b.fir(0.75, h + 0.3, 1.95, 7 + (kind % 2), leaf[0]!, leaf[1]!)
+    } else for (let i = 0; i < 3; i++) {
+      const t = i / 2
+      b.cyl(0.02, 1.65 * (1 - t * 0.72), 1.7 - t * 0.35, 8, { c: leaf[0]!, c2: i % 2 ? leaf[1] : leaf[0], p: [0, h * 0.3 + t * h * 0.58 + 0.35, 0], r: [0, i * 0.7, 0], jitter: 0.14, ao: 0.45 })
     }
   } else if (kind <= 4) {
     const h = 2.5 + (kind - 3) * 0.4
-    b.cyl(0.17, 0.31, h, 7, { c: p.trunk, p: [0, h / 2, 0] })
-    b.cyl(0.07, 0.13, 1.3, 5, { c: p.trunk, p: [0.42, h * 0.85, 0.1], r: [0, 0, -0.75] })
-    b.cyl(0.07, 0.12, 1.1, 5, { c: p.trunk, p: [-0.35, h * 0.9, -0.1], r: [0.2, 0, 0.7] })
     const c = kind === 3 ? leaf[1]! : leaf[2]!
-    b.rock(1.32, { c, p: [0, h + 0.95, 0], jitter: 0.14, ao: 0.45, s: [1.1, 0.92, 1.1] }, 0.12)
-    b.rock(0.92, { c: leaf[1]!, p: [0.95, h + 0.4, 0.35], jitter: 0.14, ao: 0.45 }, 0.14)
-    b.rock(0.86, { c: leaf[0]!, p: [-0.85, h + 0.5, -0.3], jitter: 0.14, ao: 0.45 }, 0.14)
     if (hi) {
-      b.rock(0.72, { c, p: [-0.2, h + 0.5, 0.95], jitter: 0.14, ao: 0.4 }, 0.14)
-    }
-    if (hi) {
-      b.leaves([0, h + 0.95, 0], [1.42, 1.18, 1.42], 46, 0.42, { c })
-      b.leaves([0.95, h + 0.4, 0.35], [0.9, 0.9, 0.9], 20, 0.36, { c: leaf[1]! })
-      b.leaves([-0.85, h + 0.5, -0.3], [0.84, 0.84, 0.84], 20, 0.36, { c: leaf[0]! })
+      roots(0.3, 5)
+      b.tube([[0, 0, 0], [0.06, h * 0.4, 0.05], [-0.05, h * 0.75, -0.03], [0.05, h + 0.7, 0]], [0.33, 0.24, 0.19, 0.1], 8, { c: p.trunk, ao: 0.35 })
+      b.tube([[0, h * 0.62, 0], [0.5, h * 0.86, 0.15], [0.95, h + 0.35, 0.35]], [0.14, 0.1, 0.05], 6, { c: p.trunk })
+      b.tube([[0, h * 0.7, 0], [-0.45, h * 0.92, -0.16], [-0.85, h + 0.4, -0.3]], [0.13, 0.09, 0.05], 6, { c: p.trunk })
+      b.crown([0, h + 1.1, 0], [1.45, 1.15, 1.45], 30, 1.25, leaf[0]!, c)
+      b.crown([1, h + 0.45, 0.4], [0.92, 0.78, 0.92], 14, 1, leaf[0]!, c)
+      b.crown([-0.92, h + 0.55, -0.35], [0.9, 0.78, 0.9], 14, 1, leaf[0]!, leaf[1]!)
+      b.crown([-0.15, h + 0.5, 1], [0.78, 0.68, 0.78], 11, 0.95, leaf[0]!, c)
+    } else {
+      b.cyl(0.17, 0.31, h, 7, { c: p.trunk, p: [0, h / 2, 0] })
+      b.rock(1.32, { c, p: [0, h + 0.95, 0], jitter: 0.14, ao: 0.45, s: [1.1, 0.92, 1.1] }, 0.12)
+      b.rock(0.92, { c: leaf[1]!, p: [0.95, h + 0.4, 0.35], jitter: 0.14, ao: 0.45 }, 0.14)
+      b.rock(0.86, { c: leaf[0]!, p: [-0.85, h + 0.5, -0.3], jitter: 0.14, ao: 0.45 }, 0.14)
     }
   } else {
     b.cyl(0.08, 0.22, 3.4, 6, { c: p.trunk, p: [0, 1.7, 0], r: [0.05, 0, 0.06] })
     for (let i = 0; i < 6; i++) b.cyl(0.02, 0.07, 1.25 - i * 0.1, 4, { c: p.trunk, p: [Math.sin(i * 2.1) * 0.42, 1.6 + i * 0.32, Math.cos(i * 2.1) * 0.42], r: [Math.cos(i * 2.1) * 0.95, 0, -Math.sin(i * 2.1) * 0.95] })
-    for (let i = 0; i < 3; i++) b.rock(0.55 - i * 0.08, { c: leaf[2]!, p: [Math.sin(i * 2.4) * 0.6, 2.9 + i * 0.35, Math.cos(i * 2.4) * 0.6], jitter: 0.15 }, 0.2)
+    if (hi) for (let i = 0; i < 4; i++) b.crown([Math.sin(i * 2.1) * 0.75, 2.5 + i * 0.36, Math.cos(i * 2.1) * 0.75], [0.62 - i * 0.05, 0.46, 0.62 - i * 0.05], 9, 0.8, leaf[1]!, leaf[2]!)
+    else for (let i = 0; i < 3; i++) b.rock(0.55 - i * 0.08, { c: leaf[2]!, p: [Math.sin(i * 2.4) * 0.6, 2.9 + i * 0.35, Math.cos(i * 2.4) * 0.6], jitter: 0.15 }, 0.2)
   }
   return b.build()
 }
@@ -103,14 +95,15 @@ export function grassGeo(p: MapDef['palette']): BufferGeometry {
   return g
 }
 
-export function bushGeo(p: MapDef['palette'], k: number): BufferGeometry {
+export function bushGeo(p: MapDef['palette'], k: number, lush = 1): BufferGeometry {
   const b = nature(new MeshBuilder(true), p)
+  b.lush = lush
   b.bone(BONE.folha, [k, 0, 0])
-  const n = 3 + k
+  const n = 2 + k
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * 6.28
-    b.rock(0.42 + (i % 2) * 0.12, { c: [p.leafA, p.leafB, p.leafC][(i + k) % 3]!, p: [Math.sin(a) * 0.45, 0.32 + (i % 2) * 0.14, Math.cos(a) * 0.45], jitter: 0.14, ao: 0.5 }, 0.16)
-    b.leaves([Math.sin(a) * 0.45, 0.32, Math.cos(a) * 0.45], [0.42, 0.42, 0.42], 9, 0.24, { c: [p.leafA, p.leafB, p.leafC][(i + k) % 3]! })
+    const a = (i / n) * 6.28 + k
+    const r = 0.52 + (i % 2) * 0.1
+    b.crown([Math.sin(a) * 0.42, 0.34 + (i % 2) * 0.12, Math.cos(a) * 0.42], [r, r * 0.85, r], 9, 0.72, p.leafA, [p.leafB, p.leafC, p.leafB][(i + k) % 3]!)
   }
   if (k === 1) for (let i = 0; i < 6; i++) b.ball(0.06, { c: '#c8323a', glow: 0.2, p: [Math.sin(i) * 0.7, 0.55 + (i % 3) * 0.12, Math.cos(i) * 0.7] }, 0)
   return b.build()

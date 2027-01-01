@@ -48,6 +48,15 @@ Em Aparência o jogador troca reino, herói liberado e céu, para a câmera e de
 
 O rio agora escurece à noite; antes ficava claro como de dia.
 
+## Mundo: folhas, água, fogo e transparência
+
+Tudo continua gerado por código, sem modelo ou textura baixada.
+
+- **Folhas** (`graphics/foliage.ts`): um desenho de 512 × 256 com ramo de folha larga e ramo de agulhas. `MeshBuilder.crown` e `fir` montam as copas com cartões desse desenho em volta de um miolo escuro. Contra o sol a folha acende. Na Média há menos ramos, cada um maior (`lush`); a Baixa usa as copas antigas, de poucos lados.
+- **Água** (`graphics/WaterRenderer.ts`): cada ponto sabe a profundidade. Perto da margem aparece o fundo; longe, a cor da terra e o reflexo do céu. Sete tipos: água, gelo, lava, areia, lodo, nuvem e vazio. Ondas em volta de quem pisa só existem em areia e lodo, porque nos outros mapas ninguém entra no rio.
+- **Fogo** (`MeshBuilder.fire`): chama que olha para a câmera e muda de forma por ruído. A luz no chão vem de `LightPools.ts`.
+- **Transparência** (`EB_OCCLUDE` em `graphics/materials.ts`): some o que fica entre a câmera e o herói. A folhagem some até encostar nele; construção e gente param 5% antes, para não apagar quem luta ao lado. Com acabamento de tela a passagem é lisa; na Baixa é pontilhada.
+
 ## Avisos de ataque
 
 Todo aviso tem borda acesa e um contorno escuro por dentro, para aparecer em qualquer chão, e nunca fica abaixo da superfície do rio.
@@ -56,7 +65,7 @@ Medição automática (`node scripts/sinais.mjs todos baixa`), qualidade baixa, 
 
 | | pior caso |
 | --- | --- |
-| Diferença de cor (Lab, mediana da borda) | 53, gelo à noite no Reino Celestial |
-| Contraste claro/escuro dentro da borda | 4,1:1, sombra |
+| Diferença de cor (Lab, mediana da borda) | 43, gelo à noite na Fronteira Gélida |
+| Contraste claro/escuro dentro da borda | 4,0:1, sombra |
 
 São números de tela, não de percepção: falta confirmar com pessoas, em celular de verdade e sob sol.

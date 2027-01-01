@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { foliageAtlas } from './foliage'
 
 /** Uniformes compartilhados por todos os materiais do jogo. */
 export const SHARED = {
@@ -16,10 +17,14 @@ export const SHARED = {
   uYard: { value: 11 },
   /** cobertura da era sobre chão e folhagem: cor e quanto cobre */
   uEra: { value: new THREE.Vector4(1, 1, 1, 0) },
+  /** direção de onde vem a luz principal e a cor dela, para o que deixa luz passar */
+  uSun: { value: new THREE.Vector3(0, 1, 0) },
+  uSunC: { value: new THREE.Color(1, 1, 1) },
+  uLeaf: { value: null as THREE.Texture | null },
 }
 
 /** Superfícies com textura procedural (o terceiro componente de `aSurf`). */
-export const SURF = { liso: 0, pedra: 1, madeira: 2, pano: 3, telha: 4, palha: 5, folha: 6, rocha: 7, couro: 8, metal: 9, malha: 10, casca: 11, pele: 12, erva: 13 } as const
+export const SURF = { liso: 0, pedra: 1, madeira: 2, pano: 3, telha: 4, palha: 5, folha: 6, rocha: 7, couro: 8, metal: 9, malha: 10, casca: 11, pele: 12, erva: 13, folhagem: 14, agulha: 15, fogo: 16 } as const
 
 /** Ruídos e superfícies usados por modelos e pelo terreno. */
 export const NOISE = /* glsl */`
@@ -146,6 +151,20 @@ void ebPose(inout vec3 p, inout vec3 n){
     else if (id < 24.5) { ebRotY(p, n, pv, iAnim.x); p.xz -= vec2(sin(iAnim.x), cos(iAnim.x)) * iAnim.z * iAnim.z * .28; }
 #endif
     else if (id < 25.5) { p.y += sin(uTime*2. + pv.x*3.) * .1; }
+    else {
+      /* chama: um plano que encara a câmera, erguido mesmo quando vista de cima. aPivot2 traz a meia largura e a altura */
+      mat4 mw = modelMatrix;
+#ifdef USE_INSTANCING
+      mw = modelMatrix * instanceMatrix;
+#endif
+      vec3 cr = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), cu = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+      vec3 wu = normalize(vec3(0., 1., 0.) + cu * .7) * length(mw[0].xyz);
+      mat3 im = transpose(mat3(mw)) / dot(mw[0].xyz, mw[0].xyz);
+      float h = aSurf.y; float ph = pv.x * 7. + pv.z * 5.;
+      float lean = (sin(uTime*3.1 + ph) * .1 + sin(uTime*7.3 + ph*2.) * .05) * h * uWind;
+      p = pv + im * (cr * length(mw[0].xyz)) * (aSurf.x + lean) * aPivot2.x + im * wu * (h - .1) * aPivot2.y;
+      n = im * normalize(vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]));
+    }
     return;
   }
 #if defined(EB_ANIM) && !defined(EB_STATIC)
@@ -294,6 +313,9 @@ uniform vec3 uRim;
 uniform float uCloud;
 uniform float uTime;
 uniform vec4 uEra;
+uniform vec3 uSun;
+uniform vec3 uSunC;
+uniform sampler2D uLeaf;
 varying vec3 vSurf;
 #ifdef EB_ANIM
 varying vec4 vFx;
@@ -301,12 +323,34 @@ varying vec4 vFx;
 ${NOISE}
 ${SURF_FN}
 float ebDither(vec2 c){ return fract(52.9829189 * fract(dot(floor(c), vec2(.06711056, .00583715)))); }
+/* o que não é sólido: recorte da folha e forma da chama. x = cobertura, y = tom da folha ou miolo da chama */
+vec2 eCut(vec3 s){
+  if (s.z < 13.5) return vec2(1.);
+  if (s.z < 15.5) {
+    vec2 uv = vec2((clamp(s.x, .002, .998) + (s.z > 14.5 ? 1. : 0.)) * .5, s.y);
+    vec2 t = texture2D(uLeaf, uv).rg;
+    /* ao encolher, a máscara média cai e a copa ficaria rala: a compensação mantém o volume de longe */
+    float lod = max(0., log2(max(length(dFdx(s.xy)), length(dFdy(s.xy))) * 256.));
+    return vec2(smoothstep(.34, .62, t.y * (1. + lod * (s.z > 14.5 ? .2 : .3))), t.x);
+  }
+  float ph = fract(s.z) * 40.; float x = s.x, y = s.y;
+  float a = eN(vec2(x*1.7 + ph, y*2.3 - uTime*2.7)), b = eN(vec2(x*4.3 - ph, y*4.6 - uTime*4.9));
+  x += (a - .5) * (.25 + y) * .95;
+  float w = .74 * pow(max(0., 1. - y), .72) * smoothstep(-.06, .2, y + .04);
+  float f = 1. - abs(x) / max(.001, w) - (b - .35) * (.25 + y*1.15);
+  return vec2(smoothstep(.0, .16, f), smoothstep(.15, .85, f - y*.35));
+}
 `
 
-interface PatchOpts { anim?: boolean; occlude?: boolean; depth?: boolean; fixed?: boolean; detail?: boolean }
+interface PatchOpts { soft?: boolean; anim?: boolean; occlude?: boolean; depth?: boolean; fixed?: boolean; detail?: boolean }
 
-function patch(m: THREE.Material, { anim = false, occlude = false, depth = false, fixed = false, detail = false }: PatchOpts) {
+function patch(m: THREE.Material, { anim = false, occlude = false, depth = false, fixed = false, detail = false, soft = false }: PatchOpts) {
   m.defines = { ...(m.defines ?? {}) }
+  // transparência pela cobertura das amostras: bordas e sumiços lisos, sem ordenar nada
+  if (soft) {
+    m.defines.EB_SOFT = 1
+    m.alphaToCoverage = true
+  }
   if (anim) m.defines.EB_ANIM = 1
   // construções compartilham os lotes animados, mas o corpo delas nunca se mexe
   if (fixed) m.defines.EB_STATIC = 1
@@ -338,11 +382,20 @@ vWorldP = (modelMatrix * wp).xyz; }`)
     }
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_PARS}`)
     const cut = /* glsl */`
+vec2 ebC = eCut(vSurf); float ebA = ebC.x;
 #ifdef EB_ANIM
-if (vFx.z > 0. && ebDither(gl_FragCoord.xy) < vFx.z) discard;
+ebA *= 1. - clamp(vFx.z, 0., 1.);
+#endif`
+    const done = /* glsl */`
+#ifdef EB_SOFT
+/* o pontilhado só preenche o intervalo entre um degrau de cobertura e o seguinte */
+if (ebA < .999) { ebA += (ebDither(gl_FragCoord.xy) - .5) * .24; if (ebA < .1) discard; }
+diffuseColor.a = clamp(ebA, 0., 1.);
+#else
+if (ebA < .999 && ebA <= (vSurf.z > 13.5 ? .5 + (ebDither(gl_FragCoord.xy) - .5) * .5 : ebDither(gl_FragCoord.xy))) discard;
 #endif`
     if (depth) {
-      s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${cut}`)
+      s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${cut}\nif (vSurf.z > 15.5 || ebA < .5 + (ebDither(gl_FragCoord.xy) - .5) * .6) discard;`)
       return
     }
     s.fragmentShader = s.fragmentShader
@@ -352,17 +405,22 @@ ${cut}
 if (uOcc > .5) {
   vec3 ab = uHero - cameraPosition; vec3 ap = vWorldP - cameraPosition;
   float t = dot(ap, ab) / dot(ab, ab);
-  if (t < .95) { float d = length(ap - ab * t); float k = 1. - smoothstep(1.6 * uOccR, 3.4 * uOccR, d); if (vWorldP.y > uHero.y - .4 && ebDither(gl_FragCoord.xy) < k * (uOccR > 1.5 ? 1.02 : .82)) discard; }
+  /* a folhagem some até encostar no herói; gente e construção param antes, para não apagar quem luta ao lado */
+  bool lf = abs(vSurf.z - 6.) < .5 || (vSurf.z > 13.5 && vSurf.z < 15.5);
+  if (lf ? (1. - t) * length(ab) > .25 : t < .95) { float d = length(ap - ab * t); float k = 1. - smoothstep(1.6 * uOccR, 3.4 * uOccR, d); if (vWorldP.y > uHero.y - .4) ebA *= 1. - k * (uOccR > 1.5 || lf ? 1. : .86); }
 }
-#endif`)
+#endif
+${done}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 float ebTone = 1.; float ebH = 0.;
 #ifdef EB_DETAIL
 ePx = max(length(dFdx(vSurf.xy)), length(dFdy(vSurf.xy)));
-if (vMat.y < .3) ebH = eSurf(floor(vSurf.z + .5), vSurf.xy, ebTone);
+if (vSurf.z > 13.5) ebH = 0.; else if (vMat.y < .3) ebH = eSurf(floor(vSurf.z + .5), vSurf.xy, ebTone);
 #endif
+if (vSurf.z > 15.5) diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1., .62, .42), min(vec3(1.3), diffuseColor.rgb + vec3(.3, .3, .14)), ebC.y);
+else if (vSurf.z > 13.5) ebTone = (vSurf.z > 14.5 ? .3 : .42) + ebC.y * (vSurf.z > 14.5 ? .9 : .86);
 diffuseColor.rgb *= ebTone * (1. - uCloud * eCloud(vWorldP.xz, uTime));
-if (uEra.a > .01 && (abs(vSurf.z - 6.) < .5 || vSurf.z > 12.5)) { float l = dot(diffuseColor.rgb, vec3(.3,.6,.1)); diffuseColor.rgb = mix(diffuseColor.rgb, uEra.rgb * (.45 + l * 2.2), uEra.a * (.55 + .45 * eN(vWorldP.xz * .35 + vWorldP.y))); }
+if (uEra.a > .01 && (abs(vSurf.z - 6.) < .5 || (vSurf.z > 12.5 && vSurf.z < 15.5))) { float l = dot(diffuseColor.rgb, vec3(.3,.6,.1)); diffuseColor.rgb = mix(diffuseColor.rgb, uEra.rgb * (.45 + l * 2.2), uEra.a * (.55 + .45 * eN(vWorldP.xz * .35 + vWorldP.y))); }
 #ifdef EB_STATIC
 /* construção ferida: fuligem subindo da base e rachaduras que se abrem conforme a vida cai */
 if (vFx.y > .12) {
@@ -386,13 +444,15 @@ normal = eBump(normal, -vViewPosition, ebH, eRelief());
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 /* brilho forte é comprimido: fogo e cristal mantêm a cor em vez de estourar em branco */
 { float gl = vMat.y < 1. ? vMat.y * (1. + uNight * .8) : 1. + (vMat.y - 1.) * .22 + uNight * .15; totalEmissiveRadiance += diffuseColor.rgb * gl; if (vMat.y >= 1.) diffuseColor.rgb *= .25; }
-{ float rim = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.); totalEmissiveRadiance += (diffuseColor.rgb * .8 + .06) * uRim * rim * rim * rim * (.55 + .45 * step(0., normal.y)); }
+{ float rim = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.); totalEmissiveRadiance += (diffuseColor.rgb * .8 + .06) * uRim * rim * rim * rim * (vSurf.z > 13.5 ? .3 : 1.) * (.55 + .45 * step(0., normal.y)); }
+/* contra a luz, a folha acende por dentro */
+if (vSurf.z > 12.5 && vSurf.z < 15.5) { vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float back = max(0., .45 - dot(normal, sv)) * (.35 + .65 * pow(max(0., dot(-sv, normalize(vViewPosition))) , 2.)); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.15, 1.1, .55) * uSunC * back * .16; }
 #ifdef EB_ANIM
 totalEmissiveRadiance += vec3(1., .55, .4) * vFx.x * .75;
 if (vFx.w > 0.) totalEmissiveRadiance += (vFx.w > 2.5 ? vec3(.12,.3,.7) : vFx.w > 1.5 ? vec3(.7,.05,.03) : vec3(.05,.5,.12)) * .7;
 #endif`)
   }
-  m.customProgramCacheKey = () => `eb-${anim}-${occlude}-${depth}-${fixed}-${detail}`
+  m.customProgramCacheKey = () => `eb-${anim}-${occlude}-${depth}-${fixed}-${detail}-${soft}`
 }
 
 export interface MaterialSet {
@@ -402,11 +462,15 @@ export interface MaterialSet {
   unitDepth: THREE.MeshDepthMaterial; buildingDepth: THREE.MeshDepthMaterial; propDepth: THREE.MeshDepthMaterial
 }
 
-/** `detail` liga as texturas procedurais e o relevo (desligado na qualidade baixa). */
-export function createMaterials(detail: boolean): MaterialSet {
+/**
+ * `detail` liga as texturas procedurais e o relevo (desligado na qualidade baixa).
+ * `soft` exige um alvo com várias amostras por pixel; sem ele, a transparência é pontilhada.
+ */
+export function createMaterials(detail: boolean, soft = false): MaterialSet {
+  SHARED.uLeaf.value = foliageAtlas()
   const std = (o: PatchOpts) => {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 })
-    patch(m, { ...o, detail })
+    patch(m, { ...o, detail, soft })
     return m
   }
   const depth = (o: PatchOpts) => {

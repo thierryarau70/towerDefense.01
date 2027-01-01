@@ -2,6 +2,15 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 20, title: 'O mundo ganhou vida', items: [
+      ['forest', 'Árvores com folhas', 'Copas em camadas, galhos, raízes e pinheiros com ramos, em todos os mapas. Contra o sol, a luz atravessa as folhas.'],
+      ['ice-cube', 'Água de verdade', 'O fundo aparece perto da margem, a água reflete o céu e recebe sombra. Cada terra tem a sua: gelo rachado, lava, lodo, areia movediça, nuvens e vazio. Na areia e no lodo, quem pisa deixa ondas.'],
+      ['campfire', 'Fogo que dança', 'Tochas e fogueiras têm chama animada e brasas, e a luz treme no chão à noite.'],
+      ['visored-helm', 'Nada esconde seu herói', 'Árvores, tendas e telhados ficam transparentes aos poucos, só onde cobrem o herói.'],
+      ['falling-leaf', 'Imagem mais nítida no celular', 'A qualidade Média ganhou sombra de contato e brilho, e desenha mais detalhe na tela. No Automático, a nitidez sobe quando o aparelho aguenta.'],
+    ],
+  },
+  {
     id: 19, title: 'De três para dezoito classes', items: [
       ['laurel-crown', 'Mais três evoluções na partida', 'Depois do caminho, o herói evolui de novo nos níveis 24, 40 e 60: classe avançada, classe mestre e classe lendária. São 60 classes novas, 15 para cada herói.'],
       ['magic-swirl', 'Cada classe joga diferente', 'Explosões ao eliminar, lobos e esqueletos que aparecem na luta, chão em chamas, escudos para a tropa. O herói também muda de roupa, arma e tamanho.'],

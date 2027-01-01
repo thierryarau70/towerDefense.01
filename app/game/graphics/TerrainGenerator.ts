@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import { makeNoise, Rng } from '../core/math'
 import { EXT, type WorldMap } from '../core/WorldMap'
-import { RIVER_Y } from './Decals'
 import { NOISE, SHARED } from './materials'
+import { REACH } from './WaterRenderer'
 
 /** Pinta o chão (grama, estradas, margens, clareiras) em um canvas: barato e com aparência ilustrada. */
 function paintGround(map: WorldMap, size: number): THREE.CanvasTexture {
@@ -200,125 +200,4 @@ normal = eBump(normal, -vViewPosition, gH, eRelief());
   mesh.renderOrder = -10
   mesh.matrixAutoUpdate = false
   return mesh
-}
-
-/** os rios podem cruzar o mapa na diagonal */
-const REACH = EXT * 1.45
-/** Faixa de água (ou gelo, ou lava) acompanhando o leito do rio. */
-export function createRiver(map: WorldMap) {
-  const reach = map.def.shape ? REACH : EXT
-  const seg = Math.round(reach * 0.804)
-  const w = 7
-  const pos: number[] = []
-  const uv: number[] = []
-  const idx: number[] = []
-  map.rivers.forEach((_, n) => {
-    const at = pos.length / 3
-    for (let i = 0; i <= seg; i++) {
-      const u = -reach + (i / seg) * reach * 2
-      const q = map.riverPoint(n, u)
-      for (const k of [-1, 1]) {
-        pos.push(q.x + q.nx * w * k, RIVER_Y, q.z + q.nz * w * k)
-        uv.push(u, k)
-      }
-      if (i < seg) {
-        const a = at + i * 2
-        idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3)
-      }
-    }
-  })
-  // lagos: discos em anéis, com a borda no mesmo lugar do desenho da água do rio
-  for (const l of map.lakes) {
-    const at = pos.length / 3
-    const N = 40
-    const rings = [0, 0.5, 0.8, 1]
-    for (const k of rings) for (let i = 0; i <= N; i++) {
-      const a = (i / N) * Math.PI * 2
-      const r = k * (l.r + 3.4)
-      pos.push(l.x + Math.cos(a) * r, RIVER_Y, l.z + Math.sin(a) * r)
-      // acima de 1,5 o desenho da água usa a posição no chão, e não o comprimento do rio
-      uv.push(0, k + 2)
-    }
-    for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < N; i++) {
-      const a = at + k * (N + 1) + i
-      const b = a + N + 1
-      idx.push(a, a + 1, b, b, a + 1, b + 1)
-    }
-  }
-  const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-  geo.setIndex(idx)
-  const kind = { agua: 0, gelo: 1, lava: 2, areia: 3, lodo: 4, nuvem: 5, vazio: 6 }[map.def.riverKind]
-  const mat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    fog: true,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uCol: { value: new THREE.Color(map.def.palette.water) }, uKind: { value: kind } }]),
-    vertexShader: `varying vec2 vUv; varying vec3 vP;
-#include <fog_pars_vertex>
-void main(){ vUv = uv; vP = position; vec4 mvPosition = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * mvPosition;
-#include <fog_vertex>
-}`,
-    fragmentShader: `varying vec2 vUv; varying vec3 vP; uniform float uTime; uniform vec3 uCol; uniform float uKind; uniform float uNight;
-#define uLight mix(vec3(1.), vec3(.3,.36,.5), uNight)
-#include <fog_pars_fragment>
-float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
-float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x), mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x), f.y); }
-void main(){
-  bool lake = vUv.y > 1.5;
-  float edge = lake ? vUv.y - 2. : abs(vUv.y);
-  vec2 w = lake ? vec2(vP.x, vP.z/7.) : vUv;
-  float sp = (lake ? .25 : 1.) * (uKind < .5 ? 1. : uKind < 1.5 ? 0. : uKind < 3.5 ? .25 : uKind < 4.5 ? .12 : .5);
-  vec2 q = vec2(w.x*.35 - uTime*sp*.9, w.y*1.7);
-  float a = n2(q*1.6 + n2(q*2.3 + uTime*.2*sp)*1.5);
-  float b = n2(vec2(w.x*1.4 - uTime*sp*1.9, w.y*5.));
-  vec3 c; float al = 1.;
-  if (uKind < .5) {
-    c = mix(uCol*.55, uCol*1.35, a);
-    float bank = edge + (b - .5)*.09 + (a - .5)*.05;
-    c = mix(c, uCol*1.5 + vec3(.05,.12,.1), smoothstep(.55, .9, edge)*.6);
-    float foam = smoothstep(.87, .9, bank) * smoothstep(.96, .92, bank);
-    float spark = smoothstep(.62, .74, a*b*1.5);
-    c += (foam*.45 + spark*.22) * vec3(.85,.95,1.);
-    c *= uLight; al = .9 * smoothstep(1., .9, edge);
-  } else if (uKind < 1.5) {
-    float cr = smoothstep(.03, .0, abs(n2(vP.xz*.55)-.5)) + smoothstep(.02, .0, abs(n2(vP.xz*1.3+9.)-.5))*.6;
-    c = mix(uCol, vec3(.92,.98,1.), a*.6 + cr*.6) * uLight; al = .95 * smoothstep(1., .9, edge);
-  } else if (uKind > 2.5 && uKind < 3.5) {
-    // areia movediça: ondas finas que se fecham em redemoinho
-    float rip = sin((vP.x + n2(vP.xz*.25)*7.)*1.9 + w.y*3. - uTime*.5)*.5 + .5;
-    c = mix(uCol*.72, uCol*1.18, rip*.55 + a*.45) * uLight; al = .92 * smoothstep(1., .72, edge);
-  } else if (uKind > 3.5 && uKind < 4.5) {
-    // lodo: manchas de alga e bolhas
-    vec2 g = vP.xz*.9; vec2 id = floor(g); float ph = fract(uTime*.35 + h2(id)*9.);
-    float bub = step(.72, h2(id+3.)) * smoothstep(.05, .0, abs(length(fract(g)-.5) - ph*.3)) * (1.-ph);
-    c = mix(uCol*.32, uCol*.62, a) + uCol*.3*smoothstep(.35,.85,b) + bub*uCol*.9;
-    c *= uLight; al = .9 * smoothstep(1., .8, edge);
-  } else if (uKind > 4.5 && uKind < 5.5) {
-    // vão das nuvens
-    float cl = n2(q*.9 + vec2(uTime*.06, 0.)) * .6 + a * .4;
-    c = mix(uCol*.5, vec3(.9,.92,.95), smoothstep(.3, .85, cl)) * uLight; al = .97 * smoothstep(1., .82, edge);
-  } else if (uKind > 5.5) {
-    // rasgo do vazio: fundo negro com veios violeta
-    float v = smoothstep(.07, .0, abs(a - .5)) + smoothstep(.05, .0, abs(b - .5))*.35;
-    float star = step(.994, h2(floor(vP.xz*9.)));
-    c = mix(vec3(.015,.0,.035), uCol*.5, smoothstep(.5,.95,edge)) + uCol*v*1.7 + star*vec3(.7,.5,1.); al = smoothstep(1., .92, edge);
-  } else {
-    float cr = smoothstep(.35, .75, a);
-    c = mix(vec3(.18,.05,.03), uCol*1.7, cr) + vec3(1.,.7,.2)*smoothstep(.7,.95,a)*.9; al = smoothstep(1., .9, edge);
-  }
-  gl_FragColor = vec4(c, al);
-#include <tonemapping_fragment>
-#include <colorspace_fragment>
-#include <fog_fragment>
-}`,
-  })
-  mat.uniforms.uTime = SHARED.uTime
-  mat.uniforms.uNight = SHARED.uNight
-  const m = new THREE.Mesh(geo, mat)
-  m.renderOrder = -9
-  m.frustumCulled = false
-  return m
 }
