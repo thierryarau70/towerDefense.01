@@ -17,6 +17,7 @@ import { gainXp } from '../../app/game/systems/ProgressionSystem'
 import { troopLock } from '../../app/game/systems/RecruitSystem'
 import { spawnFoe } from '../../app/game/systems/WaveSystem'
 import { Rng } from '../../app/game/core/math'
+import type { World } from '../../app/game/core/World'
 import { makeWorld } from '../helpers/bot'
 
 /* Tudo o que os dados prometem ao jogador precisa mudar alguma coisa na simulação. */
@@ -113,18 +114,26 @@ describe('tudo o que o jogo promete existe de verdade', () => {
   })
 
   it('cada melhoria do Legado muda o começo da partida ou libera algo', () => {
-    const start = (legacy: Record<string, number>, o = {}) => { const w = makeWorld({ legacy, ...o }); return JSON.stringify(w.res) + w.soldiers.length + (w.mods.towerDmgPct ?? 0) + snapshot(w) }
+    const text = (w: World) => JSON.stringify(w.res) + w.soldiers.length + (w.mods.towerDmgPct ?? 0) + snapshot(w)
+    // uma partida por herói: criar o mapa de novo para cada habilidade levaria minutos
+    const base = Object.fromEntries((['guerreiro', 'arqueiro', 'mago', 'paladino'] as const).map(cls => [cls, makeWorld({ cls, legacy: {} })]))
+    const wear = (w: World, legacy: Record<string, number>) => { w.opts.legacy = legacy; w.recalc(); return w }
     for (const l of LEGACY) {
       if (l.unlockClass || l.unlockMap) continue
       if (l.id === 'golem') {
         expect(troopLock(makeWorld(), 'golem')).not.toBe(troopLock(makeWorld({ legacy: { golem: 1 } }), 'golem'))
         continue
       }
-      const o = { cls: BRANCHES.find(b => b.id === l.branch)!.cls ?? 'guerreiro' as const }
+      const cls = BRANCHES.find(b => b.id === l.branch)!.cls ?? 'guerreiro'
+      const plain = wear(base[cls]!, {})
+      const was = text(plain)
+      const had = l.effect ? plain.effect(l.effect) : 0
+      // recursos e soldados iniciais só entram na criação da partida
+      const w = l.start ? makeWorld({ cls, legacy: { [l.id]: 1 } }) : wear(plain, { [l.id]: 1 })
       if (l.effect) {
         expect(rules.includes(`effect('${l.effect}')`), l.id).toBe(true)
-        expect(makeWorld({ ...o, legacy: { [l.id]: 1 } }).effect(l.effect), l.id).toBe(makeWorld(o).effect(l.effect) + 1)
-      } else expect(start({ [l.id]: 1 }, o), l.id).not.toBe(start({}, o))
+        expect(w.effect(l.effect), l.id).toBe(had + 1)
+      } else expect(text(w), l.id).not.toBe(was)
     }
   })
 

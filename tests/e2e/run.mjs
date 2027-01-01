@@ -875,7 +875,8 @@ const scenarios = {
       await p.waitForTimeout(4000)
       ok(await p.evaluate(() => window.__same === true), 'a página recarregou durante a batalha')
       ok(!(await p.$('[data-teste=atualizando]')), 'o aviso de atualização apareceu na batalha')
-      // voltar à aba já abre o menu de pausa
+      // no computador a aba escondida não pausa: o menu de pausa abre pelo Esc
+      await p.keyboard.press('Escape')
       await p.click('[data-teste=sair]')
       // no menu a versão nova entra sozinha
       await p.waitForFunction(() => !window.__same, null, { timeout: 30000 })
@@ -1073,7 +1074,7 @@ const scenarios = {
           w.castle.hp = w.castle.maxHp
           for (const x of w.enemies) if (!x.camp && k % 30 === 0) __EB.damage(w, x, x.boss ? x.maxHp / 4 : x.maxHp * 9, { type: 'fisico', team: 0 })
           if (w.wave.phase === 'prep') w.wave.timer = 0
-          w.pendingLevels = 0
+          w.pendingLevels = w.spoils.length = 0
           w.step(1 / 30)
           if (k < 890) w.events.length = 0
         }
