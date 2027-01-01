@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { BALANCE } from '~/game/data/balance'
-import { upgradeCost } from '~/game/entities/Building'
-import { discount, maxLevelFor, repairBuilding, repairCost, sellBuilding, sellValueOf, upgradeBuilding } from '~/game/systems/ConstructionSystem'
-import { tradePrice, trade } from '~/game/systems/EconomySystem'
+import { FORT_IDS, FORT_LEVEL } from '~/game/data/fortress'
+import { maxLevelFor, repairBuilding, repairCost, sellBuilding, sellValueOf, upCost, upgradeBuilding } from '~/game/systems/ConstructionSystem'
+import { perMinute, tradePrice, trade } from '~/game/systems/EconomySystem'
+import { batchCost, batchOf, cancelWork, dequeue, fort, queuedAt, queueUpgrade, upgradeBatch } from '~/game/systems/FortressSystem'
 import { isLit, towerRange } from '~/game/systems/DaySystem'
 import { ringBounds } from '~/game/systems/ConstructionSystem'
 import { tierOf } from '~/game/graphics/models/buildings'
@@ -20,11 +21,13 @@ const info = computed(() => {
   const dmg = (l: number) => Math.round((castle ? BALANCE.castle.dmg(l) : (a?.dmg ?? 0) * BALANCE.building.levelStat(l)) * (1 + (w.value.mods.towerDmgPct ?? 0) / 100))
   return {
     castle, name: w.value.buildingName(x), level: x.level, hp: x.hp, maxHp: x.maxHp, busy: x.buildT > 0 ? Math.ceil(x.buildT) : 0, max: x.level >= max, cap: x.level >= x.def.maxLevel && !castle,
-    up: upgradeCost(x.type, x.level, discount(w.value)), rep: x.hp < x.maxHp ? repairCost(x) : null, sell: castle ? null : sellValueOf(x), desc: x.def.desc,
+    up: upCost(w.value, x), rep: x.hp < x.maxHp ? repairCost(x) : null, sell: castle ? null : sellValueOf(x), desc: x.def.desc,
     dmg: a ? [dmg(x.level), dmg(x.level + 1)] : null, range: a ? towerRange(w.value, x).toFixed(1) : null, dark: !!a && w.value.night && !isLit(w.value, x),
-    pop: castle ? [BALANCE.castle.pop(x.level), BALANCE.castle.pop(x.level + 1)] : x.type === 'quartel' ? [x.level * 3, x.level * 3 + 3] : x.type === 'fazenda' ? [x.level * 2, x.level * 2 + 2] : null,
+    pop: castle ? [BALANCE.castle.pop(x.level), BALANCE.castle.pop(x.level + 1)] : x.type === 'quartel' ? [x.level * 3, x.level * 3 + 3] : x.type === 'fazenda' || x.type === 'quartel_elite' ? [x.level * 2, x.level * 2 + 2] : null,
+    make: perMinute(w.value, x), makeUp: perMinute(w.value, x, x.level + 1), cancel: !!x.paid && x.buildT > 0, queued: queuedAt(w.value, x.cx, x.cz), batch: castle ? 0 : batchOf(w.value, x).length,
+    fort: castle ? fort(w.value) : null, canFort: castle && x.level >= FORT_LEVEL && !w.value.fort,
     grow: castle && x.level < 5 ? side(x.level + 1) - side(x.level) : 0,
-    img: castle && x.level > 1 ? `castelo-${Math.min(10, x.level)}` : x.type, next: castle && x.level < 10 ? BALANCE.castle.names[x.level] : null, tier: tierOf(x.type, x.level), market: x.type === 'mercado' && x.buildT <= 0,
+    img: castle && w.value.fort ? `castelo-${11 + FORT_IDS.indexOf(w.value.fort)}` : castle && x.level > 1 ? `castelo-${Math.min(10, x.level)}` : x.type, next: castle && !w.value.fort && x.level < 10 ? BALANCE.castle.names[x.level] : null, tier: tierOf(x.type, x.level), market: x.type === 'mercado' && x.buildT <= 0,
   }
 })
 const sure = ref(false)
@@ -55,6 +58,8 @@ function sell() {
           <div v-if="info.dmg" class="num">Dano {{ info.dmg[0] }}<span v-if="!info.max" class="text-[#3d6d1c]"> → {{ info.dmg[1] }}</span></div>
           <div v-if="info.range" class="num">Alcance {{ info.range }} m<span v-if="info.dark" class="text-[#8e1f1f]"> no escuro: construa um Braseiro perto</span></div>
           <div v-if="info.pop" class="num">Soldados +{{ info.pop[0] }}<span v-if="!info.max" class="text-[#3d6d1c]"> → +{{ info.pop[1] }}</span></div>
+          <div v-if="info.make" class="num flex flex-wrap items-center gap-x-1.5">Por minuto <CostTag :cost="info.make" dark /><span v-if="!info.max && info.makeUp" class="flex items-center gap-x-1.5 text-[#3d6d1c]">→ <CostTag :cost="info.makeUp" dark /></span></div>
+          <div v-if="info.fort" class="font-bold">{{ info.fort.growText }} a cada nível acima do {{ FORT_LEVEL }}</div>
           <div v-if="info.grow" class="font-bold text-[#3d6d1c]">Evoluir afasta a muralha e aumenta o espaço da base</div>
         </div>
       </div>
@@ -64,6 +69,13 @@ function sell() {
           <span>{{ info.max ? (info.cap ? 'Nível máximo' : 'Evolua o castelo primeiro') : info.next ? `Evoluir para ${info.next}` : `Evoluir ao nível ${info.level + 1}` }}</span>
           <CostTag v-if="!info.max" :cost="info.up" :have="g.hud!.res" />
         </button>
+        <button v-if="info.canFort" class="btn btn-verde w-full" data-teste="abrir-fortaleza" @click="g.openPanel('fortaleza')"><GIcon name="crown" />Escolher a fortaleza</button>
+        <button v-if="info.cancel" class="btn w-full" data-teste="cancelar-obra" @click="g.act(() => cancelWork(w, b!.id), 'Obra cancelada, recursos devolvidos')"><GIcon name="cross-mark" />Cancelar a obra e receber tudo de volta</button>
+        <button v-else-if="info.queued" class="btn w-full" @click="g.act(() => dequeue(w, w.queue.indexOf(info!.queued!)), 'Fora da fila')"><GIcon name="sands-of-time" />Na fila{{ info.queued.k === 'nivel' ? ` até o nível ${info.queued.to}` : '' }}: tirar</button>
+        <div v-else-if="!info.max && !info.busy" class="flex gap-4">
+          <button class="btn flex-1 text-[.9rem]" data-teste="por-na-fila" @click="g.act(() => queueUpgrade(w, b!), 'Na fila: evolui quando houver recursos')">Pôr na fila</button>
+          <button v-if="info.batch > 1" class="btn flex-1 flex-col !gap-0 text-[.9rem]" data-teste="evoluir-todas" @click="g.act(() => upgradeBatch(w, b!) ? null : 'Recursos insuficientes', 'Evoluções iniciadas')"><span>Evoluir as {{ info.batch }}</span><CostTag :cost="batchCost(w, b!)" :have="g.hud!.res" /></button>
+        </div>
         <div class="flex gap-4">
           <button class="btn btn-azul flex-1 flex-col !gap-0 text-[.9rem]" :disabled="!info.rep" @click="g.act(() => repairBuilding(w, b!.id), 'Reparo concluído')"><span>Reparar</span><CostTag v-if="info.rep" :cost="info.rep" :have="g.hud!.res" /></button>
           <button v-if="info.sell" class="btn btn-rubro flex-1 flex-col !gap-0 text-[.9rem]" @click="sell()"><span>{{ sure ? 'Confirmar venda' : 'Vender' }}</span><CostTag :cost="info.sell" /></button>

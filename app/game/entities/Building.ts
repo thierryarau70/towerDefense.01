@@ -22,6 +22,8 @@ export class Building extends Actor {
   ring = false
   attackAnim = 0
   prodT = 0
+  /** o que foi pago pela obra em andamento: permite cancelar sem perda */
+  paid: { cost: Cost; fresh: boolean; hp: number } | null = null
 
   constructor(type: BuildingId, cx: number, cz: number, turn: number) {
     super()

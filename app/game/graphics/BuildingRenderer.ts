@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { World } from '../core/World'
 import { lerpAngle } from '../core/math'
 import { CELL, GRID, HALF } from '../core/WorldMap'
+import type { FortId } from '../data/fortress'
 import type { BuildingId } from '../data/types'
 import { Building, footprint } from '../entities/Building'
 import { InstancedBatch } from './InstancedBatch'
@@ -38,6 +39,7 @@ export class BuildingRenderer {
   private falling: { key: string; b: Building; t: number; rot: number }[] = []
   private wallCells = new Set<number>()
   private wallVersion = -1
+  private fort: FortId | null = null
   /** ângulo desenhado de cada torreta: persegue a mira em vez de saltar */
   private turrets = new Map<number, number>()
   private fired = new Map<number, number>()
@@ -87,6 +89,9 @@ export class BuildingRenderer {
       this.fx.spark(x, top, z, 'fogo', 8)
       this.fx.smoke(x, top - 0.6, z, 1.2)
       this.fx.smoke(x + Math.sin(b.aim), top - 0.6, z + Math.cos(b.aim), 0.8)
+    } else if (b.type === 'torre_draconica') {
+      this.fx.spark(x, top, z, 'fogo', 16)
+      this.fx.ember(x, top, z)
     } else if (b.type === 'torre_fogo') this.fx.spark(b.x, top, b.z, 'fogo', 6)
     else if (b.type === 'torre_gelo') this.fx.spark(b.x, top, b.z, 'gelo', 6)
     else if (b.type === 'torre_magica') this.fx.spark(b.x, top, b.z, 'arcano', 6)
@@ -97,11 +102,12 @@ export class BuildingRenderer {
     this.turrets.delete(b.id)
     this.fired.delete(b.id)
     const [rot, post] = b.type === 'muralha' ? this.wallShape(b.cx, b.cz, b.turn) : [b.rot, false]
-    this.batch(b.type, tierOf(b.type, b.level), post)
-    this.falling.push({ key: `${b.type}:${tierOf(b.type, b.level)}:${post ? 1 : 0}`, b, t: 0, rot })
+    this.batch(b.type, tierOf(b.type, b.level, this.fort), post)
+    this.falling.push({ key: `${b.type}:${tierOf(b.type, b.level, this.fort)}:${post ? 1 : 0}`, b, t: 0, rot })
   }
 
   update(w: World, dt: number, ghost: { type: BuildingId; cx: number; cz: number; turn: number; level: number; ok: boolean } | null) {
+    this.fort = w.fort
     this.refreshWalls(w)
     for (const b of this.batches.values()) b.begin()
     this.scaf.begin()
@@ -122,7 +128,7 @@ export class BuildingRenderer {
         if (b.attackAnim > (this.fired.get(b.id) ?? 0) + 0.2 && b.type !== 'castelo') this.muzzle(b, y)
         this.fired.set(b.id, b.attackAnim)
       }
-      this.batch(b.type, tierOf(b.type, b.level), post).push(M, turret, 0, b.attackAnim, 0, b.flash * 0.45, 0, k < 1 ? 0.25 * (1 - k) : 0, 0)
+      this.batch(b.type, tierOf(b.type, b.level, this.fort), post).push(M, turret, 0, b.attackAnim, 0, b.flash * 0.45, 0, k < 1 ? 0.25 * (1 - k) : 0, 0)
       if (k < 1) {
         if (!b.ring) {
           M.compose(P.set(b.x, y, b.z), Q.setFromEuler(E), S.set(b.def.w * 1.05, Math.max(1.6, b.def.height * 0.85), b.def.d * 1.05))
@@ -132,7 +138,7 @@ export class BuildingRenderer {
       } else if (b.hp < b.maxHp * 0.45 && Math.random() < dt * 3) {
         this.fx.smoke(b.x + (Math.random() - 0.5) * b.hw, y + b.def.height * 0.6, b.z + (Math.random() - 0.5) * b.hd, 1)
         if (b.hp < b.maxHp * 0.25) this.fx.ember(b.x, y + b.def.height * 0.4, b.z)
-      } else if ((b.type === 'ferreiro' || b.type === 'torre_fogo') && Math.random() < dt * 2) this.fx.smoke(b.x, y + b.def.height, b.z, 0.7)
+      } else if ((b.type === 'ferreiro' || b.type === 'torre_fogo' || b.type === 'oficina') && Math.random() < dt * 2) this.fx.smoke(b.x, y + b.def.height, b.z, 0.7)
     }
     for (let i = this.falling.length - 1; i >= 0; i--) {
       const f = this.falling[i]!
@@ -148,6 +154,17 @@ export class BuildingRenderer {
       this.batches.get(f.key)!.push(M, 0, 0, 0, 0, 0, 0, Math.max(0, k * 1.6 - 0.6), 0)
       if (Math.random() < dt * 30) this.fx.dust(f.b.x + (Math.random() - 0.5) * f.b.hw * 2, y, f.b.z + (Math.random() - 0.5) * f.b.hd * 2, 3, 2.4)
     }
+    // obras na fila aparecem como sombras no lugar em que vão nascer
+    for (const q of w.queue) {
+      if (q.k !== 'obra') continue
+      const [fw, fd] = footprint(q.type, q.turn)
+      const x = (q.cx + fw / 2) * CELL - HALF
+      const z = (q.cz + fd / 2) * CELL - HALF
+      const [rot, post] = q.type === 'muralha' ? this.wallShape(q.cx, q.cz, q.turn) : [(q.turn * Math.PI) / 2, false]
+      E.set(0, rot, 0)
+      M.compose(P.set(x, w.map.groundHeight(x, z), z), Q.setFromEuler(E), S.setScalar(0.99))
+      this.batch(q.type, tierOf(q.type, q.level, this.fort), post).push(M, 0, 0, 0, 0, 0, 0, 0.72, 0)
+    }
     if (ghost) {
       const [fw, fd] = footprint(ghost.type, ghost.turn)
       const x = (ghost.cx + fw / 2) * CELL - HALF
@@ -155,7 +172,7 @@ export class BuildingRenderer {
       const [rot, post] = ghost.type === 'muralha' ? this.wallShape(ghost.cx, ghost.cz, ghost.turn) : [(ghost.turn * Math.PI) / 2, false]
       E.set(0, rot, 0)
       M.compose(P.set(x, w.map.groundHeight(x, z) + 0.05, z), Q.setFromEuler(E), S.setScalar(1.01))
-      this.batch(ghost.type, tierOf(ghost.type, ghost.level), post).push(M, 0, 0, 0, 0, 0, 0, 0.42, ghost.ok ? 1 : 2)
+      this.batch(ghost.type, tierOf(ghost.type, ghost.level, this.fort), post).push(M, 0, 0, 0, 0, 0, 0, 0.42, ghost.ok ? 1 : 2)
     }
     for (const b of this.batches.values()) b.end()
     this.scaf.end()

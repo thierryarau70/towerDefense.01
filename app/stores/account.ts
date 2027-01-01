@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { toRaw } from 'vue'
 import { SaveManager, DEFAULT_SETTINGS, newAccount, type Account, type Settings } from '~/game/core/SaveManager'
 import type { RunSnapshot } from '~/game/core/Serializer'
+import { monumentLegacy } from '~/game/systems/FortressSystem'
 import type { World } from '~/game/core/World'
 import { ACHIEVEMENTS, SUM_STATS, type AccountStats, type AchievementDef } from '~/game/data/achievements'
 import { BALANCE } from '~/game/data/balance'
@@ -150,7 +151,7 @@ export const useAccountStore = defineStore('conta', {
       const a = this.account
       const s = w.stats
       const map = MAPS[w.opts.map] ?? MAPS.esmeralda!
-      const points = w.wave.n < 1 ? 0 : Math.max(1, Math.round(BALANCE.legacy.points(w.wave.n, s.kills, s.bosses) * map.reward))
+      const points = w.wave.n < 1 ? 0 : Math.max(1, Math.round(BALANCE.legacy.points(w.wave.n, s.kills, s.bosses) * map.reward * monumentLegacy(w)))
       const t = a.stats
       const record = w.wave.n > t.bestWave
       t.runs++

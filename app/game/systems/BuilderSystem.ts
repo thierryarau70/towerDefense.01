@@ -6,11 +6,12 @@ import { scaleCost, type Building } from '../entities/Building'
 import { Worker } from '../entities/Worker'
 import { pointToActor } from './CollisionSystem'
 import { repairCost } from './ConstructionSystem'
+import { workshopWork } from './FortressSystem'
 
 export const maxBuilders = (w: World) => Math.min(5, 1 + w.castle.level)
 export const builderCost = (w: World): Cost => scaleCost({ gold: 90, wood: 60 }, Math.pow(1.7, w.builders.length))
 /** Vida devolvida por segundo por construtor. */
-export const repairRate = (w: World, b: Building) => 16 + w.castle.level * 8 + b.maxHp * 0.02
+export const repairRate = (w: World, b: Building) => (16 + w.castle.level * 8 + b.maxHp * 0.02) * workshopWork(w)
 
 export function addBuilder(w: World) {
   const k = new Worker()
@@ -34,6 +35,9 @@ export function hireBuilder(w: World): string | null {
 
 const needs = (w: World, b: Building) => b.alive && (b.buildT > 0 || (w.autoRepair && b.hp < b.maxHp - 0.5))
 
+/** O tipo que o jogador pediu para consertar antes. */
+const first = (w: World, b: Building) => w.repairFirst === 'castelo' ? b === w.castle : w.repairFirst === 'muros' ? !!b.def.gate || b.type === 'muralha' || b.type === 'barricada' : w.repairFirst === 'torres' && !!b.def.attack && b !== w.castle
+
 function choose(w: World, k: Worker): Building | null {
   let best: Building | null = null
   let score = 1e9
@@ -41,7 +45,7 @@ function choose(w: World, k: Worker): Building | null {
     if (!needs(w, b)) continue
     const busy = w.builders.filter(o => o !== k && o.target === b.id).length
     // obras primeiro, depois o que está mais perto de cair
-    const s = Math.hypot(b.x - k.x, b.z - k.z) * 0.6 + (b.buildT > 0 ? 0 : (b.hp / b.maxHp) * 40) + busy * (b === w.castle ? 8 : 40)
+    const s = Math.hypot(b.x - k.x, b.z - k.z) * 0.6 + (b.buildT > 0 ? 0 : (b.hp / b.maxHp) * 40) + busy * (b === w.castle ? 8 : 40) - (first(w, b) ? 120 : 0)
     if (s < score) {
       score = s
       best = b
@@ -131,7 +135,7 @@ export function updateBuilders(w: World, dt: number) {
 }
 
 function work(w: World, k: Worker, b: Building, dt: number) {
-  if (b.buildT > 0) b.buildT = Math.max(0.01, b.buildT - dt)
+  if (b.buildT > 0) b.buildT = Math.max(0.01, b.buildT - dt * workshopWork(w))
   else {
     const v = Math.min(b.maxHp - b.hp, repairRate(w, b) * dt)
     // mesmo preço do reparo manual, cobrado aos poucos

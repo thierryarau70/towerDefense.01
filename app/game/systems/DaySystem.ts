@@ -7,22 +7,24 @@ import type { Unit } from '../entities/Unit'
 import { damage, heal } from './CombatSystem'
 import { landRange } from './TerritorySystem'
 import { scoutRange } from './PoiSystem'
+import { watchRange } from './FortressSystem'
+import { BALANCE } from '../data/balance'
 import { spawnFoe } from './WaveSystem'
 
 const list: Actor[] = []
 
 /** Torre enxerga normalmente à noite se produz luz ou está perto de uma. */
 export function isLit(w: World, b: Building) {
-  if (b === w.castle || b.type === 'torre_fogo' || b.type === 'torre_magica' || b.type === 'braseiro') return true
+  if (b === w.castle || b.type === 'torre_fogo' || b.type === 'torre_magica' || b.type === 'torre_draconica' || b.type === 'braseiro') return true
   if (Math.hypot(b.x - w.castle.x, b.z - w.castle.z) < NIGHT.castleLight) return true
-  return w.buildings.some(o => o.type === 'braseiro' && o.ready && Math.hypot(o.x - b.x, o.z - b.z) < NIGHT.brazier(o.level))
+  return w.buildings.some(o => o.ready && (o.type === 'braseiro' || o.type === 'posto') && Math.hypot(o.x - b.x, o.z - b.z) < (o.type === 'posto' ? BALANCE.fortress.outpostLight : NIGHT.brazier(o.level)))
 }
 
 export function towerRange(w: World, b: Building) {
   let r = (b.def.attack?.range ?? 0) + (b.level - 1) * 0.6
   if (w.night && !isLit(w, b)) r *= NIGHT.darkRange
   if (w.event?.id === 'nevoeiro') r *= 0.8
-  return r * landRange(w, b) * scoutRange(w)
+  return r * landRange(w, b) * scoutRange(w) * watchRange(w)
 }
 
 /** Dia e noite: anuncia a virada, solta criaturas noturnas e queima as que sobrarem ao amanhecer. */

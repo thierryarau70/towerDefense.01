@@ -4,14 +4,20 @@ import { CELL, cellIndex, GRID, HALF, T_FREE } from '../core/WorldMap'
 import { clamp } from '../core/math'
 import { BALANCE } from '../data/balance'
 import { BUILDINGS } from '../data/buildings'
+import { FORT_LEVEL } from '../data/fortress'
+import { MATERIALS } from '../data/materials'
 import type { BuildingId, Cost } from '../data/types'
 import { FOE, type Actor } from '../entities/Actor'
-import { Building, buildingMaxHp, footprint, growth, scaleCost, upgradeCost } from '../entities/Building'
+import { Building, footprint, growth, scaleCost, upgradeCost } from '../entities/Building'
 import type { Unit } from '../entities/Unit'
 import { towerRange } from './DaySystem'
-import { applyEffect, chainLightning, damage, launch } from './CombatSystem'
+import { addZone, applyEffect, chainLightning, damage, launch } from './CombatSystem'
+import { fort, fortTowerDmg, hpOf, inDomain, onBuildingLost, refundMat, workshopFire } from './FortressSystem'
 
 export const discount = (w: World) => Math.min(50, w.mods.buildDiscount ?? 0)
+
+/** Preço do próximo nível. A Fortaleza Imperial encarece só o castelo. */
+export const upCost = (w: World, b: Building) => upgradeCost(b.type, b.level, discount(w) - (b === w.castle ? fort(w)?.castleCost ?? 0 : 0))
 
 /** Custo para erguer já no nível pedido: a obra básica mais cada evolução até ele. */
 export function buildCost(w: World, id: BuildingId, level = 1): Cost {
@@ -31,6 +37,7 @@ export function lockedReason(w: World, id: BuildingId): string | null {
   const d = BUILDINGS[id]
   if (w.castle.level < d.castle) return `Requer ${BALANCE.castle.names[d.castle - 1]}`
   if (d.limit && w.buildings.filter(b => b.type === id).length >= d.limit) return `Limite de ${d.limit}`
+  if (d.mat && !w.mats[d.mat]) return `Requer ${MATERIALS[d.mat].name}`
   return null
 }
 
@@ -49,7 +56,7 @@ export function validatePlacement(w: World, id: BuildingId, cx: number, cz: numb
   const [fw, fd] = footprint(id, turn)
   const mx = (cx + fw / 2) * CELL - HALF
   const mz = (cz + fd / 2) * CELL - HALF
-  if (Math.hypot(mx, mz) > BALANCE.castle.buildRadius(w.castle.level)) return 'Fora do domínio do castelo'
+  if (!inDomain(w, id, mx, mz)) return id === 'posto' ? 'Perto demais da borda do mapa' : 'Fora do domínio: um Posto Avançado abre espaço'
   const cells = new Set<number>()
   for (let j = 0; j < fd; j++) {
     for (let i = 0; i < fw; i++) {
@@ -79,11 +86,14 @@ export function placeBuilding(w: World, id: BuildingId, cx: number, cz: number, 
   const cost = buildCost(w, id, lv)
   if (!w.canAfford(cost)) return 'Recursos insuficientes'
   w.pay(cost)
+  const mat = BUILDINGS[id].mat
+  if (mat) w.mats[mat]!--
   const b = new Building(id, cx, cz, turn)
   b.level = lv
   b.buildTotal = b.buildT = b.def.buildTime * (1 + (lv - 1) * 0.2)
   w.addBuilding(b)
   b.hp = b.maxHp * 0.3
+  b.paid = { cost, fresh: true, hp: 0 }
   w.stats.built++
   w.nav.rebuild(w.buildings, w.castle)
   w.sfx('construir', b.x, b.z)
@@ -101,23 +111,26 @@ export function upgradeBuilding(w: World, id: number): string | null {
   if (!b) return 'Construção não encontrada'
   if (b.buildT > 0) return 'Ainda em obras'
   if (b.level >= maxLevelFor(w, b)) return b.level >= b.def.maxLevel ? 'Nível máximo' : 'Evolua o castelo primeiro'
-  const c = upgradeCost(b.type, b.level, discount(w))
+  const c = upCost(w, b)
   if (!w.canAfford(c)) return 'Recursos insuficientes'
   w.pay(c)
+  const hp = b.hp
   b.level++
   const old = b.maxHp
-  b.maxHp = buildingMaxHp(b.type, b.level, w.mods.castleHpPct ?? 0)
+  b.maxHp = hpOf(w, b.type, b.level)
   b.hp = Math.min(b.maxHp, b.hp + (b.maxHp - old) + b.maxHp * 0.15)
   if (b === w.castle) {
     b.armor = BALANCE.castle.armor(b.level)
     createCastleRing(w)
     w.emit({ t: 'castleup', level: b.level })
     w.notice(b.level <= BALANCE.castle.names.length ? `Sua base agora é: ${w.buildingName(b)}` : `${w.buildingName(b)} aprimorado ao nível ${b.level}`, 'epico', 'castle')
+    if (b.level >= FORT_LEVEL && !w.fort) w.notice('Abra o castelo e escolha a sua fortaleza', 'bom', 'crown')
     w.emit({ t: 'shake', v: 0.5 })
     w.emit({ t: 'pillar', x: b.x, z: b.z, r: 9, color: 0xffd76a })
   } else {
     b.armor = b.def.armor + (b.level - 1) * 4
     b.buildTotal = b.buildT = b.def.buildTime * 0.5
+    b.paid = { cost: c, fresh: false, hp }
   }
   w.nav.dirty = true
   w.recalc()
@@ -163,6 +176,7 @@ export function sellBuilding(w: World, id: number): string | null {
   if (!b || b === w.castle) return 'Não pode ser vendida'
   const v = sellValueOf(b)
   for (const k of Object.keys(v) as (keyof Cost)[]) w.res[k] += v[k]!
+  refundMat(w, b)
   w.removeBuilding(b)
   w.recalc()
   w.emit({ t: 'dust', x: b.x, z: b.z, n: 12 })
@@ -224,7 +238,7 @@ export function createCastleRing(w: World) {
   for (const e of w.buildings) {
     if (!e.ring) continue
     e.level = Math.max(e.level, Math.min(L, e.type === 'muralha' || e.type === 'portao' ? 10 : 5))
-    e.maxHp = buildingMaxHp(e.type, e.level)
+    e.maxHp = hpOf(w, e.type, e.level)
     e.armor = e.def.armor + (e.level - 1) * 4
     e.hp = e.maxHp
   }
@@ -265,7 +279,9 @@ const list: Actor[] = []
 
 /** Obras, torres de defesa, castelo e espinhos. */
 export function updateBuildings(w: World, dt: number) {
-  const towerMul = (1 + (w.mods.towerDmgPct ?? 0) / 100) * lastStand(w)
+  const towerMul = Math.max(0, 1 + (w.mods.towerDmgPct ?? 0) / 100) * lastStand(w)
+  const fire = workshopFire(w)
+  const wear = 0.004 / (1 + w.bestLevel('oficina') * BALANCE.fortress.workshopTrap)
   for (const b of w.buildings) {
     b.flash = Math.max(0, b.flash - dt * 5)
     b.attackAnim = Math.max(0, b.attackAnim - dt * 3)
@@ -274,6 +290,7 @@ export function updateBuildings(w: World, dt: number) {
       b.hp = Math.min(b.maxHp, b.hp + (b.maxHp * 0.7 * dt) / b.buildTotal)
       if (b.buildT <= 0) {
         b.buildT = 0
+        b.paid = null
         w.emit({ t: 'built', b })
         if (!b.ring) w.sfx('pronto', b.x, b.z)
         w.recalc()
@@ -291,11 +308,12 @@ export function updateBuildings(w: World, dt: number) {
           damage(w, u, 9 * BALANCE.building.levelStat(b.level) * towerMul, { type: 'fisico', tower: true, dot: true })
           u.slowT = Math.max(u.slowT, 0.8)
           u.slowF = Math.min(u.slowF, 0.6)
-          b.hp -= b.maxHp * 0.004
+          b.hp -= b.maxHp * wear
         }
         if (b.hp <= 0) {
           w.emit({ t: 'collapse', b })
           w.removeBuilding(b)
+          onBuildingLost(w, b)
         }
       }
       continue
@@ -313,8 +331,8 @@ export function updateBuildings(w: World, dt: number) {
     }
     b.aim = Math.atan2(t.x - b.x, t.z - b.z)
     b.attackAnim = 1
-    const dmg = (castle ? BALANCE.castle.dmg(b.level) : a.dmg * BALANCE.building.levelStat(b.level)) * towerMul * (w.event?.id === 'tempestade' && a.projectile === 'raio' ? 1.5 : 1)
-    b.cd = a.interval / (1 + (b.level - 1) * 0.03) / tuned(w, b)
+    const dmg = (castle ? BALANCE.castle.dmg(b.level) : a.dmg * BALANCE.building.levelStat(b.level)) * towerMul * fortTowerDmg(w, b.type) * (w.event?.id === 'tempestade' && a.projectile === 'raio' ? 1.5 : 1)
+    b.cd = a.interval / (1 + (b.level - 1) * 0.03) / tuned(w, b) / fire
     const top = w.map.groundHeight(b.x, b.z) + b.def.height
     if (a.projectile === 'raio') {
       chainLightning(w, { x: b.x, y: top, z: b.z }, t, 3 + Math.floor(b.level / 3), dmg, { tower: true })
@@ -333,6 +351,12 @@ export function updateBuildings(w: World, dt: number) {
       p.speed = p.kind === 'flecha' ? 34 : p.kind === 'bala' ? 26 : p.kind === 'fogo' ? 22 : 20
       p.effect = a.effect ?? null
       p.effectPower = 1 + (b.level - 1) * 0.12
+      if (b.type === 'torre_draconica') {
+        p.size = 2.6
+        const q = BALANCE.fortress.breath
+        const { x, z } = tg
+        w.after(Math.hypot(x - b.x, z - b.z) / p.speed, () => addZone(w, 'chamas', x, z, q.r, q.t, q.every, q.dmg, 'fogo'))
+      }
       launch(w, p, b.x, top, b.z, tg)
     }
     w.sfx(a.projectile === 'flecha' ? 'flecha' : a.projectile === 'bala' ? 'canhao' : a.projectile === 'fogo' ? 'fogo' : a.projectile === 'gelo' ? 'gelo' : 'magia', b.x, b.z)

@@ -1,3 +1,4 @@
+import { fortWaveCleared } from './FortressSystem'
 import { foeHp } from '../data/maps'
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
@@ -76,6 +77,7 @@ function endWave(w: World) {
   s.phase = 'prep'
   s.timer = B.prepTime
   landCleared(w, s.n)
+  fortWaveCleared(w, s.n)
   waveSurvived(w)
   s.plan = planWave(s.n + 1, w.rng)
   s.cursor = 0

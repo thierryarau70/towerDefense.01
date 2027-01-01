@@ -8,6 +8,8 @@ import type { Actor } from '../entities/Actor'
 import { applySoldierStats } from '../entities/Soldier'
 import type { Unit } from '../entities/Unit'
 
+import { fortArmyDmg, moraleFloor } from './FortressSystem'
+
 const A = BALANCE.army
 
 export const packSoldier = (u: Unit): SoldierData => ({
@@ -190,7 +192,7 @@ export function updateVeterans(w: World, dt: number) {
 /* ------------------------------------------------------------ moral */
 
 export function addMorale(w: World, v: number) {
-  w.morale = Math.max(0, Math.min(100, w.morale + v))
+  w.morale = Math.max(moraleFloor(w), Math.min(100, w.morale + v))
 }
 /** De 0,85 (abatido) a 1,1 (inspirado); 60 é neutro. */
 export const moraleK = (w: World) => 1 + (w.morale - A.morale.rest) / 400
@@ -199,7 +201,7 @@ export const moraleName = (v: number) => (v >= 85 ? 'Inspirado' : v >= 50 ? 'Fir
 /** Dano causado por um soldado: moral e aura. */
 export function soldierDeals(w: World, u: Unit, boss: boolean) {
   const a = u.aura
-  return moraleK(w) * (1 + (a ? a.dmg + (boss ? a.bossDmg : 0) + (w.night ? a.nightDmg : 0) : 0))
+  return moraleK(w) * fortArmyDmg(w) * (1 + (a ? a.dmg + (boss ? a.bossDmg : 0) + (w.night ? a.nightDmg : 0) : 0))
 }
 /** Dano que chega a ele; zero quando a sorte desvia. */
 export function soldierTakes(w: World, u: Unit, direct: boolean) {

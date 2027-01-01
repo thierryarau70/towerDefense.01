@@ -74,7 +74,7 @@ export function rollCards(w: World): UpgradeDef[] {
 
 export function openCards(w: World) {
   if (w.pendingLevels > 0 && !w.cardChoices) {
-    w.rerolls = 2
+    w.rerolls = w.bestLevel('biblioteca') >= BALANCE.fortress.libraryReroll ? 3 : 2
     w.cardChoices = evolutions(w) ?? rollCards(w)
   }
 }

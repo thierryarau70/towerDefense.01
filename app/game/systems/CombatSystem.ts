@@ -19,6 +19,7 @@ import { guardHit, perfectDodge } from './GuardSystem'
 import { besieged, brothers, cardFallen, cardHit, cardKill, cardTeam, lonely } from './CardSystem'
 import { auraCut, cometFreeze, pierceGain, rained, spared, specArmy, specDeals, specHit, specKill, specLanding, specTakes, trapped } from './SpecSystem'
 import { orderOf } from './SquadSystem'
+import { academyXp, onBuildingLost } from './FortressSystem'
 import { addMorale, soldierDeals, soldierDown, soldierTakes } from './VeteranSystem'
 import { bleed, react, steam } from './ReactionSystem'
 
@@ -197,6 +198,7 @@ export function kill(w: World, a: Actor, src: DamageSource) {
       return
     }
     w.removeBuilding(b)
+    onBuildingLost(w, b)
     w.recalc()
     if (b.type !== 'muralha' && b.type !== 'barricada' && b.type !== 'espinhos') w.notice(`${b.def.name} destruída!`, 'ruim', b.def.icon)
   } else if (a.kind === 'soldier') {
@@ -281,7 +283,7 @@ function onEnemyKilled(w: World, u: Unit, src: DamageSource) {
 
 export function gainSoldierXp(w: World, s: Unit, v: number) {
   if (s.summoned || s.level >= BALANCE.army.maxLevel) return
-  s.xp += v * (1 + (s.aura?.xp ?? 0))
+  s.xp += v * (1 + (s.aura?.xp ?? 0)) * academyXp(w)
   const need = BALANCE.army.xpPerLevel(s.level)
   if (s.xp >= need) {
     s.xp -= need

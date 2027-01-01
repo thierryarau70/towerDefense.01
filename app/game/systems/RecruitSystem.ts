@@ -5,6 +5,9 @@ import type { Cost, TroopId } from '../data/types'
 import type { Unit } from '../entities/Unit'
 import { BUILDINGS } from '../data/buildings'
 import { scaleCost } from '../entities/Building'
+import { applySoldierStats } from '../entities/Soldier'
+import { RANKS } from '../data/army'
+import { eliteRank } from './FortressSystem'
 
 export function troopLock(w: World, id: TroopId): string | null {
   const r = TROOPS[id].req
@@ -28,7 +31,15 @@ export function recruit(w: World, id: TroopId): string | null {
   if (!w.canAfford(c)) return 'Recursos insuficientes'
   w.pay(c)
   const from = w.buildings.find(b => b.type === (id === 'montado' ? 'estabulo' : 'quartel') && b.ready) ?? w.castle
-  w.addSoldier(id, from.x, from.z + from.hd + 1.5, w.recruitLevel())
+  const u = w.addSoldier(id, from.x, from.z + from.hd + 1.5, w.recruitLevel())
+  const rank = eliteRank(w)
+  if (rank) {
+    // já cumpriu as waves que a patente pede
+    u.rank = rank
+    u.waves = RANKS[rank]!.waves
+    applySoldierStats(u, w.army)
+    u.hp = u.maxHp
+  }
   w.stats.recruited++
   w.sfx('pronto', from.x, from.z)
   return null

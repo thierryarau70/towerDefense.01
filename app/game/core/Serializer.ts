@@ -14,6 +14,8 @@ import type { WavePlan } from '../data/waves'
 import { World, type WorldOptions } from './World'
 import { BALANCE } from '../data/balance'
 import { SPECS } from '../data/specs'
+import { FORTS, REPAIR } from '../data/fortress'
+import { BUILDINGS } from '../data/buildings'
 import type { SoldierData } from '../data/army'
 import { restoreLand } from '../systems/TerritorySystem'
 import { SQUADS } from '../systems/SquadSystem'
@@ -35,7 +37,7 @@ export interface RunSnapshot {
   hero: { x: number; z: number; hp: number; alive: boolean; level: number; xp: number; mana: number; energy: number; cds: World['hero']['cds']; respawnT: number; respawnTotal: number; deaths: number; secondCd: number }
   soldiers: ({ d: TroopId; x: number; z: number; hp: number; l: number; xp: number } & Partial<SoldierData>)[]
   enemies: { d: string; b: boolean; x: number; z: number; hp: number; mx: number; e: boolean; c: number; hx: number; hz: number; w: number; sm: boolean; st?: boolean; lk?: string | null; fl?: boolean; bs?: BossSave }[]
-  buildings: { t: Building['type']; cx: number; cz: number; r: number; l: number; hp: number; b: number; g: boolean }[]
+  buildings: { t: Building['type']; cx: number; cz: number; r: number; l: number; hp: number; b: number; g: boolean; p?: Building['paid'] }[]
   wave: { n: number; phase: 'prep' | 'combate'; timer: number; plan: WavePlan; cursor: number; castleHpStart: number }
   pois: World['pois']
   cards: World['cards']
@@ -74,6 +76,10 @@ export interface RunSnapshot {
   mats?: World['mats']
   uniques?: string[]
   land?: World['land']
+  fort?: World['fort']
+  queue?: World['queue']
+  auto?: World['auto']
+  repairFirst?: World['repairFirst']
   tele?: (Omit<Telegraph, 'id' | 'rev' | 'owner'> & { o: number })[]
 }
 
@@ -167,7 +173,7 @@ export function serialize(w: World): RunSnapshot {
     hero: { x: r2(h.x), z: r2(h.z), hp: h.hp, alive: h.alive, level: h.level, xp: h.xp, mana: h.mana, energy: h.energy, cds: { ...h.cds }, respawnT: h.respawnT, respawnTotal: h.respawnTotal, deaths: h.deaths, secondCd: h.secondCd },
     soldiers: savedSoldiers(w).map(s => ({ ...packSoldier(s), x: r2(s.x), z: r2(s.z), hp: r2(s.hp) })),
     enemies: foes.map(e => ({ d: e.def, b: !!e.boss, x: r2(e.x), z: r2(e.z), hp: r2(e.hp), mx: e.maxHp, e: e.elite, c: e.camp, hx: e.homeX, hz: e.homeZ, w: e.level, sm: e.summoned, st: e.stray, lk: e.look, fl: e.flee, bs: e.boss ? saveBoss(w, e) : undefined })),
-    buildings: w.buildings.filter(b => b.alive).map(b => ({ t: b.type, cx: b.cx, cz: b.cz, r: b.turn, l: b.level, hp: r2(b.hp), b: r2(b.buildT), g: b.ring })),
+    buildings: w.buildings.filter(b => b.alive).map(b => ({ t: b.type, cx: b.cx, cz: b.cz, r: b.turn, l: b.level, hp: r2(b.hp), b: r2(b.buildT), g: b.ring, ...(b.buildT > 0 && b.paid ? { p: copy(b.paid) } : {}) })),
     wave: { n: w.wave.n, phase: w.wave.phase, timer: w.wave.timer, plan: w.wave.plan, cursor: w.wave.cursor, castleHpStart: w.wave.castleHpStart },
     pois: w.pois.map(p => ({ ...p })), cards: { ...w.cards }, synergies: [...w.synergies], equipped: JSON.parse(JSON.stringify(w.equipped)), bag: JSON.parse(JSON.stringify(w.bag)),
     blessing: w.blessing ? { ...w.blessing } : null, pendingLevels: w.pendingLevels, choices: w.cardChoices?.map(c => c.id) ?? null,
@@ -175,6 +181,7 @@ export function serialize(w: World): RunSnapshot {
     ring: 2, grid: GRID, event: w.event ? { ...w.event } : null, eventT: w.eventT, lastEvent: w.lastEvent, builders: w.builders.length, autoRepair: w.autoRepair, earned: [...w.earned],
     downed: copy(w.downed), ward: copy(w.ward), fallen: copy(w.fallen), memorial: copy(w.memorial), nextSid: w.nextSid, morale: r2(w.morale), squads: copy(w.squads),
     spec: w.spec, specWait: w.specWait, land: copy(w.land),
+    fort: w.fort, queue: copy(w.queue), auto: { ...w.auto }, repairFirst: w.repairFirst,
     runes: { ...w.runes }, autoSell: w.autoSell, mats: { ...w.mats }, uniques: [...w.uniques],
     tele: w.telegraphs.filter(t => t.owner?.alive).map(({ id: _i, rev: _r, owner, ...t }) => ({ ...t, x: r2(t.x), z: r2(t.z), dmg: r2(t.dmg), o: foes.indexOf(owner!) })),
   }
@@ -219,9 +226,13 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   w.morale = s.morale ?? BALANCE.army.morale.rest
   if (s.squads?.length === SQUADS) w.squads = s.squads
   w.night = isNight(w.clock)
+  w.fort = s.fort && FORTS[s.fort] ? s.fort : null
+  w.auto = { ...w.auto, ...s.auto }
+  if (s.repairFirst && REPAIR[s.repairFirst]) w.repairFirst = s.repairFirst
   const h = w.hero
   h.level = s.hero.level
   const shift = (GRID - (s.grid ?? 100)) / 2
+  w.queue = (s.queue ?? []).filter(q => q.k === 'nivel' || BUILDINGS[q.type]).map(q => ({ ...q, cx: q.cx + shift, cz: q.cz + shift }))
   for (const b of s.buildings) {
     const n = b.t === 'castelo' ? w.castle : new Building(b.t, b.cx + shift, b.cz + shift, b.r)
     if (n !== w.castle) w.map.clearFor(n.cx, n.cz, n.w, n.d)
@@ -229,6 +240,7 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
     n.ring = b.g
     w.addBuilding(n)
     n.buildT = b.b
+    n.paid = b.p ?? null
     n.buildTotal = Math.max(1, n.def.buildTime)
     n.hp = Math.min(n.maxHp, b.hp)
   }

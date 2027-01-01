@@ -473,6 +473,8 @@ const scenarios = {
     await p.waitForSelector('[data-teste=relogio][aria-label^=Noite]')
     if (shots) await p.screenshot({ path: join(shots, 'noite.png') })
     // conquista na hora, uma única vez
+    // a placa espera as cartas: quem subiu de nível enquanto anoitecia escolhe antes
+    await until(p, (w, e, s) => { if (w.cardChoices) s.pick(w.cardChoices[0].id); return !w.cardChoices && !e.paused }, 'cartas escolhidas')
     await world(p, (w) => { w.stats.kills = Math.max(w.stats.kills, 120) })
     await p.waitForSelector('[data-teste=conquista]')
     ok(await world(p, w => new Set(w.earned).size === w.earned.length && w.earned.length > 0), 'conquista repetida')
@@ -723,7 +725,7 @@ const scenarios = {
     const p = t.page
     await begin(p)
     // campanha acelerada até a wave 12, desenhando um quadro real entre os trechos
-    await world(p, (w) => { Object.assign(w.res, { gold: 2e5, wood: 2e5, stone: 2e5, crystals: 900 }) ; w.hero.level = 25; w.recalc() })
+    await world(p, (w) => { Object.assign(w.res, { gold: 2e5, wood: 2e5, stone: 2e5, crystals: 900 }) ; w.hero.level = 25; w.specWait = 99; w.recalc() })
     for (let i = 0; i < 24; i++) {
       await world(p, (w, e) => {
         for (let k = 0; k < 900 && w.wave.n < 12; k++) {

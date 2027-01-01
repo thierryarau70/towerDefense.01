@@ -44,6 +44,7 @@ export type BuildingId =
   | 'castelo' | 'torre_arqueiros' | 'torre_canhao' | 'torre_fogo' | 'torre_gelo' | 'torre_eletrica'
   | 'torre_veneno' | 'torre_magica' | 'muralha' | 'portao' | 'espinhos' | 'barricada' | 'braseiro'
   | 'quartel' | 'hospital' | 'ferreiro' | 'estabulo' | 'mina' | 'fazenda' | 'mercado' | 'templo'
+  | 'academia' | 'observatorio' | 'oficina' | 'biblioteca' | 'monumento' | 'quartel_elite' | 'posto' | 'torre_draconica' | 'altar_runas'
 
 export type AiKind =
   | 'melee' | 'ranged' | 'healer' | 'cavalry' | 'siege' | 'assassin' | 'ram' | 'mage'

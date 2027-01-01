@@ -29,5 +29,9 @@ export const TIPS = [
   'Ponte caída? Chegue perto dela e interaja para reconstruir.',
   'Uma região sob ataque para de produzir até os inimigos saírem.',
   'Fique sobre um incêndio ou uma fenda por alguns segundos para fechá-los.',
+  'Com o castelo no nível 10 você escolhe uma entre cinco fortalezas.',
+  'Um Posto Avançado permite construir longe do castelo.',
+  'Sem recursos? Ponha a obra na fila: ela começa sozinha quando der.',
+  'Cancelar uma obra em andamento devolve tudo o que foi pago.',
   'Entre na sua conta para continuar o progresso em outro aparelho.',
 ] as const

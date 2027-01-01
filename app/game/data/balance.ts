@@ -132,6 +132,22 @@ export const BALANCE = {
     evade: { base: 0.5, perLevel: 0.035, max: 0.9 },
   },
 
+  /** construções avançadas e fortalezas (FortressSystem) */
+  fortress: {
+    workshopFire: 0.03, workshopWork: 0.15, workshopTrap: 0.25,
+    watchRange: 0.03,
+    libraryXp: 6, librarySkill: 3, libraryReroll: 3,
+    monumentMorale: 30, monumentStep: 5, monumentLegacy: 0.03,
+    academyXp: 0.15, academyLevel: 0.5,
+    elitePop: 2, eliteVeteran: 4,
+    /** raio de construção em volta do posto avançado */
+    outpost: 16, outpostStep: 2, outpostLight: 12, outpostHeal: 2,
+    runeEvery: 8,
+    /** muros automáticos só gastam com este múltiplo do preço em caixa */
+    reserve: 2,
+    breath: { r: 3.6, t: 2.4, every: 0.6, dmg: 0.1 },
+  },
+
   /** regras dos territórios (TerritorySystem) */
   land: {
     /** metros em que o castelo e o fogo aquecem e iluminam */

@@ -1,7 +1,7 @@
 import { type DBSchema, type IDBPDatabase, openDB } from 'idb'
 import { ACHIEVEMENTS, EMPTY_STATS, type AccountStats } from '../data/achievements'
 import type { EquipSlot, Item } from '../data/equipment'
-import type { ClassId } from '../data/types'
+import type { BuildingId, ClassId } from '../data/types'
 import { LEGACY_MAP } from '../data/legacy'
 import { isSnapshot, type RunSnapshot } from './Serializer'
 
@@ -55,10 +55,12 @@ export interface Settings {
   landscape: boolean
   /** última lista de novidades vista neste aparelho */
   news: number
+  /** construções marcadas com estrela no painel de obras */
+  favBuild: BuildingId[]
 }
 export const DEFAULT_SETTINGS: Settings = {
   quality: 'auto', music: 0.6, sfx: 0.8, ambient: 0.8, shake: true, shakeK: 1, numbers: true, autoAttack: false, autoSkills: false, dayNight: true, weather: true, fps: 0, battery: false, hideHelm: false, autoSell: 0, plans: [null, null, null], leftHanded: false, hudScale: 1,
-  joystick: 'fixo', cleanHud: true, minimap: true, landscape: true, news: 0,
+  joystick: 'fixo', cleanHud: true, minimap: true, landscape: true, news: 0, favBuild: [],
 }
 export const newAccount = (): Account => ({
   v: 1, points: 0, legacy: {}, stats: { ...EMPTY_STATS }, achievements: [], stash: [], loadout: {}, ranking: [], lastClass: 'guerreiro', lastMap: 'esmeralda', tutorial: false,

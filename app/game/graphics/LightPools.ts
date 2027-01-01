@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { World } from '../core/World'
 import type { BuildingId } from '../data/types'
+import { BALANCE } from '../data/balance'
 import { NIGHT } from '../data/daynight'
 import { SHARED } from './materials'
 
@@ -45,6 +46,7 @@ void main(){ float d = length(vP); if (d > 1.) discard; float f = .9 + .1 * sin(
     for (const b of w.buildings) {
       if (!b.ready) continue
       if (b.type === 'braseiro') put(b.x, b.z, NIGHT.brazier(b.level), '#ff8c3a')
+      else if (b.type === 'posto') put(b.x, b.z, BALANCE.fortress.outpostLight, '#ffb35c')
       else {
         const k = WARM[b.type]
         if (k) put(b.x, b.z, k[0], k[1])

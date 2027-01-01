@@ -55,7 +55,7 @@ export function region(w: World, p: Poi): Region {
   if (p.kind === 'cemiterio' || w.land.spots.some(q => q.kind === 'fenda' && Math.hypot(q.x - p.x, q.z - p.z) < q.r + 6)) return 'corrompida'
   return 'neutra'
 }
-export const poiKnown = (w: World, p: Poi) => !HIDDEN.has(p.kind) || !!st(w, p.id).seen
+export const poiKnown = (w: World, p: Poi) => !HIDDEN.has(p.kind) || !!st(w, p.id).seen || w.bestLevel('observatorio') > 0
 
 export interface PoiOption { id: string; label: string; cost?: Cost }
 const fortCost = (w: World): Cost => ({ wood: 120 + w.wave.n * 8, stone: 120 + w.wave.n * 8 })

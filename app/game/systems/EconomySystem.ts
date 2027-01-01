@@ -1,6 +1,8 @@
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
-import type { ResourceKey } from '../data/types'
+import type { Cost, ResourceKey } from '../data/types'
+import type { Building } from '../entities/Building'
+import { fort } from './FortressSystem'
 import { heal } from './CombatSystem'
 import { ALLY, type Actor } from '../entities/Actor'
 import { poiIncome } from './PoiSystem'
@@ -60,24 +62,31 @@ export function income(w: World): Record<ResourceKey, number> {
   const k = 1 + (w.mods.resourcePct ?? 0) / 100
   for (const b of w.buildings) {
     if (!b.ready) continue
-    const l = Math.pow(b.level, 1.15)
-    if (b.type === 'mina') {
-      const vein = w.map.pois.some(p => p.kind === 'veio' && (p.x - b.x) ** 2 + (p.z - b.z) ** 2 < 100)
-      out.gold += 0.5 * l * (vein ? 2 : 1)
-      out.stone += 0.35 * l
-    } else if (b.type === 'fazenda') {
-      out.wood += 0.75 * l
-      out.gold += 0.12 * l
-    } else if (b.type === 'castelo') {
-      out.gold += 0.3 * b.level
-      out.wood += 0.4 * b.level
-      out.stone += 0.2 * b.level
-    }
+    const y = yieldOf(w, b)
+    if (y) for (const r of Object.keys(y) as ResourceKey[]) out[r] += y[r]!
   }
   poiIncome(w, out)
-  if (w.event?.id === 'colheita') for (const r of Object.keys(out) as ResourceKey[]) out[r] *= 3
-  for (const r of Object.keys(out) as ResourceKey[]) out[r] *= k * (w.map.def.land.income[r] ?? 1)
+  for (const r of Object.keys(out) as ResourceKey[]) out[r] *= k * incomeK(w, r)
   return out
+}
+const incomeK = (w: World, r: ResourceKey) => (w.event?.id === 'colheita' ? 3 : 1) * (w.map.def.land.income[r] ?? 1)
+
+/** Produção básica por segundo de uma construção, antes dos bônus do reino. */
+function yieldOf(w: World, b: Building, level = b.level): Cost | null {
+  const l = Math.pow(level, 1.15)
+  if (b.type === 'mina') {
+    const vein = w.map.pois.some(p => p.kind === 'veio' && (p.x - b.x) ** 2 + (p.z - b.z) ** 2 < 100)
+    return { gold: 0.5 * l * (vein ? 2 : 1), stone: 0.35 * l }
+  }
+  if (b.type === 'fazenda') return { wood: 0.75 * l, gold: 0.12 * l }
+  return b === w.castle ? { gold: 0.3 * level, wood: 0.4 * level, stone: 0.2 * level } : null
+}
+/** O que esta construção entrega por minuto, já com todos os bônus. */
+export function perMinute(w: World, b: Building, level = b.level): Cost | null {
+  const y = yieldOf(w, b, level)
+  if (!y) return null
+  const k = 1 + (w.mods.resourcePct ?? 0) / 100
+  return Object.fromEntries((Object.keys(y) as ResourceKey[]).map(r => [r, Math.round(y[r]! * k * incomeK(w, r) * 60)]))
 }
 
 const list: Actor[] = []
@@ -93,9 +102,12 @@ export function updateEconomy(w: World, dt: number) {
       const n = w.hash.query(b.x, b.z, 13 + b.level, ALLY, list)
       const v = (3 + b.level * 2.4) * (1 + w.castle.level * 0.15)
       for (let i = 0; i < n; i++) heal(w, list[i]!, v * t, false)
+    } else if (b.type === 'posto' && b.ready) {
+      const n = w.hash.query(b.x, b.z, BALANCE.fortress.outpostLight, ALLY, list)
+      for (let i = 0; i < n; i++) heal(w, list[i]!, BALANCE.fortress.outpostHeal * b.level * t, false)
     }
   }
-  if (w.castle.alive) w.castle.hp = Math.min(w.castle.maxHp, w.castle.hp + w.castle.maxHp * BALANCE.castle.regen * t * (w.wave.phase === 'prep' ? 4 : 1))
+  if (w.castle.alive && !fort(w)?.noRegen) w.castle.hp = Math.min(w.castle.maxHp, w.castle.hp + w.castle.maxHp * BALANCE.castle.regen * t * (w.wave.phase === 'prep' ? 4 : 1))
 }
 
 /** Troca no mercado: vende um recurso ou compra com ouro. Lotes de 50 (cristais: 1). */

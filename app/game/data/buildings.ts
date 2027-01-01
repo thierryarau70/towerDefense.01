@@ -1,3 +1,4 @@
+import type { MatId } from './materials'
 import type { BuildingId, Cost, ProjectileKind } from './types'
 
 export interface BuildingDef {
@@ -25,6 +26,8 @@ export interface BuildingDef {
   walkable?: boolean
   gate?: boolean
   legacy?: string
+  /** material raro cobrado uma vez; volta se a obra for vendida, cancelada ou destruída */
+  mat?: MatId
 }
 const b = (d: BuildingDef) => d
 
@@ -50,5 +53,14 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   fazenda: b({ id: 'fazenda', name: 'Fazenda', cat: 'economia', desc: 'Produz madeira e alimento: +2 no limite do exército por nível.', icon: 'wheat', cost: { gold: 80, wood: 60 }, hp: 260, armor: 4, w: 3, d: 3, height: 4, maxLevel: 10, buildTime: 4, castle: 1, limit: 3 }),
   mercado: b({ id: 'mercado', name: 'Mercado', cat: 'economia', desc: 'Troca de recursos e venda de itens. +8% de ouro recebido por nível.', icon: 'shop', cost: { gold: 200, wood: 120, stone: 40 }, hp: 380, armor: 6, w: 3, d: 3, height: 4, maxLevel: 5, buildTime: 5, castle: 3, limit: 1 }),
   templo: b({ id: 'templo', name: 'Templo', cat: 'militar', desc: 'Libera Curandeiros, acelera mana e o renascimento do herói.', icon: 'greek-temple', cost: { gold: 260, stone: 160, crystals: 1 }, hp: 520, armor: 12, w: 3, d: 3, height: 6, maxLevel: 5, buildTime: 6, castle: 3, limit: 1 }),
+  torre_draconica: b({ id: 'torre_draconica', name: 'Torre Dracônica', cat: 'defesa', desc: 'O coração de Ignarys cospe fogo sobre uma área enorme e deixa o chão em brasa.', icon: 'dragon-spiral', cost: { gold: 2600, wood: 400, stone: 1400, crystals: 16 }, mat: 'coracao', hp: 1400, armor: 24, w: 3, d: 3, height: 9, maxLevel: 10, buildTime: 12, castle: 5, limit: 1, attack: { range: 27, dmg: 190, interval: 2.6, projectile: 'fogo', splash: 5, effect: 'fogo' } }),
+  academia: b({ id: 'academia', name: 'Academia Militar', cat: 'militar', desc: 'Tropas ganham 15% a mais de experiência por nível, e os novos recrutas chegam mais treinados.', icon: 'sword-brandish', cost: { gold: 320, wood: 200, stone: 80 }, hp: 520, armor: 10, w: 3, d: 3, height: 4.5, maxLevel: 5, buildTime: 6, castle: 3, limit: 1 }),
+  quartel_elite: b({ id: 'quartel_elite', name: 'Quartel de Elite', cat: 'militar', desc: 'Recrutas já chegam como Soldados e, no nível 4, como Veteranos. +2 no limite do exército por nível.', icon: 'laurels', cost: { gold: 1500, wood: 700, stone: 700, crystals: 6 }, hp: 900, armor: 16, w: 3, d: 3, height: 5.5, maxLevel: 8, buildTime: 9, castle: 6, limit: 1 }),
+  posto: b({ id: 'posto', name: 'Posto Avançado', cat: 'militar', desc: 'Pode ser erguido fora do domínio e abre espaço para construir ao redor. Ilumina e cura quem descansa ali.', icon: 'hill-fort', cost: { gold: 380, wood: 320, stone: 160, crystals: 1 }, hp: 900, armor: 14, w: 2, d: 2, height: 6, maxLevel: 5, buildTime: 7, castle: 3, limit: 3 }),
+  oficina: b({ id: 'oficina', name: 'Oficina', cat: 'militar', desc: 'Por nível: construtores 15% mais rápidos, torres disparam 3% mais depressa e espinhos gastam menos.', icon: 'gears', cost: { gold: 300, wood: 240, stone: 90 }, hp: 480, armor: 10, w: 3, d: 2, height: 4, maxLevel: 5, buildTime: 6, castle: 3, limit: 1 }),
+  observatorio: b({ id: 'observatorio', name: 'Observatório', cat: 'militar', desc: 'Torres enxergam 3% mais longe por nível e os lugares escondidos aparecem no mapa.', icon: 'telescope', cost: { gold: 420, wood: 160, stone: 260, crystals: 2 }, hp: 460, armor: 10, w: 2, d: 2, height: 7, maxLevel: 5, buildTime: 7, castle: 4, limit: 1 }),
+  biblioteca: b({ id: 'biblioteca', name: 'Biblioteca', cat: 'militar', desc: 'Herói ganha 6% de experiência e 3% de poder das habilidades por nível. No nível 3, uma troca de cartas a mais.', icon: 'bookshelf', cost: { gold: 420, wood: 300, stone: 140, crystals: 2 }, hp: 460, armor: 8, w: 3, d: 2, height: 5, maxLevel: 5, buildTime: 7, castle: 4, limit: 1 }),
+  altar_runas: b({ id: 'altar_runas', name: 'Altar de Runas', cat: 'economia', desc: 'Rende pó rúnico a cada wave vencida e, de tempos em tempos, grava uma runa pronta.', icon: 'rune-stone', cost: { gold: 900, stone: 700, crystals: 6 }, hp: 520, armor: 14, w: 2, d: 2, height: 4, maxLevel: 5, buildTime: 8, castle: 5, limit: 1 }),
+  monumento: b({ id: 'monumento', name: 'Monumento', cat: 'economia', desc: 'A moral do exército nunca cai abaixo de 30, mais 5 por nível, e a partida rende 3% a mais de legado por nível.', icon: 'obelisk', cost: { gold: 1200, wood: 200, stone: 1200, crystals: 5 }, hp: 900, armor: 18, w: 2, d: 2, height: 7, maxLevel: 5, buildTime: 8, castle: 5, limit: 1 }),
 }
 export const BUILDABLE = (Object.keys(BUILDINGS) as BuildingId[]).filter(id => id !== 'castelo')

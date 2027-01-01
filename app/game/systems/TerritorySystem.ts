@@ -51,7 +51,7 @@ export function restoreLand(w: World, s: LandState | undefined) {
   w.nav.dirty = true
 }
 
-const LIGHT = new Set(['castelo', 'torre_fogo', 'braseiro'])
+const LIGHT = new Set(['castelo', 'torre_fogo', 'torre_draconica', 'posto', 'braseiro'])
 /** Calor e luz: perto do castelo, de um braseiro, de uma torre de fogo ou de uma fogueira acesa. */
 export function warm(w: World, x: number, z: number) {
   if (Math.hypot(x - w.castle.x, z - w.castle.z) < L.hearth) return true

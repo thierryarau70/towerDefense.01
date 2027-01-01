@@ -29,6 +29,9 @@ import { updateDay } from '../systems/DaySystem'
 import { updateWorldEvents, type WorldEventState } from '../systems/WorldEventSystem'
 import type { Worker } from '../entities/Worker'
 import type { WorldEventId } from '../data/worldEvents'
+import type { FortId, QueueItem, RepairPriority } from '../data/fortress'
+import { FORTS } from '../data/fortress'
+import { fortMods, hpOf, updateQueue } from '../systems/FortressSystem'
 import { clockAt } from '../data/daynight'
 import { initLand, updateLand, type LandState } from '../systems/TerritorySystem'
 import { moveUnits } from '../systems/MovementSystem'
@@ -99,6 +102,15 @@ export class World {
   lastEvent: WorldEventId | null = null
   builders: Worker[] = []
   autoRepair = true
+  /** o que os construtores consertam primeiro */
+  repairFirst: RepairPriority = 'perigo'
+  /** rumo da fortaleza, escolhido no nível 10 do castelo */
+  fort: FortId | null = null
+  /** obras à espera de recursos: nada é cobrado até começarem */
+  queue: QueueItem[] = []
+  queueT = 0
+  /** automações, desligadas por padrão */
+  auto = { rebuild: false, walls: false }
   /** conquistas desbloqueadas nesta partida */
   earned: string[] = []
   /** atirador inimigo que parte do exército saiu para derrubar */
@@ -237,7 +249,7 @@ export class World {
   }
 
   addBuilding(b: Building) {
-    b.maxHp = buildingMaxHp(b.type, b.level, this.mods.castleHpPct ?? 0)
+    b.maxHp = hpOf(this, b.type, b.level)
     b.hp = b.maxHp
     b.armor = b.type === 'castelo' ? BALANCE.castle.armor(b.level) : b.def.armor + (b.level - 1) * 4
     this.buildings.push(b)
@@ -290,7 +302,7 @@ export class World {
   }
 
   get popMax() {
-    const cap = BALANCE.castle.pop(this.castle.level) + this.sumLevels('quartel') * 3 + this.sumLevels('fazenda') * 2 + fortPop(this)
+    const cap = BALANCE.castle.pop(this.castle.level) + this.sumLevels('quartel') * 3 + this.sumLevels('fazenda') * 2 + this.sumLevels('quartel_elite') * BALANCE.fortress.elitePop + fortPop(this)
       + this.hero.def.base.leadership + Math.floor(this.hero.level / 4) + Math.round(this.mods.leadership ?? 0)
     return Math.min(BALANCE.army.hardCap, cap)
   }
@@ -328,7 +340,7 @@ export class World {
   recruitLevel() {
     const list = this.soldiers.filter(s => s.alive && !s.summoned)
     const avg = list.length ? list.reduce((a, s) => a + s.level, 0) / list.length : 1
-    return Math.min(BALANCE.army.maxLevel, Math.max(1 + Math.floor(Math.max(0, this.bestLevel('quartel') - 1) / 2), Math.floor(avg) - 1, 1 + Math.floor(this.wave.n / 5)))
+    return Math.min(BALANCE.army.maxLevel, Math.floor(this.bestLevel('academia') * BALANCE.fortress.academyLevel) + Math.max(1 + Math.floor(Math.max(0, this.bestLevel('quartel') - 1) / 2), Math.floor(avg) - 1, 1 + Math.floor(this.wave.n / 5)))
   }
 
   /** Recalcula todos os atributos derivados (cartas, itens, legado, construções, bênçãos). */
@@ -362,6 +374,7 @@ export class World {
     add({ movePct: stable * 4, armySpeedPct: stable * 4 })
     add({ goldPct: this.bestLevel('mercado') * 8 })
     add({ manaRegen: this.bestLevel('templo') * 1.5 })
+    fortMods(this, add)
     if (this.blessing?.id === 'furia') add({ dmgPct: 30, armyDmgPct: 30 })
     if (this.blessing?.id === 'vida') add({ regen: 8, armyRegen: 5 })
     if (this.blessing?.id === 'vento') add({ movePct: 20, atkSpeedPct: 20, armySpeedPct: 20 })
@@ -486,6 +499,7 @@ export class World {
     updateAI(this, dt)
     updateBosses(this, dt)
     moveUnits(this, dt)
+    updateQueue(this, dt)
     updateBuildings(this, dt)
     updateBuilders(this, dt)
     updateProjectiles(this, dt)
@@ -525,6 +539,7 @@ export class World {
 
   buildingName(b: Building) {
     if (b.type === 'castelo') {
+      if (this.fort) return FORTS[this.fort].name
       const n = BALANCE.castle.names
       return n[Math.min(b.level, n.length) - 1]!
     }

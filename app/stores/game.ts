@@ -24,11 +24,11 @@ import { chooseCard, rerollCards } from '~/game/systems/ProgressionSystem'
 import { startWave } from '~/game/systems/WaveSystem'
 
 export type MenuPage = null | 'classe' | 'herois' | 'exercito' | 'inventario' | 'legado' | 'conquistas' | 'cartas' | 'ranking' | 'ajustes' | 'instalar' | 'ajuda' | 'conta' | 'novidades'
-export type Panel = null | 'pausa' | 'construir' | 'exercito' | 'inventario' | 'construcao' | 'ajustes' | 'ajuda' | 'conquistas' | 'cartas'
+export type Panel = null | 'pausa' | 'construir' | 'exercito' | 'inventario' | 'construcao' | 'ajustes' | 'ajuda' | 'conquistas' | 'cartas' | 'fortaleza'
 export interface Notice { id: number; text: string; tone: string; icon?: string }
 
 /** Painéis que congelam a batalha. Construir e exército mantêm o jogo correndo. */
-const FREEZES: Panel[] = ['pausa', 'inventario', 'ajustes', 'ajuda', 'conquistas', 'cartas']
+const FREEZES: Panel[] = ['pausa', 'inventario', 'ajustes', 'ajuda', 'conquistas', 'cartas', 'fortaleza']
 let nid = 1
 const screen_ = globalThis.screen
 
@@ -67,6 +67,8 @@ export const useGameStore = defineStore('jogo', () => {
   const tutorial = ref(false)
   const load = ref<null | { title: string; sub?: string; art: string; tip: string; pct: number; ms: number }>(null)
   const newsFrom = ref(0)
+  /** aba aberta no painel de construção */
+  const buildTab = ref('defesa')
   const unlocked = shallowRef<AchievementDef | null>(null)
   const queue: AchievementDef[] = []
   let checkT = 0
@@ -492,7 +494,7 @@ export const useGameStore = defineStore('jogo', () => {
   }
 
   return {
-    engine, screen, page, panel, hud, cards, path, forge, pickSpec, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, word, ui, cine, unlocked, buildLevel, tutorial, endTutorial, replayTutorial,
+    engine, screen, page, panel, hud, cards, path, forge, pickSpec, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, word, ui, cine, unlocked, buildLevel, buildTab, tutorial, endTutorial, replayTutorial,
     nextUnlocked, init, refresh, toast, toMenu, leave, quit, load, newsFrom, checkNews, closeNews, start, resume, abandon, openPanel, closePanel, openBuilding, applySettings, toggleAuto, toggleSpeed, pick, reroll, build, callWave, click, act, autosave,
   }
 })

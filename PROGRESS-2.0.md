@@ -1,11 +1,11 @@
 # Eternal Bastion 2.0 • Registro de execução
 
-**Estado** — Etapas 01 e 03 a 08 implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário (só prévia). Produção segue em `2b5cd8e`.
+**Estado** — Etapas 01 e 03 a 09 implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário (só prévia). Produção segue em `2b5cd8e`.
 
-**Próxima ação** — Etapa 09 (Fortaleza): `app/game/data/fortress.ts`, construções novas em `data/buildings.ts` e fila de obras.
+**Próxima ação** — Etapa 10 (Eras e hordas): `app/game/data/eras.ts`, tipos de wave e dez eventos.
 
-- Próximo comando: `npm run typecheck` e `npx vitest run tests/unit/territorio.test.ts`.
-- Próximo teste a escrever: custo acumulado, cancelamento e fila de obras.
+- Próximo comando: `npm run typecheck` e `npx vitest run tests/unit/fortaleza.test.ts`.
+- Próximo teste a escrever: eras determinísticas, histórico de waves e eventos com escolha.
 
 ## Etapas
 
@@ -17,7 +17,7 @@
 - [x] 06 • Heróis — doze caminhos
 - [x] 07 • Equipamento, forja e cartas
 - [x] 08 • Exploração — oito territórios
-- [ ] 09 • Fortaleza
+- [x] 09 • Fortaleza — cinco rumos
 - [ ] 10 • Eras e hordas
 - [ ] 11 • Interface, mobile e som — **parcial**: som pronto; falas em português dependem de baixar uma voz
 - [ ] 12 • Modos e progressão
@@ -34,7 +34,7 @@
 
 ## O que ainda falta nas etapas marcadas
 
-- Cauda e asas de Ignarys como alvos separados (03). A torre dracônica é da etapa 09.
+- Cauda e asas de Ignarys como alvos separados (03).
 - Aetherion continua abaixo da duração sugerida no roteiro com guerreiro (03).
 
 ## Como verificar
@@ -45,6 +45,17 @@
 - Retratos de um modelo só: `node scripts/build-images.mjs retratos <filtro>`.
 
 ## Sessões
+
+### 01/01/2027 • etapa 09
+
+- **Cinco fortalezas** (`data/fortress.ts`, `FortressSystem`, `models/forts.ts`): escolha única com o castelo no nível 10. Cada uma tem modelo, preço, bônus, um limite e um ganho por nível de castelo que não tem teto.
+- **Nove construções:** academia, observatório, oficina, biblioteca, monumento, quartel de elite, posto avançado, torre dracônica e altar de runas. Hospital, estábulo, templo e mercado já existiam e foram mantidos.
+- **Obras:** fila com até 24 itens (cobra só ao começar), evolução em lote, muros em linha, cancelamento com devolução exata, prioridade de reparo, produção por minuto, favoritas e duas automações desligadas por padrão.
+- **Salvamento:** campos opcionais `fort`, `queue`, `auto`, `repairFirst` e, na construção, `p` (o que foi pago na obra em andamento).
+
+**Testes automatizados:** tipos sem erro e 342 testes de unidade (24 novos em `tests/unit/fortaleza.test.ts`). Quatro cenários de navegador repetidos e aprovados. Fotos conferidas no computador e no celular deitado.
+
+**Testes humanos pendentes:** equilíbrio entre as cinco fortalezas em partida longa.
 
 ### 01/01/2027 • etapa 08
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { BUILDINGS } from '../data/buildings'
 import { BALANCE } from '../data/balance'
 import { WORLD_EVENTS } from '../data/worldEvents'
 import { BOSSES } from '../data/enemies'
@@ -10,7 +11,8 @@ import type { Unit } from '../entities/Unit'
 import { channeling, grounded } from '../entities/Boss'
 import { veiled } from '../systems/BossModSystem'
 import { bossPhases } from '../systems/BossSystem'
-import { createCastleRing, maxBuildLevel, placeBuilding, snap, validatePlacement } from '../systems/ConstructionSystem'
+import { buildCost, createCastleRing, maxBuildLevel, placeBuilding, snap, validatePlacement } from '../systems/ConstructionSystem'
+import { overlapsQueue, placeLine, queueBuild } from '../systems/FortressSystem'
 import { SQUADS, squadCount } from '../systems/SquadSystem'
 import { COMMANDS, FORMATIONS, setCommand, setFormation, type FormationId } from '../systems/FormationSystem'
 import { skillReady } from '../systems/HeroSystem'
@@ -63,7 +65,8 @@ export class GameEngine {
   speed = 1
   quality: QualityId
   settings: Settings
-  build: { type: BuildingId; level: number; turn: number; cx: number; cz: number; err: string | null } | null = null
+  /** `line` liga o modo em linha; `from` é a ponta já marcada */
+  build: { type: BuildingId; level: number; turn: number; cx: number; cz: number; err: string | null; line: boolean; from: { cx: number; cz: number } | null } | null = null
   hooks: EngineHooks
   private scoreKey = ''
   private track: MusicId | null = null
@@ -795,7 +798,7 @@ export class GameEngine {
     const h = w.hero
     const s = Math.sin(this.scene!.camera.yaw)
     const c = Math.cos(this.scene!.camera.yaw)
-    this.build = { type, level: Math.min(level, maxBuildLevel(w, type)), turn: 0, cx: 0, cz: 0, err: null }
+    this.build = { type, level: Math.min(level, maxBuildLevel(w, type)), turn: 0, cx: 0, cz: 0, err: null, line: false, from: null }
     this.input.placing = true
     this.input.attack = false
     const p = this.input.pointer && !this.input.touch ? this.pick(this.input.pointer.x, this.input.pointer.y, 0) : null
@@ -831,7 +834,7 @@ export class GameEngine {
   checkBuild() {
     const b = this.build
     if (!b || !this.world || !this.scene) return
-    b.err = validatePlacement(this.world, b.type, b.cx, b.cz, b.turn)
+    b.err = validatePlacement(this.world, b.type, b.cx, b.cz, b.turn) ?? (overlapsQueue(this.world, b.type, b.cx, b.cz, b.turn) ? 'Já existe uma obra na fila aqui' : null)
     this.scene.ghost = { ...b, ok: !b.err }
   }
 
@@ -844,7 +847,23 @@ export class GameEngine {
   confirmBuild(): boolean {
     const b = this.build
     if (!b || !this.world) return false
-    const err = placeBuilding(this.world, b.type, b.cx, b.cz, b.turn, b.level)
+    const w = this.world
+    this.checkBuild()
+    let err: string | null
+    if (b.line && b.from) {
+      // o primeiro toque marca a ponta; o segundo ergue tudo entre as duas
+      const r = placeLine(w, b.type, b.from, b, b.level)
+      err = r.n ? null : r.err ?? 'Escolha a outra ponta da linha'
+      if (r.n && r.err) w.notice(`${r.n} erguidas. ${r.err}`, 'info', 'hammer-nails')
+      if (r.n) b.from = { cx: b.cx, cz: b.cz }
+    } else if (b.err) err = b.err
+    else if (w.canAfford(buildCost(w, b.type, b.level))) {
+      err = placeBuilding(w, b.type, b.cx, b.cz, b.turn, b.level)
+      if (!err && b.line) b.from = { cx: b.cx, cz: b.cz }
+    } else {
+      err = queueBuild(w, b.type, b.cx, b.cz, b.turn, b.level)
+      if (!err) w.notice(`${BUILDINGS[b.type].name} na fila: começa quando houver recursos`, 'bom', 'hammer-nails')
+    }
     if (err) {
       this.audio.play('erro')
       this.world.notice(err, 'ruim', 'hammer-nails')
@@ -855,6 +874,15 @@ export class GameEngine {
     else this.cancelBuild()
     this.hooks.hud()
     return true
+  }
+
+  /** Muralhas e barricadas: erguer uma linha inteira entre dois pontos. */
+  toggleLine() {
+    const b = this.build
+    if (!b) return
+    b.line = !b.line
+    b.from = null
+    this.hooks.hud()
   }
 
   cancelBuild() {

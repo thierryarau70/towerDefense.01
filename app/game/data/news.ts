@@ -2,6 +2,18 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 9, title: 'Cinco fortalezas', items: [
+      ['crown', 'Escolha a fortaleza', 'Com o castelo no nível 10, siga como Imperial, Arcana, de Ferro, Mercantil ou Sombria. Cada uma tem visual, bônus e um limite.'],
+      ['dragon-spiral', 'Torre Dracônica', 'O coração de Ignarys vira uma torre que cospe fogo e deixa o chão em brasa.'],
+      ['hill-fort', 'Posto avançado', 'Construa longe do castelo: o posto abre espaço, ilumina e cura.'],
+      ['sword-brandish', 'Mais sete construções', 'Academia, quartel de elite, oficina, observatório, biblioteca, altar de runas e monumento.'],
+      ['hammer-nails', 'Fila de obras', 'Faltou recurso? Ponha na fila e a obra começa sozinha. Cancelar devolve tudo.'],
+      ['stone-wall', 'Muros em linha e em lote', 'Marque as duas pontas para erguer uma linha inteira, ou evolua todas as iguais de uma vez.'],
+      ['gears', 'Automático, se quiser', 'Reconstruir o que cair, evoluir muros e escolher o que os construtores consertam primeiro.'],
+      ['round-star', 'Favoritas', 'Toque na estrela de uma construção para achá-la mais rápido.'],
+    ],
+  },
+  {
     id: 8, title: 'Oito territórios', items: [
       ['treasure-map', 'Cinco mapas novos', 'Deserto, Pântano, Floresta da Lua Negra, Reino Celestial e Abismo. Libere na árvore de habilidades.'],
       ['wolf-head', 'Cada mapa tem suas regras', 'Gelo que quebra, lava que vira ponte, mortos que voltam, areia que engole o passo e fendas para fechar.'],
