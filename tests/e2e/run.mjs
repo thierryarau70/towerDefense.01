@@ -778,7 +778,8 @@ const scenarios = {
     ok(!(await p.locator('[data-teste=fechar-novidades]').count()), 'quem está começando não precisa ver as novidades')
     await p.goto(`${url}/?debug=1`, { waitUntil: 'commit' })
     await p.waitForSelector('#abertura .castelo')
-    if (shots) { await p.waitForTimeout(900); await p.screenshot({ path: join(shots, 'abertura.png') }) }
+    // aqui o menu ainda está na qualidade cheia: sem placa de vídeo a foto demora
+    if (shots) { await p.waitForTimeout(900); await p.screenshot({ path: join(shots, 'abertura.png'), timeout: 45000 }) }
     await menu(p)
     await light(p)
     await p.waitForSelector('#abertura', { state: 'detached' })
