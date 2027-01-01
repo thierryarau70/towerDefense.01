@@ -4,7 +4,7 @@ import { BALANCE } from '../data/balance'
 import type { SkillSlot } from '../data/types'
 import { ALLY, FOE, type Actor } from '../entities/Actor'
 import type { Unit } from '../entities/Unit'
-import { addZone, applyEffect, chainLightning, damage, explode, heal, heroHit, knock } from './CombatSystem'
+import { addZone, applyEffect, chainLightning, control, damage, explode, heal, heroHit, knock } from './CombatSystem'
 import { resolveCollision } from './CollisionSystem'
 
 export function skillReady(w: World, slot: SkillSlot): 'ok' | 'nivel' | 'recarga' | 'mana' {
@@ -157,7 +157,7 @@ function passives(w: World, dt: number) {
       damage(w, a, h.stats.dmg * (0.6 + 0.4 * nv), { type: 'gelo', from: h, hero: true, dot: true })
       if (!a.alive) continue
       applyEffect(w, a, 'gelo', 1 + nv, h.stats.dmg)
-      if (w.synergies.has('inverno') && !(a as Unit).boss) (a as Unit).freezeT = Math.max((a as Unit).freezeT, 1.5)
+      if (w.synergies.has('inverno')) control(a as Unit, 'freezeT', 1.5)
     }
   }
   const th = w.effect('thunder')
@@ -205,7 +205,7 @@ function quake(w: World, r: number, mul: number, stun: number) {
     const u = a as Unit
     if (u.flying) continue
     damage(w, a, h.stats.dmg * mul, { type: 'fisico', from: h, hero: true, dot: true })
-    if (!u.boss) u.stunT = Math.max(u.stunT, stun)
+    control(u, 'stunT', stun)
   }
 }
 
@@ -242,7 +242,7 @@ function dashHits(w: World) {
     h.dashHit.add(a.id)
     heroHit(w, a, 1.7, { skill: true })
     knock(a, h.x - h.dvx * 0.05, h.z - h.dvz * 0.05, 12)
-    if (!(a as Unit).boss) (a as Unit).stunT = 1
+    control(a as Unit, 'stunT', 1)
     w.emit({ t: 'shake', v: 0.12 })
   }
 }
@@ -414,7 +414,7 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
           for (const a of l) {
             if ((a as Unit).flying) continue
             heroHit(w, a, 1.5, { skill: true })
-            if (!(a as Unit).boss) (a as Unit).stunT = Math.max((a as Unit).stunT, 1.4)
+            control(a as Unit, 'stunT', 1.4)
             knock(a, h.x, h.z, 5)
           }
         })
@@ -460,7 +460,7 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
         heroHit(w, a, 1.1, { skill: true, type: 'gelo' })
         const u = a as Unit
         if (u.boss) applyEffect(w, a, 'gelo', 3, 1)
-        else u.freezeT = 2.8
+        control(u, 'freezeT', 2.8)
       }
       break
     }

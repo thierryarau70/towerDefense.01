@@ -47,6 +47,8 @@ export class Decal {
   active = false
   life = 0
   total = 1
+  /** versão da área que está desenhada */
+  rev = 0
 
   constructor(parent: THREE.Object3D, readonly map: WorldMap, additive = false, readonly seg = 16) {
     const g = new THREE.PlaneGeometry(1, 1, seg, seg)

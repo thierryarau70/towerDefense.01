@@ -302,9 +302,11 @@ export class EffectsRenderer {
     for (const t of w.telegraphs) {
       seen.add(t.id)
       let d = this.byId.get(t.id)
-      if (!d) {
-        d = this.tele.get()
-        d.place(SHAPE[t.shape], t.x, t.z, t.rot, t.r, { len: t.len, inner: t.inner, angle: t.angle, color: TELE[t.effect] ?? '#ff5030' })
+      // a área ainda acompanha o alvo: remolda no terreno e fica mais fraca até travar
+      if (!d || d.rev !== t.rev) {
+        d ??= this.tele.get()
+        d.rev = t.rev
+        d.place(SHAPE[t.shape], t.x, t.z, t.rot, t.r, { len: t.len, inner: t.inner, angle: t.angle, color: TELE[t.effect] ?? '#ff5030', alpha: t.aiming ? 0.55 : 1 })
         d.life = d.total = 99
         this.byId.set(t.id, d)
       }

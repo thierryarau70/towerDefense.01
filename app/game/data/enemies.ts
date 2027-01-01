@@ -36,7 +36,7 @@ export const ENEMY_IDS = Object.keys(ENEMIES) as EnemyId[]
 
 /* ------------------------------------------------------------------ Chefes */
 
-export type BossAbilityKind = 'circulo' | 'cone' | 'linha' | 'investida' | 'chuva' | 'invocar' | 'aneis' | 'furia' | 'cura'
+export type BossAbilityKind = 'salto' | 'circulo' | 'cone' | 'linha' | 'investida' | 'chuva' | 'invocar' | 'aneis' | 'furia' | 'cura'
 export interface BossAbility {
   kind: BossAbilityKind
   name: string
@@ -51,17 +51,40 @@ export interface BossAbility {
   count?: number
   summon?: EnemyId
   effect?: 'fogo' | 'gelo' | 'raio' | 'terra' | 'sombra'
+  /** a mira acompanha o alvo até faltarem tantos segundos para o golpe; sem isso já nasce travada */
+  lock?: number
+  /** segundos exposto depois do golpe: a hora de contra-atacar */
+  recover?: number
+  /** só vale a pena com pelo menos tantos aliados do jogador por perto */
+  crowd?: number
+  /** derruba soldados atingidos por tantos segundos */
+  stun?: number
+  /** golpes extras em seguida, cada um com seu aviso */
+  chain?: number
+  /** última fase em que aparece */
+  until?: number
+}
+export interface BossPhase {
+  /** fração da vida em que começa */
+  at: number
+  name: string
+  /** golpe que abre a fase (índice em `abilities`) */
+  opens?: number
 }
 export interface BossDef extends UnitDef {
   id: BossId
-  tier: 'mini' | 'chefe'
+  /** mini (waves 5, 15…), chefe (10, 20…) e lenda (50 e 100) */
+  tier: 'mini' | 'chefe' | 'lenda'
   title: string
   xp: number
   gold: number
   crystals: number
   color: string
   abilities: BossAbility[]
+  /** fases depois da primeira; sem isso valem 70% e 35% */
+  phases?: BossPhase[]
 }
+export const BOSS_PHASES: BossPhase[] = [{ at: 0.7, name: 'muda de postura' }, { at: 0.35, name: 'está em fúria' }]
 const b = (d: BossDef) => d
 
 export const BOSSES: Record<BossId, BossDef> = {
@@ -78,11 +101,14 @@ export const BOSSES: Record<BossId, BossDef> = {
     { kind: 'aneis', name: 'Estilhaços', cd: 10, windup: 1.1, phase: 2, dmg: 1.5, radius: 9, effect: 'sombra' },
   ] }),
   mordrak: b({ id: 'mordrak', name: 'Mordrak', title: 'o Rei Bárbaro', tier: 'chefe', hp: 1700, dmg: 38, armor: 12, speed: 5, range: 3.3, interval: 1.3, radius: 1.3, scale: 2.05, ai: 'boss', siege: 1.25, xp: 220, gold: 240, crystals: 4, color: '#c8542c', abilities: [
-    { kind: 'circulo', name: 'Machado Rachador', cd: 6, windup: 1, phase: 1, dmg: 1.8, radius: 5.5, effect: 'terra' },
-    { kind: 'investida', name: 'Fúria Desenfreada', cd: 10, windup: 1, phase: 1, dmg: 1.9, length: 18, radius: 2.2, effect: 'terra' },
-    { kind: 'furia', name: 'Sangue Fervente', cd: 24, windup: 1.2, phase: 2, dmg: 0 },
-    { kind: 'cone', name: 'Rugido Cortante', cd: 9, windup: 1, phase: 3, dmg: 2, radius: 10, angle: 1.5, effect: 'fogo' },
-  ] }),
+    { kind: 'circulo', name: 'Machado Rachador', cd: 6.5, windup: 1.15, lock: 0.55, recover: 1.5, phase: 1, dmg: 2.2, radius: 6, crowd: 3, stun: 1.2, effect: 'terra' },
+    { kind: 'salto', name: 'Salto do Rei', cd: 10, windup: 1.6, lock: 0.7, recover: 1.9, phase: 1, dmg: 2.7, radius: 5, length: 22, stun: 1, effect: 'terra' },
+    { kind: 'investida', name: 'Fúria Desenfreada', cd: 12, windup: 1.1, lock: 0.5, recover: 1.9, chain: 1, phase: 2, dmg: 2.2, length: 20, radius: 2.2, effect: 'terra' },
+    { kind: 'invocar', name: 'Clã do Machado', cd: 26, windup: 1, phase: 2, dmg: 0, count: 3, summon: 'barbaro' },
+    { kind: 'aneis', name: 'Terra em Pedaços', cd: 13, windup: 1.3, recover: 2.2, phase: 3, dmg: 2.4, radius: 13, stun: 0.8, effect: 'terra' },
+    { kind: 'cone', name: 'Rugido Cortante', cd: 9, windup: 1, lock: 0.5, recover: 1.5, phase: 3, dmg: 2.4, radius: 10, angle: 1.5, effect: 'fogo' },
+    { kind: 'furia', name: 'Sangue Fervente', cd: 24, windup: 1.2, phase: 3, dmg: 0 },
+  ], phases: [{ at: 0.7, name: 'chama o clã e parte para a corrida', opens: 2 }, { at: 0.35, name: 'racha a terra em fúria', opens: 4 }] }),
   galdor: b({ id: 'galdor', name: 'Galdor', title: 'o Destruidor de Muralhas', tier: 'chefe', hp: 2300, dmg: 52, armor: 24, speed: 3.6, range: 4, interval: 2, radius: 1.7, scale: 2.5, ai: 'boss', siege: 2.1, xp: 260, gold: 280, crystals: 5, color: '#a08a63', abilities: [
     { kind: 'linha', name: 'Fenda Sísmica', cd: 8, windup: 1.2, phase: 1, dmg: 1.8, length: 20, radius: 2.4, effect: 'terra' },
     { kind: 'chuva', name: 'Pedregulhos', cd: 12, windup: 1.4, phase: 1, dmg: 1.2, radius: 3, count: 7, effect: 'terra' },
@@ -101,13 +127,13 @@ export const BOSSES: Record<BossId, BossDef> = {
     { kind: 'cura', name: 'Drenar Almas', cd: 20, windup: 1.6, phase: 2, dmg: 0 },
     { kind: 'aneis', name: 'Círculo Profano', cd: 12, windup: 1.3, phase: 3, dmg: 1.9, radius: 12, effect: 'sombra' },
   ] }),
-  ignarys: b({ id: 'ignarys', name: 'Ignarys', title: 'o Dragão Ancestral', tier: 'chefe', hp: 4600, dmg: 70, armor: 26, speed: 6, range: 12, interval: 2, radius: 2.4, scale: 2.3, ai: 'boss', projectile: 'fogo', splash: 3.4, siege: 1.6, flying: true, xp: 520, gold: 620, crystals: 14, color: '#ff7a2e', abilities: [
+  ignarys: b({ id: 'ignarys', name: 'Ignarys', title: 'o Dragão Ancestral', tier: 'lenda', hp: 4600, dmg: 70, armor: 26, speed: 6, range: 12, interval: 2, radius: 2.4, scale: 2.3, ai: 'boss', projectile: 'fogo', splash: 3.4, siege: 1.6, flying: true, xp: 520, gold: 620, crystals: 14, color: '#ff7a2e', abilities: [
     { kind: 'cone', name: 'Sopro Ancestral', cd: 7, windup: 1.3, phase: 1, dmg: 2, radius: 15, angle: 1.1, effect: 'fogo' },
     { kind: 'chuva', name: 'Céu em Chamas', cd: 11, windup: 1.4, phase: 1, dmg: 1.4, radius: 3.6, count: 10, effect: 'fogo' },
     { kind: 'investida', name: 'Rasante', cd: 13, windup: 1.2, phase: 2, dmg: 2, length: 30, radius: 3, effect: 'fogo' },
     { kind: 'aneis', name: 'Coração de Brasa', cd: 15, windup: 1.5, phase: 3, dmg: 2.2, radius: 16, effect: 'fogo' },
   ] }),
-  aetherion: b({ id: 'aetherion', name: 'Aetherion', title: 'o Imperador das Cinzas', tier: 'chefe', hp: 7200, dmg: 90, armor: 34, speed: 5, range: 4, interval: 1.2, radius: 1.5, scale: 2.5, ai: 'boss', siege: 2, xp: 900, gold: 1200, crystals: 30, color: '#e2455f', abilities: [
+  aetherion: b({ id: 'aetherion', name: 'Aetherion', title: 'o Imperador das Cinzas', tier: 'lenda', hp: 7200, dmg: 90, armor: 34, speed: 5, range: 4, interval: 1.2, radius: 1.5, scale: 2.5, ai: 'boss', siege: 2, xp: 900, gold: 1200, crystals: 30, color: '#e2455f', abilities: [
     { kind: 'cone', name: 'Lâmina das Cinzas', cd: 5.5, windup: 0.9, phase: 1, dmg: 1.8, radius: 11, angle: 1.9, effect: 'fogo' },
     { kind: 'chuva', name: 'Juízo Final', cd: 10, windup: 1.3, phase: 1, dmg: 1.4, radius: 3.4, count: 14, effect: 'sombra' },
     { kind: 'linha', name: 'Rasgo do Vazio', cd: 8, windup: 1, phase: 2, dmg: 2, length: 28, radius: 2.6, effect: 'sombra' },

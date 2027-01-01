@@ -2,11 +2,14 @@ export type ActorKind = 'hero' | 'soldier' | 'enemy' | 'building'
 export const ALLY = 0
 export const FOE = 1
 
-let nextId = 1
-export const newId = () => nextId++
-export const bumpId = (id: number) => {
-  if (id >= nextId) nextId = id + 1
-}
+/**
+ * Cada partida tem a própria contagem de ids. A IA desempata por id, então um contador do processo
+ * faria a mesma semente dar partidas diferentes conforme o que rodou antes.
+ */
+export interface IdCounter { next: number }
+let ids: IdCounter = { next: 1 }
+export const useIds = (c: IdCounter) => { ids = c }
+export const newId = () => ids.next++
 
 /** Base comum a tudo que pode ser alvo de ataques. Classe simples e "plana" para manter o V8 rápido. */
 export class Actor {

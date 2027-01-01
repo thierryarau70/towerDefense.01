@@ -27,6 +27,7 @@ export type GameEvent =
   | { t: 'notice'; text: string; tone: 'info' | 'bom' | 'ruim' | 'epico'; icon?: string }
   | { t: 'boss'; id: BossId; x: number; z: number; unit: Unit }
   | { t: 'cast'; name: string }
+  | { t: 'phase'; unit: Unit; phase: number }
   | { t: 'levelup' }
   | { t: 'wave'; wave: number; title: string; event: string }
   | { t: 'waveclear'; wave: number; gold: number }

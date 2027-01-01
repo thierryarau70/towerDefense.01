@@ -95,16 +95,16 @@ export const useGameStore = defineStore('jogo', () => {
     if (now - checkT > 900 && !e.world.over) {
       checkT = now
       const got = account.checkAchievements(e.world)
-      if (got.length) {
-        queue.push(...got)
-        if (!unlocked.value) nextUnlocked()
-      }
+      queue.push(...got)
+      if (queue.length && !unlocked.value) nextUnlocked()
     }
   }
 
   function nextUnlocked() {
     clearTimeout(toastT)
     unlocked.value = null
+    // durante um chefe a placa cobriria os avisos no chão: as conquistas esperam ele cair
+    if (hud.value?.boss) return
     const d = queue.shift()
     if (!d) return
     unlocked.value = d

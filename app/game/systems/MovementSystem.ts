@@ -11,6 +11,12 @@ const near: Actor[] = []
 
 export const canAct = (u: Unit) => u.stunT <= 0 && u.freezeT <= 0
 
+/** chefe no ar, entre travar a mira do salto e cair */
+export const leaping = (u: Unit) => {
+  const c = u.boss?.mode === 'preparo' ? u.boss.cast : null
+  return !!c?.locked && u.boss!.def.abilities[c.i]!.kind === 'salto'
+}
+
 /** Integra a velocidade desejada definida pela IA (u.wpX/wpZ), com separação e colisão. */
 export function moveUnits(w: World, dt: number) {
   for (const u of w.soldiers) if (u.alive) moveUnit(w, u, dt)
@@ -33,6 +39,11 @@ function moveUnit(w: World, u: Unit, dt: number) {
     u.z = Math.max(-lim, Math.min(lim, u.z))
     u.move = 1
     u.walk += dt * 14
+    return
+  }
+  // em pleno salto: a posição é do golpe, sem colisão nem empurrão
+  if (leaping(u)) {
+    u.kx = u.kz = 0
     return
   }
   if (act && u.hasWp && u.windup < 0) {

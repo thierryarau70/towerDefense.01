@@ -72,6 +72,34 @@ export const BALANCE = {
     stallTimeout: 150,
   },
 
+  /** chefes: multiplicam a ficha de `enemies.ts` e o crescimento por wave */
+  boss: {
+    hp: { mini: 1.6, chefe: 3.6, lenda: 3.6 },
+    dmg: { mini: 1.15, chefe: 1.25, lenda: 1.3 },
+    /** dano recebido com a guarda alta, exposto após um golpe, com a postura quebrada e mudando de fase */
+    guard: 0.55,
+    /** dano das tropas no chefe: o exército ajuda, mas quem decide é o herói */
+    troops: 0.6,
+    exposed: 1.1,
+    broken: 1.5,
+    shift: 0.15,
+    shiftTime: 1.5,
+    /** postura: fração da vida máxima; tropas e torres pesam menos que o herói */
+    poise: 0.1,
+    poiseOthers: 0.25,
+    brokenTime: 4.5,
+    /** segundos sem apanhar até a postura voltar, e quanto volta por segundo */
+    poiseCalm: 4,
+    poiseRegen: 0.08,
+    /** atordoar e congelar chefes: fração da duração normal, menor a cada repetição em 12 s */
+    control: 0.5,
+    controlSteps: [1, 0.6, 0.3],
+    controlReset: 12,
+    gap: [1.6, 1.1, 0.7],
+    /** chance de um soldado perceber a área marcada e sair: base + por nível, até o teto */
+    evade: { base: 0.5, perLevel: 0.035, max: 0.9 },
+  },
+
   castle: {
     /** nível 1..10 têm nome e modelo próprios; acima disso os atributos crescem continuamente */
     hp: (l: number) => (l <= 5 ? [2200, 3600, 5800, 9000, 14000][l - 1]! : Math.round(14000 * (1 + 0.18 * (l - 5)))),

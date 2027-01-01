@@ -7,7 +7,7 @@ import { MAPS } from '../data/maps'
 import { TROOPS } from '../data/troops'
 import type { ClassId, Cost, EffectKey, ResourceKey, Resources, SkillSlot, StatKey, StatMods, TroopId } from '../data/types'
 import { SYNERGIES, UPGRADE_MAP, type UpgradeDef } from '../data/upgrades'
-import type { Actor } from '../entities/Actor'
+import { type Actor, type IdCounter, useIds } from '../entities/Actor'
 import { Building, buildingMaxHp } from '../entities/Building'
 import { Hero } from '../entities/Hero'
 import { Projectile } from '../entities/Projectile'
@@ -114,6 +114,7 @@ export class World {
   res: Resources = { gold: 0, wood: 0, stone: 0, crystals: 0 }
   mods: Required<StatMods> = {} as Required<StatMods>
   effects: Partial<Record<EffectKey, number>> = {}
+  readonly ids: IdCounter = { next: 1 }
   /** medição: recebe cada dano aplicado (simulações e testes) */
   probe: ((a: Actor, v: number, src: DamageSource) => void) | null = null
   synergies = new Set<string>()
@@ -141,6 +142,7 @@ export class World {
   private delayed: { t: number; fn: () => void }[] = []
 
   constructor(opts: WorldOptions, fresh = true) {
+    useIds(this.ids)
     this.opts = opts
     this.rng = new Rng(opts.seed)
     this.map = new WorldMap(MAPS[opts.map] ?? MAPS.esmeralda!)
@@ -407,6 +409,7 @@ export class World {
 
   /** Avança a simulação em passo fixo. */
   step(dt: number = BALANCE.tick) {
+    useIds(this.ids)
     if (this.over) return
     this.time += dt
     this.stats.time += dt

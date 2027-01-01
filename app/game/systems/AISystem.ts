@@ -3,6 +3,7 @@ import { cellCenter, cellIndex, GRID, toCell } from '../core/WorldMap'
 import { BALANCE } from '../data/balance'
 import { ALLY, FOE, type Actor } from '../entities/Actor'
 import type { Unit } from '../entities/Unit'
+import { insideTelegraph } from './BossSystem'
 import { resolveUnitAttack } from './CombatSystem'
 import { edgeDist } from './CollisionSystem'
 import { canAct } from './MovementSystem'
@@ -137,7 +138,34 @@ export function followField(w: World, u: Unit, f: FlowField, team: number): Acto
 
 /* ------------------------------------------------------------------ soldados */
 
+/**
+ * Sai da área que um chefe marcou, se percebeu a tempo. A percepção é sorteada pelo par soldado e golpe,
+ * sem gastar o gerador da partida: quem não viu aquele golpe não muda de ideia no meio.
+ */
+function evade(w: World, u: Unit): boolean {
+  const E = BALANCE.boss.evade
+  for (const t of w.telegraphs) {
+    if (!t.owner?.boss || t.total - t.t < 0.3 || !insideTelegraph(t, u.x, u.z, u.radius + 0.3)) continue
+    const see = Math.min(E.max, E.base + E.perLevel * u.level)
+    if (((Math.imul(u.id * 31 + t.seed, 2654435761) >>> 0) % 1000) / 1000 > see) continue
+    const dx = u.x - t.x
+    const dz = u.z - t.z
+    let a = Math.atan2(dx, dz)
+    if (t.shape === 'linha' || t.shape === 'cone') {
+      // para o lado, atravessando a borda mais próxima
+      const side = dx * Math.cos(t.rot) - dz * Math.sin(t.rot)
+      a = t.rot + (side >= 0 ? Math.PI / 2 : -Math.PI / 2)
+    }
+    u.target = null
+    u.windup = -1
+    setWp(u, u.x + Math.sin(a) * 6, u.z + Math.cos(a) * 6)
+    return true
+  }
+  return false
+}
+
 function thinkSoldier(w: World, u: Unit) {
+  if (w.telegraphs.length && evade(w, u)) return
   const h = w.hero
   const cmd = w.command
   const melee = !u.projectile

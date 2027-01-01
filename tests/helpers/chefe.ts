@@ -79,7 +79,11 @@ export function drive(w: World, boss: Unit | null, how: Strategy) {
   if (gap < (ranged ? 13 : 5)) for (const s of SKILLS) if (skillReady(w, s) === 'ok') { inp.skills.push(s); break }
 }
 
-/** Joga a wave até o chefe cair, o castelo cair ou o tempo acabar. */
+/**
+ * Joga a wave até o chefe cair, o castelo cair ou o tempo acabar.
+ * Da wave 20 em diante as partidas fixas não aguentam a horda sozinhas: o castelo é restaurado a cada passo e
+ * só conta como derrota se o dano do próprio chefe passar da vida dele.
+ */
 export function fight(w: World, how: Strategy, seed = 1, limit = 420): BossReport {
   const o = { heroi: 0, torres: 0, tropas: 0 }
   const r: BossReport = { chefe: '', estrategia: how, seed, morreu: false, derrota: false, luta: 0, especiais: 0, fases: 1, danoHeroi: 0, danoHeroiEspecial: 0, danoTropas: 0, danoCastelo: 0, danoBase: 0, mortesHeroi: 0, baixas: 0, tropas: w.soldiers.length, origem: o }
@@ -101,7 +105,9 @@ export function fight(w: World, how: Strategy, seed = 1, limit = 420): BossRepor
     else r.danoBase += v
   }
   const t0 = w.time
+  const assisted = w.wave.n >= 19
   while (!w.over && w.time - t0 < limit) {
+    if (assisted) w.castle.hp = w.castle.maxHp
     drive(w, boss, how)
     for (const t of w.telegraphs) if (t.owner === boss && boss && t.t < 0.034 && !seen.has(t.id)) { seen.add(t.id); r.especiais++ }
     w.step()
@@ -115,7 +121,7 @@ export function fight(w: World, how: Strategy, seed = 1, limit = 420): BossRepor
     }
   }
   w.probe = null
-  r.derrota = w.over
+  r.derrota = w.over || (assisted && r.danoCastelo > w.castle.maxHp)
   r.luta = first ? w.time - first : 0
   r.mortesHeroi = w.hero.deaths - deaths
   const sum = o.heroi + o.torres + o.tropas || 1

@@ -7,6 +7,7 @@ import { GameScene } from '../graphics/SceneManager'
 import { guessQuality, QUALITY, type QualityId } from '../graphics/quality'
 import { Building } from '../entities/Building'
 import type { Unit } from '../entities/Unit'
+import { bossPhases } from '../systems/BossSystem'
 import { createCastleRing, maxBuildLevel, placeBuilding, snap, validatePlacement } from '../systems/ConstructionSystem'
 import { COMMANDS, FORMATIONS, setCommand } from '../systems/FormationSystem'
 import { skillReady } from '../systems/HeroSystem'
@@ -804,6 +805,11 @@ export class GameEngine {
     if (!w) return null
     let best = null as World['enemies'][number] | null
     for (const e of w.enemies) if (e.boss && e.alive && (!best || e.maxHp > best.maxHp)) best = e
-    return best ? { id: best.def as BossId, hp: best.hp, max: best.maxHp, phase: best.boss!.phase, cast: best.boss!.castT > 0 ? best.boss!.castName : '' } : null
+    if (!best) return null
+    const s = best.boss!
+    return {
+      id: best.def as BossId, hp: best.hp, max: best.maxHp, phase: s.phase, marks: bossPhases(s.def).map(p => p.at), mode: s.mode,
+      cast: s.cast ? s.def.abilities[s.cast.i]!.name : '', left: s.total > 0 ? Math.max(0, s.t / s.total) : 0, poise: Math.max(0, s.poise / s.poiseMax),
+    }
   }
 }

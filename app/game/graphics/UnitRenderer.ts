@@ -5,6 +5,7 @@ import { SETS, type EquipSlot, type Item } from '../data/equipment'
 import type { ClassId, Rarity } from '../data/types'
 import type { Hero } from '../entities/Hero'
 import type { Unit } from '../entities/Unit'
+import { leaping } from '../systems/MovementSystem'
 import { InstancedBatch } from './InstancedBatch'
 import type { MaterialSet } from './materials'
 import { BOSS_MODELS, buildUnit, ENEMY_MODELS, EXTRA_MODELS, heroModel, TROOP_MODELS, type HeroLook, type UnitModel } from './models/units'
@@ -57,6 +58,23 @@ export function heroLook(cls: ClassId, level: number, eq: Partial<Record<EquipSl
 }
 
 /** Desenha herói, soldados, inimigos e chefes com instâncias animadas na GPU. */
+/** O corpo do chefe mostra o estado dele: no ar, caído de joelhos, ofegante ou juntando força. */
+function bossPose(u: Unit, time: number) {
+  const s = u.boss!
+  const k = s.total > 0 ? 1 - s.t / s.total : 0
+  if (leaping(u)) {
+    const lock = s.def.abilities[s.cast!.i]!.lock ?? s.total
+    return { y: Math.sin(Math.PI * Math.min(1, Math.max(0, 1 - s.t / lock))) * 5.5, tilt: 0.25, sway: 0 }
+  }
+  // entra e sai da pose sem estalo
+  const ease = Math.min(1, k * 7, (1 - k) * 7)
+  if (s.mode === 'quebrado') return { y: u.flying ? -1.9 * ease : -0.22 * u.scale * ease, tilt: 0.5 * ease, sway: Math.sin(time * 3) * 0.05 }
+  if (s.mode === 'recuperacao') return { y: 0, tilt: 0.2 * ease, sway: Math.sin(time * 6) * 0.02 }
+  if (s.mode === 'preparo') return { y: 0, tilt: -0.16 * Math.min(1, k * 4), sway: s.cast?.locked ? Math.sin(time * 46) * 0.02 : 0 }
+  if (s.mode === 'transicao') return { y: 0, tilt: -0.22 * ease, sway: Math.sin(time * 40) * 0.025 }
+  return null
+}
+
 export class UnitRenderer {
   private hi = new Map<string, InstancedBatch>()
   private lo = new Map<string, InstancedBatch>()
@@ -154,8 +172,9 @@ export class UnitRenderer {
       // surgimento: cresce em meio segundo
       const sp = 1 - u.spawnAnim
       const s = u.scale * (u.spawnAnim > 0 ? 0.4 + 0.6 * sp : 1)
-      E.set(0, rot, u.stunT > 0 ? Math.sin(w.time * 12) * 0.06 : 0)
-      M.compose(P.set(x, this.unitY(w, u, x, z), z), Q.setFromEuler(E), S.set(s, s, s))
+      const pose = u.boss ? bossPose(u, w.time) : null
+      E.set(pose?.tilt ?? 0, rot, (u.stunT > 0 ? Math.sin(w.time * 12) * 0.06 : 0) + (pose?.sway ?? 0))
+      M.compose(P.set(x, this.unitY(w, u, x, z) + (pose?.y ?? 0), z), Q.setFromEuler(E), S.set(s, s, s))
       const def = u.look ?? u.def
       const b = this.batch(def, !!u.boss || (lod2 > 0 && near(x, z)))
       const style = MODELS[def]?.style ?? 0
@@ -167,7 +186,7 @@ export class UnitRenderer {
       }
       // cada um no seu passo: a fase começa em um ponto diferente por unidade
       b.push(M, lerp(u.pwalk, u.walk, a) + (u.id % 17) * 0.93, u.freezeT > 0 ? 0 : lerp(u.pmove, u.move, a), atk, style + ((u.swings + u.id) % 3) * 0.25,
-        Math.max(u.boss ? u.flash * 0.3 : u.flash, u.boss && u.boss.rageT > 0 ? 0.25 : 0, u.elite ? 0.05 + Math.sin(w.time * 4) * 0.04 : 0),
+        Math.max(u.boss ? u.flash * 0.12 : u.flash, u.boss && u.boss.rageT > 0 ? 0.25 : 0, u.elite ? 0.05 + Math.sin(w.time * 4) * 0.04 : 0),
         u.freezeT > 0 ? 1 : u.slowT > 0 ? 0.45 : 0, u.spawnAnim * 0.8, u.summoned && u.team === 0 ? 3 : 0)
     }
     for (const u of w.soldiers) if (u.alive) draw(u)

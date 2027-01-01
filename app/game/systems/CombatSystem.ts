@@ -7,6 +7,7 @@ import type { Building } from '../entities/Building'
 import type { DamageType, Projectile } from '../entities/Projectile'
 import { applySoldierStats } from '../entities/Soldier'
 import type { Unit } from '../entities/Unit'
+import { bossTaken, hitPoise } from '../entities/Boss'
 import { wrapAngle } from '../core/math'
 import { pointToActor } from './CollisionSystem'
 import { dropLoot } from './LootSystem'
@@ -93,6 +94,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
       }
     }
     if (u.camp && !u.target && src.from) u.target = src.from
+    if (u.boss) v *= bossTaken(u.boss) * (src.from?.kind === 'soldier' ? BALANCE.boss.troops : 1)
     if (src.crit && src.hero && u.slowT > 0 && w.synergies.has('estilhaco')) v *= 1.5
   }
 
@@ -115,6 +117,8 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
   const y = a.kind === 'building' ? (a as Building).def.height * 0.6 : 2 * ((a as Unit).scale || 1)
   if (a.team === FOE || a.kind === 'hero') w.emit({ t: 'dmg', x: a.x, y, z: a.z, v, crit: !!src.crit, type: src.type, team: a.team, hero: !!src.hero })
   if (src.hero && a.team === FOE) w.stats.damage += v
+  const foe = a.kind === 'enemy' ? (a as Unit).boss : null
+  if (foe && a.hp > 0) hitPoise(foe, v, !!src.hero)
 
   if (src.melee && src.from?.alive && a.kind !== 'enemy') {
     const thorns = a.kind === 'hero' ? w.effect('thorns') * 0.25 : a.kind === 'building' && (a as Building).type === 'barricada' ? 0.35 : 0
@@ -263,6 +267,22 @@ export function applyEffect(w: World, a: Actor, type: DamageType, power: number,
       if (!u.boss) u.stunT = Math.max(u.stunT, 0.25)
       break
   }
+}
+
+/** Atordoa ou congela. Chefes sofrem uma fração, menor a cada repetição seguida, e perdem postura. */
+export function control(u: Unit, kind: 'stunT' | 'freezeT', time: number) {
+  const s = u.boss
+  if (!s) {
+    u[kind] = Math.max(u[kind], time)
+    return
+  }
+  if (s.mode === 'quebrado' || s.mode === 'transicao' || u.stunT > 0 || u.freezeT > 0) return
+  const B = BALANCE.boss
+  u[kind] = time * B.control * B.controlSteps[Math.min(s.ctrl, B.controlSteps.length - 1)]!
+  s.ctrl++
+  s.ctrlT = B.controlReset
+  s.poise -= s.poiseMax * 0.06
+  s.calm = 0
 }
 
 export function knock(a: Actor, fx: number, fz: number, force: number) {
@@ -546,7 +566,7 @@ export function updateZones(w: World, dt: number) {
         for (const a of list) {
           heroHit(w, a, zn.dmg, { skill: true })
           const u = a as Unit
-          if (!u.boss) u.stunT = Math.max(u.stunT, 1.6)
+          control(u, 'stunT', 1.6)
         }
       }
     } else if (zn.kind === 'meteoro') {
