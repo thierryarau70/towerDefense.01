@@ -1,7 +1,7 @@
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
 import type { Rarity } from '../data/types'
-import { RARITIES, type CardTag, CONFLICTS, EVO_CARDS, EVO_NEED, SPEC_CARDS, SYNERGIES, tagsOf, UPGRADE_MAP, UPGRADES, type UpgradeDef } from '../data/upgrades'
+import { RARITIES, type CardTag, CONFLICTS, EVO_CARDS, EVO_NEED, MASTERY, SPEC_CARDS, SYNERGIES, tagsOf, UPGRADE_MAP, UPGRADES, type UpgradeDef } from '../data/upgrades'
 import { specCard } from '../data/specs'
 import { heal } from './CombatSystem'
 import { ultEvolved } from './SpecSystem'
@@ -50,6 +50,17 @@ export function evolutions(w: World): UpgradeDef[] | null {
 /** Cartas que não fazem nada sem exército ou sem obras: ficam fora dos modos que os proíbem. */
 const ARMY_ONLY = new Set(['recrutas', 'comitiva', 'ordem', 'colosso', 'marcha', 'broqueis', 'lideranca', 'tropa_dano', 'tropa_vida', 'estandarte', 'irmandade', 'exercito_mortos'])
 const BUILD_ONLY = new Set(['pedreiros', 'engenho', 'remendo', 'torres', 'mestre_engenheiro', 'muralhas', 'ultimo_bastiao'])
+/** O modo e o herói desta partida aceitam a carta. */
+export const suits = (w: World, u: UpgradeDef) => !(w.rules.mode.noArmy && ARMY_ONLY.has(u.id)) && !(w.rules.mode.noBuild && BUILD_ONLY.has(u.id)) && (!u.classes || u.classes.includes(w.hero.cls))
+
+/** Tudo o que ainda pode sair para esta partida. */
+export function cardPool(w: World): UpgradeDef[] {
+  // as cartas do caminho só entram depois da escolha; a da suprema, depois que ela evolui
+  const own = SPEC_CARDS.filter(u => u.spec === w.spec && (u.id !== specCard(w.spec!, 2) || ultEvolved(w)))
+  return [...UPGRADES, ...own].filter(u => (w.cards[u.id] ?? 0) < u.max && suits(w, u)
+    && (u.effect !== 'lonely' || w.soldiers.filter(s => s.alive && !s.summoned).length < 10)
+    && (u.instant !== 'golem' && u.instant !== 'soldado' && u.instant !== 'soldados3' && u.instant !== 'cavaleiros' || w.soldiers.length < BALANCE.army.hardCap))
+}
 
 /** Sorteia três cartas distintas respeitando raridade, classe e limite de acúmulo. */
 export function rollCards(w: World): UpgradeDef[] {
@@ -58,12 +69,7 @@ export function rollCards(w: World): UpgradeDef[] {
     const b = RARITIES[r].weight
     return r === 'comum' ? b / (1 + luck * 0.12) : r === 'incomum' ? b : b * (1 + luck * 0.14 + w.hero.level * 0.012)
   }
-  // as cartas do caminho só entram depois da escolha; a da suprema, depois que ela evolui
-  const own = SPEC_CARDS.filter(u => u.spec === w.spec && (u.id !== specCard(w.spec!, 2) || ultEvolved(w)))
-  const { noArmy, noBuild } = w.rules.mode
-  const pool = [...UPGRADES, ...own].filter(u => (w.cards[u.id] ?? 0) < u.max && !(noArmy && ARMY_ONLY.has(u.id)) && !(noBuild && BUILD_ONLY.has(u.id)) && (!u.classes || u.classes.includes(w.hero.cls))
-    && (u.effect !== 'lonely' || w.soldiers.filter(s => s.alive && !s.summoned).length < 10)
-    && (u.instant !== 'golem' && u.instant !== 'soldado' && u.instant !== 'soldados3' && u.instant !== 'cavaleiros' || w.soldiers.length < BALANCE.army.hardCap))
+  const pool = cardPool(w)
   const fit = affinity(w)
   const out: UpgradeDef[] = []
   while (out.length < 3 && pool.length) {
@@ -77,10 +83,24 @@ export function rollCards(w: World): UpgradeDef[] {
   return out
 }
 
+/** Todas as cartas no máximo: os níveis que esperavam carta viram Maestria. */
+function master(w: World) {
+  const h = w.hero
+  const hp0 = h.maxHp
+  w.cards[MASTERY.id] = (w.cards[MASTERY.id] ?? 0) + w.pendingLevels
+  w.pendingLevels = 0
+  w.recalc()
+  if (h.alive) h.hp = Math.min(h.maxHp, h.hp + Math.max(0, h.maxHp - hp0))
+  w.notice(`Maestria ${w.cards[MASTERY.id]}: ${MASTERY.desc}`, 'epico', MASTERY.icon)
+}
+
+/** Abre a escolha do próximo nível. Pode não abrir nada: quem chama confere `cardChoices`. */
 export function openCards(w: World) {
   if (w.pendingLevels > 0 && !w.cardChoices) {
     w.rerolls = w.bestLevel('biblioteca') >= BALANCE.fortress.libraryReroll ? 3 : 2
-    w.cardChoices = evolutions(w) ?? rollCards(w)
+    const l = evolutions(w) ?? rollCards(w)
+    if (l.length) w.cardChoices = l
+    else master(w)
   }
 }
 
@@ -90,9 +110,11 @@ export const rerollCost = (w: World) => (w.cardChoices?.[0]?.evo ? 0 : (15 + w.h
 export function rerollCards(w: World): boolean {
   const c = rerollCost(w)
   if (!w.cardChoices || w.rerolls <= 0 || w.res.gold < c) return false
+  const l = rollCards(w)
+  if (!l.length) return false
   w.res.gold -= c
   if (!w.cardChoices[0]?.evo) w.rerolls--
-  w.cardChoices = rollCards(w)
+  w.cardChoices = l
   return true
 }
 

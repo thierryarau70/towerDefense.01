@@ -142,7 +142,9 @@ export const EVO_CARDS: UpgradeDef[] = [
 ]
 /** Três cartas exclusivas de cada especialização. */
 export const SPEC_CARDS: UpgradeDef[] = Object.values(SPECS).flatMap(s => s.cards.map(([name, desc, icon], i) => u({ id: specCard(s.id, i as 0 | 1 | 2), name, desc, icon, rarity: i === 2 ? 'epico' : 'raro', max: 3, classes: [s.cls], spec: s.id })))
-export const UPGRADE_MAP = Object.fromEntries([...UPGRADES, ...SPEC_CARDS, ...EVO_CARDS].map(x => [x.id, x])) as Record<string, UpgradeDef>
+/** Sem nenhuma carta para oferecer, o nível vira isto sozinho, sem abrir a escolha. Não tem limite. */
+export const MASTERY = u({ id: 'maestria', name: 'Maestria', desc: '+1% de dano e +1% de vida', icon: 'laurel-crown', rarity: 'lendario', max: Infinity, mods: { dmgPct: 1, hpPct: 1 } })
+export const UPGRADE_MAP = Object.fromEntries([...UPGRADES, ...SPEC_CARDS, ...EVO_CARDS, MASTERY].map(x => [x.id, x])) as Record<string, UpgradeDef>
 
 export interface SynergyDef { id: string; name: string; desc: string; needs: [string, string]; icon: string }
 /** Combinações: ativadas quando as duas cartas estão presentes. */
@@ -190,8 +192,8 @@ const TAGGED: Record<CardTag, string> = {
   raio: 'eletrico trovao elemental',
   veneno: 'veneno',
   critico: 'olho furia aguia certeiro executor abertura elite',
-  vida: 'vigor couro pocao tita muralha_humana espinhos aura colheita ultimo escudo segundo juramento irmandade fenix vampiro fervor pacto berserker guardiao',
-  golpe: 'forca ritmo passos perfurar flechas giro ricochete tremor julgamento embalo esquiva gigantes noturno avatar rei_solitario pacto',
+  vida: 'vigor maestria couro pocao tita muralha_humana espinhos aura colheita ultimo escudo segundo juramento irmandade fenix vampiro fervor pacto berserker guardiao',
+  golpe: 'forca maestria ritmo passos perfurar flechas giro ricochete tremor julgamento embalo esquiva gigantes noturno avatar rei_solitario pacto',
   magia: 'foco arsenal grimorio mente sobrecarga eco familiar investida cacadas maos chuva_infinita',
   exercito: 'recrutas marcha broqueis lideranca tropa_dano tropa_vida invocar comitiva ordem estandarte colosso exercito_mortos irmandade senhor_feras comandante necromante cacador protetor sacerdote',
   torres: 'pedreiros muralhas engenho remendo torres ultimo_bastiao mestre_engenheiro fortaleza_ambulante',

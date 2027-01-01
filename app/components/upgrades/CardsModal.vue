@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RARITIES, SYNERGIES, UPGRADE_MAP, type UpgradeDef } from '~/game/data/upgrades'
-import { conflictsOf, rerollCost } from '~/game/systems/ProgressionSystem'
+import { cardPool, conflictsOf, rerollCost, suits } from '~/game/systems/ProgressionSystem'
 const g = useGameStore()
 const w = () => g.engine!.world!
 const cost = computed(() => { void g.hud; return rerollCost(w()) })
@@ -12,8 +12,10 @@ const syn = (c: UpgradeDef) => {
 }
 const clash = (c: UpgradeDef) => conflictsOf(w(), c.id)[0]
 const evo = computed(() => { const b = g.cards?.[0]?.evo; return b ? UPGRADE_MAP[b]! : null })
+/** sem outra carta para mostrar, só resta escolher um ramo */
+const other = computed(() => { void g.cards; return cardPool(w()).length > 0 })
 /** combinações a uma carta de distância, que não estão entre as três da mesa */
-const near = computed(() => SYNERGIES.filter(s => !w().synergies.has(s.id) && s.needs.filter(owned).length === 1 && !g.cards?.some(c => s.needs.includes(c.id))).filter((s) => { const c = UPGRADE_MAP[s.needs.find(n => !owned(n))!]!; return !c.classes || c.classes.includes(w().hero.cls) }).slice(0, 3).map(s => ({ s, c: UPGRADE_MAP[s.needs.find(n => !owned(n))!]! })))
+const near = computed(() => SYNERGIES.filter(s => !w().synergies.has(s.id) && s.needs.filter(owned).length === 1 && !g.cards?.some(c => s.needs.includes(c.id))).filter((s) => { const c = UPGRADE_MAP[s.needs.find(n => !owned(n))!]!; return owned(c.id) < c.max && suits(w(), c) }).slice(0, 3).map(s => ({ s, c: UPGRADE_MAP[s.needs.find(n => !owned(n))!]! })))
 const ready = ref(false)
 const gone = ref('')
 let t = 0
@@ -52,7 +54,7 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', key); clearTimeout
       </button>
     </div>
     <p v-if="near.length && !evo" class="m-0 flex flex-wrap justify-center gap-x-5 text-[.95rem] text-areia baixo:hidden portrait:hidden"><span v-for="n in near" :key="n.s.id" class="flex items-center gap-1"><GIcon :name="n.c.icon" size="1.2rem" />{{ n.c.name }} abre {{ n.s.name }}</span></p>
-    <button v-if="evo" class="btn" data-teste="sem-evoluir" @click="g.reroll()"><GIcon name="card-random" />Agora não: ver outras cartas</button>
+    <button v-if="evo" v-show="other" class="btn" data-teste="sem-evoluir" @click="g.reroll()"><GIcon name="card-random" />Agora não: ver outras cartas</button>
     <button v-else class="btn" :disabled="g.rerolls <= 0 || g.hud!.res.gold < cost" @click="g.reroll()"><GIcon name="card-random" />Trocar cartas ({{ g.rerolls }})<CostTag :cost="{ gold: cost }" :have="g.hud!.res" /></button>
   </div>
 </template>

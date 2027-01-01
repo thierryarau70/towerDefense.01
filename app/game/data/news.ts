@@ -2,6 +2,11 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 17, title: 'A partida não trava mais', items: [
+      ['laurel-crown', 'Maestria', 'Quem já tem todas as cartas no máximo ganha 1% de dano e 1% de vida por nível, sem parar a partida. Antes, a tela de nível abria vazia e travava o jogo.'],
+    ],
+  },
+  {
     id: 16, title: 'Chefes à altura', items: [
       ['crowned-skull', 'Nenhum chefe cai num golpe', 'Cada fase acontece, e dano muito alto em poucos segundos rende menos contra chefes. Com equipamento comum, a luta é quase a mesma de antes.'],
       ['flame', 'Chefe enfurecido machuca', 'Com a fúria alta, o golpe do chefe fere mesmo quem tem muita armadura, e o roubo de vida contra ele tem limite. Desvie das marcas no chão.'],

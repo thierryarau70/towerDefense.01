@@ -419,7 +419,7 @@ export class GameEngine {
           if (n === most) this.acc = 0
           if (this.world.pendingLevels > 0 && !this.world.cardChoices && !this.scene.camera.inCinematic) {
             openCards(this.world)
-            this.pause('cartas')
+            if (this.world.cardChoices) this.pause('cartas')
             this.hooks.hud()
           } else if (!this.world.cardChoices && !this.world.hold && !this.scene.camera.inCinematic && specAvailable(this.world)) {
             this.pause('caminho')
