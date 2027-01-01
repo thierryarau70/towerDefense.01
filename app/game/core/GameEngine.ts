@@ -72,9 +72,7 @@ export class GameEngine {
   scene: GameScene | null = null
   mode: 'menu' | 'jogo' | 'vazio' = 'vazio'
   speed = 1
-  /** a partida foi pausada por sair da janela */
-  left = false
-  private backT = 0
+  private clock: Worker | null = null
   quality: QualityId
   settings: Settings
   /** `line` liga o modo em linha; `from` é a ponta já marcada */
@@ -143,8 +141,8 @@ export class GameEngine {
       this.hooks.context(false)
     }, o)
     document.addEventListener('visibilitychange', () => this.visibility(document.hidden), o)
-    window.addEventListener('blur', () => this.away(), o)
-    window.addEventListener('focus', () => this.back(), o)
+    // outra janela na frente: a partida segue, mas nenhuma tecla fica presa
+    window.addEventListener('blur', () => this.input.reset(), o)
     window.addEventListener('pagehide', () => this.hooks.save(), o)
     this.ro = new ResizeObserver(() => this.resize())
     this.ro.observe(canvas.parentElement ?? canvas)
@@ -252,38 +250,40 @@ export class GameEngine {
 
   get paused() { return this.pauses.size > 0 }
 
-  /** Outra janela na frente (Alt+Tab): a aba continua visível, então o navegador não avisa de outro jeito. */
-  private away() {
-    this.input.reset()
-    clearTimeout(this.backT)
-    if (this.mode !== 'jogo' || this.paused || !this.world || this.world.over) return
-    this.left = true
-    this.hooks.action({ a: 'pause' })
-  }
-
-  /** De volta à janela: a partida segue sozinha depois de um instante, só se foi a saída que a pausou. No toque, quem decide é a pessoa. */
-  private back() {
-    clearTimeout(this.backT)
-    if (!this.left || matchMedia('(pointer: coarse)').matches) return
-    this.backT = window.setTimeout(() => {
-      if (document.hidden || !document.hasFocus()) return
-      this.left = false
-      this.hooks.action({ a: 'back' })
-    }, 1500)
-  }
-
+  /**
+   * Página escondida. No computador a partida segue, com som: o navegador para de pedir quadros, então um relógio à parte
+   * (em Worker, que não é desacelerado) chama o laço. No toque e no menu ela para, porque o aparelho suspende a página.
+   */
   private visibility(hidden: boolean) {
-    this.audio.suspend(hidden)
+    this.stopClock()
     if (hidden) {
       this.hooks.save()
       this.input.reset()
+      if (this.mode === 'jogo' && !matchMedia('(pointer: coarse)').matches && this.startClock()) return
+      this.audio.suspend(true)
       this.pause('oculto')
     } else {
+      this.audio.suspend(false)
+      if (!this.pauses.has('oculto')) return
       this.resume('oculto')
       // volta com o menu de pausa aberto: ninguém retorna direto para o meio da horda
-      this.away()
-      this.back()
+      if (this.mode === 'jogo' && !this.paused && this.world && !this.world.over) this.hooks.action({ a: 'pause' })
     }
+  }
+
+  private startClock() {
+    try {
+      const url = URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 60)'], { type: 'text/javascript' }))
+      this.clock = new Worker(url)
+      URL.revokeObjectURL(url)
+      this.clock.onmessage = () => this.tick(performance.now())
+      return true
+    } catch { return false }
+  }
+
+  private stopClock() {
+    this.clock?.terminate()
+    this.clock = null
   }
 
   applySettings(s: Settings) {
@@ -355,6 +355,7 @@ export class GameEngine {
 
   dispose() {
     this.disposed = true
+    this.stopClock()
     cancelAnimationFrame(this.raf)
     this.ro.disconnect()
     this.ac.abort()
@@ -371,6 +372,11 @@ export class GameEngine {
   private frame(now: number) {
     if (this.disposed) return
     this.raf = requestAnimationFrame(t => this.frame(t))
+    this.tick(now)
+  }
+
+  private tick(now: number) {
+    if (this.disposed) return
     if (this.pauses.has('oculto') || this.pauses.has('contexto')) return
     const idle = this.pauses.has('pausa') || this.pauses.has('painel')
     // limite escolhido nos ajustes; com menus abertos 20 quadros bastam

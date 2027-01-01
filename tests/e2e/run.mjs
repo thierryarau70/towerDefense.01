@@ -364,18 +364,31 @@ const scenarios = {
       const r = await world(p, async (w, e, _s, k) => { e.speed = k; const t = w.time; const n = performance.now(); await new Promise(f => setTimeout(f, 2500)); return (w.time - t) / ((performance.now() - n) / 1000) }, k)
       ok(Math.abs(r - k) < k * 0.15, `a ${k}x o mundo correu a ${r.toFixed(2)}x`)
     }
-    // Alt+Tab: a janela perde o foco sem esconder a aba
-    await p.evaluate(() => window.dispatchEvent(new Event('blur')))
-    await until(p, (_w, e, s) => e.paused && s.panel.value === 'pausa', 'a partida pausa ao trocar de janela')
-    await p.evaluate(() => window.dispatchEvent(new Event('focus')))
-    await until(p, (_w, e) => !e.paused, 'a partida segue sozinha ao voltar para a janela')
-    // pausa pedida pela pessoa não se desfaz ao sair e voltar
-    await p.keyboard.press('Escape')
-    await p.evaluate(() => { window.dispatchEvent(new Event('blur')); window.dispatchEvent(new Event('focus')) })
-    await p.waitForTimeout(2200)
-    ok(await world(p, (_w, e, s) => e.paused && s.panel.value === 'pausa'), 'a pausa da pessoa foi desfeita ao trocar de janela')
-    await p.keyboard.press('Escape')
-    await until(p, (_w, e) => !e.paused, 'fim da pausa')
+    // sair da janela não pausa: nem sem foco, nem escondida, quando o navegador deixa de pedir quadros
+    const away = await world(p, async (w, e) => {
+      const real = window.requestAnimationFrame
+      const wait = ms => new Promise(f => setTimeout(f, ms))
+      window.dispatchEvent(new Event('blur'))
+      let next
+      window.requestAnimationFrame = (f) => { next = f; return 0 }
+      await wait(200)
+      const t0 = w.time
+      await wait(600)
+      const frozen = w.time - t0
+      const hide = (v) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')) }
+      hide(true)
+      const t1 = w.time
+      const n = performance.now()
+      await wait(3000)
+      const rate = (w.time - t1) / ((performance.now() - n) / 1000)
+      hide(false)
+      window.requestAnimationFrame = real
+      real(next)
+      await wait(300)
+      return { frozen, rate, speed: e.speed, paused: e.paused }
+    })
+    ok(away.frozen === 0, 'o teste não parou os quadros')
+    ok(Math.abs(away.rate - away.speed) < away.speed * 0.15 && !away.paused, `escondida, a partida devia seguir a ${away.speed}x: ${JSON.stringify(away)}`)
     await world(p, (_w, e) => { e.speed = 1 })
     for (const k of [1.5, 2, 3, 1]) { await p.keyboard.press('g'); await until(p, (_w, e, _s, k) => e.speed === k, `o botão de velocidade foi a ${k}x`, 12000, k) }
     // as escolhas continuam depois de recarregar

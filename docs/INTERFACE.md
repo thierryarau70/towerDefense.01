@@ -43,9 +43,9 @@ Trocar por uma tecla em uso inverte as duas ações, então nenhuma fica sem tec
 - `tests/e2e/run.mjs toque`: andar, atacar e usar habilidade com três dedos; oito direções; menu circular com o outro polegar andando; editor; e, a 130%, nada fora da tela nem sobreposto, destro e canhoto.
 
 
-## Pausa ao sair da janela
+## Sair da janela não pausa
 
-Alt+Tab, outro programa ou outra aba pausam a partida e soltam as teclas presas. Ao voltar, a partida segue sozinha depois de 1,5 s, desde que a saída a tenha pausado: pausa pedida pela pessoa fica. No toque, a volta é sempre pelo menu.
+No computador, Alt+Tab, outra janela por cima ou outra aba deixam a partida seguir, com som e no mesmo ritmo; só as teclas presas são soltas. Quem para é Esc. Escondida, a página recebe o compasso de um Worker, porque o navegador deixa de pedir quadros. A escolha de carta ao subir de nível continua esperando a pessoa. No toque a partida pausa, já que o aparelho suspende a página.
 
 ## Depende de uma pessoa
 

@@ -216,8 +216,8 @@ Encontrado e corrigido:
 - **3x:** velocidade 1, 1,5, 2 e 3.
 - **Sons:** arco, besta, espada, maça, escudo, magia e impactos montados com gravações CC0 (`docs/SONS.md`).
 - **Dificuldade:** fúria da horda, que reage a herói forte vencendo com folga (`FurySystem.ts`, `docs/BALANCEAMENTO.md`).
-- **Alt+Tab:** a partida pausa ao perder a janela.
-- **Vozes pelo HeyGen:** as 106 falas refeitas em português do Brasil pela API (`docs/FALAS.md`).
+- **Sair da janela:** no computador a partida segue, mesmo com a página escondida (`docs/INTERFACE.md`).
+- **Vozes pelo HeyGen:** as 106 falas refeitas em português do Brasil pela API, uma voz por personagem (`docs/FALAS.md`).
 
 ## Pendências que dependem de alguém
 

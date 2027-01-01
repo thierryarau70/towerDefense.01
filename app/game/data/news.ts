@@ -2,9 +2,13 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 15, title: 'A batalha não espera', items: [
+      ['hourglass', 'Sair da janela não pausa', 'No computador, a partida continua quando você troca de janela ou de aba. Para parar, use Esc.'],
+    ],
+  },
+  {
     id: 14, title: 'Cada um com a sua voz', items: [
       ['shouting', 'Uma voz para cada personagem', 'Uma narradora conta a batalha, e cada herói, chefe e tropa tem a própria voz. Ninguém mais divide a mesma.'],
-      ['hourglass', 'Volta sozinha', 'No computador, a partida pausa ao sair da janela e segue sozinha quando você volta. Se foi você que pausou, ela espera.'],
     ],
   },
   {
@@ -20,7 +24,6 @@ export const NEWS: News[] = [
       ['shouting', 'O vale fala', 'Arauto, heróis, tropas e os nove chefes agora têm voz em português, com legenda. Volume próprio nas configurações.'],
       ['target-poster', 'Avisos de ataque mais claros', 'Ganharam contorno escuro e aparecem bem na neve, na areia, no rio e à noite.'],
       ['feathered-wing', 'Derrube o dragão do céu', 'As asas e a cauda de Ignarys agora quebram. Sem asas ele nunca mais voa; sem cauda, as costas dele ficam livres.'],
-      ['hourglass', 'Pausa ao trocar de janela', 'Com Alt+Tab, a partida para sozinha.'],
       ['palette', 'Novas cores', 'Ouro envelhecido, ferro e madeira em toda a interface. O brilho fica para ameaças, comandos e recompensas.'],
     ],
   },
