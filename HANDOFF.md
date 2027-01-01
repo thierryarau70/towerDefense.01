@@ -1,6 +1,6 @@
 # Handoff do Eternal Bastion
 
-Documento para quem vai assumir o projeto: o que existe, como funciona, como mexer e o que falta. Situação em 01/01/2027: a 2.0 está no ar na versão `6d9f505` (novidade 20). A novidade 21 está pronta na branch e **ainda não foi publicada**.
+Documento para quem vai assumir o projeto: o que existe, como funciona, como mexer e o que falta. Situação em 01/01/2027: a 2.0 está no ar na versão `050a8a6` (novidade 21).
 
 - **Jogo:** https://towerdefense01.vercel.app
 - **Código:** `thierryarau70/towerDefense.01`, branch `claude/happy-lovelace-s9okle` (é a branch padrão; não existe `main`). O repositório é público: nunca coloque nele senhas, chaves ou dados de pessoas.
@@ -215,7 +215,6 @@ Sem placa de vídeo os cenários são lentos. Rode no máximo dois ao mesmo temp
 
 | Item | Situação | O que falta |
 | --- | --- | --- |
-| Novidade 21: muralha refeita a cada nível e vida em cima das torres | na branch, testada por máquina | autorização para publicar (seção 9) |
 | Ranking on-line | pronto e desligado | autorização para mexer no banco compartilhado (`docs/RANKING.md`) |
 
 **Combinado e não começado**: a melhoria do 3D foi dividida em três pacotes. O primeiro (mundo: folhas, água, fogo) está no ar.
