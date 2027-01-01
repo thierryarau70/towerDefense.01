@@ -2,10 +2,10 @@
 
 **Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário (só prévia). Produção segue em `2b5cd8e`.
 
-**Próxima ação** — Verificação final do roteiro: comparar estratégias (herói, exército, economia, torres, híbrida) até as waves 100 e 200, fechar os restos listados abaixo e atualizar README e HANDOFF.
+**Próxima ação** — Não há tarefa de código pendente do roteiro. O que falta depende de pessoas ou de autorização (veja "Pendências que dependem de alguém").
 
-- Próximo comando: `node scripts/balance.mjs` e `node scripts/modos.mjs`.
-- Próximo teste a escrever: cada estratégia chega à wave esperada com a mesma semente.
+- Próximo comando, se pedirem a publicação: a seção 9 do `HANDOFF.md`.
+- Próximo teste: uma pessoa jogando a prévia em um Android intermediário e em um iPhone, com o F3 ligado.
 
 ## Etapas
 
@@ -32,11 +32,10 @@
 - [x] Comparar estratégia passiva e ativa com o mesmo cenário.
 - [x] Registrar medições e pendências. Expandir para os demais chefes.
 
-## O que ainda falta nas etapas marcadas
+## Ressalvas das etapas marcadas
 
-- Cauda e asas de Ignarys como alvos separados (03).
-- No Solo e no Comandante, conferir se todo botão sem uso some (12).
-- Aetherion continua abaixo da duração sugerida no roteiro com guerreiro (03).
+- **Aetherion (03)** dura de 41 a 168 s conforme a montagem, menos que os 120 a 180 s sugeridos. A vida não foi aumentada: o multiplicador já passa do teto do roteiro e a wave 100 já derruba a maioria das fortalezas automáticas (`docs/CHEFES.md`).
+- **Waves 200 e 300:** com o automático, o herói faz quase todo o dano e a luta fica mais fácil que na 100 (`docs/BALANCEAMENTO.md`). Precisa de confirmação com pessoas antes de mexer.
 
 ## Como verificar
 
@@ -46,6 +45,16 @@
 - Retratos de um modelo só: `node scripts/build-images.mjs retratos <filtro>`.
 
 ## Sessões
+
+### 01/01/2027 • verificação final
+
+**Feito.** Asas e cauda de Ignarys quebram (`docs/CHEFES.md`). No Solo somem botões e cartas que não fariam nada. Comparador de cinco estratégias (`scripts/estrategias.mjs`) com 30 partidas inteiras e 60 preparadas. Documentos de design, balanceamento, heróis, exército, mundo, economia, desempenho, testes e migrações. README e HANDOFF atualizados.
+
+**Defeitos achados e corrigidos.** Com "Pular cenas", o cartão do chefe cobria a batalha. O teste do teto de abates montava 120 mapas e estourava o tempo de vez em quando, também na integração contínua; agora monta dois.
+
+**Medições automáticas.** 466 testes de unidade e tipos sem erro. Bateria completa no navegador: 14 de 16 passaram de primeira; "celular deitado" e "toque" falharam por esperas curtas do próprio teste, foram corrigidos e passaram repetidos sozinhos. Estratégias: tabelas em `docs/BALANCEAMENTO.md`.
+
+**Não verificado por pessoas.** Nada desta sessão foi jogado por uma pessoa.
 
 ### 01/01/2027 • etapa 02 e falas
 
@@ -208,7 +217,9 @@ Encontrado e corrigido:
 | --- | --- |
 | Ajuste de desempenho | medir em um Android intermediário e em um iPhone |
 | Equilíbrio das waves 20 em diante | partidas de pessoas |
-| Ranking on-line | confirmar se é desejado; muda a função e o banco compartilhados com o Agenda Emi |
+| Publicação da 2.0 | pedido explícito; a produção segue em `2b5cd8e` |
+| Ranking on-line | pronto e desligado; ligar muda a função e o banco compartilhados com o Agenda Emi |
+| Falas e músicas | alguém ouvir, com atenção à pronúncia |
 | Branch `main` | decisão de quem cuida do repositório |
 
 ## Regras que continuam valendo

@@ -189,7 +189,7 @@ npm run typecheck && npm test
 npm run generate && npm run test:e2e
 ```
 
-São 465 testes de unidade (simulação, waves, chefes, cartas, salvamento, a auditoria do que os textos prometem e a API real sobre um Postgres embutido) e 16 cenários no Chromium. As medições e o que só uma pessoa confere estão em `docs/TESTES.md`. `npm run test:e2e offline` roda só os cenários com esse texto no nome. Os cenários e os geradores de imagem precisam do Playwright com Chromium instalado na máquina; ele não é dependência do projeto.
+São 466 testes de unidade (simulação, waves, chefes, cartas, salvamento, a auditoria do que os textos prometem e a API real sobre um Postgres embutido) e 16 cenários no Chromium. As medições e o que só uma pessoa confere estão em `docs/TESTES.md`. `npm run test:e2e offline` roda só os cenários com esse texto no nome. Os cenários e os geradores de imagem precisam do Playwright com Chromium instalado na máquina; ele não é dependência do projeto.
 
 Sem placa de vídeo os cenários são lentos. Rode no máximo dois ao mesmo tempo, ou eles falham por tempo.
 

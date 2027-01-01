@@ -229,7 +229,7 @@ const scenarios = {
     if (await p.$('[data-teste=retomar]')) await p.tap('[data-teste=retomar]')
     await until(p, (_w, e) => !e.paused, 'partida retomada depois dos ajustes')
     await touch('touchStart', [[250, 200, 1]])
-    await p.waitForTimeout(150)
+    for (let i = 0; i < 20 && String(await base()) === String(home); i++) await p.waitForTimeout(150)
     ok(String(await base()) !== String(home), 'o joystick móvel não acompanhou o dedo')
     await touch('touchEnd', [])
     // menu recolhido da tela limpa
@@ -434,6 +434,7 @@ const scenarios = {
     await p.locator('[data-teste=editor-controles] input[type=range]').first().fill('0.9')
     if (shots) await p.screenshot({ path: join(shots, 'editor.png') })
     await p.tap('[data-teste=salvar-controles]')
+    await p.waitForSelector('[data-teste=editor-controles]', { state: 'detached' })
     await p.tap('[aria-label=Fechar]')
     await until(p, (_w, e) => !e.paused, 'voltou à partida')
     const b = await mid('[data-teste=atacar]')

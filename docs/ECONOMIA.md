@@ -11,7 +11,7 @@ Ouro, madeira, pedra e cristais. Entram por abates, fim de wave, chamada antecip
 | 100 | 1.431 | 634 | 420 |
 | 200 | 3.108 | 1.234 | 820 |
 
-O prêmio é a menor parte do ouro. Nas partidas do comparador que chegaram à wave 40, tudo o que entrou somou de 7 a 16 vezes os prêmios, quase sempre perto de 13.
+O prêmio é a menor parte do ouro. Nas partidas do comparador que caíram cedo, tudo o que entrou somou de 3 a 7 vezes os prêmios; nas quatro que chegaram à wave 60, de 12 a 28 vezes.
 
 - **Evoluir** custa 1,62 vez mais a cada nível; a vida e o dano da construção crescem 1,42 vez.
 - **Construir em combate** custa 25% a mais. **Vender** devolve 60%. **Reparar** tudo custa 35% do preço.

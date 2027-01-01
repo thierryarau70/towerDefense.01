@@ -1,0 +1,112 @@
+# Balanceamento
+
+Os números ficam em `app/game/data/balance.ts`. Nada é fixado dentro das regras.
+
+> Todos os resultados desta página são de um **jogador automático**, não de pessoas. Ele luta mal, não explora, não busca cristais e compra por uma regra simples. Serve para comparar caminhos e achar o que quebrou, não para prever até onde alguém chega.
+
+## Curvas
+
+| Wave | Vida do inimigo | Dano | Armadura |
+| --- | --- | --- | --- |
+| 1 | 1,0× | 1,0× | 1,0× |
+| 10 | 1,9× | 1,4× | 1,1× |
+| 25 | 4,7× | 2,5× | 1,3× |
+| 50 | 12,7× | 4,8× | 1,6× |
+| 100 | 40,6× | 11,8× | 2,2× |
+| 200 | 142,6× | 34,0× | 3,4× |
+
+Mapa, modo e dificuldade multiplicam por cima. Nos modos sem ser sobrevivência vale a força da horda (`w.level`), não o número da wave (`MODOS.md`).
+
+- **Redução por armadura:** `armadura / (armadura + 60)`, com a armadura do alvo.
+- **Crítico:** 5% e 1,6 vez, de base. Recarga reduzida: no máximo 60%. Roubo de vida: no máximo 40%.
+- **Chefes:** vida 3× (mini), 3,6× (chefe) e 6× (lenda); dano 1,15×, 1,25× e 1,3×. Ver `CHEFES.md`.
+
+## Cinco estratégias comparadas
+
+Versão: código da 2.0 em 01/01/2027. Modo sobrevivência, Veterano, Vale Esmeralda. Cada estratégia divide o que ganha de um jeito (`PLANS` em `tests/helpers/estrategia.ts`) e escolhe cartas, caminho e fortaleza que combinam. "+" quer dizer que ainda estava de pé quando a medição parou.
+
+### Partida inteira, da wave 1, até no máximo a 60 (sementes 1, 2 e 3)
+
+Equipamento: só o que caiu na partida.
+
+| Estratégia | Herói | Wave alcançada | Minutos | Dano: herói / exército / torres (%) |
+| --- | --- | --- | --- | --- |
+| Herói | Guerreiro | 14, 16, 19 | 16, 20, 22 | 42 / 20 / 34 |
+| Exército | Guerreiro | 18, 18, 12 | 22, 23, 14 | 20 / 40 / 37 |
+| Economia | Guerreiro | 10, 10, 10 | 10, 12, 11 | 26 / 16 / 54 |
+| Torres | Guerreiro | 17, 20, 38 | 19, 25, 78 | 38 / 21 / 39 |
+| Híbrida | Guerreiro | 20, 10, 9 | 25, 13, 10 | 26 / 24 / 46 |
+| Herói | Mago | 10, 17, 25 | 11, 18, 34 | 65 / 7 / 23 |
+| Exército | Mago | 13, 18, 18 | 13, 20, 20 | 59 / 15 / 23 |
+| Economia | Mago | 60+, 32, 60+ | 131, 54, 148 | 28 / 37 / 33 |
+| Torres | Mago | 29, 27, 60+ | 38, 41, 136 | 53 / 11 / 35 |
+| Híbrida | Mago | 60+, 29, 19 | 128, 43, 21 | 63 / 13 / 22 |
+
+- **O começo decide.** Quem passa das waves 10 a 20 com o castelo crescendo tende a disparar; quem fica no castelo 2 ou 3 cai. O castelo 3 pede 2 cristais, e o automático não sai para buscá-los.
+- **A variação é enorme.** Uma versão anterior do automático, com outra ordem de compras, levou a economia com guerreiro às waves 36, 43 e 41; esta caiu três vezes na 10. Diferenças pequenas entre estratégias não significam nada aqui.
+- **Apostar no herói ou no exército** nunca passou da wave 30, em nenhuma das duas versões do automático. As outras três passaram. Para o herói o número é pessimista: uma pessoa desvia e usa habilidades melhor.
+
+### Partidas prontas (sementes 1 e 2)
+
+Cada uma começa na wave pedida, para no máximo dez waves, com o mesmo nível de herói, o mesmo equipamento de base e o mesmo ouro estimado. Só a divisão dos gastos muda. O ouro suposto é de cinco vezes os prêmios de wave; as partidas inteiras que chegaram à 60 tiveram de 12 a 28 vezes, então é uma suposição baixa.
+
+**Wave 100 (herói nível 80)**
+
+| Estratégia | Herói | Wave alcançada | Minutos | Dano: herói / exército / torres (%) |
+| --- | --- | --- | --- | --- |
+| Herói | Arqueiro | 109+, 109+ | 19, 25 | 90 / 2 / 7 |
+| Exército | Arqueiro | 100, 109+ | 2, 22 | 72 / 4 / 22 |
+| Economia | Arqueiro | 104, 103 | 15, 12 | 64 / 7 / 26 |
+| Torres | Arqueiro | 103, 109+ | 12, 33 | 66 / 4 / 28 |
+| Híbrida | Arqueiro | 109+, 101 | 30, 5 | 84 / 4 / 11 |
+| Herói | Guerreiro | 101, 100 | 4, 1 | 45 / 22 / 28 |
+| Exército | Guerreiro | 109+, 101 | 24, 5 | 54 / 32 / 12 |
+| Economia | Guerreiro | 100, 109+ | 19, 34 | 44 / 14 / 40 |
+| Torres | Guerreiro | 109+, 109+ | 27, 29 | 64 / 17 / 17 |
+| Híbrida | Guerreiro | 102, 102 | 8, 8 | 39 / 30 / 28 |
+
+**Wave 200 (nível 130)**
+
+| Estratégia | Herói | Wave alcançada | Minutos | Dano: herói / exército / torres (%) |
+| --- | --- | --- | --- | --- |
+| Herói | Arqueiro | 209+, 209+ | 20, 19 | 99 / 0 / 0 |
+| Exército | Arqueiro | 209+, 209+ | 22, 25 | 96 / 4 / 0 |
+| Economia | Arqueiro | 209+, 209+ | 22, 19 | 96 / 2 / 2 |
+| Torres | Arqueiro | 209+, 209+ | 21, 18 | 96 / 2 / 2 |
+| Híbrida | Arqueiro | 209+, 209+ | 25, 21 | 96 / 3 / 0 |
+| Herói | Guerreiro | 204, 209+ | 17, 20 | 90 / 6 / 3 |
+| Exército | Guerreiro | 209+, 209+ | 22, 23 | 84 / 15 / 1 |
+| Economia | Guerreiro | 209+, 209+ | 19, 17 | 86 / 9 / 4 |
+| Torres | Guerreiro | 209+, 209+ | 23, 22 | 88 / 7 / 4 |
+| Híbrida | Guerreiro | 209+, 209+ | 22, 20 | 70 / 24 / 6 |
+
+**Wave 300 (nível 180)**
+
+| Estratégia | Herói | Wave alcançada | Minutos | Dano: herói / exército / torres (%) |
+| --- | --- | --- | --- | --- |
+| Herói | Arqueiro | 309+, 309+ | 18, 18 | 99 / 0 / 0 |
+| Exército | Arqueiro | 309+, 309+ | 20, 20 | 97 / 2 / 0 |
+| Economia | Arqueiro | 309+, 309+ | 18, 15 | 98 / 2 / 0 |
+| Torres | Arqueiro | 309+, 309+ | 18, 21 | 98 / 0 / 0 |
+| Híbrida | Arqueiro | 309+, 309+ | 27, 21 | 98 / 1 / 0 |
+| Herói | Guerreiro | 309+, 309+ | 21, 19 | 94 / 5 / 2 |
+| Exército | Guerreiro | 309+, 300 | 24, 2 | 90 / 7 / 0 |
+| Economia | Guerreiro | 309+, 309+ | 20, 18 | 88 / 10 / 2 |
+| Torres | Guerreiro | 309+, 309+ | 20, 18 | 91 / 6 / 3 |
+| Híbrida | Guerreiro | 309+, 309+ | 21, 17 | 89 / 8 / 3 |
+
+- **A wave 100 é o muro.** Onze das 20 fortalezas caíram entre ela e a 104, sete delas em menos de dez minutos.
+- **Depois disso o herói faz quase tudo.** Nas waves 200 e 300 ele responde pela maior parte do dano em todas as estratégias, e as torres ficam em poucos pontos. Nessas condições o jogo fica mais fácil na 200 do que na 100.
+- **Nenhum número foi mudado por causa disso.** O resultado depende do nível e do ouro supostos. Antes de mexer, vale ver uma partida de pessoa que passe da 100. Se confirmar, o lugar certo é o crescimento de dano das torres (`building.levelStat`) ou o das cartas do herói depois da wave 100.
+
+## Repetir
+
+```bash
+node scripts/estrategias.mjs inteira 60 1,2,3 guerreiro,mago heroi,exercito,economia,torres,hibrida esmeralda -v
+```
+
+```bash
+node scripts/estrategias.mjs pronta 100,200,300 1,2 guerreiro,arqueiro heroi,exercito,economia,torres,hibrida esmeralda -v
+```
+
+`tests/unit/estrategias.test.ts` garante a cada push que as cinco passam da wave 6.
