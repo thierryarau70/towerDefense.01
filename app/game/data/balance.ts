@@ -110,13 +110,20 @@ export const BALANCE = {
     guard: 0.55,
     /**
      * fôlego: fração da vida que o chefe perde por segundo sem resistir. Acima disso o dano rende cada vez menos
-     * (ritmo = rate × (excesso)^(1/curve)), contado numa janela de `window` segundos
+     * (ritmo = rate × (excesso)^(1/curve)), contado numa janela de `window` segundos, e nunca passa de `most` × rate
      */
-    endure: { rate: { mini: 0.055, chefe: 0.055, lenda: 0.05 }, window: 2.5, curve: 8 },
+    endure: { rate: { mini: 0.055, chefe: 0.055, lenda: 0.05 }, window: 2.5, curve: 8, most: 1.7 },
     /** com a fúria no teto, um golpe comum do chefe tira ao menos esta fração da vida do herói; especiais, na proporção deles */
     bite: 0.13,
     /** roubo de vida do herói contra chefe: teto por segundo, em fração da vida */
     steal: 0.12,
+    /**
+     * barras de vida, pela força do herói: em quantos segundos o dano dele derrubaria um chefe grande comum da mesma wave.
+     * Cada marca de `under` alcançada soma uma barra, e cada barra vale uma vida inteira. Com equipamento comum a conta dá de 35 a 120 s.
+     */
+    bars: { under: [20, 10, 5, 2.5, 1.2], max: { mini: 3, chefe: 6, lenda: 6 } },
+    /** com tantas barras o chefe vem com um e com dois traços, os mesmos da wave 100 em diante */
+    traits: [2, 4],
     /** vida de cada chefe quando vêm dois */
     duo: 0.65,
     /** no ar, golpes acertam as asas: a postura sofre mais */
@@ -133,6 +140,8 @@ export const BALANCE = {
     poise: 0.1,
     poiseOthers: 0.25,
     brokenTime: 4.5,
+    /** com mais de uma barra a postura cresce tanto a cada quebra, até o teto, e ele levanta neste tempo: herói forte não o deixa caído a luta toda */
+    firm: { growth: 2, cap: 10, down: 3 },
     /** canalizando: a postura sofre mais, para dar tempo de interromper */
     poiseWeak: 3,
     /** guarda erguida: fração do dano que passa pela frente, meia abertura em radianos e duração */

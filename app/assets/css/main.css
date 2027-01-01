@@ -178,3 +178,16 @@ html.letra-simples :is(h1, h2, h3, .titulo, .btn, .fita, .aba) { letter-spacing:
 /* esquiva perfeita e aparada */
 .palavra { position: absolute; left: 50%; top: 33%; transform: translateX(-50%); font-size: 1.9rem; color: #ffe9a6; text-shadow: 0 .12rem 0 #3a2208, 0 0 1rem #000; white-space: nowrap; animation: palavra 1.1s ease-out both; }
 @keyframes palavra { 0% { opacity: 0; transform: translateX(-50%) scale(.6); } 18% { opacity: 1; transform: translateX(-50%) scale(1.1); } 60% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translateX(-50%) translateY(-1.4rem); } }
+
+/* letreiros de chefe e de queda: letras que se afastam devagar sobre uma faixa escura */
+.souls, .nome-chefe { color: var(--k); text-shadow: 0 0 .12em #000, 0 0 .5em color-mix(in srgb, var(--k) 55%, transparent), 0 .05em 0 #000; }
+.souls { letter-spacing: .1em; animation: souls 4.4s cubic-bezier(.1, .7, .3, 1) both; }
+.nome-chefe { animation: souls 3.6s .3s cubic-bezier(.1, .7, .3, 1) both; }
+.faixa-souls { background: linear-gradient(transparent, #000c 24%, #000d 76%, transparent); animation: chegafaixa .8s ease-out both; }
+@keyframes souls { 0% { opacity: 0; letter-spacing: -.02em; filter: blur(.3em); } 22% { opacity: 1; filter: none; } 100% { opacity: 1; letter-spacing: .12em; } }
+@keyframes chegafaixa { from { opacity: 0; } }
+@keyframes abre { from { transform: scaleX(0); } }
+/* barra de chefe: fina, comprida, com o dano recente aparecendo atrás */
+.barra-chefe { border-radius: .1rem; box-shadow: 0 0 0 .07rem #0a0705, 0 0 0 .15rem #8a7040, 0 0 0 .24rem #0a0705, 0 .2rem 1rem #000c; }
+.barra-chefe > i { background: linear-gradient(#ffffff3a, #fff0 40%, #0000 60%, #0007), var(--k); }
+.barra-chefe > i.eco { background: #f0d27a; transition: transform .7s .75s cubic-bezier(.4, 0, .6, 1); }

@@ -18,6 +18,10 @@ Os recortes estão em `scripts/sons/`, e as receitas, em `REAL` (`scripts/build-
 node scripts/build-audio.mjs sfx/arco
 ```
 
+## Trilha dos chefes
+
+Cada chefe tem um tema (`THEME`, em `core/score.ts`). Mordrak e Ignarys usam `chefe` e `lenda`; os outros sete saem de `THEMES`, em `scripts/build-audio.mjs`, cada um com base e camada forte na mesma partitura. A camada abre nas fases seguintes e na última barra de vida. A trilha cala antes do rugido de entrada e depois da queda. Refazer: `node scripts/build-audio.mjs tema_`.
+
 ## Origem
 
 Tudo em [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), conferido na página de cada item em 01/01/2027. CC0 não exige crédito; ele fica aqui por respeito e para rastrear a origem.

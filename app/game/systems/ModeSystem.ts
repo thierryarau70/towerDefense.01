@@ -70,7 +70,7 @@ export function newFoe(w: World, id: EnemyId | BossId, lvl: number, boss = false
   u.goldValue *= fury.gain
   return u
 }
-export const newMods = (w: World, lvl: number) => pickMods(lvl, w.rng, w.rules.mods)
+export const newMods = (w: World, lvl: number, extra = 0) => pickMods(lvl, w.rng, w.rules.mods + extra)
 
 /** Planeja a wave n com as regras do modo. Na sobrevivência de Veterano é o plano de sempre. */
 export function planNext(w: World, n: number, first = false): WavePlan {

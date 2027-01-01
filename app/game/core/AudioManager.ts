@@ -1,5 +1,6 @@
 import { Howl, Howler } from 'howler'
 import type { SfxId } from './events'
+import { THEME } from './score'
 import type { AmbientId, MusicId } from './score'
 
 /** [volume, variação de tom, intervalo mínimo em ms] */
@@ -15,7 +16,7 @@ const SFX: Record<SfxId, [number, number, number]> = {
   trava: [0.5, 0.02, 200], corte: [0.6, 0.06, 150], salto: [0.6, 0.06, 300], queda: [0.85, 0.06, 250], carga: [0.7, 0.05, 400], sopro: [0.85, 0.05, 500], asas: [0.5, 0.08, 350],
   chicote: [0.65, 0.05, 300], ossos: [0.5, 0.1, 300], sombra: [0.55, 0.08, 150], guarda: [0.65, 0.04, 400], quebra: [0.85, 0, 500], invocar: [0.6, 0.05, 500], canalizar: [0.65, 0, 600],
   brado: [0.95, 0.04, 600], risada: [0.95, 0.04, 600], rugido_dragao: [1, 0.03, 600], rugido_pedra: [1, 0.03, 600],
-  hit_pedra: [0.34, 0.14, 90], hit_madeira: [0.34, 0.14, 90], critico: [0.42, 0.08, 120], perfeita: [0.6, 0.03, 250], combo: [0.65, 0.03, 300], reforco: [0.8, 0, 1000], promocao: [0.7, 0, 500], sino: [0.75, 0, 1500], sela: [0.4, 0.08, 200],
+  hit_pedra: [0.34, 0.14, 90], hit_madeira: [0.34, 0.14, 90], critico: [0.42, 0.08, 120], perfeita: [0.6, 0.03, 250], combo: [0.65, 0.03, 300], reforco: [0.8, 0, 1000], promocao: [0.7, 0, 500], sino: [0.75, 0, 1500], abatido: [0.9, 0, 2000], sela: [0.4, 0.08, 200],
 }
 const FREQUENT: SfxId[] = ['espada', 'impacto', 'escudo', 'flecha', 'flecha_hit', 'arco', 'besta', 'cajado', 'maca', 'maca_hit', 'canhao', 'explosao', 'fogo', 'gelo', 'raio', 'magia', 'moeda', 'morte', 'passo', 'clique', 'construir', 'cavalo', 'trava', 'hit_pedra', 'hit_madeira', 'critico', 'perfeita']
 
@@ -24,10 +25,11 @@ const TAKES: Partial<Record<SfxId, number>> = { espada: 3, impacto: 3, flecha: 3
 /** anúncios que abaixam a música por um instante (segundos) */
 const DUCK: Partial<Record<SfxId, number>> = { rugido: 2.6, brado: 1.6, risada: 2, rugido_dragao: 3, rugido_pedra: 2.4, quebra: 1.2, reforco: 1.8, sino: 2, chefe: 3, wave: 2, nivel: 1.4, vitoria: 2, conquista: 1.8, noite: 2.6, amanhecer: 2.2, mau_agouro: 2.2, evento: 1.6, heroi_morte: 2, terremoto: 1 }
 /** trechos calmos tocam mais baixo que os de combate */
-const MUSIC_VOL: Record<MusicId, number> = { menu: 0.55, campo: 0.46, preparo: 0.46, noite: 0.4, batalha: 0.58, cerco: 0.56, chefe: 0.6, lenda: 0.58, ascensao: 0.56, fim: 0.36, gloria: 0.56 }
+const MUSIC_VOL: Record<MusicId, number> = { menu: 0.55, campo: 0.46, preparo: 0.46, noite: 0.4, batalha: 0.58, cerco: 0.56, chefe: 0.6, lenda: 0.58, ascensao: 0.56, fim: 0.36, gloria: 0.56, tema_brakk: 0.74, tema_corvo: 0.68, tema_ossario: 0.74, tema_galdor: 0.68, tema_darius: 0.72, tema_valthor: 0.62, tema_aetherion: 0.68 }
 /** camada que abre com o perigo, gravada no mesmo compasso da música de base */
-const LAYER: Partial<Record<MusicId, string>> = { batalha: 'batalha_forte', chefe: 'chefe_forte', lenda: 'lenda_forte' }
+const LAYER: Partial<Record<MusicId, string>> = { batalha: 'batalha_forte', chefe: 'chefe_forte', lenda: 'lenda_forte', tema_brakk: 'tema_brakk_forte', tema_corvo: 'tema_corvo_forte', tema_ossario: 'tema_ossario_forte', tema_galdor: 'tema_galdor_forte', tema_darius: 'tema_darius_forte', tema_valthor: 'tema_valthor_forte', tema_aetherion: 'tema_aetherion_forte' }
 const LAYER_VOL = 0.62
+const BOSS_MUSIC = new Set<MusicId>(Object.values(THEME))
 /** músicas prontas na memória: cada uma ocupa dezenas de MB depois de decodificada */
 const KEEP = 3
 const AMB_VOL: Record<AmbientId, number> = { ambiente: 0.35, ambiente_noite: 0.42, ambiente_gelo: 0.38, ambiente_cinzas: 0.38, ambiente_deserto: 0.36, ambiente_pantano: 0.4, ambiente_lua: 0.4, ambiente_celestial: 0.34, ambiente_abismo: 0.4, chuva: 0.4, vendaval: 0.42 }
@@ -256,8 +258,13 @@ export class AudioManager {
       m = new Howl({ src: [`/audio/musica/${id}.mp3`], loop: true, volume: 0 })
       this.music.set(id, m)
     }
-    if (!m.playing()) m.play()
-    m.fade(0, this.musicLevel(), 1600)
+    const boss = BOSS_MUSIC.has(id)
+    if (!m.playing()) {
+      // a de chefe entra de uma vez e do começo
+      if (boss) m.seek(0)
+      m.play()
+    }
+    m.fade(0, this.musicLevel(), boss ? 350 : 1600)
     this.syncLayer(id, m)
   }
 

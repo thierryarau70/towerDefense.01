@@ -8,7 +8,7 @@ import type { Building } from '../entities/Building'
 import type { DamageType, Projectile } from '../entities/Projectile'
 import { applySoldierStats } from '../entities/Soldier'
 import type { Unit } from '../entities/Unit'
-import { bossTaken, endure, hitPart, hitPoise } from '../entities/Boss'
+import { barLife, bossTaken, endure, hitPart, hitPoise } from '../entities/Boss'
 import { breakPart } from './BossSystem'
 import { furyShare } from './FurySystem'
 import { modDealt, modTaken } from './BossModSystem'
@@ -18,7 +18,7 @@ import { dropLoot } from './LootSystem'
 import { gainXp } from './ProgressionSystem'
 import { NIGHT } from '../data/daynight'
 import { guardHit, perfectDodge } from './GuardSystem'
-import { besieged, brothers, cardFallen, cardHit, cardKill, cardTeam, lonely } from './CardSystem'
+import { besieged, brothers, cardDeals, cardFallen, cardHit, cardKill, cardSoak, cardTakes, cardTeam, lonely } from './CardSystem'
 import { auraCut, cometFreeze, pierceGain, rained, spared, specArmy, specDeals, specHit, specKill, specLanding, specTakes, trapped } from './SpecSystem'
 import { orderOf } from './SquadSystem'
 import { academyXp, onBuildingLost } from './FortressSystem'
@@ -97,7 +97,8 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
       v *= 1 - Math.min(0.3, Math.floor(n / 3) * 0.1)
     }
     if (h.buffT > 0 && h.cls === 'paladino') v *= 0.8
-    v *= specTakes(w) * brothers(w, h) * (1 - 0.3 * lonely(w))
+    v *= specTakes(w) * brothers(w, h) * (1 - 0.3 * lonely(w)) * cardTakes(w, src)
+    if (v <= 0) return 0
     if (h.hp < h.maxHp * 0.35) v *= 1 - 0.3 * Math.min(2, w.effect('guard'))
   } else if (a.kind === 'soldier') {
     if (w.hero.alive && w.hero.cls === 'paladino') {
@@ -138,10 +139,11 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
   }
 
   const foeBoss = a.kind === 'hero' && !src.dot && src.from?.kind === 'enemy' && (src.from as Unit).boss ? src.from as Unit : null
-  // chefe enfurecido fere de verdade mesmo quem tem muita armadura
-  const bite = foeBoss ? a.maxHp * BALANCE.boss.bite * furyShare(w) * (v / foeBoss.dmg) : 0
+  // chefe enfurecido, ou com várias barras, fere de verdade mesmo quem tem muita armadura
+  const bite = foeBoss ? a.maxHp * BALANCE.boss.bite * Math.max(furyShare(w), Math.min(1, (foeBoss.boss!.bars - 1) / 3)) * (v / foeBoss.dmg) : 0
   if (!src.pure) v = (v * BALANCE.combat.armorK) / (BALANCE.combat.armorK + Math.max(0, a.armor))
   v = Math.max(v, bite)
+  if (a.kind === 'hero') v = cardSoak(w, v, src)
   if (a.shield > 0) {
     const s = Math.min(a.shield, v)
     a.shield -= s
@@ -315,8 +317,17 @@ export function gainSoldierXp(w: World, s: Unit, v: number) {
 }
 
 export function heal(w: World, a: Actor, v: number, show = true) {
-  if (!a.alive || a.hp >= a.maxHp) return
-  const real = Math.min(v, a.maxHp - a.hp)
+  if (!a.alive) return
+  const z = a.kind === 'hero' ? w.effect('zeal') : 0
+  if (z) {
+    const cap = a.maxHp * 0.2 * z * (w.synergies.has('sangue_santo') ? 2 : 1)
+    if (a.shield < cap) a.shield = Math.min(cap, a.shield + Math.max(0, v - (a.maxHp - a.hp)))
+  }
+  // barra perdida por um chefe não volta
+  const boss = a.kind === 'enemy' ? (a as Unit).boss : null
+  const top = boss ? barLife(a as Unit) * boss.bar : a.maxHp
+  if (a.hp >= top) return
+  const real = Math.min(v, top - a.hp)
   a.hp += real
   if (show && real >= 1) w.emit({ t: 'heal', x: a.x, z: a.z, v: real })
 }
@@ -438,6 +449,7 @@ export function heroHit(w: World, a: Actor, mul: number, opts: { type?: DamageTy
   if (w.night) v *= 1 + 0.3 * w.effect('nightblade')
   if (u.boss) v *= 1 + 0.3 * w.effect('giantslayer')
   if (a.hp > a.maxHp * 0.9) v *= 1 + 0.4 * w.effect('opener')
+  v *= cardDeals(w, u, !!opts.skill)
   const dealt = damage(w, a, v, { type: opts.type ?? 'fisico', from: h, hero: true, skill: opts.skill, crit, melee: false, ox: opts.ox ?? h.x, oz: opts.oz ?? h.z })
   if (crit) {
     w.emit({ t: 'shake', v: 0.06 })
@@ -456,7 +468,7 @@ export function heroHit(w: World, a: Actor, mul: number, opts: { type?: DamageTy
   }
   specHit(w, u, opts.type ?? 'fisico', !!opts.skill)
   const proc = opts.proc ?? 1
-  cardHit(w, u, crit, proc)
+  cardHit(w, u, crit, proc, opts.type, opts.skill)
   if (w.effect('flame')) applyEffect(w, a, 'fogo', w.effect('flame') * proc, s.dmg)
   if (w.effect('frost')) applyEffect(w, a, 'gelo', w.effect('frost'), s.dmg)
   if (w.effect('poison')) applyEffect(w, a, 'veneno', w.effect('poison') * proc, s.dmg)

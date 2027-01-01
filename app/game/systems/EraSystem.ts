@@ -1,3 +1,5 @@
+import { biomeAt, dressed } from '../data/biomes'
+import type { MapDef } from '../data/maps'
 import type { World } from '../core/World'
 import { cellIndex, toCell } from '../core/WorldMap'
 import { BALANCE } from '../data/balance'
@@ -44,6 +46,10 @@ export const initEra = (): EraState => ({ kinds: [], sides: [], rifts: [], bligh
 /** Regras em vigor. Na preparação já valem as da próxima wave, que é a que está na tela. */
 export const activeRules = (w: World): EraRule[] => withRules(w, rulesAt(eraWave(w), w.opts.seed))
 export const eraWave = (w: World) => (w.wave.phase === 'prep' ? w.rules.level(w.wave.plan.wave) : w.level)
+/** Cenário de agora. Na preparação já é o da próxima wave. A campanha fica no cenário do capítulo. */
+export const biomeOf = (w: World) => w.rules.mode.id === 'campanha' ? w.map.def.id : biomeAt(w.map.def.id, eraWave(w), w.opts.seed)
+/** O mapa como deve ser desenhado agora. */
+export const lookOf = (w: World): MapDef => dressed(w.map.def, biomeOf(w))
 export const hasRule = (w: World, r: EraRule) => activeRules(w).includes(r)
 export const workSpeed = (w: World) => (hasRule(w, 'obras') ? E.works : 1)
 

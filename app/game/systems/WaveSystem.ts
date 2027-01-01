@@ -8,7 +8,8 @@ import type { Unit } from '../entities/Unit'
 import { newFoe, newMods, planNext } from './ModeSystem'
 import { arrive, entryPoint, eraWaveEnd, eraWaveStart } from './EraSystem'
 import { logWave } from './ReportSystem'
-import { furyEnd, furyStart, furyWatch } from './FurySystem'
+import { barsFor, bossSeconds, setBars } from '../entities/Boss'
+import { furyEnd, furyStart, furyWatch, hasFury } from './FurySystem'
 import { waveSurvived } from './VeteranSystem'
 import { landCleared, landWave } from './TerritorySystem'
 import { checkCamps, poiWave, refreshCamps } from './PoiSystem'
@@ -94,7 +95,11 @@ function endWave(w: World) {
 export function spawnFoe(w: World, id: EnemyId | BossId, x: number, z: number, boss = false, elite = false): Unit {
   const lvl = Math.max(1, w.level)
   const u = newFoe(w, id, lvl, boss, elite)
-  if (u.boss) u.boss.mods = newMods(w, lvl)
+  if (u.boss) {
+    const n = hasFury(w) ? barsFor(u.boss.def.tier, bossSeconds(u, w.hero.stats)) : 1
+    u.boss.mods = newMods(w, lvl, BALANCE.boss.traits.filter(t => n >= t).length)
+    setBars(u, n)
+  }
   const p = u.flying ? { x, z } : w.nav.nearestFree(x, z, 1)
   u.setPos(p.x + w.rng.range(-0.5, 0.5), p.z + w.rng.range(-0.5, 0.5))
   u.rot = u.prot = Math.atan2(-x, -z)

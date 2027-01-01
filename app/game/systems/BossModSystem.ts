@@ -2,6 +2,7 @@ import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
 import type { BossModId } from '../data/bossMods'
 import { ALLY, type Actor } from '../entities/Actor'
+import { barLife } from '../entities/Boss'
 import type { Unit } from '../entities/Unit'
 import { addTelegraph, type Telegraph } from './BossSystem'
 import { damage, heal } from './CombatSystem'
@@ -52,7 +53,7 @@ export function updateBossMods(w: World, u: Unit, dt: number) {
   const t0 = s.modT
   s.modT += dt
   const every = (n: number) => Math.floor(s.modT / n) > Math.floor(t0 / n)
-  s.sip = Math.min(u.maxHp * M.sipCap, s.sip + u.maxHp * M.sipCap * dt)
+  s.sip = Math.min(barLife(u) * M.sipCap, s.sip + barLife(u) * M.sipCap * dt)
   if (has(u, 'corrompido') && every(0.5)) {
     list.length = 0
     w.hash.query(u.x, u.z, M.rotRadius, ALLY, list)

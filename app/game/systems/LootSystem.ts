@@ -189,10 +189,11 @@ export function dropLoot(w: World, u: Unit) {
       w.uniques.push('coracao')
       reward(heartItem(`coracao-${w.opts.seed}-${w.wave.n}`, w.level))
     }
+    w.spoils.push(u.def as BossId)
     w.emit({ t: 'bossdown', id: u.def as BossId, items: names, mats })
     w.emit({ t: 'shake', v: 1 })
     w.notice(`${u.boss.def.name} foi derrotado!`, 'epico', 'crown')
-    w.sfx('vitoria')
+    w.sfx('abatido')
     return
   }
   if (u.prize) giveItem(w, makeItem(rng, w.level + 2, rollRarity(rng, luck + 2, u.prize)), enemyName(u))

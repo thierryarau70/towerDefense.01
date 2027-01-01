@@ -3,6 +3,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { lookOf } from '../systems/EraSystem'
+import { MAPS } from '../data/maps'
 import type { World } from '../core/World'
 import type { MenuScene } from '../core/MenuScene'
 import { eraAt, eraGround, eraWeather } from '../data/eras'
@@ -38,9 +40,13 @@ import { WeatherManager } from './WeatherManager'
 
 export interface Ghost { type: BuildingId; cx: number; cz: number; turn: number; level: number; ok: boolean }
 
+/** chefes cuja aura é de sombra; a dos outros é de brasa */
+const DARK = new Set(['corvo', 'ossario', 'valthor', 'aetherion'])
+const GLOOM = new THREE.Color('#2a2233')
 const FLOWERS: Record<string, string[]> = {
   cinzas: ['#a0452a', '#6a5a80'], gelida: ['#cfe6ff', '#8fb8e8'], deserto: ['#e2557a', '#f0c04a'], pantano: ['#b9c46a', '#8a6fb0'],
   lua: ['#9fc4ff', '#c9a0ff', '#eef2ff'], celestial: ['#ffffff', '#ffd76a', '#ffb0c8'], abismo: ['#b45cff', '#5a3a8a'],
+  outono: ['#d8642c', '#e8b43a', '#8f3a2a'], florada: ['#ffc4d8', '#ffffff', '#e889b0'],
 }
 
 /** Uma cena por partida: monta o mapa, os renderizadores e tudo que precisa ser descartado depois. */
@@ -81,11 +87,16 @@ export class GameScene {
   private vp = new THREE.Matrix4()
   private ghostKey = ''
   private poiT = 0
+  /** o mapa como está desenhado nesta cena */
+  readonly def: World['map']['def']
+  private vale: World['map']
   readonly q
 
   constructor(private renderer: THREE.WebGLRenderer, readonly world: World, readonly quality: QualityId) {
     const q = this.q = QUALITY[quality]
-    const map = world.map
+    // mesmo terreno, com a roupa do cenário: só `def` muda
+    this.def = lookOf(world)
+    const map = this.vale = Object.create(world.map, { def: { value: this.def } }) as World['map']
     this.camera = new CameraController()
     this.camera.ground = (x, z) => map.height(x, z)
     this.pools = new LightPools(this.scene)
@@ -183,7 +194,7 @@ export class GameScene {
   }
 
   private addGrass(n: number) {
-    const map = this.world.map
+    const map = this.vale
     const rng = new Rng(map.def.seed + 991)
     const M = new THREE.Matrix4()
     const Q = new THREE.Quaternion()
@@ -224,7 +235,7 @@ export class GameScene {
 
   /** Arbustos, tocos e pedrinhas sem colisão, para o campo não parecer vazio. */
   private addClutter() {
-    const map = this.world.map
+    const map = this.vale
     const rng = new Rng(map.def.seed + 12)
     const M = new THREE.Matrix4()
     const Q = new THREE.Quaternion()
@@ -380,11 +391,25 @@ export class GameScene {
     const era = eraAt(eraWave(w))
     this.light.eraGoal.set(era.tint)
     this.light.eraK = this.menu ? 0 : era.k
+    // com um chefe vivo o mundo pega a cor dele, e mais a cada fase
+    const foe = this.menu ? undefined : w.enemies.find(e => e.boss && e.alive)
+    if (foe?.boss) {
+      const last = foe.boss.phase === 3 || (foe.boss.bars > 1 && foe.boss.bar === 1)
+      this.light.eraGoal.set(foe.boss.def.color).lerp(GLOOM, 0.35)
+      this.light.eraK = last ? 0.85 : foe.boss.phase > 1 ? 0.7 : 0.55
+      if (dt > 0 && Math.random() < dt * (last ? 34 : 14)) {
+        const a = Math.random() * 6.28
+        const r = foe.radius + Math.random() * 2.2
+        this.particles.ember(foe.x + Math.sin(a) * r, w.map.height(foe.x, foe.z) + Math.random() * 1.5, foe.z + Math.cos(a) * r, DARK.has(foe.def) ? 'arcano' : 'fogo')
+      }
+    }
     this.light.darkGoal = !this.menu && w.era.forced ? 1 : 0
-    const gr = eraGround(era, activeRules(w), w.map.def.land.id)
+    // num cenário novo a cor da era só tempera: o chão já é outro
+    const land = MAPS[this.def.id]?.land.id ?? w.map.def.land.id
+    const gr = eraGround(era, activeRules(w), land)
     this.light.groundGoal.set(gr[0])
-    this.light.groundK = this.menu ? 0 : gr[1]
-    this.weather.era = this.menu ? null : eraWeather(activeRules(w), w.map.def.land.id)
+    this.light.groundK = this.menu ? 0 : gr[1] * (this.def === w.map.def ? 1 : 0.4)
+    this.weather.era = this.menu ? null : eraWeather(activeRules(w), land)
     this.showCaravan(ev?.id === 'mercador' ? ev : this.menu?.cart ?? null)
     this.light.update(dt, this.menu ? this.menu.clock : clockAt(w.time, w.map.def.land.night), SHARED.uTime.value, this.units.heroPos, tg, this.camera.dist, this.weather.haze)
     this.pools.update(w, ev?.id === 'mercador' ? { x: ev.x, z: ev.z, r: 6 } : null)
@@ -441,7 +466,7 @@ export class GameScene {
     if (look === o.look) return
     o.look = look
     if (o.p.kind === 'mina' || o.p.kind === 'lenha' || o.p.kind === 'pedreira') return
-    const g = s.gone ? rockGeo(2, this.world.map.def.palette, true) : poiGeo(o.p.kind, s.claimed)
+    const g = s.gone ? rockGeo(2, this.def.palette, true) : poiGeo(o.p.kind, s.claimed)
     o.mesh.geometry.dispose()
     o.mesh.geometry = g
     this.owned.push(g)

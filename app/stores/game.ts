@@ -13,6 +13,7 @@ import type { GameEvent } from '~/game/core/events'
 import type { KeyAction } from '~/game/core/InputManager'
 import { ACHIEVEMENTS, type AchievementDef } from '~/game/data/achievements'
 import { HEROES } from '~/game/data/heroes'
+import { BIOMES } from '~/game/data/biomes'
 import { MAPS } from '~/game/data/maps'
 import { MATERIALS, type MatId } from '~/game/data/materials'
 import { LATEST_NEWS } from '~/game/data/news'
@@ -21,7 +22,9 @@ import type { World } from '~/game/core/World'
 import { WORLD_EVENTS } from '~/game/data/worldEvents'
 import { eraAt, eraName, RULES } from '~/game/data/eras'
 import { activeRules } from '~/game/systems/EraSystem'
+import type { BossModId } from '~/game/data/bossMods'
 import { BOSSES } from '~/game/data/enemies'
+import { bossPhases } from '~/game/systems/BossSystem'
 import { dailyOf, dayOf, MODES, type RunOptions } from '~/game/data/modes'
 import type { BossId, BuildingId, ClassId } from '~/game/data/types'
 import type { UpgradeDef } from '~/game/data/upgrades'
@@ -40,6 +43,8 @@ const FREEZES: Panel[] = ['pausa', 'inventario', 'ajustes', 'ajuda', 'conquistas
 let nid = 1
 const screen_ = globalThis.screen
 
+const FEATS = { mini: 'Inimigo abatido', chefe: 'Grande inimigo abatido', lenda: 'Lenda derrubada' } as const
+
 export const useGameStore = defineStore('jogo', () => {
   const account = useAccountStore()
   const rank = useRankStore()
@@ -49,6 +54,8 @@ export const useGameStore = defineStore('jogo', () => {
   const panel = ref<Panel>(null)
   const hud = shallowRef<Hud | null>(null)
   const cards = shallowRef<UpgradeDef[] | null>(null)
+  /** chefe de quem é o espólio na mesa */
+  const spoil = shallowRef<BossId | null>(null)
   /** escolha de especialização aberta */
   const path = ref(false)
   /** o inventário abre direto na forja */
@@ -57,7 +64,9 @@ export const useGameStore = defineStore('jogo', () => {
   const selected = ref<number | null>(null)
   const notices = ref<Notice[]>([])
   const banner = shallowRef<{ id: number; title: string; sub: string; tone: string } | null>(null)
-  const boss = shallowRef<{ id: BossId; name: string; title: string; color: string } | null>(null)
+  const boss = shallowRef<{ id: BossId; name: string; title: string; color: string; bars: number; mods: BossModId[] } | null>(null)
+  /** letreiro de chefe vencido */
+  const feat = shallowRef<{ id: number; title: string; sub: string; loot: string } | null>(null)
   const result = shallowRef<RunResult | null>(null)
   const lost = ref(false)
   const debug = ref(false)
@@ -112,7 +121,7 @@ export const useGameStore = defineStore('jogo', () => {
     up.addEventListener('change', () => { ui.portrait = up.matches })
     try {
       engine.value = markRaw(new GameEngine(canvas, { ...account.settings }, {
-        event: onEvent, action: onAction, hud: refresh, interact: (_k, id) => openBuilding(id), save: () => { void autosave() }, context: (v) => { lost.value = v }, fala: onFala, cine: (v) => { cine.value = v; if (!v) boss.value = null },
+        event: onEvent, action: onAction, hud: refresh, interact: (_k, id) => openBuilding(id), save: () => { void autosave() }, context: (v) => { lost.value = v }, fala: onFala, biome: id => { void changeLand(id) }, cine: (v) => { cine.value = v; if (!v) boss.value = null },
       }))
     } catch (e) {
       console.error(e)
@@ -131,6 +140,7 @@ export const useGameStore = defineStore('jogo', () => {
     if (!e?.world || e.mode !== 'jogo') return
     hud.value = buildHud(e)
     cards.value = e.world.cardChoices
+    spoil.value = e.world.cardChoices ? e.world.spoil : null
     path.value = !e.world.cardChoices && e.pauses.has('caminho')
     rerolls.value = e.world.rerolls
     if (debug.value) diag.value = { ...e.diag }
@@ -188,18 +198,28 @@ export const useGameStore = defineStore('jogo', () => {
       case 'word': word.value = { id: nid++, text: e.text }; break
       case 'notice': toast(e.text, e.tone, e.icon); break
       case 'wave': if (e.event === 'normal' || e.event === 'grande') announce(`Wave ${e.wave}`, e.title, e.event === 'grande' ? 'epico' : 'guerra'); break
-      case 'waveclear': if (banner.value?.title.endsWith(' caiu')) break
+      case 'waveclear': if (feat.value) break
         announce('Vitória', `Wave ${e.wave} vencida, +${e.gold} de ouro`, 'bom', 2200); break
       case 'boss': {
         const b = BOSSES[e.id]
         // sem cenas, o chefe chega com um aviso e a batalha segue
         if (account.settings.skipScenes) announce(b.name, b.title, 'ruim', 3200)
-        else boss.value = { id: e.id, name: b.name, title: b.title, color: b.color }
+        else boss.value = { id: e.id, name: b.name, title: b.title, color: b.color, bars: e.unit.boss!.bars, mods: e.unit.boss!.mods }
+        break
+      }
+      case 'phase': {
+        if (!e.unit.boss) break
+        const d = e.unit.boss.def
+        announce(['', '', 'Segunda fase', 'Fase final'][e.phase] ?? `Fase ${e.phase}`, `${d.name} ${bossPhases(d)[e.phase - 2]?.name ?? 'se enfurece'}`, 'guerra', 2600)
         break
       }
       case 'bossdown': {
         const m = (Object.keys(e.mats) as MatId[]).map(k => `${e.mats[k]} ${MATERIALS[k].name}`)
-        announce(`${BOSSES[e.id].name} caiu`, [...e.items, ...m].join(', '), 'bom', 5200)
+        const b = BOSSES[e.id]
+        const id = nid++
+        banner.value = null
+        feat.value = { id, title: FEATS[b.tier], sub: `${b.name}, ${b.title}`, loot: [...e.items, ...m].join(', ') }
+        setTimeout(() => { if (feat.value?.id === id) feat.value = null }, 4600)
         break
       }
       case 'world': {
@@ -300,6 +320,15 @@ export const useGameStore = defineStore('jogo', () => {
       load.value = null
     }
   }
+  /** O cenário mudou com a dezena de waves: a cena é refeita por trás da tela de passagem. */
+  async function changeLand(id: string) {
+    const e = engine.value
+    const b = BIOMES[id]
+    if (!e || !b || load.value) return
+    e.pause('carga')
+    await veil({ title: b.name, sub: 'O tempo passa e a terra ao redor muda', art: anyArt() }, [() => e.redress()])
+    e.resume('carga')
+  }
   const anyArt = () => {
     const h = Object.values(HEROES)
     return h[Math.floor(Math.random() * h.length)]!.skills[Math.floor(Math.random() * 4)]!.id
@@ -336,6 +365,7 @@ export const useGameStore = defineStore('jogo', () => {
     cards.value = null
     cine.value = false
     boss.value = null
+    feat.value = null
     queue.length = 0
     buildLevel.value = null
     unlocked.value = null
@@ -411,7 +441,10 @@ export const useGameStore = defineStore('jogo', () => {
         }
         void saver.persist()
         const plain = MODES[o.mode ?? 'sobrevivencia'].plain
-        w = e.newWorld({ cls, map, seed: daily?.seed ?? ((Math.random() * 1e9) | 0), legacy: plain ? {} : { ...account.account.legacy }, ...(plain ? {} : { loadout: JSON.parse(JSON.stringify(account.account.loadout)) }), ...o })
+        const seed = daily?.seed ?? ((Math.random() * 1e9) | 0)
+        // terreno novo a cada partida; o desafio do dia é igual para todos e a campanha mantém os mapas desenhados para ela
+        const land = o.mode === 'campanha' ? undefined : (seed % 1e9) + 1
+        w = e.newWorld({ cls, map, seed, land, legacy: plain ? {} : { ...account.account.legacy }, ...(plain ? {} : { loadout: JSON.parse(JSON.stringify(account.account.loadout)) }), ...o })
       },
       () => {
         result.value = null
@@ -612,7 +645,7 @@ export const useGameStore = defineStore('jogo', () => {
   }
 
   return {
-    again, engine, screen, page, panel, hud, cards, path, forge, pickSpec, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, word, caption, ui, cine, unlocked, buildLevel, buildTab, tutorial, endTutorial, replayTutorial,
+    again, engine, screen, page, panel, hud, cards, spoil, feat, path, forge, pickSpec, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, word, caption, ui, cine, unlocked, buildLevel, buildTab, tutorial, endTutorial, replayTutorial,
     radial, radialEnd, radialTap, padEdit, openRadial, nextUnlocked, init, refresh, toast, toMenu, leave, quit, load, menuLook, redrawMenu, curtain, newsFrom, checkNews, closeNews, start, resume, abandon, openPanel, closePanel, openBuilding, applySettings, toggleAuto, toggleSpeed, pick, reroll, build, callWave, click, act, autosave,
   }
 })

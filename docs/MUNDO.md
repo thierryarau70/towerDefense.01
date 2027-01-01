@@ -19,3 +19,17 @@ Dados em `maps.ts`, regras em `TerritorySystem.ts` e `PoiSystem.ts`.
 - **Pontos de interesse:** santuários, tumbas, acampamentos, fortalezas inimigas, veios e outros. Pontos novos entram sempre no fim da lista do mapa: a ordem faz parte do salvamento.
 - **Fauna e marcas da batalha** são só visuais e usam sorteio próprio: não mudam a partida (`ARTE.md`).
 - **Eras, hordas e eventos:** `ERAS.md`.
+
+## Terreno de cada partida
+
+`WorldOptions.land` é a semente do terreno. `landOf` (`data/biomes.ts`) troca a semente, a posição do rio e a densidade da mata; o resto da ficha do mapa não muda, e a regra, a renda e o tipo de rio continuam os mesmos.
+
+- Partida nova: semente tirada da semente da partida. No desafio do dia ela é igual para todos.
+- Campanha e partidas antigas: sem `land`, com o desenho original. Um salvamento antigo abre no mapa em que foi feito.
+- Conferido em 360 terrenos (45 sementes nos 8 mapas): sempre 2 pontes e todos os pontos de interesse. Construir um leva cerca de 0,16 s neste ambiente. Em 19 entradas da horda o ponto exato cai em chão fechado; `nearestFree` leva o inimigo ao chão livre mais próximo, como já fazia.
+
+## Cenários
+
+A cada dez waves a partida troca de cenário: paleta, árvores, clima, flores, bichos e minimapa. `biomeAt` decide pela semente da partida e pelo tom da era, sem repetir o anterior. É só aparência: colisão, pontos, regras e renda não mudam. Rios de gelo, lava, areia, lodo e nuvem mantêm o aspecto porque têm regra própria.
+
+A cena é refeita na preparação, atrás da tela de passagem (`GameEngine.redress`). O cenário não é salvo: é recalculado. Na campanha ele não muda.

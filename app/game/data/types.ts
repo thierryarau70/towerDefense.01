@@ -23,6 +23,8 @@ export type EffectKey =
   | 'charge' | 'quake' | 'mark' | 'trapper' | 'ricochet' | 'echo' | 'overload' | 'familiar' | 'smite' | 'bless'
   | 'undeadarmy' | 'lonely' | 'walker' | 'endlessrain' | 'scorch' | 'laststand' | 'pact' | 'engineer' | 'brotherhood' | 'beasts'
   | 'fireburst' | 'firespread' | 'embers' | 'conductor' | 'skywrath' | 'stormhost' | 'deepwinter' | 'shards' | 'rime' | 'toxic' | 'paralytic' | 'lethal'
+  | 'crowd' | 'streak' | 'finisher' | 'punish' | 'elitehunter' | 'primed' | 'stance' | 'skulls' | 'trophy' | 'backlash' | 'stoneskin' | 'gale' | 'blades' | 'vortex'
+  | 'windcut' | 'steelwall' | 'duel' | 'sniper' | 'splinter' | 'roll' | 'manashield' | 'surge' | 'prism' | 'pillars' | 'zeal' | 'radiance'
 
 export type ClassId = 'guerreiro' | 'arqueiro' | 'mago' | 'paladino'
 export type SkillSlot = 'q' | 'e' | 'r' | 'c'

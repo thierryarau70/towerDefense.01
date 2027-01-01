@@ -45,6 +45,14 @@ Uma reação por inimigo a cada 1,5 s e no máximo cinco por passo. Elas nunca s
 - Três cópias de uma base abrem uma evolução com três ramos, e escolher um exclui os outros.
 - Sem exército ou sem obras (modo Solo), as cartas que não fariam nada ficam de fora do sorteio (`ProgressionSystem.ts`).
 
+### Cartas de posição, ritmo e risco
+
+São 28, no fim de `UPGRADES`: 16 gerais e 3 por herói. Os bônus de dano delas somam entre si (`cardDeals`, em `CardSystem.ts`) em vez de multiplicar, para muitas cartas juntas não dispararem o dano. As que ferem sozinhas (Lâminas, Vórtice, Colunas, Passo do Vento, Retaliação) contam como dano contínuo e não acionam outras cartas.
+
+### Espólio do chefe
+
+Chefe vencido abre três cartas com raridade mínima: rara nos mini-chefes, épica nos grandes, lendária nas lendas. Não gasta nível e tem uma troca. A fila (`World.spoils`) é salva.
+
 ## Equipamento
 
 Dez espaços, seis raridades, quatro conjuntos com bônus de 2 e 4 peças. A forja aprimora até `2 + 2 × nível do Ferreiro`. Raras e épicas têm um encaixe de runa; lendárias, dois; míticas, três. Materiais raros só saem de chefes.

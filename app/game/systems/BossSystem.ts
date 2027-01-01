@@ -4,7 +4,7 @@ import { BALANCE } from '../data/balance'
 import { BOSS_PHASES, type BossAbility, type BossDef, type BossPartId } from '../data/enemies'
 import { ALLY, FOE, type Actor } from '../entities/Actor'
 import type { DamageType } from '../entities/Projectile'
-import { coolDown, grounded, poiseFor, setMode } from '../entities/Boss'
+import { barLife, coolDown, grounded, poiseFor, setMode } from '../entities/Boss'
 import type { Unit } from '../entities/Unit'
 import { wrapAngle } from '../core/math'
 import { act, followField } from './AISystem'
@@ -175,6 +175,8 @@ export function updateBosses(w: World, dt: number) {
     if (s.ctrlT <= 0) s.ctrl = 0
     if (s.calm > B.poiseCalm && s.mode !== 'quebrado') s.poise = Math.min(s.poiseMax, s.poise + s.poiseMax * B.poiseRegen * dt)
 
+    const bar = Math.ceil(u.hp / barLife(u) - 1e-9)
+    if (bar < s.bar) breakBar(w, u, bar)
     // um golpe pode cruzar dois limites: a fase só anda para a frente e avisa uma vez
     const phase = phaseAt(s.def, u.hp / u.maxHp)
     if (phase > s.phase) {
@@ -266,6 +268,28 @@ function enterPhase(w: World, u: Unit, phase: number) {
   }
 }
 
+/** Uma barra de vida acabou: ele se ergue de novo, empurra quem está perto e ataca mais rápido por um tempo. */
+function breakBar(w: World, u: Unit, left: number) {
+  const s = u.boss!
+  s.bar = left
+  s.rageT = Math.max(s.rageT, 4)
+  w.emit({ t: 'barra', unit: u, left })
+  w.notice(left > 1 ? `${s.def.name} perdeu uma barra de vida. Restam ${left}` : `Última barra de vida de ${s.def.name}!`, 'epico', 'broken-heart')
+  w.emit({ t: 'ring', x: u.x, z: u.z, r: 8, color: 0xffb040 })
+  w.emit({ t: 'pillar', x: u.x, z: u.z, r: 2.4, color: 0xffb040 })
+  w.emit({ t: 'shake', v: 0.5 })
+  w.sfx('quebra', u.x, u.z)
+  const list: Actor[] = []
+  w.hash.query(u.x, u.z, 7, ALLY, list)
+  for (const a of list) knock(a, u.x, u.z, 10)
+  // com uma fase logo adiante, a pausa é a dela; com a postura no chão, o jogador não perde a abertura
+  const next = bossPhases(s.def)[s.phase - 1]
+  if (s.mode === 'quebrado' || (next && left / s.bars - next.at < 0.05)) return
+  cancelCast(w, u)
+  s.gap = 0
+  setMode(s, 'transicao', BALANCE.boss.shiftTime * 0.6)
+}
+
 /** Uma parte do corpo cedeu: o golpe que dependia dela acaba ali, e sem asas o chefe despenca. */
 export function breakPart(w: World, u: Unit, id: BossPartId) {
   const s = u.boss!
@@ -284,7 +308,7 @@ function breakPoise(w: World, u: Unit) {
   s.poise = 0
   s.rageT = Math.min(s.rageT, 0)
   s.wardT = 0
-  setMode(s, 'quebrado', BALANCE.boss.brokenTime)
+  setMode(s, 'quebrado', s.bars > 1 ? BALANCE.boss.firm.down : BALANCE.boss.brokenTime)
   w.notice(`Postura de ${s.def.name} quebrada! Ataque!`, 'epico', 'broken-shield')
   w.emit({ t: 'ring', x: u.x, z: u.z, r: 6, color: 0xffe08a })
   w.emit({ t: 'shake', v: 0.35 })
@@ -485,7 +509,7 @@ function release(w: World, u: Unit) {
       w.emit({ t: 'ring', x: u.x, z: u.z, r: 5, color: 0xff4020 })
       break
     case 'cura':
-      heal(w, u, u.maxHp * 0.07)
+      heal(w, u, barLife(u) * 0.07)
       w.emit({ t: 'pillar', x: u.x, z: u.z, r: 3, color: 0x58d6a0 })
       break
   }

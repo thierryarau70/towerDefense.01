@@ -1,3 +1,5 @@
+import { BOSSES } from '../data/enemies'
+import type { BossId } from '../data/types'
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
 import type { Rarity } from '../data/types'
@@ -54,22 +56,31 @@ const BUILD_ONLY = new Set(['pedreiros', 'engenho', 'remendo', 'torres', 'mestre
 export const suits = (w: World, u: UpgradeDef) => !(w.rules.mode.noArmy && ARMY_ONLY.has(u.id)) && !(w.rules.mode.noBuild && BUILD_ONLY.has(u.id)) && (!u.classes || u.classes.includes(w.hero.cls))
 
 /** Tudo o que ainda pode sair para esta partida. */
-export function cardPool(w: World): UpgradeDef[] {
+export function cardPool(w: World, only?: Rarity[]): UpgradeDef[] {
   // as cartas do caminho só entram depois da escolha; a da suprema, depois que ela evolui
   const own = SPEC_CARDS.filter(u => u.spec === w.spec && (u.id !== specCard(w.spec!, 2) || ultEvolved(w)))
-  return [...UPGRADES, ...own].filter(u => (w.cards[u.id] ?? 0) < u.max && suits(w, u)
+  return [...UPGRADES, ...own].filter(u => (!only || only.includes(u.rarity)) && (w.cards[u.id] ?? 0) < u.max && suits(w, u)
     && (u.effect !== 'lonely' || w.soldiers.filter(s => s.alive && !s.summoned).length < 10)
     && (u.instant !== 'golem' && u.instant !== 'soldado' && u.instant !== 'soldados3' && u.instant !== 'cavaleiros' || w.soldiers.length < BALANCE.army.hardCap))
 }
 
 /** Sorteia três cartas distintas respeitando raridade, classe e limite de acúmulo. */
-export function rollCards(w: World): UpgradeDef[] {
+/** Raridades do espólio de um chefe: nada abaixo disto. */
+const SPOIL: Record<'mini' | 'chefe' | 'lenda', Rarity[]> = { mini: ['raro', 'epico', 'lendario', 'mitico'], chefe: ['epico', 'lendario', 'mitico'], lenda: ['lendario', 'mitico'] }
+const spoilCards = (w: World, id: BossId) => {
+  const rare = SPOIL[BOSSES[id].tier]
+  const l = rollCards(w, rare)
+  // quem já tem quase tudo daquela raridade completa a mesa com as outras
+  return l.length === 3 ? l : [...l, ...rollCards(w).filter(c => !l.includes(c))].slice(0, 3)
+}
+
+export function rollCards(w: World, only?: Rarity[]): UpgradeDef[] {
   const luck = w.mods.luck ?? 0
   const weight = (r: Rarity) => {
     const b = RARITIES[r].weight
     return r === 'comum' ? b / (1 + luck * 0.12) : r === 'incomum' ? b : b * (1 + luck * 0.14 + w.hero.level * 0.012)
   }
-  const pool = cardPool(w)
+  const pool = cardPool(w, only)
   const fit = affinity(w)
   const out: UpgradeDef[] = []
   while (out.length < 3 && pool.length) {
@@ -96,6 +107,17 @@ function master(w: World) {
 
 /** Abre a escolha do próximo nível. Pode não abrir nada: quem chama confere `cardChoices`. */
 export function openCards(w: World) {
+  if (w.cardChoices) return
+  if (w.spoils.length) {
+    const l = spoilCards(w, w.spoils[0]!)
+    w.spoil = w.spoils.shift()!
+    if (l.length) {
+      w.rerolls = 1
+      w.cardChoices = l
+      return
+    }
+    w.spoil = null
+  }
   if (w.pendingLevels > 0 && !w.cardChoices) {
     w.rerolls = w.bestLevel('biblioteca') >= BALANCE.fortress.libraryReroll ? 3 : 2
     const l = evolutions(w) ?? rollCards(w)
@@ -110,7 +132,7 @@ export const rerollCost = (w: World) => (w.cardChoices?.[0]?.evo ? 0 : (15 + w.h
 export function rerollCards(w: World): boolean {
   const c = rerollCost(w)
   if (!w.cardChoices || w.rerolls <= 0 || w.res.gold < c) return false
-  const l = rollCards(w)
+  const l = w.spoil ? spoilCards(w, w.spoil) : rollCards(w)
   if (!l.length) return false
   w.res.gold -= c
   if (!w.cardChoices[0]?.evo) w.rerolls--
@@ -122,7 +144,9 @@ export function chooseCard(w: World, id: string) {
   const c = UPGRADE_MAP[id]
   if (!c || !w.cardChoices?.includes(c)) return
   w.cardChoices = null
-  w.pendingLevels = Math.max(0, w.pendingLevels - 1)
+  // o espólio não gasta nível
+  if (w.spoil) w.spoil = null
+  else w.pendingLevels = Math.max(0, w.pendingLevels - 1)
   w.cards[id] = (w.cards[id] ?? 0) + 1
   w.stats.cards++
   const h = w.hero

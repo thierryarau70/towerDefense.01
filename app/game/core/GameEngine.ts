@@ -9,6 +9,7 @@ import { GameScene } from '../graphics/SceneManager'
 import { guessQuality, QUALITY, type QualityId } from '../graphics/quality'
 import { Building } from '../entities/Building'
 import type { Unit } from '../entities/Unit'
+import { biomeOf } from '../systems/EraSystem'
 import { channeling, grounded, enduring } from '../entities/Boss'
 import { veiled } from '../systems/BossModSystem'
 import { bossPhases } from '../systems/BossSystem'
@@ -50,6 +51,8 @@ export interface EngineHooks {
   context: (lost: boolean) => void
   /** câmera assumiu ou devolveu o controle */
   cine: (on: boolean) => void
+  /** a partida entrou numa dezena nova: o cenário precisa ser trocado */
+  biome: (id: string) => void
   /** alguém vai falar daqui a `delay` segundos */
   fala: (f: Fala, delay: number) => void
 }
@@ -79,6 +82,10 @@ export class GameEngine {
   build: { type: BuildingId; level: number; turn: number; cx: number; cz: number; err: string | null; line: boolean; from: { cx: number; cz: number } | null } | null = null
   hooks: EngineHooks
   private scoreKey = ''
+  /** câmera lenta do golpe final, silêncio da trilha e espera do espólio, em segundos reais */
+  private slowT = 0
+  private hushT = 0
+  private spoilT = 0
   private track: MusicId | null = null
   private owlT = 0
   private falas = new FalaDirector()
@@ -208,6 +215,7 @@ export class GameEngine {
     this.speed = 1
     this.mode = 'jogo'
     this.intro = null
+    this.slowT = this.hushT = this.spoilT = 0
     this.squad = 0
     this.owlT = 0
     this.setWorld(w)
@@ -325,6 +333,9 @@ export class GameEngine {
     }
   }
 
+  /** Refaz a cena com o cenário da wave, mantendo câmera e obra em andamento. */
+  redress() { this.rebuildScene() }
+
   private rebuildScene() {
     if (!this.world) return
     const c = this.scene?.camera
@@ -406,7 +417,8 @@ export class GameEngine {
           // andar devolve a câmera ao herói
           if (this.scene.look && ((this.lookT -= dt) <= 0 || Math.hypot(this.world.input.mx, this.world.input.mz) > 0.3)) this.scene.look = null
           // construir desacelera o tempo; assim dá para posicionar com calma no celular
-          this.acc += dt * this.speed * (this.build ? 0.35 : this.ordering && this.settings.slowOrders ? 0.3 : 1)
+          this.slowT = Math.max(0, this.slowT - dt)
+          this.acc += dt * (this.slowT > 0 ? 0.22 : this.speed) * (this.build ? 0.35 : this.ordering && this.settings.slowOrders ? 0.3 : 1)
           let n = 0
           // teto de passos por quadro: em 3x precisa de mais para não atrasar em aparelho lento
           const most = this.speed > 2 ? 9 : 6
@@ -417,16 +429,19 @@ export class GameEngine {
             if (this.world.over) break
           }
           if (n === most) this.acc = 0
-          if (this.world.pendingLevels > 0 && !this.world.cardChoices && !this.scene.camera.inCinematic) {
+          // o letreiro da vitória termina antes de o espólio abrir
+          this.spoilT = Math.max(0, this.spoilT - dt)
+          if ((this.world.pendingLevels > 0 || this.world.spoils.length) && this.spoilT <= 0 && !this.world.cardChoices && !this.scene.camera.inCinematic) {
             openCards(this.world)
             if (this.world.cardChoices) this.pause('cartas')
             this.hooks.hud()
           } else if (!this.world.cardChoices && !this.world.hold && !this.scene.camera.inCinematic && specAvailable(this.world)) {
             this.pause('caminho')
             this.hooks.hud()
-          }
+          } else if (!this.intro && !this.scene.camera.inCinematic && this.scene.def.id !== biomeOf(this.world)) this.hooks.biome(biomeOf(this.world))
         }
         alpha = this.paused ? 1 : this.acc / TICK
+        if (!idle) this.hushT = Math.max(0, this.hushT - dt)
         if (!idle) this.speak(this.falas.tick(dt, this.world))
         this.consume()
         if (this.intro) this.playIntro(dt)
@@ -482,12 +497,12 @@ export class GameEngine {
   private score(force = false) {
     const w = this.world!
     this.audio.intensity(tension(w))
-    const m = musicFor(w, this.track)
+    const m = this.hushT > 0 ? null : musicFor(w, this.track)
     const amb = ambientFor(w)
     const key = `${m}${amb}`
     if (key === this.scoreKey && !force) return
     this.scoreKey = key
-    this.track = m
+    if (m) this.track = m
     this.audio.playMusic(m)
     this.audio.ambient(amb)
   }
@@ -512,6 +527,8 @@ export class GameEngine {
           s.camera.cinematic(e.x, y, e.z, BOSS_INTRO, dist, e.unit.rot + 0.42, 0.2)
           s.star = { x: e.x, y, z: e.z }
           this.intro = { u: e.unit, t: 0, roar: false }
+          // a trilha cala, ele ruge e só então a música dele entra
+          this.hushT = 2.1
           this.pause('cena')
           break
         }
@@ -523,6 +540,12 @@ export class GameEngine {
           s.camera.shake(0.3)
           this.audio.play('vitoria')
           break
+        case 'bossdown':
+          this.slowT = this.settings.skipScenes ? 0 : 1.3
+          this.hushT = 4.5
+          this.spoilT = 4
+          break
+        case 'barra': s.camera.shake(0.4); break
         case 'levelup': s.refreshHero(); break
         case 'world': s.camera.shake(e.on && WORLD_EVENTS[e.id].tone === 'ruim' ? 0.25 : 0); break
         case 'waveclear':
@@ -974,7 +997,7 @@ export class GameEngine {
     const s = best.boss!
     return {
       pair: pair ? { name: BOSSES[pair.def as BossId].name, k: pair.hp / pair.maxHp } : null,
-      id: best.def as BossId, hp: best.hp, max: best.maxHp, phase: s.phase, marks: bossPhases(s.def).map(p => p.at), mode: s.mode,
+      id: best.def as BossId, hp: best.hp, max: best.maxHp, bars: s.bars, bar: s.bar, phase: s.phase, marks: bossPhases(s.def).map(p => p.at), mode: s.mode,
       cast: s.cast ? s.def.abilities[s.cast.i]!.name : '', left: s.total > 0 ? Math.max(0, s.t / s.total) : 0, poise: Math.max(0, s.poise / s.poiseMax),
       mods: s.mods, veil: veiled(best), weak: channeling(s), ward: s.mode === 'livre' && s.wardT > 0, tough: enduring(s), grounded: !!s.def.flying && grounded(s),
       parts: Object.entries(s.def.parts ?? {}).map(([id, p]) => ({ id, name: p.name, k: Math.max(0, (s.parts[id as 'asas'] ?? 0) / (best.maxHp * p.hp)) })),

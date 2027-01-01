@@ -89,7 +89,7 @@ describe('tudo o que o jogo promete existe de verdade', () => {
 
   it('os números escritos nas cartas, nos conjuntos e no Legado são os aplicados', () => {
     const check = (id: string, text: string, mods: StatMods) => {
-      const nums = [...text.matchAll(/(\d+(?:,\d+)?)/g)].map(m => Number(m[1]!.replace(',', '.')))
+      const nums = [...text.matchAll(/(−?\d+(?:,\d+)?)/g)].map(m => Number(m[1]!.replace(',', '.').replace('−', '-')))
       for (const [k, v] of Object.entries(mods)) {
         // textos sem número ("aparecem mais", "coleta mais ampla") não prometem valor
         if (k === 'luck' || k === 'pickup') continue
@@ -158,6 +158,6 @@ describe('tudo o que o jogo promete existe de verdade', () => {
 
   it('os totais anunciados na documentação batem com os dados', () => {
     expect([TROOP_IDS.length, Object.keys(ENEMIES).length, Object.keys(BOSSES).length, UPGRADES.length, SYNERGIES.length, ACHIEVEMENTS.length, LEGACY.length, WORLD_EVENT_LIST.length])
-      .toEqual([12, 18, 9, 85, 21, 33, 23, 18])
+      .toEqual([12, 18, 9, 113, 31, 33, 23, 18])
   })
 })

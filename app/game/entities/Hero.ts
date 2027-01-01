@@ -34,6 +34,23 @@ export class Hero extends Actor {
   /** golpes seguidos no mesmo alvo */
   chillId = 0
   chillN = 0
+  /** contadores das cartas: inimigos por perto, sequência no alvo, ataques fortalecidos, tempo parado e recargas */
+  crowdN = 0
+  crowdT = 0
+  streakId = 0
+  streakN = 0
+  primed = 0
+  stillT = 0
+  trophyT = 0
+  backCd = 0
+  skinN = 0
+  galeD = 0
+  bladeCd = 0
+  vortexCd = 4
+  pillarCd = 3
+  rollN = 0
+  surgeN = 0
+  surgeT = 0
   heading = Math.PI
   vx = 0
   vz = 0

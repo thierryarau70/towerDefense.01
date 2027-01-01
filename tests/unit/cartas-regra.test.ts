@@ -32,13 +32,14 @@ const step = (w: World, s: number) => { for (let i = 0; i < s * 30; i++) w.step(
 const hit = (w: World, u: Unit, mul = 1) => { const a = u.hp; heroHit(w, u, mul); return a - u.hp }
 const lost = (u: Unit) => u.maxHp - u.hp
 const wolves = (w: World) => w.soldiers.filter(s => s.alive && s.look === 'lobo').length
-const NEW = UPGRADES.slice(75)
+const NEW = UPGRADES.slice(75, 85)
 
-it('catálogo: 75 cartas antigas na ordem, 10 novas, toda carta com família, conflitos e combinações válidos', () => {
+it('catálogo: 85 cartas antigas na ordem, 28 novas no fim, toda carta com família, conflitos e combinações válidos', () => {
   expect(UPGRADES[0]!.id).toBe('forca')
   expect(UPGRADES[74]!.id).toBe('colosso')
   expect(NEW.map(c => c.name)).toEqual(['Exército dos Mortos', 'Rei Solitário', 'Fortaleza Ambulante', 'Chuva Infinita', 'Terra Arrasada', 'Último Bastião', 'Pacto Demoníaco', 'Mestre Engenheiro', 'Irmandade de Ferro', 'Senhor das Feras'])
-  expect(new Set(UPGRADES.map(c => c.name)).size).toBe(85)
+  expect(new Set(UPGRADES.map(c => c.name)).size).toBe(113)
+  expect(UPGRADES[85]!.id).toBe('multidao')
   for (const c of Object.values(UPGRADE_MAP)) expect(tagsOf(c).length, c.id).toBeGreaterThan(0)
   for (const [a, b] of CONFLICTS) expect([!!UPGRADE_MAP[a], !!UPGRADE_MAP[b]]).toEqual([true, true])
   for (const s of SYNERGIES) for (const n of s.needs) expect(UPGRADE_MAP[n], n).toBeTruthy()

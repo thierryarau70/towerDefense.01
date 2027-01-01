@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { lerpAngle } from '../core/math'
+import { lookOf } from '../systems/EraSystem'
 import type { World } from '../core/World'
 import { HALF } from '../core/WorldMap'
 import { InstancedBatch } from './InstancedBatch'
@@ -47,7 +48,7 @@ export class FaunaRenderer {
 
   constructor(parent: THREE.Object3D, private w: World, mats: MaterialSet, q: QualityDef) {
     const f = q.fauna
-    this.life = LIFE[w.map.def.id] ?? LIFE.esmeralda!
+    this.life = LIFE[lookOf(w).id] ?? LIFE.esmeralda!
     const shadow = q.shadow > 0
     const lot = (g: THREE.BufferGeometry, cap: number, s: boolean) => new InstancedBatch(g, mats.unit, mats.unitDepth, cap, s, parent)
     for (let i = 0; i < f.flocks; i++) this.flocks.push({ x: rnd(-50, 50), z: rnd(-50, 50), r: rnd(18, 34), a: rnd(0, 6), v: (i % 2 ? -1 : 1) * rnd(5.5, 7), y: rnd(9, 13), n: f.birds })

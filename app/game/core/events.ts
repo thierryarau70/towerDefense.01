@@ -13,7 +13,7 @@ export type SfxId =
   | 'esquiva' | 'cavalo' | 'passo' | 'clique' | 'erro' | 'item' | 'trombeta' | 'terremoto'
   | 'trava' | 'corte' | 'salto' | 'queda' | 'carga' | 'sopro' | 'asas' | 'chicote' | 'ossos' | 'sombra' | 'guarda' | 'quebra' | 'invocar' | 'canalizar'
   | 'brado' | 'risada' | 'rugido_dragao' | 'rugido_pedra'
-  | 'hit_pedra' | 'hit_madeira' | 'critico' | 'perfeita' | 'combo' | 'reforco' | 'promocao' | 'sino' | 'sela'
+  | 'hit_pedra' | 'hit_madeira' | 'critico' | 'perfeita' | 'combo' | 'reforco' | 'promocao' | 'sino' | 'sela' | 'abatido'
   | 'martelo' | 'evento' | 'mau_agouro' | 'noite' | 'amanhecer' | 'conquista' | 'rugido' | 'coruja'
 
 /** Eventos emitidos pela simulação e consumidos por gráficos, áudio e interface. */
@@ -36,6 +36,8 @@ export type GameEvent =
   | { t: 'cast'; name: string }
   | { t: 'bossdown'; id: BossId; items: string[]; mats: Mats }
   | { t: 'phase'; unit: Unit; phase: number }
+  /** uma barra de vida do chefe acabou */
+  | { t: 'barra'; unit: Unit; left: number }
   | { t: 'levelup' }
   | { t: 'wave'; wave: number; title: string; event: string }
   | { t: 'waveclear'; wave: number; gold: number }

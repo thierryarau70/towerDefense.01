@@ -56,11 +56,37 @@ export interface BossState {
   sip: number
   /** dano sofrido há pouco, em fração da vida: acima do fôlego ele resiste */
   heat: number
+  /** barras de vida no começo da luta e quantas restam, contando a atual */
+  bars: number
+  bar: number
   /** vida que resta em cada parte do corpo; 0 é quebrada */
   parts: Partial<Record<BossPartId, number>>
 }
 
-export const poiseFor = (u: { maxHp: number }, breaks: number) => u.maxHp * BALANCE.boss.poise * Math.min(2, 1 + breaks * 0.25)
+/** Vida de uma barra. `maxHp` é a soma de todas. */
+export const barLife = (u: { maxHp: number; boss?: BossState | null }) => u.maxHp / (u.boss?.bars ?? 1)
+
+/** Segundos que o dano por segundo do herói levaria para derrubar um chefe grande comum com a força desta horda. */
+export function bossSeconds(u: Unit, s: { dmg: number; interval: number; crit: number; critDmg: number }): number {
+  const B = BALANCE.boss
+  const d = u.boss!.def
+  // tira o que é próprio deste chefe: a medida é a mesma para mini-chefe e lenda
+  const common = (barLife(u) / (d.hp * B.hp[d.tier])) * BOSSES.mordrak.hp * B.hp.chefe
+  return common / Math.max(1, (s.dmg / s.interval) * (1 + Math.min(1, s.crit) * (s.critDmg - 1)))
+}
+
+/** Quantas barras um chefe traz: quanto mais forte o herói, mais. */
+export const barsFor = (tier: BossDef['tier'], seconds: number) => Math.min(BALANCE.boss.bars.max[tier], 1 + BALANCE.boss.bars.under.filter(t => seconds <= t).length)
+
+/** Dá ao chefe recém-criado as barras dele. */
+export function setBars(u: Unit, n: number) {
+  const s = u.boss!
+  s.bars = s.bar = n
+  u.hp = u.maxHp *= n
+  for (const k in s.parts) s.parts[k as BossPartId]! *= n
+}
+
+export const poiseFor = (u: { maxHp: number; boss?: BossState | null }, breaks: number) => barLife(u) * BALANCE.boss.poise * ((u.boss?.bars ?? 1) > 1 ? Math.min(BALANCE.boss.firm.cap, 1 + breaks * BALANCE.boss.firm.growth) : Math.min(2, 1 + breaks * 0.25))
 
 export function setMode(s: BossState, mode: BossMode, t: number) {
   s.mode = mode
@@ -84,20 +110,23 @@ const endureAt = (s: BossState) => BALANCE.boss.endure.rate[s.def.tier] * BALANC
 export const enduring = (s: BossState) => s.heat > endureAt(s) * 1.5
 export const coolDown = (s: BossState, dt: number) => { s.heat *= Math.exp(-dt / BALANCE.boss.endure.window) }
 
-/** Quanto de um golpe entra de fato: dano muito acima do fôlego rende menos, e nenhum golpe pula uma fase. */
+/** Quanto de um golpe entra de fato: dano muito acima do fôlego rende menos, e nenhum golpe pula uma fase ou uma barra. */
 export function endure(u: Unit, v: number): number {
   const s = u.boss!
   const c = BALANCE.boss.endure.curve
   const k = endureAt(s)
-  const raw = v / u.maxHp
+  const life = barLife(u)
+  const raw = v / life
   const free = Math.min(raw, Math.max(0, k - s.heat))
   const from = s.heat + free
   // acima de k cada ponto vale (k / calor)^(c-1); a conta fechada evita depender do tamanho de cada golpe
-  const heat = raw > free ? (from ** c + c * k ** (c - 1) * (raw - free)) ** (1 / c) : from
-  let real = (heat - s.heat) * u.maxHp
+  // e há um teto: por maior que seja o golpe, a vida não cai mais rápido que isso
+  const heat = Math.max(s.heat, Math.min(k * BALANCE.boss.endure.most, raw > free ? (from ** c + c * k ** (c - 1) * (raw - free)) ** (1 / c) : from))
+  let real = (heat - s.heat) * life
   const next = (s.def.phases ?? BOSS_PHASES)[s.phase - 1]
   if (next) real = Math.min(real, Math.max(0, u.hp - next.at * u.maxHp + u.maxHp * 1e-6))
-  s.heat += real / u.maxHp
+  if (s.bar > 1) real = Math.min(real, Math.max(0, u.hp - (s.bar - 1) * life + u.maxHp * 1e-6))
+  s.heat += real / life
   return real
 }
 
@@ -133,7 +162,7 @@ export function makeBoss(id: BossId, wave: number, hpMul: number): Unit {
   const poise = poiseFor(u, 0)
   u.boss = {
     def, phase: 1, cds: def.abilities.map((_, i) => 0.6 + i * 2.2), mode: 'livre', t: 0, total: 0, cast: null, last: -1, force: -1, gap: 0,
-    poise, poiseMax: poise, calm: 0, breaks: 0, ctrl: 0, ctrlT: 0, dash: null, rageT: 0, wardT: 0, mods: [], modT: 0, sip: 0, heat: 0,
+    poise, poiseMax: poise, calm: 0, breaks: 0, ctrl: 0, ctrlT: 0, dash: null, rageT: 0, wardT: 0, mods: [], modT: 0, sip: 0, heat: 0, bars: 1, bar: 1,
     parts: Object.fromEntries(Object.entries(def.parts ?? {}).map(([k, p]) => [k, Math.round(u.maxHp * p.hp)])),
   }
   return u

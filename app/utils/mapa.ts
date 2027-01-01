@@ -1,4 +1,5 @@
 import { GRID, HALF } from '~/game/core/WorldMap'
+import { biomeOf, lookOf } from '~/game/systems/EraSystem'
 import type { World } from '~/game/core/World'
 import { PALETTES, type PaletteId } from '~/game/data/controls'
 import { poiActive, poiKnown, region } from '~/game/systems/PoiSystem'
@@ -16,7 +17,7 @@ const P = (v: number) => ((v + HALF) / (HALF * 2)) * S
 
 /** fundo desenhado uma única vez por partida */
 function paint(w: World) {
-  const p = w.map.def.palette
+  const p = lookOf(w).palette
   const c = document.createElement('canvas')
   c.width = c.height = S
   const x = c.getContext('2d')!
@@ -34,7 +35,7 @@ function paint(w: World) {
   return c
 }
 function draw(w: World, x: CanvasRenderingContext2D, pal = PALETTES.normal as (typeof PALETTES)[PaletteId]) {
-  const key = `${w.land.down}:${w.land.cross.map(c => +c.on).join('')}:${w.land.ash.length}`
+  const key = `${biomeOf(w)}:${w.land.down}:${w.land.cross.map(c => +c.on).join('')}:${w.land.ash.length}`
   if (key !== seen) { base = null; seen = key }
   base ??= paint(w)
   x.drawImage(base, 0, 0)

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { ambientFor, musicFor, tension } from '../../app/game/core/score'
+import { ambientFor, musicFor, tension, THEME } from '../../app/game/core/score'
 import { World } from '../../app/game/core/World'
 import { BOSSES } from '../../app/game/data/enemies'
 import { MAP_IDS } from '../../app/game/data/maps'
@@ -43,13 +43,17 @@ describe('áudio', () => {
     expect(musicFor(w, 'cerco')).toBe('cerco')
     for (const id of Object.keys(BOSSES)) {
       const u = spawnFoe(w, id as BossId, 30, 0, true)
-      expect(musicFor(w)).toBe(id === 'ignarys' || id === 'aetherion' ? 'lenda' : 'chefe')
+      expect(musicFor(w)).toBe(THEME[id as BossId])
       u.alive = false
     }
     w.over = true
     expect(musicFor(w)).toBe('fim')
     w.won = true
     expect(musicFor(w)).toBe('gloria')
+  })
+
+  it('nenhum chefe divide a música com outro', () => {
+    expect(new Set(Object.values(THEME)).size).toBe(Object.keys(BOSSES).length)
   })
 
   it('a tensão cresce com as fases do chefe e com o herói ferido', () => {

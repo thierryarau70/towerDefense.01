@@ -15,12 +15,12 @@ O jogador é um herói que defende um castelo de hordas sem fim. Cada partida é
 | Conteúdo | Quantidade | Onde | Documento |
 | --- | --- | --- | --- |
 | Heróis e caminhos | 4 e 12 | `heroes.ts`, `specs.ts` | `HEROIS.md` |
-| Cartas: comuns, evoluções, de caminho, combinações | 85, 12, 36 e 21 | `upgrades.ts` | `HEROIS.md` |
+| Cartas: comuns, evoluções, de caminho, combinações | 113, 12, 36 e 31 | `upgrades.ts` | `HEROIS.md` |
 | Equipamento: espaços, conjuntos, runas | 10, 4 e 9 | `equipment.ts`, `runes.ts` | `HEROIS.md` |
 | Tropas, patentes, traços | 12, 6 e 8 | `troops.ts`, `army.ts` | `EXERCITO.md` |
 | Construções e fortalezas | 29 e 5 | `buildings.ts`, `fortress.ts` | `ECONOMIA.md` |
 | Inimigos, chefes, modificadores | 18, 9 e 9 | `enemies.ts`, `bossMods.ts` | `CHEFES.md` |
-| Mapas | 8 | `maps.ts` | `MUNDO.md` |
+| Mapas e cenários | 8 e 10 | `maps.ts`, `biomes.ts` | `MUNDO.md` |
 | Eras, tipos de horda, eventos | 9, 25 e 18 | `eras.ts`, `waves.ts`, `worldEvents.ts` | `ERAS.md` |
 | Modos e dificuldades | 9 e 4 | `modes.ts` | `MODOS.md` |
 | Falas | 106 | `falas.json` | `FALAS.md` |

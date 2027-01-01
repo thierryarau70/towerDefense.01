@@ -2,6 +2,17 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 18, title: 'Terra nova, chefes de verdade', items: [
+      ['forest', 'Um mapa diferente a cada partida', 'Relevo, rio, estradas, mata e pontos de interesse mudam em toda partida nova. Cada mapa mantém a regra dele. A campanha continua com os mapas desenhados para ela.'],
+      ['falling-leaf', 'O cenário muda no caminho', 'A cada dez waves a terra ao redor vira outra: outono, cerejeiras, deserto, pântano, gelo, vulcão e mais. Só a aparência muda.'],
+      ['broken-heart', 'Chefes com várias barras de vida', 'Quanto maior a fúria da horda, mais barras: até duas nos menores, cinco nas lendas e seis nos grandes. Nenhum golpe atravessa uma barra.'],
+      ['crowned-skull', 'Entrada, música e queda de chefe', 'Cada chefe tem a própria música, que cresce durante a luta. O mundo escurece na cor dele, e o golpe final vem em câmera lenta.'],
+      ['daemon-skull', 'Traços sorteados', 'Com fúria a partir de 12, o chefe vem com um traço, como Vampírico ou Glacial. A partir de 34, com dois.'],
+      ['card-random', 'Espólio do chefe', 'Vencer um chefe abre três cartas raras ou melhores. A escolha não gasta nível.'],
+      ['spinning-blades', '28 cartas e 10 combinações novas', 'Lâminas que giram ao seu redor, vórtice que junta inimigos, golpes em sequência, postura, retaliação e três cartas só de cada herói.'],
+    ],
+  },
+  {
     id: 17, title: 'A partida não trava mais', items: [
       ['laurel-crown', 'Maestria', 'Quem já tem todas as cartas no máximo ganha 1% de dano e 1% de vida por nível, sem parar a partida. Antes, a tela de nível abria vazia e travava o jogo.'],
     ],

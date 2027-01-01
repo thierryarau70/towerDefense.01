@@ -10,6 +10,8 @@ const clean = computed(() => g.ui.touch && a.settings.cleanHud)
 </script>
 <template>
   <div v-if="h" class="pointer-events-none absolute inset-0 transition-opacity duration-300" :class="quiet && 'opacity-0'">
+    <!-- com um chefe vivo as bordas escurecem na cor dele -->
+    <Transition name="some"><div v-if="h.boss" class="absolute inset-0" :class="(h.boss.phase === 3 || (h.boss.bars > 1 && h.boss.bar === 1)) && 'animate-[pulsa_2.2s_infinite]'" :style="{ background: `radial-gradient(ellipse at 50% 52%, transparent 52%, color-mix(in srgb, ${h.boss.color} 26%, #05030a) 128%)` }" /></Transition>
     <!-- alerta de vida baixa -->
     <div v-if="h.hero.danger" class="absolute inset-0 animate-[pulsa_1s_infinite] shadow-[inset_0_0_9rem_1rem_#a3101099]" />
 
@@ -46,8 +48,8 @@ const clean = computed(() => g.ui.touch && a.settings.cleanHud)
     <button v-if="h.away && !g.panel" class="btn btn-azul btn-peq pointer-events-auto absolute left-1/2 top-[30%] -translate-x-1/2" data-teste="voltar-heroi" @click="g.engine?.lookAt(null)"><GIcon name="person" size="1.2rem" />Voltar ao herói</button>
 
     <!-- herói caído -->
-    <div v-if="!h.hero.alive" class="absolute inset-x-0 top-[40%] text-center">
-      <div class="titulo text-[2rem] text-[#ffb0a0] [text-shadow:0_.15rem_.4rem_#000]">Você tombou</div>
+    <div v-if="!h.hero.alive" class="faixa-souls absolute inset-x-0 top-[34%] py-6 text-center">
+      <div class="titulo souls mb-2 text-[clamp(1.8rem,7vw,4.6rem)] uppercase leading-none" style="--k: #c0261e">Você tombou</div>
       <div class="num text-[1.15rem] [text-shadow:0_0_.4rem_#000]">De volta à fortaleza em {{ Math.ceil(h.hero.respawn) }} s. O exército continua lutando.</div>
     </div>
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { lookOf } from '../systems/EraSystem'
 import type { GameEvent } from '../core/events'
 import type { World } from '../core/World'
 import type { Building } from '../entities/Building'
@@ -185,7 +186,7 @@ export class ScarRenderer {
   constructor(parent: THREE.Object3D, private w: World, mats: MaterialSet, q: QualityDef, linear: boolean) {
     const s = q.scars
     this.life = s.life
-    this.soft = SOFT[w.map.def.id] ?? 0.5
+    this.soft = SOFT[lookOf(w).id] ?? 0.5
     this.marks = new Patches(parent, w, s.marks, 6, linear)
     this.steps = s.steps ? new Patches(parent, w, s.steps, 1, linear) : null
     const shadow = q.shadow > 0

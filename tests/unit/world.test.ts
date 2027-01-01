@@ -298,7 +298,8 @@ describe('waves em simulação acelerada', () => {
     const bosses = new Set<string>()
     let guard = 0
     while (w.wave.n < 120 && guard++ < 200000) {
-      w.castle.hp = w.castle.maxHp
+      // o castelo deste teste é de nível 1: um golpe de chefe da wave 110 o derrubaria
+      w.castle.hp = w.castle.maxHp = 1e9
       if (w.wave.phase === 'prep') startWave(w)
       w.step()
       for (const e of w.events) if (e.t === 'boss') bosses.add(e.id)

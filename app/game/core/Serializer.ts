@@ -49,6 +49,9 @@ export interface RunSnapshot {
   bag: World['bag']
   blessing: World['blessing']
   pendingLevels: number
+  /** espólios de chefe por escolher, e o que estava na mesa */
+  spoils?: BossId[]
+  spoil?: BossId | null
   choices: string[] | null
   command: World['command']
   formation: World['formation']
@@ -113,6 +116,9 @@ interface BossSave {
   w?: number
   md?: BossModId[]
   mt?: number
+  /** barras de vida (ausente = uma) e quantas restam */
+  bn?: number
+  bk?: number
   /** partes do corpo: vida que resta */
   pt?: BossState['parts']
   st: number
@@ -134,7 +140,7 @@ function saveBoss(w: World, u: Unit): BossSave {
   const d = s.dash
   return {
     ph: s.phase, cd: s.cds.map(r2), m: s.mode, t: s.t, tt: s.total, c: s.cast ? { ...s.cast } : null, l: s.last, f: s.force, g: r2(s.gap), p: r2(s.poise), pm: r2(s.poiseMax),
-    ca: r2(s.calm), br: s.breaks, ct: s.ctrl, cT: r2(s.ctrlT), r: r2(s.rageT), w: Math.max(0, r2(s.wardT)), md: s.mods.length ? [...s.mods] : undefined, mt: s.mods.length ? r2(s.modT) : undefined, pt: s.def.parts ? { ...s.parts } : undefined, st: Math.max(0, r2(u.stunT)), fz: Math.max(0, r2(u.freezeT)),
+    ca: r2(s.calm), br: s.breaks, ct: s.ctrl, cT: r2(s.ctrlT), r: r2(s.rageT), w: Math.max(0, r2(s.wardT)), md: s.mods.length ? [...s.mods] : undefined, mt: s.mods.length ? r2(s.modT) : undefined, bn: s.bars > 1 ? s.bars : undefined, bk: s.bars > 1 ? s.bar : undefined, pt: s.def.parts ? { ...s.parts } : undefined, st: Math.max(0, r2(u.stunT)), fz: Math.max(0, r2(u.freezeT)),
     d: d && { t: d.t, vx: d.vx, vz: d.vz, dmg: d.dmg, r: d.radius, h: [...d.hit].map(i => ref.get(i)).filter(x => !!x) as string[] },
   }
 }
@@ -162,6 +168,8 @@ function loadBoss(w: World, u: Unit, b: BossSave | undefined) {
   s.mods = (b.md ?? []).filter(m => m in BOSS_MODS)
   s.modT = b.mt ?? 0
   Object.assign(s.parts, b.pt)
+  s.bars = Math.max(1, b.bn ?? 1)
+  s.bar = b.bk ?? s.bars
   u.stunT = b.st
   u.freezeT = b.fz
   if (b.c && !s.def.abilities[b.c.i]) return
@@ -188,7 +196,7 @@ export function serialize(w: World): RunSnapshot {
     buildings: w.buildings.filter(b => b.alive).map(b => ({ t: b.type, cx: b.cx, cz: b.cz, r: b.turn, l: b.level, hp: r2(b.hp), b: r2(b.buildT), g: b.ring, ...(b.buildT > 0 && b.paid ? { p: copy(b.paid) } : {}) })),
     wave: { n: w.wave.n, phase: w.wave.phase, timer: w.wave.timer, plan: w.wave.plan, cursor: w.wave.cursor, castleHpStart: w.wave.castleHpStart },
     pois: w.pois.map(p => ({ ...p })), cards: { ...w.cards }, synergies: [...w.synergies], equipped: JSON.parse(JSON.stringify(w.equipped)), bag: JSON.parse(JSON.stringify(w.bag)),
-    blessing: w.blessing ? { ...w.blessing } : null, pendingLevels: w.pendingLevels, choices: w.cardChoices?.map(c => c.id) ?? null,
+    blessing: w.blessing ? { ...w.blessing } : null, pendingLevels: w.pendingLevels, ...(w.spoils.length ? { spoils: [...w.spoils] } : {}), ...(w.spoil ? { spoil: w.spoil } : {}), choices: w.cardChoices?.map(c => c.id) ?? null,
     command: w.command, formation: w.formation, rally: { ...w.rally }, stats: { ...w.stats },
     ring: 2, grid: GRID, event: w.event ? { ...w.event } : null, eventT: w.eventT, lastEvent: w.lastEvent, builders: w.builders.length, autoRepair: w.autoRepair, earned: [...w.earned],
     downed: copy(w.downed), ward: copy(w.ward), fallen: copy(w.fallen), memorial: copy(w.memorial), nextSid: w.nextSid, morale: r2(w.morale), fury: { ...w.fury, low: r2(w.fury.low), castle: r2(w.fury.castle) }, squads: copy(w.squads),
@@ -316,6 +324,8 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   for (const { o, ...t } of s.tele ?? []) if (w.enemies[o]) addTelegraph(w, { ...t, owner: w.enemies[o] })
   Object.assign(w.wave, s.wave, { spawnT: 1, sinceSpawn: 0 })
   w.pendingLevels = s.pendingLevels
+  w.spoils = (s.spoils ?? []).filter(b => b in BOSSES)
+  w.spoil = s.spoil && s.spoil in BOSSES ? s.spoil : null
   w.cardChoices = s.choices?.map(i => UPGRADE_MAP[i]).filter(x => !!x) ?? null
   if (w.cardChoices && w.cardChoices.length === 0) w.cardChoices = null
   for (let i = 0; i < (s.builders ?? 0); i++) addBuilder(w)

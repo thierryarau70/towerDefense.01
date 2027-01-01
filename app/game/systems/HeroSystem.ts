@@ -9,7 +9,7 @@ import { addZone, applyEffect, chainLightning, control, damage, explode, heal, h
 import { resolveCollision } from './CollisionSystem'
 import { updateGuard } from './GuardSystem'
 import { reviveFallen, unpackSoldier } from './VeteranSystem'
-import { cardTick } from './CardSystem'
+import { cardSkill, cardSwing, cardTick } from './CardSystem'
 import { arrowKind, freezeReach, frenzy, meteors, reviveAnyway, reviveCount, specHaste, specSkill, specSkillMul, specTick } from './SpecSystem'
 import { steam } from './ReactionSystem'
 import { COMBO_WINDOW, comboOf } from '../data/combos'
@@ -230,6 +230,7 @@ function dodge(w: World, mx: number, mz: number, ml: number) {
   startDash(w, r, BALANCE.hero.dodgeSpeed * Math.max(1, h.stats.speed / 8), BALANCE.hero.dodgeTime, 'esquiva')
   h.invulnT = Math.max(h.invulnT, BALANCE.hero.dodgeTime + 0.05)
   h.dodgeAge = 0
+  h.rollN = w.synergies.has('rajada') ? 6 : 3
   h.perfectUsed = false
   w.sfx('esquiva', h.x, h.z)
   w.emit({ t: 'dust', x: h.x, z: h.z, n: 6 })
@@ -265,6 +266,7 @@ function strike(w: World) {
   const h = w.hero
   const st = h.stats
   const at = h.def.attack
+  const up = cardSwing(w)
   const COLORS = { guerreiro: 0xcfe4ff, arqueiro: 0xd8ffb0, mago: 0xc9a0ff, paladino: 0xffe7a0 }
   if (at.kind === 'melee') {
     const every = w.synergies.has('redemoinho') ? 3 : 4
@@ -282,11 +284,16 @@ function strike(w: World) {
       const d = Math.hypot(a.x - h.x, a.z - h.z)
       if (d > a.radius + 0.8 && Math.abs(wrapAngle(ang - h.aimRot)) > arc / 2) continue
       n++
-      heroHit(w, a, whirl ? 0.9 + 0.3 * w.effect('whirl') : 1)
+      heroHit(w, a, (whirl ? 0.9 + 0.3 * w.effect('whirl') : 1) * up)
       knock(a, h.x, h.z, h.cls === 'paladino' ? 6 : 3.5)
       w.emit({ t: 'spark', x: a.x, y: 1.3 * ((a as Unit).scale || 1), z: a.z, type: h.cls === 'paladino' ? 'sagrado' : 'fisico' })
     }
     if (n) w.sfx(h.cls === 'paladino' ? 'maca_hit' : 'impacto', h.x, h.z)
+    const wc = w.effect('windcut')
+    if (wc && h.combo % 4 === 0) {
+      const side = w.synergies.has('vento_duplo') ? [-0.3, 0, 0.3] : [0]
+      for (const a of side) shoot(w, h.aimRot + a, 0.5 + 0.4 * wc, { kind: 'arcano', pierce: 12, size: 2.2, speed: 26, range: 13 })
+    }
     const qk = w.effect('quake')
     if (n && qk && h.combo % 5 === 0) quake(w, w.synergies.has('cataclismo') ? 6.6 : 4.4, 0.6 + 0.5 * qk, 0.8)
     const sm = w.effect('smite')
@@ -305,16 +312,17 @@ function strike(w: World) {
   }
   const mark = w.effect('mark')
   if (mark && h.combo % 5 === 0) {
-    shoot(w, h.aimRot, (1.9 + 0.6 * mark) * (w.synergies.has('cacada') ? st.critDmg : 1), { pierce: 4 + w.effect('pierce'), size: 2, speed: at.speed! * 1.3 })
+    shoot(w, h.aimRot, up * (1.9 + 0.6 * mark) * (w.synergies.has('cacada') ? st.critDmg : 1), { pierce: 4 + w.effect('pierce'), size: 2, speed: at.speed! * 1.3 })
     w.emit({ t: 'shake', v: 0.08 })
     w.sfx(h.cls === 'mago' ? 'cajado' : 'arco_forte', h.x, h.z)
     return
   }
-  const shots = 1 + w.effect('multishot')
+  const shots = 1 + w.effect('multishot') + (w.effect('roll') && h.rollN-- > 0 ? 2 * w.effect('roll') : 0)
+  const prism = w.effect('prism') ? (['fogo', 'gelo', 'raio'] as const)[h.combo % 3] : undefined
   const steady = w.spec === 'elite' && h.aimT >= 1 ? 1 : 0
   for (let i = 0; i < shots; i++) {
     const a = h.aimRot + (i - (shots - 1) / 2) * 0.13
-    shoot(w, a, i === Math.floor((shots - 1) / 2) ? 1 : 0.7, { kind: arrowKind(w, h.combo), ...(steady ? { pierce: w.effect('pierce') + 1, size: 1.5 } : {}) })
+    shoot(w, a, (i === Math.floor((shots - 1) / 2) ? 1 : 0.7) * up, { kind: prism ?? arrowKind(w, h.combo), ...(steady ? { pierce: w.effect('pierce') + 1, size: 1.5 } : {}) })
   }
   w.sfx(h.cls === 'mago' ? 'cajado' : shots > 2 ? 'arco_leque' : 'arco', h.x, h.z)
 }
@@ -413,6 +421,7 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
   h.attackAnim = 1
   h.attackDur = 0.45
   w.stats.skills++
+  cardSkill(w)
   const combo = h.lastSkill ? comboOf(h.lastSkill, sk.id) : null
   h.lastSkill = combo ? null : sk.id
   h.comboT = COMBO_WINDOW

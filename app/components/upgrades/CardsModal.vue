@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { RARITIES, SYNERGIES, UPGRADE_MAP, type UpgradeDef } from '~/game/data/upgrades'
+import { BOSSES } from '~/game/data/enemies'
 import { cardPool, conflictsOf, rerollCost, suits } from '~/game/systems/ProgressionSystem'
 const g = useGameStore()
 const w = () => g.engine!.world!
@@ -11,6 +12,7 @@ const syn = (c: UpgradeDef) => {
   return s ? `Combina com ${UPGRADE_MAP[s.needs.find(n => n !== c.id)!]!.name}: ${s.name}` : ''
 }
 const clash = (c: UpgradeDef) => conflictsOf(w(), c.id)[0]
+const foe = computed(() => (g.spoil ? BOSSES[g.spoil] : null))
 const evo = computed(() => { const b = g.cards?.[0]?.evo; return b ? UPGRADE_MAP[b]! : null })
 /** sem outra carta para mostrar, só resta escolher um ramo */
 const other = computed(() => { void g.cards; return cardPool(w()).length > 0 })
@@ -40,7 +42,7 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', key); clearTimeout
 </script>
 <template>
   <div class="vinheta pointer-events-auto absolute inset-0 flex flex-col items-center justify-center gap-4 p-4 landscape:gap-3" role="dialog" aria-label="Escolha uma melhoria">
-    <div class="text-center"><h2 class="dourado text-[2.3rem] leading-none">{{ evo ? 'Evolução' : `Nível ${g.hud?.hero.level}` }}</h2><p class="m-0 text-[1.1rem] text-areia">{{ evo ? `${evo.name} está pronta para evoluir. Siga um dos três ramos.` : 'Escolha uma melhoria para esta partida' }}</p></div>
+    <div class="text-center"><h2 class="dourado text-[2.3rem] leading-none">{{ foe ? `Espólio de ${foe.name}` : evo ? 'Evolução' : `Nível ${g.hud?.hero.level}` }}</h2><p class="m-0 text-[1.1rem] text-areia">{{ foe ? 'O poder do chefe agora é seu. Escolha uma carta: ela não gasta nível.' : evo ? `${evo.name} está pronta para evoluir. Siga um dos três ramos.` : 'Escolha uma melhoria para esta partida' }}</p></div>
     <div class="flex max-w-full items-stretch justify-center gap-5 portrait:flex-col portrait:gap-3">
       <button v-for="(c, i) in g.cards ?? []" :key="c.id + i" class="group relative flex w-[16rem] flex-col items-center overflow-hidden rounded-xl border-0 p-3 pb-4 text-center transition-all duration-200 portrait:w-[23rem] portrait:max-w-[92vw]" data-teste="carta"
         :class="[gone && gone !== c.id ? 'scale-90 opacity-0' : gone === c.id ? 'scale-110' : 'hover:-translate-y-2 active:scale-95', ready ? '' : 'pointer-events-none']"

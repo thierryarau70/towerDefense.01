@@ -6,10 +6,11 @@ import { LEGACY } from '../data/legacy'
 import { SPECS, type SpecId } from '../data/specs'
 import type { RuneId } from '../data/runes'
 import { eachGear } from '../systems/ForgeSystem'
+import { landOf } from '../data/biomes'
 import { MAPS } from '../data/maps'
 import type { Mats } from '../data/materials'
 import { TROOPS } from '../data/troops'
-import type { ClassId, Cost, EffectKey, ResourceKey, Resources, SkillSlot, StatKey, StatMods, TroopId } from '../data/types'
+import type { BossId, ClassId, Cost, EffectKey, ResourceKey, Resources, SkillSlot, StatKey, StatMods, TroopId } from '../data/types'
 import { SYNERGIES, UPGRADE_MAP, type UpgradeDef } from '../data/upgrades'
 import { type Actor, type IdCounter, useIds } from '../entities/Actor'
 import { Building } from '../entities/Building'
@@ -66,6 +67,8 @@ export interface WorldOptions {
   chapter?: number
   day?: number
   twists?: string[]
+  /** semente do terreno; ausente nas partidas antigas e na campanha, que usam o desenho original do mapa */
+  land?: number
 }
 
 export interface SimInput {
@@ -185,6 +188,9 @@ export class World {
   blessing: { id: 'furia' | 'vida' | 'vento'; t: number } | null = null
   pendingLevels = 0
   cardChoices: UpgradeDef[] | null = null
+  /** chefes vencidos cujo espólio (uma carta rara ou melhor) ainda não foi escolhido, e o que está na mesa */
+  spoils: BossId[] = []
+  spoil: BossId | null = null
   /** runas soltas e raridade abaixo da qual o que cai é vendido na hora (0 desliga) */
   runes: Partial<Record<RuneId, number>> = {}
   autoSell = 0
@@ -221,7 +227,7 @@ export class World {
     this.opts = opts
     this.rules = rulesOf(opts)
     this.rng = new Rng(opts.seed)
-    this.map = new WorldMap(MAPS[opts.map] ?? MAPS.esmeralda!)
+    this.map = new WorldMap(landOf(MAPS[opts.map] ?? MAPS.esmeralda!, opts.land))
     this.nav = new Navigation(this.map)
     this.hero = new Hero(opts.cls)
     this.castle = new Building('castelo', GRID / 2 - 3, GRID / 2 - 3, 0)

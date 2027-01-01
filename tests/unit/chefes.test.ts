@@ -121,7 +121,7 @@ describe('fôlego do chefe', () => {
   const hit = (w: World, b: Unit, v: number) => damage(w, b, v, { type: 'fisico', pure: true, hero: true })
   it('nenhum golpe derruba um chefe inteiro nem pula uma fase', () => {
     const { w, b } = arena()
-    for (let i = 0; i < 5; i++) hit(w, b, b.maxHp * 1000)
+    for (let i = 0; i < 5; i++) { b.boss!.heat = 0; hit(w, b, b.maxHp * 1000) }
     expect(b.alive).toBe(true)
     expect(b.hp / b.maxHp).toBeCloseTo(0.7, 3)
     expect(phaseAt(b.boss!.def, b.hp / b.maxHp)).toBe(2)
