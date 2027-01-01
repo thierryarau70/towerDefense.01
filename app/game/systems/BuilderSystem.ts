@@ -7,6 +7,7 @@ import { Worker } from '../entities/Worker'
 import { pointToActor } from './CollisionSystem'
 import { repairCost } from './ConstructionSystem'
 import { workshopWork } from './FortressSystem'
+import { handsOn } from './PhalanxSystem'
 
 export const maxBuilders = (w: World) => Math.min(5, 1 + w.castle.level)
 export const builderCost = (w: World): Cost => scaleCost({ gold: 90, wood: 60 }, Math.pow(1.7, w.builders.length))
@@ -137,7 +138,7 @@ export function updateBuilders(w: World, dt: number) {
 function work(w: World, k: Worker, b: Building, dt: number) {
   if (b.buildT > 0) b.buildT = Math.max(0.01, b.buildT - dt * workshopWork(w))
   else {
-    const v = Math.min(b.maxHp - b.hp, repairRate(w, b) * dt)
+    const v = Math.min(b.maxHp - b.hp, repairRate(w, b) * (b === w.castle ? handsOn(w) : 1) * dt)
     // mesmo preço do reparo manual, cobrado aos poucos
     const full = repairCost(b)
     const part = v / Math.max(1, b.maxHp - b.hp)

@@ -351,6 +351,10 @@ export class World {
     return l
   }
 
+  /** guarnição do castelo, de 0 a 1, e instante em que aceita outro conserto pago (PhalanxSystem) */
+  garrison = 1
+  mendAt = 0
+
   get popUsed() {
     let n = 0
     for (const s of this.soldiers) if (!s.summoned) n += TROOPS[s.def as TroopId].pop
@@ -524,7 +528,7 @@ export class World {
         p.hit.clear()
         p.target = p.source = null
         p.pierce = p.splash = p.arc = 0
-        p.crit = p.hero = p.tower = p.skill = p.steam = false
+        p.crit = p.hero = p.tower = p.keep = p.skill = p.steam = false
         p.effect = null
         p.effectPower = p.siege = p.size = 1
         p.t = 0

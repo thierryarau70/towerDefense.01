@@ -171,8 +171,8 @@ describe('início e encruzilhada', () => {
   it('dá tempo de ler sem render bônus a mais por antecipar', () => {
     const w = calm()
     for (let i = 0; i < 3; i++) clear(w)
-    expect(w.wave.timer).toBeGreaterThan(BALANCE.waves.prepTime + 5)
-    expect(earlyBonus(w)).toBeLessThanOrEqual(Math.floor(BALANCE.waves.prepTime * BALANCE.waves.earlyBonusPerSecond(w.level + 1)))
+    expect(w.wave.timer).toBeGreaterThanOrEqual(BALANCE.journey.pause)
+    expect(earlyBonus(w)).toBeLessThanOrEqual(Math.floor(BALANCE.waves.earlySeconds * BALANCE.waves.earlyBonusPerSecond(w.level + 1)))
     sec(w, 1)
     startWave(w)
     expect(w.journey.ask).toBeNull()

@@ -75,8 +75,18 @@ export const BALANCE = {
   },
 
   waves: {
-    prepTime: 20,
-    firstPrep: 25,
+    /**
+     * segundos de preparação antes da wave `n`: um minuto até a 20, depois cai um pouco por wave até 35 s na 80 e para ali.
+     * Antes de chefe nunca passa para baixo de `bossPrep`. Dificuldade, modo e desafio multiplicam por cima (`prepFor`, em WaveSystem).
+     */
+    prep: (n: number) => Math.round(60 - 25 * Math.min(1, Math.max(0, (n - 20) / 60))),
+    bossPrep: 45,
+    /** nenhum multiplicador leva a preparação abaixo disto, a não ser no modo que já começa com menos */
+    prepMin: 20,
+    /** avisos de tempo restante, em segundos */
+    prepWarn: [20, 10],
+    /** adiantar a wave inteira paga o mesmo ouro de quando a pausa era de `earlySeconds`; adiantar metade paga metade */
+    earlySeconds: 20,
     earlyBonusPerSecond: (w: number) => 1.5 + w * 0.25,
     rewardGold: (w: number) => Math.round(30 + w * 9 + Math.pow(w, 1.35)),
     rewardWood: (w: number) => Math.round(34 + w * 6),
@@ -103,6 +113,27 @@ export const BALANCE = {
     trivial: { castle: 0.01, hero: 0.7 }, easy: { castle: 0.04, hero: 0.45 },
     tense: { castle: 0.1, hero: 0.15 }, hard: { castle: 0.2 },
   },
+
+  /**
+   * formação cerrada (PhalanxSystem): nas waves altas os inimigos comuns avançam de escudos unidos e o herói fere menos (até `cut`),
+   * sem passar de `cap` da vida do alvo por golpe: por mais forte que esteja, não atravessa a linha de escudos de uma vez.
+   * O primeiro golpe de uma tropa treinada ou de torre do jogador abre a formação em volta (`reach`) por `open` segundos, e a brecha rende `cross` a mais ao herói.
+   * Atordoar ou congelar só reduz o corte (`daze`). O que o castelo dá de graça e o que é invocado não abrem nada.
+   * Chefes ficam de fora. Cresce da wave `from` até a `full`.
+   */
+  formation: { from: 20, full: 100, cut: 0.6, cap: 0.06, daze: 0.5, cross: 0.35, open: 6, reach: 6 },
+  /**
+   * guarnição: torre erguida ou evoluída pelo jogador acompanha a horda depois da wave `from`, como o exército já faz com o treinamento.
+   * Dano e resistência sobem com a vida e o dano dos inimigos daquela wave, elevados a estes expoentes.
+   */
+  watch: { from: 40, dmg: 0.8, hp: 0.6 },
+  /** treino de guerra (PhalanxSystem): depois da wave `from`, a tropa treinada acompanha parte da subida da horda em dano e resistência. Contra chefe o dano não muda. */
+  drill: { from: 40, dmg: 0.5, hp: 0.5 },
+  /**
+   * mãos no castelo: com a luta acontecendo, quem conserta o castelo é a guarnição. `towers` torres ou `pop` de tropa (ou a soma das partes) dão o conserto inteiro;
+   * sem ninguém sobra `least`. Cada conserto pago espera até `wait` segundos pelo próximo. Guarnição completa ainda corta `hold` do dano que o castelo recebe. Entra aos poucos, da wave `from` à `full` da formação; entre as waves nada muda.
+   */
+  hands: { towers: 16, pop: 40, least: 0.08, wait: 10, hold: 0.3 },
 
   /**
    * horda à altura (FurySystem): mede em quantos segundos o herói derruba um espadachim inimigo desta wave, e quanto da vida um golpe dele tira.

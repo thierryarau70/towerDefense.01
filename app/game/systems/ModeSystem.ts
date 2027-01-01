@@ -84,6 +84,13 @@ export function newFoe(w: World, id: EnemyId | BossId, lvl: number, boss = false
 }
 export const newMods = (w: World, lvl: number, extra = 0) => pickMods(lvl, w.rng, w.rules.mods + extra)
 
+/** Segundos de preparação antes da wave `n`, com dificuldade, modo e desafio. */
+export function prepFor(w: World, n: number, boss = false) {
+  const B = BALANCE.waves
+  const k = w.rules.prep
+  return Math.max(Math.min(B.prepMin, B.prep(1) * k), Math.max(B.prep(n), boss ? B.bossPrep : 0) * k)
+}
+
 /** Planeja a wave n com as regras do modo. Na sobrevivência de Veterano é o plano de sempre. */
 export function planNext(w: World, n: number, first = false): WavePlan {
   const R = w.rules

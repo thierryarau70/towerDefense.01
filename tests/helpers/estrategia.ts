@@ -17,7 +17,7 @@ import { recruit, troopLock } from '../../app/game/systems/RecruitSystem'
 import { chooseSpec } from '../../app/game/systems/SpecSystem'
 import { Bot, makeWorld } from './bot'
 
-export type Strategy = 'heroi' | 'exercito' | 'economia' | 'torres' | 'hibrida'
+export type Strategy = 'heroi' | 'exercito' | 'economia' | 'torres' | 'hibrida' | 'sozinho' | 'sotorres' | 'soexercito'
 type Kind = 'torres' | 'exercito' | 'economia' | 'apoio' | 'castelo' | 'forja'
 
 interface Plan { name: string; share: Record<Kind, number>; cards: CardTag[]; spec: (cls: string) => SpecId; fort: FortId }
@@ -28,6 +28,10 @@ export const PLANS: Record<Strategy, Plan> = {
   exercito: { name: 'Exército', share: { torres: 10, exercito: 45, economia: 10, apoio: 10, castelo: 23, forja: 2 }, cards: ['exercito', 'vida'], spec: spec('comandante', 'cacador', 'necromante', 'sacerdote'), fort: 'imperial' },
   economia: { name: 'Economia', share: { torres: 20, exercito: 15, economia: 32, apoio: 6, castelo: 25, forja: 2 }, cards: ['riqueza', 'torres', 'exercito'], spec: spec('guardiao', 'cacador', 'criomante', 'protetor'), fort: 'mercantil' },
   torres: { name: 'Torres', share: { torres: 55, exercito: 5, economia: 10, apoio: 5, castelo: 23, forja: 2 }, cards: ['torres', 'riqueza'], spec: spec('guardiao', 'elite', 'criomante', 'protetor'), fort: 'arcana' },
+  // três extremos, para medir quanto pesa construir e treinar: o primeiro só melhora castelo e equipamento
+  sozinho: { name: 'Herói sozinho', share: { torres: 0, exercito: 0, economia: 0, apoio: 0, castelo: 40, forja: 60 }, cards: ['golpe', 'critico', 'vida', 'magia', 'fogo', 'raio'], spec: spec('berserker', 'elite', 'piromante', 'inquisidor'), fort: 'imperial' },
+  sotorres: { name: 'Só torres', share: { torres: 60, exercito: 0, economia: 10, apoio: 5, castelo: 25, forja: 0 }, cards: ['torres', 'riqueza'], spec: spec('guardiao', 'elite', 'criomante', 'protetor'), fort: 'arcana' },
+  soexercito: { name: 'Só exército', share: { torres: 0, exercito: 60, economia: 10, apoio: 5, castelo: 25, forja: 0 }, cards: ['exercito', 'vida'], spec: spec('comandante', 'cacador', 'necromante', 'sacerdote'), fort: 'imperial' },
   hibrida: { name: 'Híbrida', share: { torres: 28, exercito: 20, economia: 10, apoio: 7, castelo: 25, forja: 10 }, cards: ['golpe', 'exercito', 'torres', 'vida', 'critico'], spec: spec('guardiao', 'cacador', 'piromante', 'protetor'), fort: 'imperial' },
 }
 const TOWERS: BuildingId[] = ['torre_arqueiros', 'torre_canhao', 'torre_gelo', 'torre_eletrica', 'torre_fogo', 'torre_magica', 'torre_veneno', 'torre_draconica']
@@ -68,7 +72,7 @@ export class Strategist extends Bot {
     if (late) this.shop()
     if (late && !upgradeBuilding(w, w.castle.id)) return true
     if (late && w.castle.hp > w.castle.maxHp * 0.8 && w.res.gold < (upCost(w, w.castle).gold ?? 0) * 1.2 && w.buildings.some(b => TOWERS.includes(b.type))) return false
-    const order = (Object.keys(plan.share) as Kind[]).sort((a, b) => this.spent[a] / plan.share[a] - this.spent[b] / plan.share[b])
+    const order = (Object.keys(plan.share) as Kind[]).filter(k => plan.share[k] > 0).sort((a, b) => this.spent[a] / plan.share[a] - this.spent[b] / plan.share[b])
     const ratio = (k: Kind) => this.spent[k] / plan.share[k]
     // um ramo que só gasta ouro não pode engolir o que os outros esperam: passa no máximo metade à frente do mais atrasado
     const floor = ratio(order[1]!)

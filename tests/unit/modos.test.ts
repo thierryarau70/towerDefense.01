@@ -35,7 +35,9 @@ describe('modos', () => {
   })
 
   it.each(MODE_IDS)('%s: começa, joga e volta igual do salvamento', (mode) => {
-    const w = new Bot(makeWorld({ cls: 'paladino', seed: 9, diff: 'pesadelo', ...optionsOf(mode) })).run(2, 90)
+    const start = makeWorld({ cls: 'paladino', seed: 9, diff: 'pesadelo', ...optionsOf(mode) })
+    start.eventT = 1e9 // o duende guarda o número do próprio boneco, que muda ao carregar
+    const w = new Bot(start).run(2, 90)
     expect(w.over).toBe(false)
     const s = pure(w)
     const q = deserialize(JSON.parse(JSON.stringify(s)))

@@ -10,6 +10,7 @@ import { tagsOf, UPGRADE_MAP } from '../data/upgrades'
 import { WORLD_EVENTS, type WorldEventId } from '../data/worldEvents'
 import { retune, type Choice } from './ChoiceSystem'
 import { furyShare } from './FurySystem'
+import { prepFor } from './ModeSystem'
 import { giveItem, makeItem, rollRarity } from './LootSystem'
 import { addMorale } from './VeteranSystem'
 import { askPool, startWorldEvent } from './WorldEventSystem'
@@ -611,7 +612,7 @@ export function journeyAsk(w: World) {
   const t = TITLES[a.k](a)
   return {
     ...t, id: `${a.k}-${a.w}-${a.swap ?? ''}`, kind: 'jornada' as const, ...(a.swap ? { name: 'Carga cheia', desc: `Você carrega ${J.carry} relíquias. Escolha qual sai para levar ${RELIC_MAP[a.swap.slice(2) as RelicId].name}.` } : {}),
-    t: Math.max(0, w.wave.timer), dur: Math.max(w.wave.timer, BALANCE.waves.prepTime * w.rules.prep + w.journey.grace), bad: false, open: a.k === 'inicio',
+    t: Math.max(0, w.wave.timer), dur: Math.max(w.wave.timer, prepFor(w, w.wave.plan.wave, !!w.wave.plan.boss) + w.journey.grace), bad: false, open: a.k === 'inicio',
     last: keeps(a) ? 'Sem resposta, fica guardada para a próxima pausa' : a.k === 'inicio' ? 'Vale se você não responder até a wave começar' : a.k === 'destino' ? 'Vale se a wave começar antes' : '',
     list: journeyChoices(w).map(c => ({ ...c, poor: !!c.cost && !w.canAfford(c.cost) })),
   }

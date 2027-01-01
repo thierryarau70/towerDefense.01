@@ -12,6 +12,7 @@ import { choicesOf, critical } from '../systems/ChoiceSystem'
 import { journeyAsk, journeyHud } from '../systems/JourneySystem'
 import { modeHud } from '../systems/ModeSystem'
 import { furyHud } from '../systems/FurySystem'
+import { formationHud } from '../systems/PhalanxSystem'
 import { activeRules, eraWave, waveGoal } from '../systems/EraSystem'
 import type { World } from './World'
 import { canBlock } from '../systems/GuardSystem'
@@ -86,7 +87,7 @@ export function buildHud(e: GameEngine) {
     night: w.night,
     era: eraHud(w),
     mode: modeHud(w),
-    fury: furyHud(w),
+    fury: furyHud(w), line: formationHud(w),
     journey: journeyHud(w),
     ask: eventAsk(w) ?? journeyAsk(w),
     event: w.event ? { ...WORLD_EVENTS[w.event.id], t: w.event.t, dur: w.event.dur } : null,

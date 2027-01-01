@@ -28,6 +28,7 @@ import { eraTaken, markDown } from './EraSystem'
 import { endRun, heroFell } from './ModeSystem'
 import { tally } from './ReportSystem'
 import { bleed, react, steam } from './ReactionSystem'
+import { castleHeld, drillOf, formationCap, formationTaken, watchOf } from './PhalanxSystem'
 
 export interface DamageSource {
   type: DamageType
@@ -35,6 +36,8 @@ export interface DamageSource {
   from?: Actor | null
   hero?: boolean
   tower?: boolean
+  /** disparo do castelo ou de torre que veio com ele, que não abre a formação da horda */
+  keep?: boolean
   skill?: boolean
   crit?: boolean
   pure?: boolean
@@ -99,7 +102,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
     if (src.from?.kind === 'enemy') v *= NIGHT.foeDmg * (w.event?.id === 'lua' ? 1.2 : w.event?.id === 'eclipse' && w.event.n ? BALANCE.choices.darkDmg : 1)
     else if (a.team === FOE && (src.type === 'fogo' || src.type === 'sagrado')) v *= NIGHT.holyFire
   }
-  if (src.from?.kind === 'soldier') v *= soldierDeals(w, src.from as Unit, !!(a as Unit).boss) * specArmy(w, src.from as Unit)
+  if (src.from?.kind === 'soldier') v *= soldierDeals(w, src.from as Unit, !!(a as Unit).boss) * specArmy(w, src.from as Unit) * ((a as Unit).boss ? 1 : drillOf(w, src.from as Unit).dmg)
   v *= cardTeam(w, a, src)
   if (w.event?.id === 'nevoeiro' && src.from?.kind === 'soldier') v *= 1.25
 
@@ -131,10 +134,11 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
     }
     const o = orderOf(w, a as Unit)
     if (o.formation === 'parede' && o.command !== 'atacar') v *= 0.75
-    v *= soldierTakes(w, a as Unit, !src.dot) * brothers(w, a)
+    v *= soldierTakes(w, a as Unit, !src.dot) * brothers(w, a) / drillOf(w, a as Unit).hp
     if (v <= 0) return 0
   } else if (a.kind === 'building') {
-    v *= src.siege ?? 1
+    v *= (src.siege ?? 1) / watchOf(w, a as Building).hp
+    if (a === w.castle) v *= castleHeld(w)
     if (a === w.castle && besieged(w)) v *= 1 - 0.3 * Math.min(2.5, w.effect('laststand'))
     if ((a as Building).def.walkable) v *= 0.2
   } else {
@@ -157,7 +161,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
       }
     }
     if (u.tough > 1 && (src.tower || src.from?.kind === 'soldier')) v *= u.tough
-    v *= react(w, u, v, src) * (u.markT > 0 ? 1.2 : 1) * eraTaken(u)
+    v *= react(w, u, v, src) * (u.markT > 0 ? 1.2 : 1) * eraTaken(u) * formationTaken(w, u, src)
     if (!u.alive) return 0
     if (src.crit && src.hero && u.slowT > 0 && w.synergies.has('estilhaco')) v *= 1.5
   }
@@ -167,6 +171,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
   const bite = foeBoss ? biteOf(w, foeBoss, v, open) : 0
   if (!src.pure) v = (v * BALANCE.combat.armorK) / (BALANCE.combat.armorK + Math.max(0, a.armor))
   v = Math.max(v, bite)
+  if (a.kind === 'enemy') v = Math.min(v, formationCap(w, a as Unit, src))
   if (a.kind === 'hero') v = cardSoak(w, v, src)
   if (a.shield > 0) {
     // contra chefe à altura de um herói forte o escudo ajuda, mas não apaga o golpe
@@ -668,7 +673,7 @@ export function updateProjectiles(w: World, dt: number) {
 
 function impact(w: World, p: Projectile, direct: Actor | null) {
   const type: DamageType = p.effect ?? (p.kind === 'fogo' ? 'fogo' : p.kind === 'gelo' ? 'gelo' : p.kind === 'arcano' || p.kind === 'osso' ? 'arcano' : p.kind === 'luz' ? 'sagrado' : p.kind === 'veneno' ? 'veneno' : 'fisico')
-  const src: DamageSource = { type, from: p.source, tower: p.tower, siege: p.siege, ox: p.sx, oz: p.sz }
+  const src: DamageSource = { type, from: p.source, tower: p.tower, keep: p.keep, siege: p.siege, ox: p.sx, oz: p.sz }
   if (p.splash > 0) {
     w.emit({ t: 'boom', x: p.x, z: p.z, r: p.splash, type })
     if (p.hero && p.skill && type === 'fogo') specLanding(w, 'bola', p.x, p.z)

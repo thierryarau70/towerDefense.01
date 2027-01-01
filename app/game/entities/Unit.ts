@@ -108,6 +108,8 @@ export class Unit extends Actor {
   prize: Rarity | null = null
   /** horda à altura do herói: quanto a vida cresceu (tropas e torres causam isso a mais) e quanto o golpe no herói cresceu */
   tough = 1
+  /** instante até o qual a formação dele está aberta (PhalanxSystem) */
+  openT = -1
   sting = 1
   /** foge do jogador em vez de lutar */
   flee = false

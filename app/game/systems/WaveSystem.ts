@@ -6,10 +6,11 @@ import { BOSSES, duoFor } from '../data/enemies'
 import type { BossId, EnemyId } from '../data/types'
 import type { WavePlan } from '../data/waves'
 import type { Unit } from '../entities/Unit'
-import { newFoe, newMods, planNext } from './ModeSystem'
+import { newFoe, newMods, planNext, prepFor } from './ModeSystem'
 import { arrive, entryPoint, eraWaveEnd, eraWaveStart } from './EraSystem'
 import { logWave } from './ReportSystem'
 import { ascend, barsFor, bossSeconds, lateLife, setBars } from '../entities/Boss'
+import { formationK, garrison } from './PhalanxSystem'
 import { furyEnd, furyStart, furyWatch, hasFury } from './FurySystem'
 import { waveSurvived } from './VeteranSystem'
 import { landCleared, landWave } from './TerritorySystem'
@@ -31,7 +32,7 @@ export interface WaveState {
 }
 
 export function initWaves(w: World): WaveState {
-  return { n: 0, phase: 'prep', timer: w.rules.first ?? BALANCE.waves.firstPrep * w.rules.prep, plan: planNext(w, 1, true), cursor: 0, spawnT: 0, castleHpStart: 0, sinceSpawn: 0, campT: 0 }
+  return { n: 0, phase: 'prep', timer: w.rules.first ?? prepFor(w, 1), plan: planNext(w, 1, true), cursor: 0, spawnT: 0, castleHpStart: 0, sinceSpawn: 0, campT: 0 }
 }
 
 export const queued = (w: World) => (w.wave.phase === 'combate' ? w.wave.plan.spawns.length - w.wave.cursor : 0)
@@ -43,7 +44,11 @@ export function waveEnemies(w: World) {
 export const remaining = (w: World) => queued(w) + waveEnemies(w)
 
 export function earlyBonus(w: World) {
-  return w.wave.phase === 'prep' ? Math.floor(Math.max(0, w.wave.timer - w.journey.grace) * BALANCE.waves.earlyBonusPerSecond(w.level + 1)) : 0
+  const { wave: s, journey } = w
+  if (s.phase !== 'prep') return 0
+  const B = BALANCE.waves
+  const left = Math.min(1, Math.max(0, s.timer - journey.grace) / prepFor(w, s.plan.wave, !!s.plan.boss))
+  return Math.floor(left * B.earlySeconds * Math.min(1, w.rules.prep) * B.earlyBonusPerSecond(w.level + 1))
 }
 
 export function startWave(w: World, early = false) {
@@ -71,6 +76,7 @@ export function startWave(w: World, early = false) {
   landWave(w)
   eraWaveStart(w)
   poiWave(w)
+  if (formationK(w) && s.n > 1 && w.rules.level(s.n - 1) < BALANCE.formation.from) w.notice('A horda avança em formação cerrada: tropas e torres abrem brechas para os seus golpes', 'ruim', 'shield-opposition')
   w.emit({ t: 'wave', wave: s.n, title: s.plan.title, event: s.plan.event })
   w.sfx('wave')
 }
@@ -83,7 +89,6 @@ function endWave(w: World) {
   w.gain({ gold, wood: B.rewardWood(lvl), stone: B.rewardStone(lvl) })
   if (w.castle.hp / w.castle.maxHp >= s.castleHpStart - 0.001) w.stats.perfectWaves++
   s.phase = 'prep'
-  s.timer = B.prepTime * w.rules.prep
   landCleared(w, lvl)
   fortWaveCleared(w, s.n)
   waveSurvived(w)
@@ -93,6 +98,8 @@ function endWave(w: World) {
   journeyWaveEnd(w)
   s.plan = planNext(w, s.n + 1)
   s.cursor = 0
+  s.timer = prepFor(w, s.n + 1, !!s.plan.boss)
+  if (B.prep(s.n) === B.prep(1) && B.prep(s.n + 1) < B.prep(1) && w.rules.mode.counts) w.notice('A horda se reagrupa mais depressa: a pausa encurta aos poucos daqui em diante', 'ruim', 'hourglass')
   journeyPrep(w)
   logWave(w)
   w.emit({ t: 'waveclear', wave: s.n, gold })
@@ -128,10 +135,15 @@ export function updateWaves(w: World, dt: number) {
     s.campT = 1
     refreshCamps(w)
     checkCamps(w)
+    w.garrison = garrison(w)
   }
   if (s.phase === 'prep') {
     if (w.hold) return
+    const was = s.timer
     s.timer -= dt
+    for (const t of BALANCE.waves.prepWarn) if (was > t && s.timer <= t && prepFor(w, s.plan.wave) > t * 1.5) {
+      w.notice(s.plan.boss ? `${BOSSES[s.plan.boss].name} chega em ${t} segundos` : `A wave ${s.plan.wave} começa em ${t} segundos`, t > 10 ? 'info' : 'ruim', 'hourglass')
+    }
     if (s.timer <= 0) startWave(w)
     return
   }

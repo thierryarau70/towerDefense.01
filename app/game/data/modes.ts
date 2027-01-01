@@ -68,12 +68,12 @@ export const MODES: Record<ModeId, ModeDef> = {
   campanha: { id: 'campanha', name: 'Campanha', icon: 'open-book', desc: 'Cinco capítulos com história, objetivos e um chefe no fim de cada um.', end: 'Cumpra os objetivos e vença o chefe do capítulo.', counts: false, rank: 'time' },
   blitz: {
     id: 'blitz', name: 'Blitz', icon: 'hourglass', desc: 'Doze minutos de batalha quase sem pausa. Tudo rende mais, inclusive a horda.', end: 'Segure o castelo por 12 minutos.',
-    level: n => Math.round(1 + (n - 1) * 2), prep: 0.4, first: 15, gain: 1.9, xp: 1.7, winTime: 720, start: { gold: 350, wood: 260, stone: 200, soldiers: 4 }, counts: false, rank: 'wave', legacy: 1,
+    level: n => Math.round(1 + (n - 1) * 2), prep: 0.14, first: 15, gain: 1.9, xp: 1.7, winTime: 720, start: { gold: 350, wood: 260, stone: 200, soldiers: 4 }, counts: false, rank: 'wave', legacy: 1,
   },
   diario: { id: 'diario', name: 'Desafio diário', icon: 'sundial', desc: 'Herói, mapa e duas variações iguais para todo mundo. Sem árvore de habilidades e sem equipamento da conta.', end: 'Vá o mais longe que conseguir. Vale a melhor tentativa do dia.', counts: false, rank: 'wave', plain: true, diffs: ['veterano'], legacy: 1.2 },
   cacada: {
     id: 'cacada', name: 'Caçada a chefes', icon: 'crowned-skull', desc: 'Os nove chefes do reino, um atrás do outro, com pouca escolta.', end: 'Derrube os nove.',
-    level: n => 3 + n * 3, hunt: true, prep: 1.35, first: 45, gain: 2.6, xp: 4.5, winWave: 9, start: { gold: 500, wood: 400, stone: 300, crystals: 2, castle: 2, soldiers: 5, hero: 4 }, counts: false, rank: 'time', legacy: 1.3,
+    level: n => 3 + n * 3, hunt: true, prep: 1, first: 60, gain: 2.6, xp: 4.5, winWave: 9, start: { gold: 500, wood: 400, stone: 300, crystals: 2, castle: 2, soldiers: 5, hero: 4 }, counts: false, rank: 'time', legacy: 1.3,
   },
   solo: {
     id: 'solo', name: 'Sobrevivente solo', icon: 'person', desc: 'Só você. Sem exército e sem construções, com um herói bem mais forte e cartas no dobro do ritmo.', end: 'Termina quando você cai.',

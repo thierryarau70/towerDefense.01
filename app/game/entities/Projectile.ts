@@ -40,6 +40,8 @@ export class Projectile {
   crit = false
   hero = false
   tower = false
+  /** saiu do castelo ou de uma torre que veio com ele: não abre a formação cerrada */
+  keep = false
   skill = false
   /** emendada no gelo: faz vapor em quem estiver gelado */
   steam = false

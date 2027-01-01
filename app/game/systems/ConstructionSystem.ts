@@ -12,6 +12,7 @@ import { FOE, type Actor } from '../entities/Actor'
 import { Building, footprint, growth, scaleCost, upgradeCost } from '../entities/Building'
 import type { Unit } from '../entities/Unit'
 import { towerRange } from './DaySystem'
+import { garrisoned, handsOn, watchOf } from './PhalanxSystem'
 import { addZone, applyEffect, chainLightning, damage, launch } from './CombatSystem'
 import { fort, fortTowerDmg, hpFor, inDomain, onBuildingLost, refundMat, workshopFire } from './FortressSystem'
 
@@ -152,10 +153,15 @@ export function repairBuilding(w: World, id: number): string | null {
   const b = w.buildingById.get(id)
   if (!b) return 'Construção não encontrada'
   if (b.hp >= b.maxHp) return 'Sem danos'
-  const c = repairCost(b)
+  // no meio da luta o castelo depende de quem está lá para consertar
+  const k = b === w.castle ? handsOn(w) : 1
+  if (k < 1 && w.time < w.mendAt) return `Os pedreiros voltam em ${Math.ceil(w.mendAt - w.time)} s`
+  const heal = Math.min(b.maxHp - b.hp, b.maxHp * k)
+  const c = scaleCost(repairCost(b), heal / (b.maxHp - b.hp))
   if (!w.canAfford(c)) return 'Recursos insuficientes'
   w.pay(c, 'reparos')
-  b.hp = b.maxHp
+  b.hp += heal
+  if (k < 1) w.mendAt = w.time + BALANCE.hands.wait * (1 - k)
   w.sfx('construir', b.x, b.z)
   w.emit({ t: 'dust', x: b.x, z: b.z, n: 6 })
   return null
@@ -165,8 +171,13 @@ export function repairAll(w: World): string | null {
   const list = w.buildings.filter(b => b.hp < b.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)
   if (!list.length) return 'Nada para reparar'
   let n = 0
-  for (const b of list) if (!repairBuilding(w, b.id)) n++
-  return n ? null : 'Recursos insuficientes'
+  let why = ''
+  for (const b of list) {
+    const e = repairBuilding(w, b.id)
+    if (e) why ||= e
+    else n++
+  }
+  return n ? null : why
 }
 
 /** O que o castelo ergueu e melhorou de graça vale só a obra básica; níveis pagos pelo jogador contam. */
@@ -198,7 +209,7 @@ export function sellBuilding(w: World, id: number): string | null {
  */
 const GIFTS: Record<number, BuildingId> = { 6: 'torre_arqueiros', 7: 'torre_gelo', 8: 'torre_fogo', 9: 'torre_magica', 10: 'torre_eletrica' }
 const isWall = (t: BuildingId) => t === 'muralha' || t === 'portao'
-const ringLevel = (w: World, t: BuildingId) => Math.min(w.castle.level, isWall(t) ? 10 : 5)
+export const ringLevel = (w: World, t: BuildingId) => Math.min(w.castle.level, isWall(t) ? 10 : 5)
 
 /** O que a muralha ganha ao chegar neste nível do castelo. */
 export function ringGift(level: number): string | null {
@@ -359,6 +370,8 @@ export function updateBuildings(w: World, dt: number) {
     b.cd -= dt
     if (b.cd > 0) continue
     const castle = b === w.castle
+    // o que veio de graça com o castelo não abre a formação cerrada
+    const given = !garrisoned(w, b)
     const range = towerRange(w, b)
     const t = pickTowerTarget(w, b, range)
     if (!t) {
@@ -367,11 +380,11 @@ export function updateBuildings(w: World, dt: number) {
     }
     b.aim = Math.atan2(t.x - b.x, t.z - b.z)
     b.attackAnim = 1
-    const dmg = (castle ? BALANCE.castle.dmg(b.level) : a.dmg * BALANCE.building.levelStat(b.level)) * towerMul * fortTowerDmg(w, b.type) * (w.event?.id === 'tempestade' && a.projectile === 'raio' ? 1.5 : 1)
+    const dmg = (castle ? BALANCE.castle.dmg(b.level) : a.dmg * BALANCE.building.levelStat(b.level)) * towerMul * watchOf(w, b).dmg * fortTowerDmg(w, b.type) * (w.event?.id === 'tempestade' && a.projectile === 'raio' ? 1.5 : 1)
     b.cd = a.interval / (1 + (b.level - 1) * 0.03) / tuned(w, b) / fire
     const top = w.map.groundHeight(b.x, b.z) + b.def.height
     if (a.projectile === 'raio') {
-      chainLightning(w, { x: b.x, y: top, z: b.z }, t, 3 + Math.floor(b.level / 3), dmg, { tower: true })
+      chainLightning(w, { x: b.x, y: top, z: b.z }, t, 3 + Math.floor(b.level / 3), dmg, { tower: true, keep: given })
       continue
     }
     const shots = castle ? 1 + Math.floor(b.level / 2) : b.type === 'torre_arqueiros' ? 1 + Math.floor(b.level / 4) : 1
@@ -382,6 +395,7 @@ export function updateBuildings(w: World, dt: number) {
       p.kind = a.projectile
       p.team = 0
       p.tower = true
+      p.keep = given
       p.dmg = dmg
       p.splash = a.splash ? a.splash * (1 + (b.level - 1) * 0.05) : 0
       p.speed = p.kind === 'flecha' ? 34 : p.kind === 'bala' ? 26 : p.kind === 'fogo' ? 22 : 20
