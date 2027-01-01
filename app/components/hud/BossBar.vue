@@ -17,7 +17,7 @@ const state = computed(() => {
 </script>
 <template>
   <div class="flex w-[min(38rem,58vw)] flex-col items-center" data-chefe :data-modo="b.mode">
-    <div class="titulo flex max-w-full items-center gap-2 text-[1.05rem] text-[#ffe6d8] [text-shadow:0_.1rem_.3rem_#000,0_0_.6rem_#000]"><GIcon name="crowned-skull" size="1.4rem" class="shrink-0" :style="{ color: b.color }" /><span class="truncate">{{ b.name }}, {{ b.title }}</span></div>
+    <div class="titulo flex max-w-full items-center gap-2 text-[1.05rem] text-[#ffe6d8] [text-shadow:0_.1rem_.3rem_#000,0_0_.6rem_#000]"><img :src="`/img/retratos/${b.id}.webp`" alt="" class="-my-2 size-[2.9rem] shrink-0 rounded-full bg-[#1c120b] object-cover object-top shadow-[0_0_0_.13rem_currentColor]" :style="{ color: b.color }" draggable="false"><span class="truncate">{{ b.name }}, {{ b.title }}</span></div>
     <div v-if="b.mods.length" class="mb-1 flex gap-1.5"><span v-for="m in b.mods" :key="m" class="flex items-center gap-1 rounded bg-[#0b0704d0] px-1.5 text-[.82rem] font-bold" :style="{ color: BOSS_MODS[m].color }" :title="BOSS_MODS[m].desc"><GIcon :name="BOSS_MODS[m].icon" size=".95rem" />{{ BOSS_MODS[m].name }}</span></div>
     <Barra class="mt-0.5 h-[1.2rem] w-full text-[.8rem]" :v="b.hp" :max="b.max" color="linear-gradient(90deg,#6e0f14,#d8322a)" echo :label="fmt(b.hp)" :aria-label="`Vida de ${b.name}, fase ${b.phase}`">
       <!-- onde cada fase começa -->
@@ -31,5 +31,6 @@ const state = computed(() => {
         <i class="absolute inset-x-0 bottom-0 h-[.17rem] origin-left transition-transform duration-100 ease-linear" :style="{ background: state.bar, transform: `scaleX(${b.left})` }" />
       </div>
     </div>
+    <div v-if="b.pair" class="mt-1 flex w-[60%] items-center gap-2 text-[.85rem] font-bold text-[#ffe6d8]"><span class="shrink-0">{{ b.pair.name }}</span><Barra class="h-[.5rem] flex-1" :v="b.pair.k" :max="1" color="linear-gradient(90deg,#6e0f14,#d8322a)" :aria-label="`Vida de ${b.pair.name}`" /></div>
   </div>
 </template>

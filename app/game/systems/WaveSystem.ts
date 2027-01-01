@@ -1,7 +1,7 @@
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
 import { pickMods } from '../data/bossMods'
-import { BOSSES } from '../data/enemies'
+import { BOSSES, duoFor } from '../data/enemies'
 import type { BossId, EnemyId } from '../data/types'
 import { planWave, type WavePlan } from '../data/waves'
 import { makeBoss } from '../entities/Boss'
@@ -110,8 +110,11 @@ export function updateWaves(w: World, dt: number) {
     const e = s.plan.spawns[s.cursor++]!
     const sp = w.map.spawns[e.side]!
     const spread = e.boss ? 0 : 3.5
+    const pair = e.boss && !!s.plan.boss && e.id !== s.plan.boss
     const u = spawnFoe(w, e.id, sp.x + w.rng.range(-spread, spread), sp.z + w.rng.range(-spread, spread), e.boss, e.elite)
     active++
+    // em dupla cada um tem menos vida: a luta é contra os dois juntos
+    if (pair || (e.boss && duoFor(s.n, e.id as BossId))) u.hp = u.maxHp = Math.round(u.maxHp * BALANCE.boss.duo)
     s.sinceSpawn = 0
     s.spawnT += s.plan.spawns[s.cursor]?.delay ?? 0
     if (e.boss) {

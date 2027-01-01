@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Rng } from '../../app/game/core/math'
 import { BALANCE } from '../../app/game/data/balance'
-import { ENEMIES } from '../../app/game/data/enemies'
+import { duoFor, ENEMIES } from '../../app/game/data/enemies'
 import { planWave, waveBoss, waveEvent } from '../../app/game/data/waves'
 
 describe('gerador de waves', () => {
@@ -18,7 +18,7 @@ describe('gerador de waves', () => {
       'mini', 'chefe', 'mini', 'chefe', 'grande', 'chefe', 'lendario', 'grande', 'mitico', 'lendario', 'mitico'])
     for (let w = 1; w <= 300; w++) {
       const p = planWave(w, new Rng(w))
-      expect(p.spawns.filter(s => s.boss).length).toBe(waveBoss(w) ? 1 : 0)
+      expect(p.spawns.filter(s => s.boss).length).toBe(waveBoss(w) ? (duoFor(w, waveBoss(w)) ? 2 : 1) : 0)
     }
     expect(waveBoss(30)).toBe('darius')
     expect(waveBoss(100)).toBe('aetherion')

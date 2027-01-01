@@ -4,6 +4,7 @@ import type { EquipSlot, Item } from '../data/equipment'
 import { SETS, type SetId } from '../data/equipment'
 import { LEGACY } from '../data/legacy'
 import { MAPS } from '../data/maps'
+import type { Mats } from '../data/materials'
 import { TROOPS } from '../data/troops'
 import type { ClassId, Cost, EffectKey, ResourceKey, Resources, SkillSlot, StatKey, StatMods, TroopId } from '../data/types'
 import { SYNERGIES, UPGRADE_MAP, type UpgradeDef } from '../data/upgrades'
@@ -128,6 +129,9 @@ export class World {
 
   equipped: Partial<Record<EquipSlot, Item>> = {}
   bag: Item[] = []
+  /** materiais de chefes e peças únicas já entregues nesta partida */
+  mats: Mats = {}
+  uniques: string[] = []
 
   command: CommandId = 'seguir'
   formation: FormationId = 'linha'

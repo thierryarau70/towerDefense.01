@@ -221,7 +221,9 @@ export function updateBosses(w: World, dt: number) {
     for (let i = 0; i < s.cds.length; i++) s.cds[i]! -= dt * speed
     s.gap -= dt
     const near = t ?? (edgeDist(u, w.castle) < 12 ? w.castle : w.nearestBuilding(u.x, u.z, 7, b => !b.def.walkable))
-    if (near && u.windup < 0 && s.gap <= 0) {
+    // em dupla, um espera o outro terminar: sempre sobra uma saída
+    const busy = w.enemies.some(o => o !== u && o.alive && (o.boss?.mode === 'preparo' || o.boss?.mode === 'execucao'))
+    if (near && u.windup < 0 && s.gap <= 0 && !busy) {
       const i = chooseAbility(w, u, near)
       if (i >= 0) {
         startCast(w, u, i, near)
@@ -307,6 +309,7 @@ function chooseAbility(w: World, u: Unit, t: Actor): number {
     const a = s.def.abilities[i]!
     if (s.cds[i]! > 0 || s.phase < a.phase || s.phase > (a.until ?? 9) || !inReach(u, a, aimFor(w, u, a, t))) continue
     if (a.crowd && crowd < a.crowd && t.kind !== 'building') continue
+    if (a.back && !behind(u, a)) continue
     ready.push(i)
   }
   if (ready.length > 1 && ready.includes(s.last)) ready.splice(ready.indexOf(s.last), 1)
@@ -314,10 +317,12 @@ function chooseAbility(w: World, u: Unit, t: Actor): number {
   const far = edgeDist(u, t) > 6
   return w.rng.weighted(ready, (i) => {
     const a = s.def.abilities[i]!
-    return 1 + (a.crowd && crowd >= a.crowd ? 1.5 : 0) + (far && (a.kind === 'salto' || a.kind === 'pouso' || a.kind === 'investida' || a.kind === 'linha') ? 1.5 : 0)
+    return 1 + (a.back ? 3 : 0) + (a.crowd && crowd >= a.crowd ? 1.5 : 0) + (far && (a.kind === 'salto' || a.kind === 'pouso' || a.kind === 'investida' || a.kind === 'linha') ? 1.5 : 0)
   }) ?? ready[0]!
 }
 const scratch: Actor[] = []
+/** alguém nas costas, ao alcance do golpe para trás? (usa quem já está em `scratch`) */
+const behind = (u: Unit, a: BossAbility) => scratch.some(o => o.alive && o.kind !== 'building' && Math.hypot(o.x - u.x, o.z - u.z) < a.radius! && Math.abs(wrapAngle(Math.atan2(o.x - u.x, o.z - u.z) - u.rot - Math.PI)) < a.angle! / 2)
 
 const TURN = 2.6
 /** golpes em que o corpo do chefe vai até a marca */
@@ -329,12 +334,12 @@ function startCast(w: World, u: Unit, i: number, t: Actor, left?: number) {
   const again = left !== undefined
   const windup = a.windup * (again ? 0.75 : 1)
   t = aimFor(w, u, a, t)
-  const rot = Math.atan2(t.x - u.x, t.z - u.z)
+  const rot = a.back ? u.rot + Math.PI : Math.atan2(t.x - u.x, t.z - u.z)
   const d = Math.min(a.length ?? 22, Math.hypot(t.x - u.x, t.z - u.z))
   s.cast = { i, rot, x: u.x + Math.sin(rot) * d, z: u.z + Math.cos(rot) * d, locked: !a.lock, left: left ?? a.chain ?? 0 }
   s.last = i
   s.cds[i] = a.cd
-  u.rot = rot
+  if (!a.back) u.rot = rot
   u.windup = -1
   u.hasWp = false
   setMode(s, 'preparo', windup)

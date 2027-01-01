@@ -1,6 +1,6 @@
 import type { Rng } from '../core/math'
 import { BALANCE } from './balance'
-import { BOSSES, ENEMIES, ENEMY_IDS, GREAT_BOSSES, MINI_BOSSES, type EnemyDef } from './enemies'
+import { BOSSES, duoFor, ENEMIES, ENEMY_IDS, GREAT_BOSSES, MINI_BOSSES, type EnemyDef } from './enemies'
 import type { BossId, EnemyId } from './types'
 
 export type WaveEvent = 'normal' | 'mini' | 'chefe' | 'grande' | 'lendario' | 'mitico'
@@ -132,10 +132,12 @@ export function planWave(w: number, rng: Rng): WavePlan {
     const side = sides[gi++ % sides.length]!
     for (let i = 0; i < g.n; i++) spawns.push({ id: g.id, boss: false, side, delay: i === 0 ? interval * 2.2 : interval * 0.55, elite: rng.chance(elite) })
   }
-  const total = spawns.length + (boss ? 1 : 0)
+  const total = spawns.length + (boss ? 1 : 0) + (duoFor(w, boss) ? 1 : 0)
   if (boss) {
     const at = Math.min(spawns.length, Math.floor(spawns.length * BOSSES[boss].enter))
     spawns.splice(at, 0, { id: boss, boss: true, side: sides[0]!, delay: 1.2, elite: false })
   }
+  const duo = duoFor(w, boss)
+  if (duo) spawns.push({ id: duo, boss: true, side: sides[1 % sides.length]!, delay: 1.2, elite: false })
   return { wave: w, event, title: theme.title, boss, sides, counts, total, spawns }
 }

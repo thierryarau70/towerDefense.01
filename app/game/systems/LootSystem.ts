@@ -1,7 +1,8 @@
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
 import { AFFIXES, ITEM_BASES, RARITY_AFFIXES, SETS, type EquipSlot, EQUIP_SLOTS, type Item, type SetId, type SlotKind } from '../data/equipment'
-import type { Cost, EffectKey, Rarity, StatKey } from '../data/types'
+import { bossMats, heartItem, type MatId } from '../data/materials'
+import type { BossId, Cost, EffectKey, Rarity, StatKey } from '../data/types'
 import { RARITIES, RARITY_ORDER } from '../data/upgrades'
 import type { Unit } from '../entities/Unit'
 import type { Rng } from '../core/math'
@@ -160,7 +161,16 @@ export function dropLoot(w: World, u: Unit) {
     spawnPickup(w, 'crystals', u.x + 1, u.z, u.boss.def.crystals * (mini ? 1 : 1 + Math.floor(w.wave.n / 25)))
     w.stats.bosses++
     const n = mini ? 1 : 2
-    for (let i = 0; i < n; i++) giveItem(w, makeItem(rng, w.wave.n, rollRarity(rng, luck + 3, mini ? 'incomum' : 'raro')))
+    const names: string[] = []
+    const reward = (it: Item) => { names.push(it.name); giveItem(w, it) }
+    for (let i = 0; i < n; i++) reward(makeItem(rng, w.wave.n, rollRarity(rng, luck + 3, mini ? 'incomum' : 'raro')))
+    const mats = bossMats(u.def as BossId, u.boss.def.tier)
+    for (const k of Object.keys(mats) as MatId[]) w.mats[k] = (w.mats[k] ?? 0) + mats[k]!
+    if (u.def === 'ignarys' && !w.uniques.includes('coracao')) {
+      w.uniques.push('coracao')
+      reward(heartItem(`coracao-${w.opts.seed}-${w.wave.n}`, w.wave.n))
+    }
+    w.emit({ t: 'bossdown', id: u.def as BossId, items: names, mats })
     w.emit({ t: 'shake', v: 1 })
     w.notice(`${u.boss.def.name} foi derrotado!`, 'epico', 'crown')
     w.sfx('vitoria')

@@ -78,6 +78,10 @@ export const BALANCE = {
     dmg: { mini: 1.15, chefe: 1.25, lenda: 1.3 },
     /** dano recebido com a guarda alta, exposto após um golpe, com a postura quebrada e mudando de fase */
     guard: 0.55,
+    /** vida de cada chefe quando vêm dois */
+    duo: 0.65,
+    /** no ar, golpes acertam as asas: a postura sofre mais */
+    wings: 1.6,
     /** dano das tropas no chefe: o exército ajuda, mas quem decide é o herói */
     troops: 0.6,
     exposed: 1.1,

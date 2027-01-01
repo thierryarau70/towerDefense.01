@@ -9,6 +9,7 @@ import type { KeyAction } from '~/game/core/InputManager'
 import { ACHIEVEMENTS, type AchievementDef } from '~/game/data/achievements'
 import { HEROES } from '~/game/data/heroes'
 import { MAPS } from '~/game/data/maps'
+import { MATERIALS, type MatId } from '~/game/data/materials'
 import { LATEST_NEWS } from '~/game/data/news'
 import { TIPS } from '~/game/data/tips'
 import type { World } from '~/game/core/World'
@@ -136,10 +137,16 @@ export const useGameStore = defineStore('jogo', () => {
     switch (e.t) {
       case 'notice': toast(e.text, e.tone, e.icon); break
       case 'wave': if (e.event === 'normal' || e.event === 'grande') announce(`Wave ${e.wave}`, e.title, e.event === 'grande' ? 'epico' : 'guerra'); break
-      case 'waveclear': announce('Vitória', `Wave ${e.wave} vencida, +${e.gold} de ouro`, 'bom', 2200); break
+      case 'waveclear': if (banner.value?.title.endsWith(' caiu')) break
+        announce('Vitória', `Wave ${e.wave} vencida, +${e.gold} de ouro`, 'bom', 2200); break
       case 'boss': {
         const b = BOSSES[e.id]
         boss.value = { id: e.id, name: b.name, title: b.title, color: b.color }
+        break
+      }
+      case 'bossdown': {
+        const m = (Object.keys(e.mats) as MatId[]).map(k => `${e.mats[k]} ${MATERIALS[k].name}`)
+        announce(`${BOSSES[e.id].name} caiu`, [...e.items, ...m].join(', '), 'bom', 5200)
         break
       }
       case 'world': {

@@ -305,6 +305,8 @@ describe('todos os chefes', () => {
         w.castle.hp = w.castle.maxHp
         // o herói circula a distâncias variadas para abrir todos os alcances
         if (i % 90 === 0) h.setPos(b.x * 0.999 + Math.sin(i) * (4 + (i / 90) % 3 * 5), b.z + Math.cos(i) * (4 + (i / 90) % 3 * 5))
+        // de vez em quando fica nas costas, para a rabada
+        if (i % 450 > 400 && s.def.abilities.some(a => a.back)) h.setPos(b.x - Math.sin(b.rot) * 4, b.z - Math.cos(b.rot) * 4)
         w.enemies = w.enemies.filter(e => e === b)
         w.step()
         w.events.length = 0

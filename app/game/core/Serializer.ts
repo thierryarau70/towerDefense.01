@@ -55,6 +55,8 @@ export interface RunSnapshot {
   autoRepair?: boolean
   earned?: string[]
   /** avisos de golpe no chão; `o` é a posição do dono em `enemies` */
+  mats?: World['mats']
+  uniques?: string[]
   tele?: (Omit<Telegraph, 'id' | 'rev' | 'owner'> & { o: number })[]
 }
 
@@ -153,6 +155,7 @@ export function serialize(w: World): RunSnapshot {
     blessing: w.blessing ? { ...w.blessing } : null, pendingLevels: w.pendingLevels, choices: w.cardChoices?.map(c => c.id) ?? null,
     command: w.command, formation: w.formation, rally: { ...w.rally }, stats: { ...w.stats },
     ring: 2, grid: GRID, event: w.event ? { ...w.event } : null, eventT: w.eventT, lastEvent: w.lastEvent, builders: w.builders.length, autoRepair: w.autoRepair, earned: [...w.earned],
+    mats: { ...w.mats }, uniques: [...w.uniques],
     tele: w.telegraphs.filter(t => t.owner?.alive).map(({ id: _i, rev: _r, owner, ...t }) => ({ ...t, x: r2(t.x), z: r2(t.z), dmg: r2(t.dmg), o: foes.indexOf(owner!) })),
   }
 }
@@ -182,6 +185,8 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   w.lastEvent = s.lastEvent ?? null
   w.autoRepair = s.autoRepair ?? true
   w.earned = s.earned ?? []
+  w.mats = { ...s.mats }
+  w.uniques = [...(s.uniques ?? [])]
   w.night = isNight(clockAt(w.time))
   const h = w.hero
   h.level = s.hero.level

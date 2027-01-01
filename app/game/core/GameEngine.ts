@@ -28,7 +28,7 @@ import { World, type WorldOptions } from './World'
 /** Pausas em que o teclado, o toque e o mouse não comandam o herói. */
 const DEAF: PauseReason[] = ['pausa', 'painel', 'cartas', 'fim', 'girar', 'carga']
 export type PauseReason = 'pausa' | 'painel' | 'cartas' | 'cena' | 'oculto' | 'contexto' | 'fim' | 'girar' | 'carga'
-export interface Diagnostics { fps: number; ms: number; sim: number; calls: number; tris: number; entities: number; queued: number; mem: number; quality: QualityId; scale: number; geometries: number }
+export interface Diagnostics { fps: number; ms: number; p50: number; p95: number; losses: number; sim: number; calls: number; tris: number; entities: number; queued: number; mem: number; quality: QualityId; scale: number; geometries: number }
 export interface EngineHooks {
   event: (e: GameEvent) => void
   action: (a: KeyAction) => void
@@ -66,7 +66,7 @@ export class GameEngine {
   private track: MusicId | null = null
   private owlT = 0
   readonly pauses = new Set<PauseReason>()
-  readonly diag: Diagnostics = { fps: 60, ms: 16, sim: 0, calls: 0, tris: 0, entities: 0, queued: 0, mem: 0, quality: 'media', scale: 1, geometries: 0 }
+  readonly diag: Diagnostics = { fps: 60, ms: 16, p50: 0, p95: 0, losses: 0, sim: 0, calls: 0, tris: 0, entities: 0, queued: 0, mem: 0, quality: 'media', scale: 1, geometries: 0 }
   private acc = 0
   private last = 0
   private raf = 0
@@ -74,7 +74,10 @@ export class GameEngine {
   private saveT = 0
   private fpsT = 0
   private frames = 0
-  private skip = 0
+  /** instante em que o próximo quadro pode sair */
+  private due = 0
+  private times = new Float32Array(240)
+  private timeN = 0
   private scale = 1
   /** a cena já foi liberada por perda de contexto */
   private gone = false
@@ -113,6 +116,7 @@ export class GameEngine {
       // com o contexto perdido, liberar a cena não toca na GPU; depois seria tarde
       this.scene?.dispose()
       this.gone = true
+      this.diag.losses++
       this.hooks.context(true)
     }, o)
     canvas.addEventListener('webglcontextrestored', () => {
@@ -262,6 +266,17 @@ export class GameEngine {
     this.last = performance.now()
   }
 
+  /** Pede os gráficos de volta ao navegador. Devolve se conseguiu. */
+  async retryContext(): Promise<boolean> {
+    const gl = this.renderer.getContext()
+    if (!gl.isContextLost()) return true
+    try { gl.getExtension('WEBGL_lose_context')?.restoreContext() } catch { /* perda real: só o navegador devolve */ }
+    for (let i = 0; i < 20 && gl.isContextLost(); i++) await new Promise(r => setTimeout(r, 100))
+    return !gl.isContextLost()
+  }
+
+  get cap() { return this.settings.battery ? 30 : this.settings.fps }
+
   get paused() { return this.pauses.size > 0 }
 
   private visibility(hidden: boolean) {
@@ -278,6 +293,7 @@ export class GameEngine {
   }
 
   applySettings(s: Settings) {
+    const saver = this.settings.battery !== s.battery
     this.settings = s
     this.audio.setVolumes(s.music, s.sfx, s.ambient)
     const sc = this.scene
@@ -286,10 +302,11 @@ export class GameEngine {
       sc.overlay.showNumbers = s.numbers
       sc.light.cycle = s.dayNight
       if (this.world && this.mode === 'jogo') this.world.dayCycle = s.dayNight
-      sc.weather.enabled = s.weather
+      sc.weather.enabled = s.weather && !s.battery
     }
     const q = s.quality === 'auto' ? this.quality : s.quality
     if (q !== this.quality) this.setQuality(q)
+    else if (saver && sc) this.resize()
   }
 
   setQuality(q: QualityId) {
@@ -321,7 +338,7 @@ export class GameEngine {
     const p = this.canvas.parentElement ?? this.canvas
     const w = Math.max(1, p.clientWidth)
     const h = Math.max(1, p.clientHeight)
-    const pr = Math.min(window.devicePixelRatio || 1, QUALITY[this.quality].pixelRatio) * this.scale
+    const pr = Math.min(window.devicePixelRatio || 1, QUALITY[this.quality].pixelRatio) * this.scale * (this.settings.battery ? 0.75 : 1)
     this.renderer.setPixelRatio(pr)
     this.renderer.setSize(w, h, false)
     this.scene?.resize(w, h, pr)
@@ -349,9 +366,14 @@ export class GameEngine {
     this.raf = requestAnimationFrame(t => this.frame(t))
     if (this.pauses.has('oculto') || this.pauses.has('contexto')) return
     const idle = this.pauses.has('pausa') || this.pauses.has('painel')
-    // economia de bateria: metade dos quadros com 30 FPS, um terço com menus abertos
-    const every = idle ? 3 : this.settings.fps30 ? 2 : 1
-    if (++this.skip % every) return
+    // limite escolhido nos ajustes; com menus abertos 20 quadros bastam
+    const cap = idle ? 20 : this.cap
+    if (cap) {
+      const gap = 1000 / cap
+      if (now < this.due - 1.5) return
+      // mantém o compasso: sem isso 45 viraria 30 numa tela de 60 Hz
+      this.due = Math.max(now, this.due + gap)
+    }
     const raw = (now - this.last) / 1000
     this.last = now
     const dt = Math.min(0.1, Math.max(0, raw))
@@ -506,11 +528,15 @@ export class GameEngine {
 
   private measure(dt: number, now: number) {
     this.frames++
+    this.times[this.timeN++ % this.times.length] = dt * 1000
     this.fpsT += dt
     if (this.fpsT < 1) return
     const d = this.diag
     d.fps = Math.round(this.frames / this.fpsT)
     d.ms = +((this.fpsT / this.frames) * 1000).toFixed(1)
+    const v = Array.from(this.times.subarray(0, Math.min(this.timeN, this.times.length))).sort((a, b) => a - b)
+    d.p50 = +(v[v.length >> 1] ?? 0).toFixed(1)
+    d.p95 = +(v[Math.floor(v.length * 0.95)] ?? 0).toFixed(1)
     this.frames = 0
     this.fpsT = 0
     const i = this.renderer.info
@@ -528,7 +554,7 @@ export class GameEngine {
 
   /** Modo Automático: primeiro reduz a resolução; se não bastar, desce um nível entre as waves. */
   private adapt(fps: number) {
-    const goal = this.settings.fps30 ? 27 : 48
+    const goal = Math.min(48, (this.cap || 60) * 0.9)
     if (fps < goal) {
       // muito abaixo da meta: vai direto à menor resolução em vez de descer aos poucos
       const far = fps < goal * 0.5
@@ -809,11 +835,14 @@ export class GameEngine {
   bossInfo() {
     const w = this.world
     if (!w) return null
-    let best = null as World['enemies'][number] | null
-    for (const e of w.enemies) if (e.boss && e.alive && (!best || e.maxHp > best.maxHp)) best = e
+    // em dupla, a barra grande é de quem está mais perto do herói
+    const all = w.enemies.filter(e => e.boss && e.alive).sort((a, b) => Math.hypot(a.x - w.hero.x, a.z - w.hero.z) - Math.hypot(b.x - w.hero.x, b.z - w.hero.z))
+    const best = all[0]
     if (!best) return null
+    const pair = all[1]
     const s = best.boss!
     return {
+      pair: pair ? { name: BOSSES[pair.def as BossId].name, k: pair.hp / pair.maxHp } : null,
       id: best.def as BossId, hp: best.hp, max: best.maxHp, phase: s.phase, marks: bossPhases(s.def).map(p => p.at), mode: s.mode,
       cast: s.cast ? s.def.abilities[s.cast.i]!.name : '', left: s.total > 0 ? Math.max(0, s.t / s.total) : 0, poise: Math.max(0, s.poise / s.poiseMax),
       mods: s.mods, veil: veiled(best), weak: channeling(s), ward: s.mode === 'livre' && s.wardT > 0, grounded: !!s.def.flying && grounded(s),

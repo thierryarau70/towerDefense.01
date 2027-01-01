@@ -6,7 +6,8 @@ const a = useAccountStore()
 const cloud = useCloudStore()
 const s = a.settings
 const Q = [['auto', 'Automática'], ['baixa', 'Baixa'], ['media', 'Média'], ['alta', 'Alta']] as const
-const T = [['autoAttack', 'Ataque automático'], ['autoSkills', 'Habilidades automáticas'], ['shake', 'Tremor de câmera'], ['numbers', 'Números de dano'], ['dayNight', 'Ciclo de dia e noite'], ['weather', 'Clima dinâmico'], ['fps30', 'Limitar a 30 FPS (economiza bateria)'], ['leftHanded', 'Controles para canhotos'], ...(g.ui.touch ? [['cleanHud', 'Tela limpa (menos botões)'], ['minimap', 'Mostrar minimapa'], ['landscape', 'Pedir a tela deitada']] as const : [])] as const
+const T = [['autoAttack', 'Ataque automático'], ['autoSkills', 'Habilidades automáticas'], ['shake', 'Tremor de câmera'], ['numbers', 'Números de dano'], ['dayNight', 'Ciclo de dia e noite'], ['weather', 'Clima dinâmico'], ['battery', 'Economia de bateria'], ['leftHanded', 'Controles para canhotos'], ...(g.ui.touch ? [['cleanHud', 'Tela limpa (menos botões)'], ['minimap', 'Mostrar minimapa'], ['landscape', 'Pedir a tela deitada']] as const : [])] as const
+const F = [[30, '30'], [45, '45'], [60, '60'], [0, 'Livre']] as const
 const J = [['fixo', 'Fixo no canto'], ['movel', 'Nasce onde eu tocar']] as const
 const file = ref<HTMLInputElement>()
 const wipe = ref(false)
@@ -55,7 +56,7 @@ async function reset() {
 <template>
   <Janela title="Configurações" @close="emit('close')">
     <div class="flex flex-col gap-4 pt-1">
-      <section class="papel p-3"><h3 class="mb-2 text-[1.08rem]">Gráficos</h3><div class="flex flex-wrap gap-3 px-1 pb-1.5"><button v-for="q in Q" :key="q[0]" class="btn btn-peq" :class="s.quality === q[0] && 'btn-ouro ligado'" :aria-pressed="s.quality === q[0]" @click="s.quality = q[0]; set()">{{ q[1] }}</button></div><p class="m-0 mt-1.5 text-[.95rem]">A opção automática ajusta a qualidade ao desempenho do aparelho.</p></section>
+      <section class="papel p-3"><h3 class="mb-2 text-[1.08rem]">Gráficos</h3><div class="flex flex-wrap gap-3 px-1 pb-1.5"><button v-for="q in Q" :key="q[0]" class="btn btn-peq" :class="s.quality === q[0] && 'btn-ouro ligado'" :aria-pressed="s.quality === q[0]" @click="s.quality = q[0]; set()">{{ q[1] }}</button></div><p class="m-0 mt-1.5 text-[.95rem]">A opção automática ajusta a qualidade ao desempenho do aparelho.</p><div class="mt-2 flex flex-wrap items-center gap-3 px-1 pb-1.5"><b class="mr-1">Quadros por segundo</b><button v-for="f in F" :key="f[0]" class="btn btn-peq" :class="s.fps === f[0] && 'btn-ouro ligado'" :aria-pressed="s.fps === f[0]" :disabled="s.battery" @click="s.fps = f[0]; set()">{{ f[1] }}</button></div><p v-if="s.battery" class="m-0 text-[.95rem]">A economia de bateria fixa em 30, reduz a resolução e desliga o clima.</p></section>
       <section class="papel p-3"><h3 class="mb-1 text-[1.08rem]">Som</h3>
         <label v-for="v in ([['music', 'Música'], ['sfx', 'Efeitos'], ['ambient', 'Ambiente']] as const)" :key="v[0]" class="flex items-center gap-3 py-1.5"><span class="w-[5rem] font-bold">{{ v[1] }}</span><input v-model.number="s[v[0]]" type="range" min="0" max="1" step="0.05" class="h-8 flex-1 touch-pan-y accent-[#8a5a1c]" @input="set()" @change="v[0] === 'sfx' && g.click()"><b class="num w-12 text-right">{{ Math.round(s[v[0]] * 100) }}%</b></label></section>
       <section class="papel p-3"><h3 class="mb-1 text-[1.08rem]">Jogo</h3><div class="grid gap-x-6 sm:grid-cols-2"><label v-for="t in T" :key="t[0]" class="flex min-h-[2.7rem] cursor-pointer items-center justify-between gap-3 border-b border-[#6b431a33] font-bold"><span>{{ t[1] }}</span><input v-model="s[t[0]]" type="checkbox" class="size-6 shrink-0 accent-[#4c7a2c]" @change="set()"></label></div>

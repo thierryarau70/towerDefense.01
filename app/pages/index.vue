@@ -28,6 +28,12 @@ onMounted(async () => {
 onBeforeUnmount(() => g.engine?.dispose())
 const close = () => { g.page = null }
 const reload = () => location.reload()
+const trying = ref(false)
+async function retry() {
+  trying.value = true
+  if (!await g.engine?.retryContext()) location.reload()
+  trying.value = false
+}
 </script>
 <template>
   <main class="fixed inset-0 overflow-hidden">
@@ -64,7 +70,7 @@ const reload = () => location.reload()
       <RotateNotice />
     </template>
 
-    <div v-if="g.lost" class="vinheta absolute inset-0 z-50 grid place-items-center"><div class="placa flex flex-col items-center gap-4 p-6 text-center"><b class="titulo text-[1.3rem]">O aparelho interrompeu os gráficos</b><p class="m-0">Sua partida foi salva. Se a imagem não voltar em alguns segundos, reabra o jogo.</p><button class="btn btn-verde" @click="reload()">Reabrir</button></div></div>
+    <div v-if="g.lost" class="vinheta absolute inset-0 z-50 grid place-items-center"><div class="placa flex flex-col items-center gap-4 p-6 text-center"><b class="titulo text-[1.3rem]">O aparelho interrompeu os gráficos</b><p class="m-0">Sua partida foi salva. Se a imagem não voltar em alguns segundos, reabra o jogo.</p><div class="flex gap-3"><button class="btn btn-verde" :disabled="trying" data-teste="tentar" @click="retry()">{{ trying ? 'Tentando...' : 'Tentar de novo' }}</button><button class="btn" @click="reload()">Reabrir</button></div></div></div>
     <DicaCaixa />
     <Diagnostico v-if="g.debug" />
   </main>

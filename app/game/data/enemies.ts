@@ -68,6 +68,8 @@ export interface BossAbility {
   weak?: boolean
   /** os invocados tomam a aparência do chefe */
   mirror?: boolean
+  /** golpe para trás: castiga quem fica nas costas */
+  back?: boolean
 }
 export interface BossPhase {
   /** fração da vida em que começa */
@@ -155,7 +157,8 @@ export const BOSSES: Record<BossId, BossDef> = {
     { kind: 'investida', name: 'Rasante', cd: 13, windup: 1.3, lock: 0.6, recover: 1.5, phase: 2, dmg: 2, length: 30, radius: 3, effect: 'fogo' },
     { kind: 'invocar', name: 'Ninhada', cd: 26, windup: 1.2, recover: 1, phase: 2, dmg: 0, count: 2, summon: 'dragao' },
     { kind: 'aneis', name: 'Coração de Brasa', cd: 18, windup: 3.2, recover: 2, phase: 3, dmg: 2.2, radius: 16, effect: 'fogo', weak: true },
-  ], phases: [{ at: 0.7, name: 'chama a ninhada', opens: 4 }, { at: 0.35, name: 'acende o coração de brasa', opens: 5 }], enter: 0.25, tip: 'Depois da Queda do Dragão ele fica no chão: é a hora do corpo a corpo. Quebrar a postura também o derruba.' }),
+    { kind: 'cone', name: 'Rabada', cd: 9, windup: 1, recover: 1.1, phase: 1, dmg: 1.6, radius: 9, angle: 1.7, stun: 0.8, effect: 'terra', back: true },
+  ], phases: [{ at: 0.7, name: 'chama a ninhada', opens: 4 }, { at: 0.35, name: 'acende o coração de brasa', opens: 5 }], enter: 0.25, tip: 'No ar, cada golpe nas asas abala mais a postura e o derruba. No chão, não fique atrás dele: a cauda varre as costas.' }),
   aetherion: b({ id: 'aetherion', name: 'Aetherion', title: 'o Imperador das Cinzas', voice: 'brado', tier: 'lenda', hp: 7200, dmg: 90, armor: 34, speed: 5, range: 4, interval: 1.2, radius: 1.5, scale: 2.5, ai: 'boss', siege: 2, xp: 900, gold: 1200, crystals: 30, color: '#e2455f', abilities: [
     { kind: 'cone', name: 'Lâmina das Cinzas', cd: 6, windup: 1, lock: 0.5, recover: 1.3, chain: 1, phase: 1, dmg: 1.6, radius: 11, angle: 1.9, effect: 'fogo' },
     { kind: 'salto', name: 'Descida do Imperador', cd: 11, windup: 1.5, lock: 0.7, recover: 1.7, phase: 1, dmg: 2.2, radius: 6, length: 22, stun: 1, effect: 'fogo' },
@@ -169,3 +172,7 @@ export const BOSSES: Record<BossId, BossDef> = {
 }
 export const MINI_BOSSES: BossId[] = ['brakk', 'corvo', 'ossario']
 export const GREAT_BOSSES: BossId[] = ['mordrak', 'galdor', 'darius', 'valthor']
+
+/** Duplas a partir da wave 160, a cada vinte waves. Cada uma foi simulada: os dois nunca preparam golpes ao mesmo tempo. */
+export const DUOS: Partial<Record<BossId, BossId>> = { mordrak: 'darius', darius: 'galdor', galdor: 'valthor', valthor: 'mordrak' }
+export const duoFor = (wave: number, boss?: BossId): BossId | undefined => (boss && wave >= 160 && wave % 20 === 0 ? DUOS[boss] : undefined)

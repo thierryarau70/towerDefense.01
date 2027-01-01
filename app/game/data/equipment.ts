@@ -27,6 +27,8 @@ export interface Item {
   mods: StatMods
   set?: SetId
   effect?: EffectKey
+  /** peça única: nome e aparência próprios */
+  unique?: 'coracao'
 }
 
 export type SetId = 'leao' | 'corvo' | 'chama' | 'aurora'

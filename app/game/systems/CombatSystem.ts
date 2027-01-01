@@ -129,10 +129,11 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
     w.stats.damage += v
     if (src.crit) w.sfx('critico', a.x, a.z)
   }
-  const foe = a.kind === 'enemy' ? (a as Unit).boss : null
+  const u0 = a as Unit
+  const foe = a.kind === 'enemy' ? u0.boss : null
   const by = a.kind === 'enemy' ? null : src.from as Unit | null | undefined
   if (by?.boss && by.alive && !src.dot) modDealt(w, by, v)
-  if (foe && a.hp > 0) hitPoise(foe, v, !!src.hero)
+  if (foe && a.hp > 0) hitPoise(foe, v * (u0.flying && !src.dot ? BALANCE.boss.wings : 1), !!src.hero)
 
   if (src.melee && src.from?.alive && a.kind !== 'enemy') {
     const thorns = a.kind === 'hero' ? w.effect('thorns') * 0.25 : a.kind === 'building' && (a as Building).type === 'barricada' ? 0.35 : 0

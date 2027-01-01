@@ -31,7 +31,10 @@ export interface Settings {
   autoSkills: boolean
   dayNight: boolean
   weather: boolean
-  fps30: boolean
+  /** quadros por segundo no máximo; 0 = livre */
+  fps: 0 | 30 | 45 | 60
+  /** menos resolução, sem partículas de clima e 30 quadros */
+  battery: boolean
   leftHanded: boolean
   hudScale: number
   /** joystick preso no canto ou nascendo onde o polegar tocar */
@@ -45,7 +48,7 @@ export interface Settings {
   news: number
 }
 export const DEFAULT_SETTINGS: Settings = {
-  quality: 'auto', music: 0.6, sfx: 0.8, ambient: 0.8, shake: true, numbers: true, autoAttack: false, autoSkills: false, dayNight: true, weather: true, fps30: false, leftHanded: false, hudScale: 1,
+  quality: 'auto', music: 0.6, sfx: 0.8, ambient: 0.8, shake: true, numbers: true, autoAttack: false, autoSkills: false, dayNight: true, weather: true, fps: 0, battery: false, leftHanded: false, hudScale: 1,
   joystick: 'fixo', cleanHud: true, minimap: true, landscape: true, news: 0,
 }
 export const newAccount = (): Account => ({
@@ -158,7 +161,8 @@ export class SaveManager {
 
   async loadSettings(): Promise<Settings> {
     const s = await this.get<Partial<Settings>>('ajustes')
-    return { ...DEFAULT_SETTINGS, ...(matchMedia?.('(pointer: coarse)').matches ? { autoAttack: true } : {}), ...(s?.data ?? {}) }
+    const old = s?.data as (Partial<Settings> & { fps30?: boolean }) | undefined
+    return { ...DEFAULT_SETTINGS, ...(matchMedia?.('(pointer: coarse)').matches ? { autoAttack: true } : {}), ...(old?.fps30 && old.fps === undefined ? { fps: 30 as const } : {}), ...(old ?? {}) }
   }
 
   async loadCloud(): Promise<CloudMeta | null> {

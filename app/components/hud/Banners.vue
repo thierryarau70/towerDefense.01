@@ -17,6 +17,7 @@ const g = useGameStore()
         <div class="animate-[surge_.6s_.4s_both] text-center">
           <div class="titulo text-[4rem] leading-none" :style="{ color: g.boss.color, textShadow: '0 .2rem 0 #000, 0 0 2rem #000, 0 0 .3rem #000' }">{{ g.boss.name }}</div>
           <div class="titulo dourado text-[1.5rem]">{{ g.boss.title }}</div>
+          <div class="mt-1 text-[.95rem] text-areia">{{ g.ui.touch ? 'Toque para pular' : 'Clique ou aperte uma tecla para pular' }}</div>
         </div>
       </div>
       <div class="absolute inset-x-0 bottom-0 -z-10 h-[24vh] bg-gradient-to-t from-black to-transparent" />
