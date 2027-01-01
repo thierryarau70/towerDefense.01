@@ -26,6 +26,8 @@ export interface Settings {
   /** vento, chuva, grilos e brasas */
   ambient: number
   shake: boolean
+  /** força do tremor, de 0 a 1 */
+  shakeK: number
   numbers: boolean
   autoAttack: boolean
   autoSkills: boolean
@@ -48,7 +50,7 @@ export interface Settings {
   news: number
 }
 export const DEFAULT_SETTINGS: Settings = {
-  quality: 'auto', music: 0.6, sfx: 0.8, ambient: 0.8, shake: true, numbers: true, autoAttack: false, autoSkills: false, dayNight: true, weather: true, fps: 0, battery: false, leftHanded: false, hudScale: 1,
+  quality: 'auto', music: 0.6, sfx: 0.8, ambient: 0.8, shake: true, shakeK: 1, numbers: true, autoAttack: false, autoSkills: false, dayNight: true, weather: true, fps: 0, battery: false, leftHanded: false, hudScale: 1,
   joystick: 'fixo', cleanHud: true, minimap: true, landscape: true, news: 0,
 }
 export const newAccount = (): Account => ({

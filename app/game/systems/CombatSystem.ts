@@ -14,6 +14,8 @@ import { pointToActor } from './CollisionSystem'
 import { dropLoot } from './LootSystem'
 import { gainXp } from './ProgressionSystem'
 import { NIGHT } from '../data/daynight'
+import { guardHit, perfectDodge } from './GuardSystem'
+import { bleed, react, steam } from './ReactionSystem'
 
 export interface DamageSource {
   type: DamageType
@@ -27,6 +29,8 @@ export interface DamageSource {
   siege?: number
   melee?: boolean
   dot?: boolean
+  /** dano de uma reação elemental: não provoca outra */
+  chain?: boolean
   /** origem do golpe, usada pela defesa frontal dos escudeiros */
   ox?: number
   oz?: number
@@ -67,7 +71,12 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
 
   if (a.kind === 'hero') {
     const h = w.hero
-    if (h.invulnT > 0) return 0
+    if (h.invulnT > 0) {
+      perfectDodge(w, src)
+      return 0
+    }
+    v *= guardHit(w, v, src)
+    if (v <= 0) return 0
     h.lastHitT = 0
     if (h.cls === 'guerreiro') {
       const n = w.hash.query(h.x, h.z, 6, FOE, tmp2)
@@ -104,6 +113,8 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
         w.sfx('escudo', u.x, u.z)
       }
     }
+    v *= react(w, u, v, src) * (u.markT > 0 ? 1.2 : 1)
+    if (!u.alive) return 0
     if (src.crit && src.hero && u.slowT > 0 && w.synergies.has('estilhaco')) v *= 1.5
   }
 
@@ -123,6 +134,19 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
   w.probe?.(a, Math.min(v, a.hp), src)
   a.hp -= v
   a.flash = 1
+  if (a.kind !== 'building' && !src.dot) {
+    // reação visual: o corpo cede para o lado oposto ao golpe; crítico segura a pose por um instante
+    const ox = src.ox ?? src.from?.x
+    const oz = src.oz ?? src.from?.z
+    if (ox !== undefined && oz !== undefined) {
+      a.hitDir = Math.atan2(a.x - ox, a.z - oz)
+      a.hitT = 0.18
+    }
+    if (src.crit || src.skill) {
+      a.stopT = 0.06
+      if (src.hero) w.hero.stopT = 0.05
+    }
+  }
   const y = a.kind === 'building' ? (a as Building).def.height * 0.6 : 2 * ((a as Unit).scale || 1)
   if (a.team === FOE || a.kind === 'hero') w.emit({ t: 'dmg', x: a.x, y, z: a.z, v, crit: !!src.crit, type: src.type, team: a.team, hero: !!src.hero })
   if (src.hero && a.team === FOE) {
@@ -350,7 +374,13 @@ export function chainLightning(w: World, from: { x: number; z: number; y: number
 export function heroHit(w: World, a: Actor, mul: number, opts: { type?: DamageType; skill?: boolean; melee?: boolean; ox?: number; oz?: number; proc?: number } = {}) {
   const h = w.hero
   const s = h.stats
-  const crit = w.rng.chance(s.crit)
+  const counter = h.counterT > 0 && !opts.skill
+  const crit = w.rng.chance(s.crit) || counter
+  if (counter) {
+    h.counterT = 0
+    mul *= BALANCE.hero.counter.mul
+    w.emit({ t: 'shake', v: 0.15 })
+  }
   let v = s.dmg * mul * (crit ? s.critDmg : 1) * (opts.skill ? s.skill : 1)
   if (h.buffT > 0 && h.cls === 'guerreiro') v *= 1.35
   const u = a as Unit
@@ -360,7 +390,10 @@ export function heroHit(w: World, a: Actor, mul: number, opts: { type?: DamageTy
   if (u.boss) v *= 1 + 0.3 * w.effect('giantslayer')
   if (a.hp > a.maxHp * 0.9) v *= 1 + 0.4 * w.effect('opener')
   const dealt = damage(w, a, v, { type: opts.type ?? 'fisico', from: h, hero: true, skill: opts.skill, crit, melee: false, ox: opts.ox ?? h.x, oz: opts.oz ?? h.z })
-  if (crit) w.emit({ t: 'shake', v: 0.06 })
+  if (crit) {
+    w.emit({ t: 'shake', v: 0.06 })
+    if ((opts.type ?? 'fisico') === 'fisico' && u.alive) bleed(u, v)
+  }
   if (s.lifesteal > 0 && dealt > 0) heal(w, h, dealt * s.lifesteal * (low > 0.5 && w.synergies.has('sangria') ? 2 : 1), false)
   const proc = opts.proc ?? 1
   if (w.effect('flame')) applyEffect(w, a, 'fogo', w.effect('flame') * proc, s.dmg)
@@ -544,6 +577,7 @@ function impact(w: World, p: Projectile, direct: Actor | null) {
     for (const a of list) {
       if (p.hero) {
         heroHit(w, a, p.dmg, { type, skill: p.skill, ox: p.sx, oz: p.sz, proc: 0.7 })
+        if (p.steam && a.alive && ((a as Unit).slowT > 0 || (a as Unit).freezeT > 0)) steam(w, a as Unit)
         if (type === 'fogo') applyEffect(w, a, 'fogo', 1.4, w.hero.stats.dmg * p.dmg)
       } else {
         damage(w, a, p.dmg, src)
@@ -613,6 +647,8 @@ export function updateZones(w: World, dt: number) {
 
 export function updateStatus(w: World, dt: number) {
   const tick = (u: Unit) => {
+    u.hitT = Math.max(0, u.hitT - dt)
+    u.stopT = Math.max(0, u.stopT - dt)
     u.flash = Math.max(0, u.flash - dt * 6)
     u.slowT -= dt
     if (u.slowT <= 0) u.slowF = 1
@@ -620,7 +656,10 @@ export function updateStatus(w: World, dt: number) {
     u.freezeT -= dt
     u.tauntT -= dt
     u.hasteT -= dt
-    if (u.burnT > 0 || u.poisonT > 0) {
+    u.reactT -= dt
+    u.markT -= dt
+    if (u.burnT > 0 || u.poisonT > 0 || u.bleedT > 0) {
+      u.bleedT -= dt
       u.burnT -= dt
       u.poisonT -= dt
       u.dotT -= dt
@@ -629,8 +668,10 @@ export function updateStatus(w: World, dt: number) {
         const isFoe = u.team === FOE
         if (u.burnT > 0) damage(w, u, u.burnDps * 0.5, { type: 'fogo', dot: true, hero: isFoe, pure: false })
         if (u.alive && u.poisonT > 0) damage(w, u, u.poisonDps * 0.5, { type: 'veneno', dot: true, pure: true, hero: isFoe })
+        if (u.alive && u.bleedT > 0) damage(w, u, u.bleedDps * (u.move > 0.3 ? 0.75 : 0.4), { type: 'fisico', dot: true, pure: true, hero: isFoe })
       }
       if (u.burnT <= 0) u.burnDps = 0
+      if (u.bleedT <= 0) u.bleedDps = 0
       if (u.poisonT <= 0) u.poisonDps = 0
     }
     if (u.ghostT > 0 && (u.ghostT -= dt) <= 0 && u.alive) {
@@ -660,6 +701,8 @@ export function updateStatus(w: World, dt: number) {
   }
   for (const u of w.enemies) if (u.alive) tick(u)
   h.flash = Math.max(0, h.flash - dt * 6)
+  h.hitT = Math.max(0, h.hitT - dt)
+  h.stopT = Math.max(0, h.stopT - dt)
 }
 
 export const troopName = (id: TroopId) => TROOPS[id].name

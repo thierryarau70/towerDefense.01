@@ -56,16 +56,18 @@ export interface SimInput {
   attack: boolean
   autoAttack: boolean
   dodge: boolean
+  /** escudo erguido (guerreiro e paladino) */
+  block: boolean
   skills: SkillSlot[]
 }
 
 export interface RunStats {
   kills: number; bosses: number; gold: number; built: number; recruited: number; cards: number; items: number; legendaryItems: number
   skills: number; camps: number; chests: number; perfectWaves: number; earlyWaves: number; damage: number; time: number; synergies: number
-  nights: number; events: number; goblins: number; repaired: number
+  nights: number; events: number; goblins: number; repaired: number; perfects: number; combos: number
 }
 
-const EMPTY_INPUT = (): SimInput => ({ mx: 0, mz: 0, aim: null, attack: false, autoAttack: false, dodge: false, skills: [] })
+const EMPTY_INPUT = (): SimInput => ({ mx: 0, mz: 0, aim: null, attack: false, autoAttack: false, dodge: false, block: false, skills: [] })
 
 /** Estado completo da partida. Não depende de Three.js nem de Vue: roda igual no navegador e nos testes. */
 export class World {
@@ -125,6 +127,8 @@ export class World {
   pendingLevels = 0
   cardChoices: UpgradeDef[] | null = null
   rerolls = 1
+  /** reações elementais que ainda cabem neste passo */
+  reactions = 0
   econT = 0
 
   equipped: Partial<Record<EquipSlot, Item>> = {}
@@ -139,7 +143,7 @@ export class World {
   army = { hp: 1, dmg: 1, armor: 0, speed: 1, regen: 0 }
   stats: RunStats = {
     kills: 0, bosses: 0, gold: 0, built: 0, recruited: 0, cards: 0, items: 0, legendaryItems: 0, skills: 0, camps: 0, chests: 0,
-    perfectWaves: 0, earlyWaves: 0, damage: 0, time: 0, synergies: 0, nights: 0, events: 0, goblins: 0, repaired: 0,
+    perfectWaves: 0, earlyWaves: 0, damage: 0, time: 0, synergies: 0, nights: 0, events: 0, goblins: 0, repaired: 0, perfects: 0, combos: 0,
   }
 
   /** ações atrasadas curtas (não são salvas) */
@@ -398,7 +402,7 @@ export class World {
         p.hit.clear()
         p.target = p.source = null
         p.pierce = p.splash = p.arc = 0
-        p.crit = p.hero = p.tower = p.skill = false
+        p.crit = p.hero = p.tower = p.skill = p.steam = false
         p.effect = null
         p.effectPower = p.siege = p.size = 1
         p.t = 0
@@ -448,6 +452,7 @@ export class World {
       this.recalc()
     }
 
+    this.reactions = BALANCE.combat.reactCap
     this.brokeT -= dt
     updateDay(this, dt)
     updateWaves(this, dt)

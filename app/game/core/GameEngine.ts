@@ -298,7 +298,7 @@ export class GameEngine {
     this.audio.setVolumes(s.music, s.sfx, s.ambient)
     const sc = this.scene
     if (sc) {
-      sc.camera.shakeScale = s.shake ? 1 : 0
+      sc.camera.shakeScale = s.shake ? s.shakeK : 0
       sc.overlay.showNumbers = s.numbers
       sc.light.cycle = s.dayNight
       if (this.world && this.mode === 'jogo') this.world.dayCycle = s.dayNight
@@ -601,6 +601,7 @@ export class GameEngine {
     w.input.mz = -x * s - y * c
     const hold = this.input.attack && !this.build
     w.input.attack = hold || this.touchAttack
+    w.input.block = this.input.block || this.touchBlock
     w.input.autoAttack = this.settings.autoAttack && !this.build
     const p = this.input.pointer
     // com ataque automático ligado, o mouse só mira enquanto o botão está pressionado
@@ -611,6 +612,7 @@ export class GameEngine {
 
   private castAim = 0
   touchAttack = false
+  touchBlock = false
 
   private autoSkill() {
     const w = this.world!

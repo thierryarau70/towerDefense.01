@@ -38,6 +38,15 @@ export class Hero extends Actor {
   summonCd = 6
   meteorCd = 5
   secondCd = 0
+  /** tempo desde o começo da última esquiva, e se ela já rendeu um contra-ataque */
+  dodgeAge = 99
+  perfectUsed = false
+  counterT = 0
+  blocking = false
+  blockAge = 0
+  /** última habilidade lançada e quanto resta para emendar outra */
+  lastSkill: string | null = null
+  comboT = 0
   novaCd = 3
   thunderCd = 3
   familiarCd = 1

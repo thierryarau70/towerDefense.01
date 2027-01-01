@@ -155,3 +155,8 @@ h1, h2, h3, .titulo { font-family: var(--font-titulo); font-weight: 900; letter-
 @keyframes brasa { 0% { transform: none; opacity: 0; } 12% { opacity: 1; } 100% { transform: translate(6vw, -106vh) scale(.2); opacity: 0; } }
 @keyframes passa { from { transform: translateX(-110%); } to { transform: translateX(460%); } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+/* par de habilidades disponível: o botão pede para ser emendado */
+.emenda { box-shadow: 0 0 0 .2rem #ffe08a, 0 0 1.3rem .2rem #ffc23cbb; animation: pulsa .7s infinite; }
+/* esquiva perfeita e aparada */
+.palavra { position: absolute; left: 50%; top: 33%; transform: translateX(-50%); font-size: 1.9rem; color: #ffe9a6; text-shadow: 0 .12rem 0 #3a2208, 0 0 1rem #000; white-space: nowrap; animation: palavra 1.1s ease-out both; }
+@keyframes palavra { 0% { opacity: 0; transform: translateX(-50%) scale(.6); } 18% { opacity: 1; transform: translateX(-50%) scale(1.1); } 60% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translateX(-50%) translateY(-1.4rem); } }

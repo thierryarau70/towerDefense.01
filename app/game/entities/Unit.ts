@@ -43,6 +43,12 @@ export class Unit extends Actor {
   poisonT = 0
   poisonDps = 0
   dotT = 0
+  bleedT = 0
+  bleedDps = 0
+  /** descanso entre reações elementais */
+  reactT = 0
+  /** marcado pelo Estandarte: sofre mais */
+  markT = 0
   tauntT = 0
   hasteT = 0
 

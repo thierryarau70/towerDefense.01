@@ -2,6 +2,8 @@ import { BALANCE } from '../data/balance'
 import { WORLD_EVENTS } from '../data/worldEvents'
 import { BOSSES } from '../data/enemies'
 import type { SkillSlot } from '../data/types'
+import { COMBOS } from '../data/combos'
+import { canBlock } from '../systems/GuardSystem'
 import { income } from '../systems/EconomySystem'
 import { skillReady } from '../systems/HeroSystem'
 import { earlyBonus, queued, remaining } from '../systems/WaveSystem'
@@ -15,13 +17,14 @@ export function buildHud(e: GameEngine) {
   const boss = e.bossInfo()
   const count: Record<string, number> = {}
   for (const s of w.soldiers) count[s.def] = (count[s.def] ?? 0) + 1
+  const mate = h.lastSkill ? COMBOS.find(c => c.pair.includes(h.lastSkill!))?.pair.find(p => p !== h.lastSkill) : null
   return {
     hero: {
       cls: h.cls, name: h.def.name, level: h.level, hp: h.hp, maxHp: h.maxHp, shield: h.shield, mana: h.mana, maxMana: h.stats.mana, energy: h.energy / BALANCE.hero.energyMax,
-      xp: h.xp, need: BALANCE.hero.xpForLevel(h.level), alive: h.alive, respawn: Math.max(0, h.respawnT), canDodge: h.energy >= BALANCE.hero.dodgeCost, danger: h.alive && h.hp < h.maxHp * 0.28,
+      xp: h.xp, need: BALANCE.hero.xpForLevel(h.level), alive: h.alive, respawn: Math.max(0, h.respawnT), block: canBlock(w), blocking: h.blocking, counter: h.counterT > 0, canDodge: h.energy >= BALANCE.hero.dodgeCost, danger: h.alive && h.hp < h.maxHp * 0.28,
     },
     skills: h.def.skills.map(s => ({
-      id: s.id, tags: s.tags, slot: s.slot as SkillSlot, name: s.name, icon: s.icon, mana: s.mana, desc: s.desc, state: skillReady(w, s.slot), cd: h.cds[s.slot], max: s.cd * (1 - h.stats.cdr), unlock: BALANCE.hero.skillUnlock[s.slot],
+      id: s.id, tags: s.tags, slot: s.slot as SkillSlot, name: s.name, icon: s.icon, mana: s.mana, desc: s.desc, state: skillReady(w, s.slot), combo: s.id === mate, pair: COMBOS.find(c => c.pair.includes(s.id))!, cd: h.cds[s.slot], max: s.cd * (1 - h.stats.cdr), unlock: BALANCE.hero.skillUnlock[s.slot],
     })),
     castle: { hp: w.castle.hp, max: w.castle.maxHp, level: w.castle.level, name: w.buildingName(w.castle) },
     wave: {

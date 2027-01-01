@@ -13,7 +13,7 @@ for (const n of [30, 60, 120]) {
   w.castle.level = 10
   w.recalc()
   for (const k of ['soldiers']) w[k].length = 0
-  const kinds = ['espadachim_ini', 'orc', 'arqueiro_ini', 'goblin', 'lanceiro_ini', 'mago_ini']
+  const kinds = ['espadachim_ini', 'orc', 'arqueiro_ini', 'barbaro', 'lanceiro_ini', 'mago_ini']
   const mine = ['espadachim', 'lanceiro', 'arqueiro', 'mago']
   for (let i = 0; i < n; i++) {
     w.addSoldier(mine[i % 4], Math.cos(i) * (14 + i % 8), Math.sin(i) * (14 + i % 8), 5)
@@ -28,7 +28,8 @@ for (const n of [30, 60, 120]) {
   w.input.autoAttack = true
   const t = []
   for (let i = 0; i < steps; i++) {
-    for (const u of [...w.soldiers, ...w.enemies]) u.hp = u.maxHp
+    for (const u of w.soldiers) u.hp = u.maxHp = 1e7
+    for (const u of w.enemies) u.hp = u.maxHp
     w.hero.hp = w.hero.maxHp
     w.castle.hp = w.castle.maxHp
     const a = performance.now()

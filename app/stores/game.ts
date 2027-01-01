@@ -50,6 +50,8 @@ export const useGameStore = defineStore('jogo', () => {
   /** incrementado quando algo do mundo muda por ação da interface */
   const rev = ref(0)
   const hurt = ref(0)
+  /** palavra curta no meio da tela: esquiva perfeita, aparada */
+  const word = shallowRef<{ id: number; text: string } | null>(null)
   const ui = reactive({ touch: false, error: '' })
   let castleHp = 0
   /** a câmera está mostrando uma cena: a interface some */
@@ -135,6 +137,7 @@ export const useGameStore = defineStore('jogo', () => {
 
   function onEvent(e: GameEvent) {
     switch (e.t) {
+      case 'word': word.value = { id: nid++, text: e.text }; break
       case 'notice': toast(e.text, e.tone, e.icon); break
       case 'wave': if (e.event === 'normal' || e.event === 'grande') announce(`Wave ${e.wave}`, e.title, e.event === 'grande' ? 'epico' : 'guerra'); break
       case 'waveclear': if (banner.value?.title.endsWith(' caiu')) break
@@ -458,7 +461,7 @@ export const useGameStore = defineStore('jogo', () => {
   }
 
   return {
-    engine, screen, page, panel, hud, cards, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, ui, cine, unlocked, buildLevel, tutorial, endTutorial, replayTutorial,
+    engine, screen, page, panel, hud, cards, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, word, ui, cine, unlocked, buildLevel, tutorial, endTutorial, replayTutorial,
     nextUnlocked, init, refresh, toast, toMenu, leave, quit, load, newsFrom, checkNews, closeNews, start, resume, abandon, openPanel, closePanel, openBuilding, applySettings, toggleAuto, toggleSpeed, pick, reroll, build, callWave, click, act, autosave,
   }
 })

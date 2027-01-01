@@ -35,6 +35,8 @@ const clean = computed(() => g.ui.touch && a.settings.cleanHud)
 
     <Notices class="absolute left-[max(.8rem,var(--sl))] top-[calc(max(.7rem,var(--st))+8rem)] portrait:top-[calc(max(.7rem,var(--st))+15rem)]" />
 
+    <Transition name="some"><div v-if="g.word" :key="g.word.id" class="palavra titulo" @animationend="g.word = null">{{ g.word.text }}</div></Transition>
+
     <!-- herói caído -->
     <div v-if="!h.hero.alive" class="absolute inset-x-0 top-[40%] text-center">
       <div class="titulo text-[2rem] text-[#ffb0a0] [text-shadow:0_.15rem_.4rem_#000]">Você tombou</div>
@@ -49,6 +51,7 @@ const clean = computed(() => g.ui.touch && a.settings.cleanHud)
       <!-- barra de combate no computador -->
       <div v-if="!g.ui.touch" class="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-end gap-3">
         <button class="selo pointer-events-auto" style="--d: 3.4rem; --k: #2f5a3a" :class="!h.hero.canDodge && 'opacity-60'" aria-label="Esquivar" v-dica="{ title: 'Esquivar', text: 'Rolamento rápido que atravessa inimigos e evita dano. Gasta energia.', art: `esquiva-${g.engine!.world!.hero.cls}`, tags: [['ghost', 'Atravessa'], ['shield', 'Sem dano']], key: 'Espaço', stats: [{ icon: 'running-ninja', v: `${BALANCE.hero.dodgeCost} de energia`, bad: !h.hero.canDodge }] }" @click="g.engine?.dodge()"><GIcon name="dodging" size="62%" /><span class="tecla">Espaço</span></button>
+        <button v-if="h.hero.block" class="selo pointer-events-auto" style="--d: 3.4rem; --k: #27488a" :class="h.hero.blocking && 'ligado'" aria-label="Bloquear com o escudo" v-dica="{ title: 'Bloquear', text: `Segure para erguer o escudo: só passa ${BALANCE.hero.guard.through * 100}% do dano que vem da frente. Erguer no instante do golpe apara tudo e libera um contra-ataque.`, rows: [['Tecla', 'Shift']] }" @pointerdown.prevent="g.engine!.touchBlock = true" @pointerup="g.engine!.touchBlock = false" @pointerleave="g.engine!.touchBlock = false"><GIcon name="shield" size="60%" /><span class="tecla">Shift</span></button>
         <SkillButton v-for="s in h.skills" :key="s.slot" :s="s" :size="s.slot === 'r' ? '4.7rem' : '4.1rem'" />
       </div>
       <ActionPad v-else :h="h" />

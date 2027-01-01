@@ -37,6 +37,10 @@ export class Actor {
   alive = true
   /** 1 → 0 depois de receber dano (brilho visual) */
   flash = 0
+  /** só para o desenho: direção e tempo da reação ao golpe, e pausa da animação no impacto */
+  hitDir = 0
+  hitT = 0
+  stopT = 0
 
   setPos(x: number, z: number) {
     this.x = this.px = x

@@ -41,6 +41,8 @@ export class Projectile {
   hero = false
   tower = false
   skill = false
+  /** emendada no gelo: faz vapor em quem estiver gelado */
+  steam = false
   effect: DamageType | null = null
   effectPower = 1
   size = 1

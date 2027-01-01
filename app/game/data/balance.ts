@@ -19,6 +19,10 @@ export const BALANCE = {
     maxLifesteal: 0.4,
     shieldFrontReduction: 0.7,
     executeThreshold: 0.12,
+    /** metros da margem em que se está molhado; segundos entre reações no mesmo inimigo; teto por passo */
+    wetBank: 7,
+    reactGap: 1.5,
+    reactCap: 5,
   },
 
   hero: {
@@ -27,6 +31,11 @@ export const BALANCE = {
     dodgeCost: 30,
     dodgeTime: 0.38,
     dodgeSpeed: 17,
+    /** instantes iniciais do rolamento em que escapar de um golpe conta como perfeito */
+    perfect: 0.24,
+    /** contra-ataque depois de esquiva perfeita ou aparada: um golpe comum certeiro e mais forte */
+    counter: { time: 2.5, mul: 2.2 },
+    guard: { arc: 1.2, through: 0.25, parry: 0.2, drain: 9, min: 12, slow: 0.45 },
     respawnBase: 8,
     respawnPerDeath: 4,
     respawnMax: 45,

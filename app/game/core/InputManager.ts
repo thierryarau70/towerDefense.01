@@ -14,6 +14,7 @@ export class InputManager {
   moveX = 0
   moveY = 0
   attack = false
+  block = false
   /** última posição do ponteiro em pixels; null quando se joga por toque */
   pointer: { x: number; y: number } | null = null
   touch = false
@@ -60,6 +61,7 @@ export class InputManager {
   reset() {
     this.keys.clear()
     this.attack = false
+    this.block = false
     this.joy.x = this.joy.y = 0
     this.orbit = null
     this.pts.clear()
@@ -185,6 +187,7 @@ export class InputManager {
     const l = Math.hypot(x, y)
     this.moveX = l > 1 ? x / l : x
     this.moveY = l > 1 ? y / l : y
+    this.block = k.has('ShiftLeft') || k.has('ShiftRight')
     this.rotate = (k.has('KeyZ') ? 1 : 0) - (k.has('KeyX') ? 1 : 0)
   }
 

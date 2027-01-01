@@ -6,6 +6,9 @@ import { ALLY, FOE, type Actor } from '../entities/Actor'
 import type { Unit } from '../entities/Unit'
 import { addZone, applyEffect, chainLightning, control, damage, explode, heal, heroHit, knock } from './CombatSystem'
 import { resolveCollision } from './CollisionSystem'
+import { updateGuard } from './GuardSystem'
+import { steam } from './ReactionSystem'
+import { COMBO_WINDOW, comboOf } from '../data/combos'
 
 export function skillReady(w: World, slot: SkillSlot): 'ok' | 'nivel' | 'recarga' | 'mana' {
   const h = w.hero
@@ -35,6 +38,8 @@ export function updateHero(w: World, dt: number) {
   h.attackAnim = Math.max(0, h.attackAnim - dt / h.attackDur)
   h.castAnim = Math.max(0, h.castAnim - dt * 2)
   h.energy = Math.min(BALANCE.hero.energyMax, h.energy + BALANCE.hero.energyRegen * dt)
+  if ((h.comboT -= dt) <= 0) h.lastSkill = null
+  updateGuard(w, dt)
   h.mana = Math.min(st.mana, h.mana + st.manaRegen * dt)
   const aura = w.effect('aura')
   const regen = st.regen + (aura ? aura * (1 + h.level * 0.1) : 0) + (w.wave.phase === 'prep' ? h.maxHp * 0.02 : 0)
@@ -63,7 +68,7 @@ export function updateHero(w: World, dt: number) {
       explode(w, h.x, h.z, 4, st.dmg * 0.8 * w.effect('dodgeblast'), 'arcano', { hero: true, dot: true })
     }
   } else {
-    const sp = st.speed * (h.chillT > 0 ? BALANCE.boss.mods.chillSpeed : 1) * (h.buffT > 0 && h.cls === 'guerreiro' ? 1.2 : 1) * (h.windup >= 0 && h.def.attack.kind === 'melee' ? 0.72 : 1)
+    const sp = st.speed * (h.chillT > 0 ? BALANCE.boss.mods.chillSpeed : 1) * (h.buffT > 0 && h.cls === 'guerreiro' ? 1.2 : 1) * (h.windup >= 0 && h.def.attack.kind === 'melee' ? 0.72 : 1) * (h.blocking ? BALANCE.hero.guard.slow : 1)
     const k = Math.min(1, dt * 14)
     h.vx += (mx * sp - h.vx) * k
     h.vz += (mz * sp - h.vz) * k
@@ -92,7 +97,7 @@ export function updateHero(w: World, dt: number) {
   if (h.windup >= 0) {
     h.windup -= dt
     if (h.windup < 0) strike(w)
-  } else if (wants && h.atkCd <= 0 && h.dashT <= 0) {
+  } else if (wants && h.atkCd <= 0 && h.dashT <= 0 && !h.blocking) {
     const gap = h.rushT > 0 ? st.interval / (1 + 0.25 * w.effect('rush')) : st.interval
     h.atkCd = gap
     h.attackDur = Math.min(0.5, gap * 0.95)
@@ -102,7 +107,7 @@ export function updateHero(w: World, dt: number) {
     h.combo++
   }
 
-  const face = h.attackAnim > 0 || inp.attack ? h.aimRot : ml > 0.1 ? angleTo(mx, mz) : null
+  const face = h.attackAnim > 0 || inp.attack || h.blocking ? h.aimRot : ml > 0.1 ? angleTo(mx, mz) : null
   if (h.dashT > 0) h.rot = angleTo(h.dvx, h.dvz)
   else if (face !== null) h.rot = lerpAngle(h.rot, face, Math.min(1, dt * 16))
 }
@@ -218,6 +223,8 @@ function dodge(w: World, mx: number, mz: number, ml: number) {
   const r = ml > 0.1 ? angleTo(mx, mz) : h.rot
   startDash(w, r, BALANCE.hero.dodgeSpeed * Math.max(1, h.stats.speed / 8), BALANCE.hero.dodgeTime, 'esquiva')
   h.invulnT = Math.max(h.invulnT, BALANCE.hero.dodgeTime + 0.05)
+  h.dodgeAge = 0
+  h.perfectUsed = false
   w.sfx('esquiva', h.x, h.z)
   w.emit({ t: 'dust', x: h.x, z: h.z, n: 6 })
 }
@@ -305,7 +312,7 @@ function strike(w: World) {
   w.sfx(h.cls === 'mago' ? 'magia' : 'flecha', h.x, h.z)
 }
 
-function shoot(w: World, rot: number, mul: number, o: { pierce?: number; size?: number; speed?: number; skill?: boolean; range?: number; kind?: 'fogo' | 'flecha' | 'arcano'; splash?: number }) {
+function shoot(w: World, rot: number, mul: number, o: { pierce?: number; size?: number; speed?: number; skill?: boolean; range?: number; kind?: 'fogo' | 'flecha' | 'arcano'; splash?: number; steam?: boolean }) {
   const h = w.hero
   const at = h.def.attack
   const p = w.freeProjectile()
@@ -315,6 +322,7 @@ function shoot(w: World, rot: number, mul: number, o: { pierce?: number; size?: 
   p.team = ALLY
   p.hero = true
   p.skill = !!o.skill
+  p.steam = !!o.steam
   p.source = h
   p.dmg = mul
   p.size = o.size ?? 1
@@ -329,6 +337,39 @@ function shoot(w: World, rot: number, mul: number, o: { pierce?: number; size?: 
   p.y = p.py = p.sy = w.map.height(h.x, h.z) + 1.4
   if (p.kind === 'fogo') p.effect = 'fogo'
   else if (p.kind === 'arcano') p.effect = 'arcano'
+}
+
+/* ------------------------------------------------------------ pares de habilidades */
+
+/** Estandarte Erguido: escudo no exército e marca em quem foi provocado. */
+function banner(w: World) {
+  const h = w.hero
+  for (const s of w.soldiers) if (s.alive) s.shield = Math.max(s.shield, s.maxHp * 0.25)
+  const l: Actor[] = []
+  w.hash.query(h.x, h.z, 14, FOE, l)
+  for (const a of l) (a as Unit).markT = 6
+}
+
+/** Cerco de Flechas: prende quem está na chuva e dispara as armadilhas já armadas ali. */
+function pin(w: World, x: number, z: number, r: number) {
+  const l: Actor[] = []
+  w.hash.query(x, z, r, FOE, l)
+  for (const a of l) control(a as Unit, 'stunT', 2)
+  for (const q of w.zones) if (q.kind === 'armadilha') explode(w, q.x, q.z, q.r, w.hero.stats.dmg * 1.2 * w.hero.stats.skill, 'fisico', { hero: true, skill: true })
+}
+
+/** Queda do Céu. */
+function sky(w: World, x: number, z: number) {
+  for (let i = 0; i < 5; i++) addZone(w, 'meteoro', x + w.rng.range(-5, 5), z + w.rng.range(-5, 5), 3.6, 0.7 + i * 0.2, 99, 1.6, 'fogo')
+}
+
+/** Aurora: cada aliado com escudo fere os inimigos ao redor. */
+function dawn(w: World, l: Actor[]) {
+  let n = 0
+  for (const a of l) {
+    if (a.shield <= 0 || ++n > 10) continue
+    explode(w, a.x, a.z, 3.4, w.hero.stats.dmg * 0.7 * w.hero.stats.skill, 'sagrado', { hero: true, skill: true })
+  }
 }
 
 /** Cura de habilidade; com Mãos Santas, deixa também um escudo. */
@@ -365,6 +406,15 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
   h.attackAnim = 1
   h.attackDur = 0.45
   w.stats.skills++
+  const combo = h.lastSkill ? comboOf(h.lastSkill, sk.id) : null
+  h.lastSkill = combo ? null : sk.id
+  h.comboT = COMBO_WINDOW
+  if (combo) {
+    w.stats.combos++
+    w.notice(`${combo.name}!`, 'epico', combo.icon)
+    w.sfx('combo', h.x, h.z)
+  }
+  const pair = combo?.id
   const rot = h.aimRot
   const max = 17
   let tx = h.x + Math.sin(rot) * 9
@@ -386,17 +436,20 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
       startDash(w, rot, 27, 0.42, 'investida')
       h.invulnT = Math.max(h.invulnT, 0.42)
       w.sfx('escudo', h.x, h.z)
+      if (pair) w.after(0.44, () => { if (h.alive) quake(w, 7, 1.6, 1.2) })
       break
     case 'provocacao':
       w.hash.query(h.x, h.z, 12, FOE, list)
       for (const a of list) (a as Unit).tauntT = 4
       h.shield = Math.max(h.shield, h.maxHp * 0.3 * st.skill)
+      if (pair) banner(w)
       w.emit({ t: 'ring', x: h.x, z: h.z, r: 12, color: 0xff7a5a })
       w.sfx('trombeta', h.x, h.z)
       break
     case 'grito':
       h.buffT = 8
       for (const s of w.soldiers) s.hasteT = 8
+      if (pair) banner(w)
       w.emit({ t: 'ring', x: h.x, z: h.z, r: 14, color: 0xffd76a })
       w.emit({ t: 'pillar', x: h.x, z: h.z, r: 2, color: 0xffb040 })
       w.sfx('trombeta', h.x, h.z)
@@ -405,7 +458,7 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
       for (let i = 0; i < 3; i++) {
         w.after(i * 0.28, () => {
           if (!h.alive) return
-          const r = 5 + i * 3
+          const r = (5 + i * 3) * (pair ? 1.4 : 1)
           w.emit({ t: 'ring', x: h.x, z: h.z, r, color: 0xc9a06a })
           w.emit({ t: 'dust', x: h.x, z: h.z, n: 24 })
           w.emit({ t: 'shake', v: 0.45 })
@@ -423,7 +476,7 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
       break
     /* arqueiro */
     case 'perfurante':
-      shoot(w, rot, 3, { pierce: 99, size: 2.4, speed: 42, skill: true, range: 24 })
+      for (const a of pair ? [-0.16, 0, 0.16] : [0]) shoot(w, rot + a, a ? 1.8 : 3, { pierce: 99, size: 2.4, speed: 42, skill: true, range: 24 })
       w.emit({ t: 'shake', v: 0.12 })
       w.sfx('flecha', h.x, h.z)
       break
@@ -433,23 +486,27 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
         const n = 3 + tr * 2
         for (let i = 0; i < n; i++) {
           const a = rot + (i - (n - 1) / 2) * Math.min(0.7, 5.6 / n)
+          // emendada na chuva, a armadilha cai onde as flechas caem
+          const rain = pair ? w.zones.find(q => q.kind === 'chuva') : undefined
+          if (rain && i === 0) pin(w, rain.x, rain.z, rain.r)
           addZone(w, 'armadilha', h.x + Math.sin(a) * 3.4, h.z + Math.cos(a) * 3.4, 3.4, 22, 0.8, 2 * (1 + 0.4 * tr), 'fisico')
         }
       }
       w.sfx('construir', h.x, h.z)
       break
     case 'leque':
-      for (let i = 0; i < 11; i++) shoot(w, rot + (i - 5) * 0.11, 0.95, { skill: true, pierce: 1 + w.effect('pierce') })
+      for (let i = 0; i < 11; i++) shoot(w, rot + (i - 5) * 0.11, 0.95, { skill: true, pierce: pair ? 99 : 1 + w.effect('pierce') })
       w.sfx('flecha', h.x, h.z)
       break
     case 'chuva':
       addZone(w, 'chuva', tx, tz, 6.5, 4, 0.33, 0.62, 'fisico')
+      if (pair) pin(w, tx, tz, 6.5)
       w.emit({ t: 'ring', x: tx, z: tz, r: 6.5, color: 0xb8e08a })
       w.sfx('flecha', h.x, h.z)
       break
     /* mago */
     case 'bola_fogo':
-      shoot(w, rot, 2.1, { kind: 'fogo', splash: 4.2, size: 2, speed: 22, skill: true, range: target ? Math.max(4, Math.hypot(tx - h.x, tz - h.z)) : 15 })
+      shoot(w, rot, 2.1, { kind: 'fogo', splash: 4.2, size: 2, speed: 22, skill: true, steam: !!pair, range: target ? Math.max(4, Math.hypot(tx - h.x, tz - h.z)) : 15 })
       w.sfx('fogo', h.x, h.z)
       break
     case 'congelar': {
@@ -461,12 +518,14 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
         heroHit(w, a, 1.1, { skill: true, type: 'gelo' })
         const u = a as Unit
         if (u.boss) applyEffect(w, a, 'gelo', 3, 1)
+        if (pair && (u.burnT > 0 || u.boss)) steam(w, u)
         control(u, 'freezeT', 2.8)
       }
       break
     }
     case 'teleporte': {
       explode(w, h.x, h.z, 3.6, st.dmg * 1.2 * st.skill, 'arcano', { hero: true, dot: true })
+      if (pair) sky(w, h.x, h.z)
       const d = Math.min(12, target ? Math.hypot(tx - h.x, tz - h.z) : 12)
       const mr = Math.hypot(w.input.mx, w.input.mz) > 0.2 && !w.input.aim ? angleTo(w.input.mx, w.input.mz) : rot
       const p = w.nav.nearestFree(h.x + Math.sin(mr) * d, h.z + Math.cos(mr) * d, 0)
@@ -482,6 +541,7 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
         const q = i === 0 ? 0 : w.rng.range(1.5, 8)
         addZone(w, 'meteoro', tx + Math.cos(a) * q, tz + Math.sin(a) * q, 3.6, 0.9 + i * 0.24, 99, 1.9, 'fogo')
       }
+      if (pair) sky(w, h.x, h.z)
       break
     /* paladino */
     case 'luz': {
@@ -494,24 +554,33 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
         knock(a, h.x, h.z, 7)
       }
       for (const a of allies(9)) mendAlly(w, a, (18 + st.dmg * 0.7) * st.skill)
+      if (pair) dawn(w, allies(12))
       break
     }
     case 'protecao':
       for (const a of allies(12)) a.shield = Math.max(a.shield, (30 + st.dmg * 1.3 + a.maxHp * 0.12) * st.skill)
       h.buffT = 6
+      if (pair) dawn(w, allies(12))
       w.emit({ t: 'ring', x: h.x, z: h.z, r: 12, color: 0x9fd0ff })
       w.sfx('escudo', h.x, h.z)
       break
     case 'cura':
-      for (const a of allies(12)) mendAlly(w, a, (40 + st.dmg * 1.2 + a.maxHp * 0.12) * st.skill)
+      for (const a of allies(12)) {
+        mendAlly(w, a, (40 + st.dmg * 1.2 + a.maxHp * 0.12) * st.skill)
+        if (pair && a.kind === 'soldier') {
+          a.hp = a.maxHp
+          a.shield = Math.max(a.shield, a.maxHp * 0.3)
+        }
+      }
       w.emit({ t: 'pillar', x: h.x, z: h.z, r: 4, color: 0xb8ffb0 })
       w.sfx('cura', h.x, h.z)
       break
     case 'ressurreicao': {
-      const back = w.fallen.splice(-4)
+      const back = w.fallen.splice(pair ? -6 : -4)
       back.forEach((f, i) => {
         const u = w.addSoldier(f.def, h.x + Math.cos(i * 1.57) * 2.5, h.z + Math.sin(i * 1.57) * 2.5, f.level)
-        u.hp = u.maxHp * 0.7
+        u.hp = u.maxHp * (pair ? 1 : 0.7)
+        if (pair) u.shield = u.maxHp * 0.3
         w.emit({ t: 'pillar', x: u.x, z: u.z, r: 1.2, color: 0xffeaa0 })
       })
       w.notice(`${back.length} soldado(s) de volta à batalha`, 'epico', 'angel-wings')

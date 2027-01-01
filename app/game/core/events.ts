@@ -27,6 +27,7 @@ export type GameEvent =
   | { t: 'dust'; x: number; z: number; n: number }
   | { t: 'spark'; x: number; y: number; z: number; type: DamageType }
   | { t: 'shake'; v: number }
+  | { t: 'word'; x: number; z: number; text: string }
   | { t: 'sfx'; id: SfxId; x?: number; z?: number }
   | { t: 'notice'; text: string; tone: 'info' | 'bom' | 'ruim' | 'epico'; icon?: string }
   | { t: 'boss'; id: BossId; x: number; z: number; unit: Unit }
