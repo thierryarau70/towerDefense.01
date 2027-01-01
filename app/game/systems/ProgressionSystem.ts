@@ -3,10 +3,12 @@ import type { BossId } from '../data/types'
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
 import type { Rarity } from '../data/types'
-import { RARITIES, type CardTag, CONFLICTS, EVO_CARDS, EVO_NEED, MASTERY, SPEC_CARDS, SYNERGIES, tagsOf, UPGRADE_MAP, UPGRADES, type UpgradeDef } from '../data/upgrades'
+import { RARITIES, RARITY_ORDER, type CardTag, CONFLICTS, EVO_CARDS, EVO_NEED, MASTERY, SPEC_CARDS, SYNERGIES, tagsOf, UPGRADE_MAP, UPGRADES, type UpgradeDef } from '../data/upgrades'
 import { specCard } from '../data/specs'
 import { heal } from './CombatSystem'
 import { ultEvolved } from './SpecSystem'
+import { ascensions } from './EvolutionSystem'
+import { ASCENSION, modsText } from '../data/evolutions'
 
 export function gainXp(w: World, v: number) {
   const h = w.hero
@@ -14,7 +16,9 @@ export function gainXp(w: World, v: number) {
   let need = BALANCE.hero.xpForLevel(h.level)
   while (h.xp >= need) {
     h.xp -= need
+    const was = ascensions(w)
     h.level++
+    if (ascensions(w) > was) w.notice(`Ascensão ${was + 1}: ${modsText(ASCENSION.mods)}`, 'epico', 'laurel-crown')
     w.pendingLevels++
     need = BALANCE.hero.xpForLevel(h.level)
     w.recalc()
@@ -166,4 +170,11 @@ export function chooseCard(w: World, id: string) {
       break
   }
   w.sfx('carta')
+}
+
+/** Carta escolhida quando o tempo acaba: sem conflito, mais rara, que feche combinação, de caminho; no empate, a primeira. */
+export function autoPick(w: World, cards: UpgradeDef[]): UpgradeDef | null {
+  const closes = (c: UpgradeDef) => SYNERGIES.some(s => s.needs.includes(c.id) && !w.synergies.has(s.id) && s.needs.every(n => n === c.id || w.cards[n]))
+  const worth = (c: UpgradeDef) => (conflictsOf(w, c.id).length ? 0 : 100) + RARITY_ORDER.indexOf(c.rarity) * 10 + (closes(c) ? 5 : 0) + (c.spec ? 2 : 0)
+  return cards.reduce<UpgradeDef | null>((a, c) => (!a || worth(c) > worth(a) ? c : a), null)
 }

@@ -64,6 +64,8 @@ export interface Settings {
   numbers: boolean
   autoAttack: boolean
   autoSkills: boolean
+  /** escolhe a carta sozinho quando o jogador demora */
+  autoCard: boolean
   dayNight: boolean
   weather: boolean
   /** quadros por segundo no máximo; 0 = livre */
@@ -115,7 +117,7 @@ export interface Settings {
   skipScenes: boolean
 }
 export const DEFAULT_SETTINGS: Settings = {
-  quality: 'auto', music: 0.6, sfx: 0.8, ambient: 0.8, voice: 0.9, captions: true, shake: true, shakeK: 1, numbers: true, autoAttack: false, autoSkills: false, dayNight: true, weather: true, fps: 0, battery: false, hideHelm: false, autoSell: 0, plans: [null, null, null], leftHanded: false, hudScale: 1,
+  quality: 'auto', music: 0.6, sfx: 0.8, ambient: 0.8, voice: 0.9, captions: true, shake: true, shakeK: 1, numbers: true, autoAttack: false, autoSkills: false, autoCard: true, dayNight: true, weather: true, fps: 0, battery: false, hideHelm: false, autoSell: 0, plans: [null, null, null], leftHanded: false, hudScale: 1,
   joystick: 'fixo', cleanHud: true, minimap: true, landscape: true, news: 0, favBuild: [],
   keys: {}, padSize: 1, padAlpha: 1, joySens: 1, padPos: {}, slowOrders: true, calm: false, palette: 'normal', plainFont: false, heroMark: true, edgeAlerts: true, menuMap: '', menuClock: 'auto', menuStill: false, skipScenes: false,
 }

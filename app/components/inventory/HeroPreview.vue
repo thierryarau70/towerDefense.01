@@ -2,7 +2,7 @@
 import type { EquipSlot, Item } from '~/game/data/equipment'
 import type { SpecId } from '~/game/data/specs'
 import type { ClassId } from '~/game/data/types'
-const p = defineProps<{ cls: ClassId; level: number; equipped: Partial<Record<EquipSlot, Item>>; spec?: SpecId | null; art: string }>()
+const p = defineProps<{ cls: ClassId; level: number; equipped: Partial<Record<EquipSlot, Item>>; spec?: SpecId | null; evos?: string[]; art: string }>()
 const a = useAccountStore()
 const box = ref<HTMLElement | null>(null)
 const cv = ref<HTMLCanvasElement | null>(null)
@@ -12,7 +12,7 @@ let pv: P | null = null
 let make: typeof import('~/game/graphics/UnitRenderer')['heroLook'] | null = null
 let ro: ResizeObserver | null = null
 let dead = false
-const redraw = () => { if (pv && make) pv.look(make(p.cls, p.level, p.equipped, p.spec ?? null, a.settings.hideHelm)) }
+const redraw = () => { if (pv && make) pv.look(make(p.cls, p.level, p.equipped, p.spec ?? null, a.settings.hideHelm, p.evos)) }
 onMounted(async () => {
   try {
     const [m, u] = await Promise.all([import('~/game/graphics/preview'), import('~/game/graphics/UnitRenderer')])
@@ -26,7 +26,7 @@ onMounted(async () => {
   } catch { /* sem WebGL sobrando, fica o retrato pintado */ }
 })
 onBeforeUnmount(() => { dead = true; ro?.disconnect(); pv?.dispose(); pv = null })
-watch(() => [p.cls, p.level, p.spec, a.settings.hideHelm, JSON.stringify(Object.values(p.equipped).map(i => [i?.uid, i?.rarity]))], redraw)
+watch(() => [p.cls, p.level, p.spec, p.evos?.join(), a.settings.hideHelm, JSON.stringify(Object.values(p.equipped).map(i => [i?.uid, i?.rarity]))], redraw)
 const zoom = (k: number) => { if (pv) pv.view.zoom = Math.max(0.9, Math.min(2.6, pv.view.zoom * k)) }
 /* um dedo gira, dois aproximam */
 const on = new Map<number, { x: number; y: number }>()

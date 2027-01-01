@@ -1,3 +1,4 @@
+import { evoHurt } from './EvolutionSystem'
 import { landDeath } from './TerritorySystem'
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
@@ -100,6 +101,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
     if (h.buffT > 0 && h.cls === 'paladino') v *= 0.8
     v *= specTakes(w) * brothers(w, h) * (1 - 0.3 * lonely(w)) * cardTakes(w, src)
     if (v <= 0) return 0
+    if (!src.dot && src.from) evoHurt(w)
     if (h.hp < h.maxHp * 0.35) v *= 1 - 0.3 * Math.min(2, w.effect('guard'))
   } else if (a.kind === 'soldier') {
     if (w.hero.alive && w.hero.cls === 'paladino') {

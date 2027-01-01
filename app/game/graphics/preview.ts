@@ -25,6 +25,8 @@ export function createPreview(canvas: HTMLCanvasElement) {
   const mat = new THREE.Matrix4()
   let batch: InstancedBatch | null = null
   let style = 0
+  /** armas altas e heróis evoluídos pedem um pouco mais de distância */
+  let far = 1
   let w = 1
   let h = 1
   let raf = 0
@@ -43,8 +45,8 @@ export function createPreview(canvas: HTMLCanvasElement) {
     batch.begin()
     batch.push(mat.makeRotationY(v.rot), 0.9, 0.25, 0, style)
     batch.end()
-    const d = 7.4 / v.zoom * Math.max(1, 0.42 / cam.aspect)
-    const y = 1.12 + (v.zoom - 1) * 0.3
+    const d = 7.4 / v.zoom * far * Math.max(1, 0.42 / cam.aspect)
+    const y = 1.12 + (far - 1) * 0.9 + (v.zoom - 1) * 0.3
     cam.position.set(0, y + 0.12 * d, d)
     cam.lookAt(0, y, 0)
     r.render(s, cam)
@@ -59,6 +61,7 @@ export function createPreview(canvas: HTMLCanvasElement) {
       batch?.dispose()
       batch = new InstancedBatch(buildUnit(m, true), mats.unit, null, 1, false, s)
       style = m.style
+      far = l.spec === 'berserker' ? 1.24 : l.evoTier ? 1.12 : 1
     },
     size(nw: number, nh: number) {
       w = Math.max(1, nw)

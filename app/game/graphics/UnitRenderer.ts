@@ -1,3 +1,4 @@
+import { EVO_MAP } from '../data/evolutions'
 import * as THREE from 'three'
 import type { World } from '../core/World'
 import { clamp, lerp, lerpAngle, smoothstep, wrapAngle } from '../core/math'
@@ -47,13 +48,13 @@ function lunge(anim: number) {
 }
 
 /** Aparência do herói a partir do nível e do equipamento. */
-export function heroLook(cls: ClassId, level: number, eq: Partial<Record<EquipSlot, Item>>, spec: SpecId | null = null, hideHelm = false): HeroLook {
+export function heroLook(cls: ClassId, level: number, eq: Partial<Record<EquipSlot, Item>>, spec: SpecId | null = null, hideHelm = false, evos: string[] = []): HeroLook {
   const tier = level >= 30 ? 4 : level >= 20 ? 3 : level >= 12 ? 2 : level >= 5 ? 1 : 0
   const rk = (s: EquipSlot) => (eq[s] ? ORDER.indexOf(eq[s]!.rarity) + 1 : 0)
   const chest = eq.peitoral
   const cape = eq.capa
   return {
-    cls, spec, tier, helmTier: rk('capacete'), shieldTier: rk('escudo'), bootsTier: rk('botas'),
+    cls, spec, ...(evos.length ? { evoTier: evos.length, evo: EVO_MAP[evos.at(-1)!]!.look } : {}), tier, helmTier: rk('capacete'), shieldTier: rk('escudo'), bootsTier: rk('botas'),
     armorColor: chest ? (chest.set ? SETS[chest.set].color : RARE_METAL[chest.rarity]) : undefined,
     capeColor: cape ? (cape.set ? SETS[cape.set].color : RARE_CAPE[cape.rarity]) : undefined,
     weaponGlow: eq.arma ? RARE_GLOW[eq.arma.rarity] : undefined, hideHelm,
@@ -282,7 +283,7 @@ export class UnitRenderer {
     if (show && (h.alive || this.heroDeath < 1.8)) {
       const f = h.alive ? 0 : Math.min(1, this.heroDeath * 2.4)
       const roll = h.dodgeT > 0 ? (1 - h.dodgeT / 0.38) * Math.PI * 2 : 0
-      const s = 1.12 + Math.min(0.12, h.level * 0.003)
+      const s = (h.formT > 0 ? 1.14 : 1) * (1 + 0.02 * w.evos.length) * (1.12 + Math.min(0.12, h.level * 0.003))
       const lift = roll ? Math.sin(roll / 2) * 0.35 : 0
       const face = lerpAngle(h.prot, h.rot, a)
       // inclina para dentro da curva e se ajeita aos poucos
@@ -305,7 +306,7 @@ export class UnitRenderer {
         M.elements[14] += Math.cos(face) * f
       }
       const dead = h.alive ? 0 : Math.min(1, f * 1.6) * (1 - 0.35 * f)
-      b.push(M, lerp(h.pwalk, h.walk, a), dead ? -dead : lerp(h.pmove, h.move, a), dead ? 0 : this.freeze(h, 0, atk).atk, bash || h.blocking ? 5 : cast ? 2 : this.heroStyle + (h.swings % 3) * 0.25, Math.max(h.flash * 0.7, h.buffT > 0 ? 0.12 : 0), h.chillT > 0 ? 0.45 : 0, h.alive ? 0 : Math.max(0, this.heroDeath - 0.8), 0)
+      b.push(M, lerp(h.pwalk, h.walk, a), dead ? -dead : lerp(h.pmove, h.move, a), dead ? 0 : this.freeze(h, 0, atk).atk, bash || h.blocking ? 5 : cast ? 2 : this.heroStyle + (h.swings % 3) * 0.25, Math.max(h.flash * 0.7, h.formT > 0 ? 0.16 : h.buffT > 0 ? 0.12 : 0), h.chillT > 0 ? 0.45 : 0, h.alive ? 0 : Math.max(0, this.heroDeath - 0.8), 0)
     }
     b.end()
   }

@@ -2,6 +2,7 @@ import type { BufferGeometry } from 'three'
 import type { BossId, ClassId, EnemyId, TroopId } from '../../data/types'
 import { MeshBuilder } from '../MeshBuilder'
 import type { GearLook } from './gear'
+import type { EvoLook } from '../../data/evolutions'
 import type { SpecId } from '../../data/specs'
 import { catapult, dragon, golem, ram, rider, wolf } from './creatures'
 import { attackStyle, humanoid, type HumanoidOpts } from './humanoid'
@@ -150,15 +151,31 @@ export interface HeroLook {
   bootsTier: number
   gear?: GearLook
   hideHelm?: boolean
+  /** evoluções escolhidas: 0 a 3 degraus, com a cara da última */
+  evoTier?: number
+  evo?: EvoLook
 }
 
 /** O modelo do herói é reconstruído quando ele sobe de patamar ou troca de equipamento. */
 export function heroModel(l: HeroLook): UnitModel {
   const m = baseHero(l)
-  const o = { ...m.opts!, ...(l.spec ? SPEC_LOOKS[l.spec](l, m.opts!) : {}), gear: l.gear }
+  const o = { ...m.opts!, ...(l.spec ? SPEC_LOOKS[l.spec](l, m.opts!) : {})} as HumanoidOpts
+  if (l.evoTier) evolveLook(l, o)
+  o.gear = l.gear
   // sem o capacete aparece o cabelo; o elmo de ossos do Necromante é o próprio rosto dele
   if (l.hideHelm && o.helm !== 'caveira') o.helm = 'nenhum'
   return hum(o)
+}
+
+/** Cada degrau cresce o corpo, as ombreiras e a arma; a lendária é dourada e brilha. */
+function evolveLook(l: HeroLook, o: HumanoidOpts) {
+  const t = l.evoTier!
+  const e = l.evo ?? {}
+  Object.assign(o, {
+    cloth: e.cloth ?? o.cloth, cloth2: e.cloth2 ?? o.cloth2, cape: l.capeColor ?? e.cape ?? o.cape, plume: e.plume ?? o.plume, fur: e.fur ?? o.fur, emblem: e.emblem ?? o.emblem, helm: e.helm ?? o.helm,
+    weaponGlow: l.weaponGlow ?? e.glow ?? o.weaponGlow, trim: t === 3 ? '#ffe08a' : t === 2 ? '#f0cf72' : o.trim,
+    bulk: (o.bulk ?? 1) * (1 + 0.03 * t), shoulders: Math.max(0.6, o.shoulders ?? 0) * (1 + 0.1 * t), weaponScale: (o.weaponScale ?? 1) * (1 + 0.05 * t),
+  })
 }
 
 /** O que cada caminho muda na silhueta. Cores de equipamento continuam valendo. */

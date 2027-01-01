@@ -7,7 +7,7 @@ const a = useAccountStore()
 const w = () => g.engine!.world!
 const tab = ref<'bolsa' | 'forja'>(g.forge ? 'forja' : 'bolsa')
 onBeforeUnmount(() => { g.forge = false })
-const st = computed(() => { void g.rev; const x = w(); return { eq: { ...x.equipped } as Partial<Record<EquipSlot, Item>>, bag: [...x.bag], lv: x.hero.level, cls: x.hero.cls, spec: x.spec } })
+const st = computed(() => { void g.rev; const x = w(); return { eq: { ...x.equipped } as Partial<Record<EquipSlot, Item>>, bag: [...x.bag], lv: x.hero.level, cls: x.hero.cls, spec: x.spec, evos: [...x.evos] } })
 const stats = computed(() => {
   void g.rev
   const h = w().hero
@@ -24,7 +24,7 @@ const settings = () => g.engine!.applySettings({ ...a.settings })
     <template #top><div class="mb-2.5 flex justify-center gap-3" role="tablist"><button v-for="t in ([['bolsa', 'Equipamento', 'knapsack'], ['forja', 'Forja', 'anvil']] as const)" :key="t[0]" class="btn btn-peq" :class="tab === t[0] && 'btn-ouro'" role="tab" :aria-selected="tab === t[0]" :data-teste="`aba-${t[0]}`" @click="tab = t[0]; g.click()"><GIcon :name="t[2]" />{{ t[1] }}</button></div></template>
     <ForgeTab v-if="tab === 'forja'" />
     <template v-else>
-      <Arsenal :equipped="st.eq" :bag="st.bag" :limit="BAG_LIMIT" :cls="st.cls" :level="st.lv" :spec="st.spec" verb="Vender" unit="ouro" :value="sellValue" :dust="dust" @helm="settings" @sell="u => g.act(() => { sellMany(w(), u) })" @melt="u => g.act(() => { dismantle(w(), u) })" @mark="mark">
+      <Arsenal :equipped="st.eq" :bag="st.bag" :limit="BAG_LIMIT" :cls="st.cls" :level="st.lv" :spec="st.spec" :evos="st.evos" verb="Vender" unit="ouro" :value="sellValue" :dust="dust" @helm="settings" @sell="u => g.act(() => { sellMany(w(), u) })" @melt="u => g.act(() => { dismantle(w(), u) })" @mark="mark">
         <template #tools><label class="mb-2.5 flex flex-wrap items-center gap-2 text-[.92rem] text-areia">Vender ao coletar<select v-model.number="auto" class="campo min-w-0 flex-1" data-teste="venda-auto"><option :value="0">Nada</option><option :value="1">Comuns</option><option :value="2">Até incomuns</option><option :value="3">Até raros</option></select></label></template>
         <template #actions="{ it, slot, to, clear }">
           <button v-if="slot" class="btn" @click="g.act(() => unequipItem(w(), slot) ? null : 'Mochila cheia')">Desequipar</button>
@@ -36,6 +36,7 @@ const settings = () => g.engine!.applySettings({ ...a.settings })
         </template>
       </Arsenal>
       <div class="cova mt-3 grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-x-5 gap-y-0.5 p-3"><div v-for="s in stats" :key="s[0]" class="flex justify-between border-b border-[#ffffff14]"><span class="text-areia">{{ s[0] }}</span><span class="num">{{ typeof s[1] === 'number' ? fmt(s[1]) : s[1] }}</span></div></div>
+      <EvoSummary v-if="st.spec" class="mt-3" :spec="st.spec" :evos="st.evos" :level="st.lv" />
     </template>
   </Janela>
 </template>

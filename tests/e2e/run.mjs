@@ -158,6 +158,20 @@ const scenarios = {
       await p.click('[data-teste=caminho-ok]')
       await until(p, w => !!w.spec, 'caminho escolhido')
     }
+    // as três evoluções pendentes vêm uma depois da outra
+    if (await world(p, w => !!w.spec)) {
+      await world(p, (w) => { w.hero.level = Math.max(60, w.hero.level); w.recalc() })
+      for (const n of [1, 2, 3]) {
+        await p.waitForSelector('[data-teste=evo-ok]:not([disabled])')
+        await p.click('[data-teste=evo-ok]')
+        await p.waitForFunction(k => window.__EB.engine.world.evos.length === k, n)
+      }
+      ok(await world(p, w => w.hero.maxHp > 0 && w.evos.length === 3), 'as evoluções não foram aplicadas')
+    }
+    // sem escolher, a carta sai sozinha em dez segundos
+    const had = await world(p, (w) => { w.pendingLevels = 1; return Object.values(w.cards).reduce((t, n) => t + n, 0) })
+    await p.waitForSelector('[data-teste=carta-tempo]')
+    await p.waitForFunction(k => Object.values(window.__EB.engine.world.cards).reduce((t, n) => t + n, 0) > k, had, { timeout: 20000 })
     // salvar, sair, recarregar e continuar
     await p.keyboard.press('p')
     const before = await world(p, w => ({ n: w.wave.n, l: w.hero.level, b: w.buildings.length, c: Object.keys(w.cards).length }))

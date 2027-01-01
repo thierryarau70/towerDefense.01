@@ -3,6 +3,7 @@ import { WORLD_EVENTS } from '../data/worldEvents'
 import { BOSSES } from '../data/enemies'
 import type { SkillSlot } from '../data/types'
 import { COMBOS } from '../data/combos'
+import { EVO_MAP } from '../data/evolutions'
 import { SPECS, SPEC_ULT_LEVEL } from '../data/specs'
 import { ultEvolved } from '../systems/SpecSystem'
 import { BOONS, eraAt, eraName, RULES } from '../data/eras'
@@ -46,7 +47,7 @@ export function buildHud(e: GameEngine) {
   const mate = h.lastSkill ? COMBOS.find(c => c.pair.includes(h.lastSkill!))?.pair.find(p => p !== h.lastSkill) : null
   return {
     hero: {
-      cls: h.cls, spec: w.spec, name: w.spec ? SPECS[w.spec].name : h.def.name, level: h.level, hp: h.hp, maxHp: h.maxHp, shield: h.shield, mana: h.mana, maxMana: h.stats.mana, energy: h.energy / BALANCE.hero.energyMax,
+      cls: h.cls, spec: w.spec, name: w.evos.length ? EVO_MAP[w.evos.at(-1)!]!.name : w.spec ? SPECS[w.spec].name : h.def.name, evo: w.evos.length, form: h.formT, level: h.level, hp: h.hp, maxHp: h.maxHp, shield: h.shield, mana: h.mana, maxMana: h.stats.mana, energy: h.energy / BALANCE.hero.energyMax,
       xp: h.xp, need: BALANCE.hero.xpForLevel(h.level), alive: h.alive, respawn: Math.max(0, h.respawnT), block: canBlock(w), blocking: h.blocking, counter: h.counterT > 0, canDodge: h.energy >= BALANCE.hero.dodgeCost, danger: h.alive && h.hp < h.maxHp * 0.28,
     },
     skills: h.def.skills.map(s => ({

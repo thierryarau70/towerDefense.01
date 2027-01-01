@@ -678,8 +678,13 @@ export function weapon(b: MeshBuilder, o: HumanoidOpts, x: number, y: number, _s
       const h = o.weapon === 'machadao' ? 1.45 : 1
       b.cyl(0.028, 0.032, L, 6, { c: '#5b3a20', p: [0, L * 0.32, 0] })
       const pts: [number, number][] = [[0.02, -0.05], [0.2, -0.2], [0.27, -0.05], [0.28, 0.08], [0.2, 0.22], [0.02, 0.07]]
-      b.plate(pts.map(p => [p[0] * h, p[1] * h]), 0.04, { c: blade, glow: gl, metal: 0.95, p: [0, L * 0.74, 0], r: [0, -Math.PI / 2, 0] }, 0.01)
-      if (o.weapon === 'machadao') b.plate(pts.map(p => [p[0] * h, p[1] * h]), 0.04, { c: blade, glow: gl, metal: 0.95, p: [0, L * 0.74, 0], r: [0, Math.PI / 2, 0] }, 0.01)
+      // com brilho, o corpo continua de aço e só o fio acende
+      const edge: [number, number][] = [[0.2, -0.2], [0.27, -0.05], [0.28, 0.08], [0.2, 0.22], [0.225, 0.07], [0.215, -0.05]]
+      for (const side of o.weapon === 'machadao' ? [-1, 1] : [-1]) {
+        const at = { p: [0, L * 0.74, 0] as V3, r: [0, (side * Math.PI) / 2, 0] as V3 }
+        b.plate(pts.map(p => [p[0] * h, p[1] * h]), 0.04, { c: g ? '#aeb6c2' : blade, metal: 0.95, ...at }, 0.01)
+        if (g) b.plate(edge.map(p => [p[0] * h * 1.02, p[1] * h * 1.02]), 0.05, { c: g, glow: 2, ...at })
+      }
       b.box(0.08, 0.16, 0.08, { c: '#7d7468', metal: 0.8, p: [0, L * 0.75, 0] })
       break
     }

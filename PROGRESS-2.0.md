@@ -220,7 +220,8 @@ Encontrado e corrigido:
 - **Sair da janela:** no computador a partida segue, mesmo com a página escondida (`docs/INTERFACE.md`).
 - **Partida travada no nível alto:** carta Maestria quando todas estão no máximo. Em produção (`af9dc8f`).
 - **Novidade 18, em produção (`f3a4334`):** traçado de mapa por partida e cenário a cada dez waves (`docs/MUNDO.md`), barras de vida, traços, música e espólio de chefe (`docs/CHEFES.md`), horda à altura do equipamento (`docs/BALANCEAMENTO.md`), 28 cartas e 10 combinações, árvore de habilidades com 131 nós em dez galhos (`legacy.ts`, `utils/arvore.ts`, `LegacyPage.vue`) e herói em 3D na página Heróis.
-- **Próximo comando:** `node tests/e2e/run.mjs`. **Próximo teste humano:** wave 50 em diante com equipamento forte.
+- **Novidade 19, na branch, sem publicar:** evoluções de classe nos níveis 24, 40 e 60 e ascensão do 100 em diante, carta automática após 10 s, Lâminas Orbitais e Orbe Familiar desenhados (`docs/HEROIS.md`).
+- **Próximo comando:** `node tests/e2e/run.mjs`. **Próximo teste humano:** wave 50 em diante com equipamento forte, escolhendo as três evoluções; conferir se a forma lendária deixa chefe fácil demais.
 - **Vozes pelo HeyGen:** as 106 falas refeitas em português do Brasil pela API, uma voz por personagem (`docs/FALAS.md`).
 
 ## Pendências que dependem de alguém

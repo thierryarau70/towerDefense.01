@@ -2,6 +2,17 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 19, title: 'De três para dezoito classes', items: [
+      ['laurel-crown', 'Mais três evoluções na partida', 'Depois do caminho, o herói evolui de novo nos níveis 24, 40 e 60: classe avançada, classe mestre e classe lendária. São 60 classes novas, 15 para cada herói.'],
+      ['magic-swirl', 'Cada classe joga diferente', 'Explosões ao eliminar, lobos e esqueletos que aparecem na luta, chão em chamas, escudos para a tropa. O herói também muda de roupa, arma e tamanho.'],
+      ['evil-hand', 'Forma lendária', 'A classe lendária transforma o herói por 10 segundos depois da suprema, com mais dano e um poder que se repete.'],
+      ['rank-3', 'Ascensão sem fim', 'Com a classe lendária, a partir do nível 100 o herói ganha 6% de dano e 6% de vida a cada 50 níveis.'],
+      ['save', 'Vale na partida em andamento', 'Quem já passou dos níveis escolhe as evoluções pendentes, uma por vez, ao continuar a partida.'],
+      ['card-random', 'A carta sai sozinha em 10 segundos', 'Se você não escolher, o jogo pega a melhor das três e a batalha continua. Dá para desligar na própria tela das cartas ou em Configurações.'],
+      ['spinning-blades', 'Lâminas e orbe aparecem', 'As Lâminas Orbitais e o Orbe Familiar causavam dano, mas não eram desenhados. Agora giram em volta do herói.'],
+    ],
+  },
+  {
     id: 18, title: 'Terra nova, chefes de verdade', items: [
       ['forest', 'Um mapa diferente a cada partida', 'Cada partida nova sorteia rios, pontes, estradas, lagos, morros, mata e a posição dos locais. Às vezes são dois rios, ou um que abraça o castelo. A partida em andamento e a campanha mantêm o mapa que tinham.'],
       ['falling-leaf', 'O cenário muda no caminho', 'A cada dez waves a terra ao redor vira outra: outono, cerejeiras, deserto, pântano, gelo, vulcão e mais. Só a aparência muda.'],

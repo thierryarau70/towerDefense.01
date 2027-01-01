@@ -7,7 +7,8 @@ import { GameEngine, type Diagnostics } from '~/game/core/GameEngine'
 import type { MenuLook } from '~/game/core/MenuScene'
 import { buildHud, type Hud } from '~/game/core/hud'
 import { deserialize } from '~/game/core/Serializer'
-import type { SpecId } from '~/game/data/specs'
+import { SPECS, type SpecId } from '~/game/data/specs'
+import { evolve } from '~/game/systems/EvolutionSystem'
 import { chooseSpec, postponeSpec } from '~/game/systems/SpecSystem'
 import type { GameEvent } from '~/game/core/events'
 import type { KeyAction } from '~/game/core/InputManager'
@@ -387,7 +388,7 @@ export const useGameStore = defineStore('jogo', () => {
       map: MAPS[map] ? map : 'esmeralda', clock: account.settings.menuClock,
       // quem nunca jogou vê o que pode construir
       castle: a.stats.castleMax || 5,
-      hero: { cls, level: r?.level ?? a.ranking.find(q => q.cls === cls)?.level ?? 1, spec: r?.spec ?? null, gear: toRaw(r?.gear ?? a.loadout) },
+      hero: { cls, level: r?.level ?? a.ranking.find(q => q.cls === cls)?.level ?? 1, spec: r?.spec ?? null, evos: [...(r?.evos ?? [])], gear: toRaw(r?.gear ?? a.loadout) },
     }
   }
   /** Remonta a cena do menu, com um véu por cima enquanto os modelos são criados. */
@@ -593,9 +594,11 @@ export const useGameStore = defineStore('jogo', () => {
     refresh()
   }
 
-  function pickSpec(id: SpecId | null) {
+  /** Caminho ou evolução; nulo decide depois. */
+  function pickSpec(id: string | null) {
     const e = engine.value!
-    if (id) chooseSpec(e.world!, id)
+    if (id && id in SPECS) chooseSpec(e.world!, id as SpecId)
+    else if (id) evolve(e.world!, id)
     else postponeSpec(e.world!)
     e.scene?.refreshHero()
     path.value = false

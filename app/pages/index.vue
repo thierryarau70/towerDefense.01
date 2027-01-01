@@ -66,7 +66,7 @@ async function retry() {
           <PauseMenu v-if="g.panel === 'pausa'" /><BuildPanel v-else-if="g.panel === 'construir'" /><ArmyPanel v-else-if="g.panel === 'exercito'" /><InventoryPanel v-else-if="g.panel === 'inventario'" /><BuildingPanel v-else-if="g.panel === 'construcao'" /><SettingsPage v-else-if="g.panel === 'ajustes'" @close="g.closePanel()" /><AchievementsPage v-else-if="g.panel === 'conquistas'" /><CardsPage v-else-if="g.panel === 'cartas'" /><FortressPanel v-else-if="g.panel === 'fortaleza'" /><MapPanel v-else-if="g.panel === 'mapa'" /><HelpPage v-else-if="g.panel === 'ajuda'" @close="g.closePanel()" />
         </div>
       </Transition>
-      <CardsModal v-if="g.cards" /><SpecModal v-else-if="g.path" />
+      <CardsModal v-if="g.cards" /><template v-else-if="g.path"><EvoModal v-if="g.engine?.world?.spec" :key="g.engine.world.evos.length" /><SpecModal v-else /></template>
       <GameOver v-if="g.result" />
       <AchievementToast />
       <RotateNotice />

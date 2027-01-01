@@ -14,7 +14,7 @@ O jogador é um herói que defende um castelo de hordas sem fim. Cada partida é
 
 | Conteúdo | Quantidade | Onde | Documento |
 | --- | --- | --- | --- |
-| Heróis e caminhos | 4 e 12 | `heroes.ts`, `specs.ts` | `HEROIS.md` |
+| Heróis, caminhos e evoluções | 4, 12 e 60 | `heroes.ts`, `specs.ts`, `evolutions.ts` | `HEROIS.md` |
 | Cartas: comuns, evoluções, de caminho, combinações | 113, 12, 36 e 31 | `upgrades.ts` | `HEROIS.md` |
 | Equipamento: espaços, conjuntos, runas | 10, 4 e 9 | `equipment.ts`, `runes.ts` | `HEROIS.md` |
 | Tropas, patentes, traços | 12, 6 e 8 | `troops.ts`, `army.ts` | `EXERCITO.md` |

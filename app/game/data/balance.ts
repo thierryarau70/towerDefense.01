@@ -5,6 +5,8 @@ import type { ClassId } from './types'
  * Valores específicos de cada tropa/inimigo/construção estão nos respectivos arquivos de dados.
  */
 export const BALANCE = {
+  /** segundos até a carta sair sozinha, com a opção ligada */
+  autoCard: 10,
   tick: 1 / 30,
 
   /** `marchFrom`/`march`: longe do castelo a horda corre, para o vale grande não alongar a espera */

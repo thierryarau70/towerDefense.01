@@ -19,7 +19,7 @@ import { SQUADS, squadCount } from '../systems/SquadSystem'
 import { COMMANDS, FORMATIONS, setCommand, setFormation, type FormationId } from '../systems/FormationSystem'
 import { skillReady } from '../systems/HeroSystem'
 import { openCards } from '../systems/ProgressionSystem'
-import { specAvailable } from '../systems/SpecSystem'
+import { choiceReady } from '../systems/SpecSystem'
 import { poiOptions, usePoi } from '../systems/PoiSystem'
 import { startWave } from '../systems/WaveSystem'
 import { PALETTES } from '../data/controls'
@@ -435,7 +435,7 @@ export class GameEngine {
             openCards(this.world)
             if (this.world.cardChoices) this.pause('cartas')
             this.hooks.hud()
-          } else if (!this.world.cardChoices && !this.world.hold && !this.scene.camera.inCinematic && specAvailable(this.world)) {
+          } else if (!this.world.cardChoices && !this.world.hold && !this.scene.camera.inCinematic && choiceReady(this.world)) {
             this.pause('caminho')
             this.hooks.hud()
           } else if (!this.intro && !this.scene.camera.inCinematic && this.scene.def.id !== biomeOf(this.world)) this.hooks.biome(biomeOf(this.world))

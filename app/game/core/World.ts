@@ -4,6 +4,8 @@ import type { EquipSlot, Item } from '../data/equipment'
 import { SETS, type SetId } from '../data/equipment'
 import { LEGACY, legacyWorks } from '../data/legacy'
 import { SPECS, type SpecId } from '../data/specs'
+import { ASCENSION, EVO_MAP } from '../data/evolutions'
+import { ascensions } from '../systems/EvolutionSystem'
 import type { RuneId } from '../data/runes'
 import { eachGear } from '../systems/ForgeSystem'
 import { landOf } from '../data/biomes'
@@ -197,6 +199,8 @@ export class World {
   /** caminho escolhido e nível em que a oferta volta, se foi adiada */
   spec: SpecId | null = null
   specWait = 0
+  /** evoluções do caminho, na ordem: avançada, mestre e lendária */
+  evos: string[] = []
   /** segundos em que nenhum aliado perto do Protetor pode cair */
   sanctT = 0
   rerolls = 1
@@ -428,6 +432,11 @@ export class World {
       const d = SPECS[this.spec]
       add(d.mods)
       add(d.gear.mods, this.setCounts[d.gear.set] ?? 0)
+      for (const id of this.evos) {
+        add(EVO_MAP[id]!.mods)
+        eff(EVO_MAP[id]!.effect)
+      }
+      add(ASCENSION.mods, ascensions(this))
     }
     const forge = this.bestLevel('ferreiro')
     add({ armyDmgPct: forge * 6, armyArmor: forge * 2 })

@@ -25,7 +25,7 @@ export const useAccountStore = defineStore('conta', {
     settings: { ...DEFAULT_SETTINGS } as Settings,
     loaded: false,
     /** resumo da partida salva, para o botão Continuar */
-    run: null as null | { wave: number; cls: ClassId; level: number; map: string; at: number; mode: ModeId; diff: DiffId; spec: SpecId | null; gear: RunSnapshot['equipped'] },
+    run: null as null | { wave: number; cls: ClassId; level: number; map: string; at: number; mode: ModeId; diff: DiffId; spec: SpecId | null; evos: string[]; gear: RunSnapshot['equipped'] },
     storage: 'ok' as 'ok' | 'cota' | 'indisponivel',
     lastSave: 0,
   }),
@@ -44,7 +44,7 @@ export const useAccountStore = defineStore('conta', {
       this.loaded = true
     },
     setRun(r: RunSnapshot | null) {
-      this.run = r ? { wave: r.wave.n, cls: r.opts.cls, level: r.hero.level, map: r.opts.map, at: r.savedAt, mode: r.opts.mode ?? 'sobrevivencia', spec: r.spec ?? null, gear: r.equipped, diff: r.opts.diff ?? 'veterano' } : null
+      this.run = r ? { wave: r.wave.n, cls: r.opts.cls, level: r.hero.level, map: r.opts.map, at: r.savedAt, mode: r.opts.mode ?? 'sobrevivencia', spec: r.spec ?? null, evos: r.evos ?? [], gear: r.equipped, diff: r.opts.diff ?? 'veterano' } : null
     },
     save() {
       return saver.saveAccount(toRaw(this.account))

@@ -241,6 +241,25 @@ export function poiGeo(kind: PoiKind, ally = false): BufferGeometry {
   return b.build()
 }
 
+/** Lâmina das Lâminas Orbitais, deitada e apontada para +Z, no sentido em que gira. */
+export function orbitBladeGeo(): BufferGeometry {
+  const b = new MeshBuilder(true)
+  b.push([0, 0, 0], [Math.PI / 2, 0, 0])
+  b.blade([[-0.45, 0.13], [0.1, 0.17], [0.6, 0.12], [0.98, 0]], 0.06, { c: '#eaf2fb', metal: 0.75, glow: 0.7 })
+  b.pop()
+  b.box(0.5, 0.09, 0.1, { c: '#f0c86a', metal: 0.8, glow: 0.5, p: [0, 0, -0.48] })
+  b.cyl(0.05, 0.05, 0.4, 6, { c: '#4a2c1a', p: [0, 0, -0.7], r: [Math.PI / 2, 0, 0] })
+  b.ball(0.09, { c: '#f0c86a', metal: 0.8, glow: 0.5, p: [0, 0, -0.92] })
+  return b.build()
+}
+/** O Orbe Familiar: cristal de luz com um aro. */
+export function orbGeo(): BufferGeometry {
+  const b = new MeshBuilder(true)
+  b.ball(0.2, { c: '#e6d0ff', glow: 2.4 })
+  b.torus(0.34, 0.035, 14, { c: '#f0c86a', metal: 0.7, glow: 0.8, r: [1.1, 0, 0.4] })
+  return b.build()
+}
+
 export function projectileGeo(kind: ProjectileKind): BufferGeometry {
   // modelos apontam para +Z
   const b = new MeshBuilder(true)

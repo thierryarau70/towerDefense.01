@@ -4,7 +4,7 @@ import type { ClassId } from '~/game/data/types'
 import { RARITY_ORDER } from '~/game/data/upgrades'
 import { SETS, type SetId, type SlotKind } from '~/game/data/equipment'
 import type { SpecId } from '~/game/data/specs'
-const p = defineProps<{ equipped: Partial<Record<EquipSlot, Item>>; bag: Item[]; limit: number; cls: ClassId; level: number; spec?: SpecId | null; verb: string; unit: string; value: (it: Item) => number; dust?: (uids: string[]) => number }>()
+const p = defineProps<{ equipped: Partial<Record<EquipSlot, Item>>; bag: Item[]; limit: number; cls: ClassId; level: number; spec?: SpecId | null; evos?: string[]; verb: string; unit: string; value: (it: Item) => number; dust?: (uids: string[]) => number }>()
 const emit = defineEmits<{ sell: [uids: string[]]; melt: [uids: string[]]; mark: [it: Item, k: 'fav' | 'lock']; helm: [] }>()
 defineSlots<{ tools(): unknown; actions(p: { it: Item; slot: EquipSlot | null; to: EquipSlot | null; clear: () => void }): unknown; hint(): unknown }>()
 const sel = ref<string | null>(null)
@@ -50,7 +50,7 @@ const R = EQUIP_SLOTS.slice(5)
   <div class="grid gap-3 md:grid-cols-[19rem_1fr_17rem] landscape:grid-cols-[17rem_1fr_16rem] landscape:xl:grid-cols-[23rem_1fr_16rem]">
     <div class="cova flex gap-2 self-start p-2.5">
       <div class="flex w-[3.7rem] flex-col gap-2.5"><ItemTile v-for="s in L" :key="s.id" :it="equipped[s.id]" :empty="s.icon" :label="s.name" :on="!!equipped[s.id] && sel === equipped[s.id]!.uid" @click="sel = equipped[s.id]?.uid ?? null" /></div>
-      <HeroPreview :cls="cls" :level="level" :spec="spec" :equipped="equipped" :art="`/img/retratos/heroi-${cls}-${level >= 30 ? 4 : level >= 12 ? 2 : 0}.webp`" @helm="emit('helm')" />
+      <HeroPreview :cls="cls" :level="level" :spec="spec" :evos="evos" :equipped="equipped" :art="`/img/retratos/heroi-${cls}-${level >= 30 ? 4 : level >= 12 ? 2 : 0}.webp`" @helm="emit('helm')" />
       <div class="flex w-[3.7rem] flex-col gap-2.5"><ItemTile v-for="s in R" :key="s.id" :it="equipped[s.id]" :empty="s.icon" :label="s.name" :on="!!equipped[s.id] && sel === equipped[s.id]!.uid" @click="sel = equipped[s.id]?.uid ?? null" /></div>
     </div>
     <div class="cova p-2.5">

@@ -12,6 +12,7 @@ import type { WavePlan } from '../data/waves'
 import { World, type WorldOptions } from './World'
 import { BALANCE } from '../data/balance'
 import { SPECS } from '../data/specs'
+import { EVO_MAP } from '../data/evolutions'
 import { FORTS, REPAIR } from '../data/fortress'
 import { BUILDINGS } from '../data/buildings'
 import type { SoldierData } from '../data/army'
@@ -78,6 +79,7 @@ export interface RunSnapshot {
   squads?: World['squads']
   spec?: World['spec']
   specWait?: number
+  evos?: string[]
   runes?: World['runes']
   autoSell?: number
   mats?: World['mats']
@@ -200,7 +202,7 @@ export function serialize(w: World): RunSnapshot {
     command: w.command, formation: w.formation, rally: { ...w.rally }, stats: { ...w.stats },
     ring: 2, grid: GRID, event: w.event ? { ...w.event } : null, eventT: w.eventT, lastEvent: w.lastEvent, builders: w.builders.length, autoRepair: w.autoRepair, earned: [...w.earned],
     downed: copy(w.downed), ward: copy(w.ward), fallen: copy(w.fallen), memorial: copy(w.memorial), nextSid: w.nextSid, morale: r2(w.morale), fury: { ...w.fury, low: r2(w.fury.low), castle: r2(w.fury.castle) }, squads: copy(w.squads),
-    spec: w.spec, specWait: w.specWait, land: copy(w.land), era: copy(w.era),
+    spec: w.spec, specWait: w.specWait, ...(w.evos.length ? { evos: [...w.evos] } : {}), land: copy(w.land), era: copy(w.era),
     fort: w.fort, queue: copy(w.queue), auto: { ...w.auto }, repairFirst: w.repairFirst,
     ...(w.goals.length ? { goals: Array.from(w.goals, g => !!g) } : {}), ...(w.sealed ? { sealed: w.sealed } : {}), slain: { ...w.slain }, report: packReport(w.report),
     runes: { ...w.runes }, autoSell: w.autoSell, mats: { ...w.mats }, uniques: [...w.uniques],
@@ -235,6 +237,8 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   w.earned = s.earned ?? []
   w.spec = s.spec && SPECS[s.spec] ? s.spec : null
   w.specWait = s.specWait ?? 0
+  // só a sequência válida deste caminho
+  for (const id of s.evos ?? []) if (EVO_MAP[id]?.spec === w.spec && EVO_MAP[id]!.tier === w.evos.length + 1) w.evos.push(id)
   w.goals = [...(s.goals ?? [])]
   w.sealed = s.sealed ?? 0
   w.slain = { ...s.slain }

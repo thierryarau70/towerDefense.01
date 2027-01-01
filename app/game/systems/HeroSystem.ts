@@ -10,6 +10,7 @@ import { resolveCollision } from './CollisionSystem'
 import { updateGuard } from './GuardSystem'
 import { reviveFallen, unpackSoldier } from './VeteranSystem'
 import { cardSkill, cardSwing, cardTick } from './CardSystem'
+import { hasForm } from './EvolutionSystem'
 import { arrowKind, freezeReach, frenzy, meteors, reviveAnyway, reviveCount, specHaste, specSkill, specSkillMul, specTick } from './SpecSystem'
 import { steam } from './ReactionSystem'
 import { COMBO_WINDOW, comboOf } from '../data/combos'
@@ -404,7 +405,7 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
     return
   }
   const st = h.stats
-  if (sk.id === 'ressurreicao' && !w.fallen.length && !w.downed.length && !reviveAnyway(w)) {
+  if (sk.id === 'ressurreicao' && !w.fallen.length && !w.downed.length && !reviveAnyway(w) && !hasForm(w)) {
     w.notice('Nenhum soldado tombou recentemente', 'info', 'angel-wings')
     return
   }

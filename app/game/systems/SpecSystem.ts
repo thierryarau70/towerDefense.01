@@ -6,11 +6,15 @@ import type { Unit } from '../entities/Unit'
 import { addZone, applyEffect, chainLightning, explode, heal, knock } from './CombatSystem'
 import { bleed, undead } from './ReactionSystem'
 import { addMorale } from './VeteranSystem'
+import { evoAvailable, evoKill, evoRank, evoSkill, evoTick, formArmy, formDeals, formHaste, formTakes } from './EvolutionSystem'
 
-/* Regras das doze especializações. `n(w, 0..2)` é quantas cartas da passiva, da habilidade e da suprema o jogador tem. */
-const n = (w: World, i: 0 | 1 | 2) => (w.spec ? w.cards[specCard(w.spec, i)] ?? 0 : 0)
+/* Regras das doze especializações. `n(w, 0..2)` é quantas cartas da passiva, da habilidade e da suprema o jogador tem, somadas ao que as evoluções valem. */
+export const pathRank = (w: World, i: 0 | 1 | 2) => (w.spec ? (w.cards[specCard(w.spec, i)] ?? 0) + evoRank(w, i) : 0)
+const n = pathRank
 const is = (w: World, id: SpecId) => w.spec === id
 export const specAvailable = (w: World) => !w.spec && w.hero.level >= Math.max(SPEC_LEVEL, w.specWait)
+/** Há uma escolha de caminho ou de evolução esperando. */
+export const choiceReady = (w: World) => specAvailable(w) || evoAvailable(w)
 export const ultEvolved = (w: World) => !!w.spec && w.hero.level >= SPEC_ULT_LEVEL
 const ult = (w: World, id: SpecId) => is(w, id) && ultEvolved(w)
 
@@ -63,6 +67,7 @@ export function specTick(w: World, dt: number) {
   w.sanctT = Math.max(0, w.sanctT - dt)
   pack(w, dt)
   if (!w.spec) return
+  evoTick(w, dt)
   h.aimT = h.move < 0.12 && h.dashT <= 0 ? h.aimT + dt : 0
   if ((h.specCd -= dt) > 0) return
   if (is(w, 'sacerdote')) {
@@ -79,7 +84,8 @@ export function specTick(w: World, dt: number) {
 /* ------------------------------------------------------------ dano */
 
 /** Multiplicador do dano do herói contra este alvo. */
-export function specDeals(w: World, u: Unit, skill: boolean) {
+export const specDeals = (w: World, u: Unit, skill: boolean) => pathDeals(w, u, skill) * formDeals(w)
+function pathDeals(w: World, u: Unit, skill: boolean) {
   const h = w.hero
   switch (w.spec) {
     case 'berserker': return 1 + (0.6 + 0.15 * n(w, 0)) * (1 - h.hp / h.maxHp)
@@ -89,7 +95,7 @@ export function specDeals(w: World, u: Unit, skill: boolean) {
   }
   return 1
 }
-export const specHaste = (w: World) => (is(w, 'berserker') ? 1 + 0.3 * (1 - w.hero.hp / w.hero.maxHp) : 1)
+export const specHaste = (w: World) => (is(w, 'berserker') ? 1 + 0.3 * (1 - w.hero.hp / w.hero.maxHp) : 1) * formHaste(w)
 export const frenzy = (w: World) => is(w, 'berserker') && w.hero.specT > 0
 
 /** Depois de um acerto do herói. */
@@ -104,6 +110,7 @@ export function specHit(w: World, u: Unit, type: DamageType, skill: boolean) {
 /** Inimigo eliminado pelo herói. */
 export function specKill(w: World, u: Unit, skill: boolean, chained: boolean) {
   const h = w.hero
+  evoKill(w, u, chained)
   if (is(w, 'berserker') && skill && h.dashT > 0 && h.dashKind === 'investida') h.cds.q = 0
   if (is(w, 'piromante') && u.burnT > 0 && !chained) {
     const { x, z } = u
@@ -114,15 +121,17 @@ export function specKill(w: World, u: Unit, skill: boolean, chained: boolean) {
 
 /** Dano que chega ao herói. */
 export function specTakes(w: World) {
-  if (!is(w, 'protetor')) return 1
-  return 1 - Math.min(0.24, 0.03 * w.soldiers.reduce((t, s) => t + (s.alive && Math.hypot(s.x - w.hero.x, s.z - w.hero.z) < 8 ? 1 : 0), 0))
+  const k = formTakes(w)
+  if (!is(w, 'protetor')) return k
+  return k * (1 - Math.min(0.24, 0.03 * w.soldiers.reduce((t, s) => t + (s.alive && Math.hypot(s.x - w.hero.x, s.z - w.hero.z) < 8 ? 1 : 0), 0)))
 }
-export const auraCut = (w: World) => (is(w, 'protetor') ? 0.7 - 0.05 * n(w, 0) : 0.8)
+export const auraCut = (w: World) => (is(w, 'protetor') ? Math.max(0.35, 0.7 - 0.05 * n(w, 0)) : 0.8)
 /** Dano de um soldado sob o comando do herói. */
 export function specArmy(w: World, u: Unit) {
-  if (!is(w, 'comandante') || !w.hero.alive) return 1
+  const k = formArmy(w)
+  if (!is(w, 'comandante') || !w.hero.alive) return k
   const near = Math.hypot(u.x - w.hero.x, u.z - w.hero.z) < 14
-  return 1 + (near ? 0.12 + 0.06 * n(w, 0) : 0) + (w.hero.specT > 0 ? 0.25 + 0.12 * n(w, 2) : 0)
+  return k * (1 + (near ? 0.12 + 0.06 * n(w, 0) : 0) + (w.hero.specT > 0 ? 0.25 + 0.12 * n(w, 2) : 0))
 }
 /** Nenhum aliado perto do Protetor cai enquanto a promessa dura. */
 export const spared = (w: World, a: Actor) => w.sanctT > 0 && a.team === ALLY && a.kind !== 'building' && Math.hypot(a.x - w.hero.x, a.z - w.hero.z) < 16
@@ -173,6 +182,7 @@ export function specSkill(w: World, id: string, tx: number, tz: number, from: { 
   const foes = (x: number, z: number, r: number) => { const l: Actor[] = []; w.hash.query(x, z, r, FOE, l); return l as Unit[] }
   const near = (r: number) => w.soldiers.filter(s => s.alive && Math.hypot(s.x - h.x, s.z - h.z) < r)
   const mend = (r: number, k: number) => { for (const b of w.buildings) if (b.ready && Math.hypot(b.x - h.x, b.z - h.z) < r) b.hp = Math.min(b.maxHp, b.hp + b.maxHp * k) }
+  evoSkill(w, id)
   switch (w.spec) {
     case 'berserker':
       if (id === 'terremoto' && ultEvolved(w)) h.specT = 8 + 2 * n(w, 2)

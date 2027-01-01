@@ -24,6 +24,10 @@ export class Hero extends Actor {
   /** especialização: tempo parado mirando, efeito da suprema e próxima ação da passiva */
   aimT = 0
   specT = 0
+  /** segundos restantes da forma lendária, próxima pulsação dela e recarga do poder de cada evolução */
+  formT = 0
+  formCd = 0
+  evoCd: Record<string, number> = {}
   specCd = 1
   /** recargas das cartas de regra */
   walkCd = 1

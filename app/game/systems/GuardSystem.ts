@@ -2,7 +2,7 @@ import type { World } from '../core/World'
 import { angleTo, wrapAngle } from '../core/math'
 import { BALANCE } from '../data/balance'
 import { FOE } from '../entities/Actor'
-import { specCard } from '../data/specs'
+import { pathRank } from './SpecSystem'
 import { damage, knock, type DamageSource } from './CombatSystem'
 
 /** Só quem carrega escudo bloqueia; os outros contam com a esquiva. */
@@ -38,7 +38,7 @@ export function guardHit(w: World, v: number, src: DamageSource): number {
   h.energy = Math.max(0, h.energy - Math.min(40, (v / h.maxHp) * 160) * (w.spec === 'guardiao' ? 0.5 : 1))
   w.sfx('escudo', h.x, h.z)
   w.emit({ t: 'spark', x: h.x + Math.sin(h.rot), y: 1.3, z: h.z + Math.cos(h.rot), type: 'fisico' })
-  if (w.spec === 'guardiao' && src.from?.kind === 'enemy') damage(w, src.from, v * (1 + 0.5 * (w.cards[specCard('guardiao', 0)] ?? 0)), { type: 'fisico', from: h, hero: true, dot: true, pure: true })
+  if (w.spec === 'guardiao' && src.from?.kind === 'enemy') damage(w, src.from, v * (1 + 0.5 * pathRank(w, 0)), { type: 'fisico', from: h, hero: true, dot: true, pure: true })
   return B.through
 }
 

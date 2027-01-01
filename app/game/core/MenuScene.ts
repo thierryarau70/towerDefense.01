@@ -15,7 +15,7 @@ export interface MenuLook {
   map: string
   clock: MenuClock
   castle: number
-  hero: { cls: ClassId; level: number; spec: SpecId | null; gear: Partial<Record<EquipSlot, Item>> }
+  hero: { cls: ClassId; level: number; spec: SpecId | null; evos?: string[]; gear: Partial<Record<EquipSlot, Item>> }
 }
 export interface Shot { x: number; y: number; z: number; dist: number; yaw: number; pitch: number }
 interface Take { id: string; dur: number; at: (t: number, aspect: number) => Shot }
@@ -86,6 +86,7 @@ export class MenuScene {
     const h = w.hero
     h.level = look.hero.level
     w.spec = look.hero.spec
+    w.evos = [...(look.hero.evos ?? [])]
     w.recalc()
     h.hp = h.maxHp
     const front = w.castle.hd + 3

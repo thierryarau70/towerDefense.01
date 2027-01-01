@@ -397,6 +397,8 @@ if (vFx.w > 0.) totalEmissiveRadiance += (vFx.w > 2.5 ? vec3(.12,.3,.7) : vFx.w 
 
 export interface MaterialSet {
   unit: THREE.MeshStandardMaterial; building: THREE.MeshStandardMaterial; prop: THREE.MeshStandardMaterial
+  /** o que gira em volta do herói: não some para abrir a visão dele */
+  orbit: THREE.MeshStandardMaterial
   unitDepth: THREE.MeshDepthMaterial; buildingDepth: THREE.MeshDepthMaterial; propDepth: THREE.MeshDepthMaterial
 }
 
@@ -413,7 +415,7 @@ export function createMaterials(detail: boolean): MaterialSet {
     return m
   }
   return {
-    unit: std({ anim: true }), building: std({ anim: true, occlude: true, fixed: true }), prop: std({ occlude: true }),
+    unit: std({ anim: true }), building: std({ anim: true, occlude: true, fixed: true }), prop: std({ occlude: true }), orbit: std({}),
     unitDepth: depth({ anim: true }), buildingDepth: depth({ anim: true, fixed: true }), propDepth: depth({}),
   }
 }

@@ -7,7 +7,8 @@ import type { DamageType } from '../entities/Projectile'
 import { type Decal, DecalPool, SHAPE } from './Decals'
 import { InstancedBatch } from './InstancedBatch'
 import { SHARED, type MaterialSet } from './materials'
-import { meteorGeo, pickupGeo, projectileGeo } from './models/props'
+import { BALANCE } from '../data/balance'
+import { meteorGeo, orbGeo, orbitBladeGeo, pickupGeo, projectileGeo } from './models/props'
 import type { ParticleManager } from './ParticleManager'
 
 const M = new THREE.Matrix4()
@@ -18,6 +19,9 @@ const S = new THREE.Vector3()
 const TELE: Record<string, string> = { fogo: '#ff5a1f', gelo: '#35c8ff', raio: '#7f9dff', terra: '#ff8a3a', sombra: '#b04aff' }
 const TRAIL: Partial<Record<ProjectileKind, DamageType>> = { fogo: 'fogo', gelo: 'gelo', arcano: 'arcano', veneno: 'veneno', luz: 'sagrado', osso: 'veneno' }
 const DMG: Record<DamageType, number> = { fisico: 0xffffff, fogo: 0xffa03a, gelo: 0x9fe8ff, raio: 0xa8ccff, veneno: 0xa6ec58, arcano: 0xd3a4ff, sagrado: 0xffec9a }
+
+/** raio em que as Lâminas Orbitais giram; a ponta chega aos 3,4 m do corte */
+const ORBIT = 2.7
 
 interface Fx { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; t: number; dur: number }
 
@@ -32,6 +36,12 @@ export class EffectsRenderer {
   private swings: Fx[] = []
   private beams: Fx[] = []
   private pillars: Fx[] = []
+  /** lâminas em volta do herói, o rastro de luz delas e o orbe familiar */
+  private blades: InstancedBatch
+  private trail: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null = null
+  private trailN = 0
+  private orbs: InstancedBatch
+  private form: Decal | null = null
   readonly range: Decal
   readonly grid: Decal
   readonly mark: Decal
@@ -40,12 +50,108 @@ export class EffectsRenderer {
     this.tele = new DecalPool(parent, w.map, false)
     this.rings = new DecalPool(parent, w.map, true, 22)
     this.meteor = new InstancedBatch(meteorGeo(), mats.prop, null, 8, false, parent, false)
+    this.blades = new InstancedBatch(orbitBladeGeo(), mats.orbit, mats.propDepth, 5, true, parent, false)
+    this.orbs = new InstancedBatch(orbGeo(), mats.orbit, null, 3, false, parent, false)
     const one = new DecalPool(parent, w.map, false)
     this.range = one.get()
     this.range.active = true
     this.grid = one.get()
     this.grid.active = true
     this.mark = one.get()
+  }
+
+  /** Um arco de luz atrás de cada lâmina: some da ponta até a cauda. */
+  private trailMesh(n: number) {
+    if (this.trail && this.trailN === n) return this.trail
+    this.dropTrail()
+    const pos: number[] = []
+    const col: number[] = []
+    const idx: number[] = []
+    const seg = 14
+    const len = Math.min(1.25, (Math.PI * 2) / n * 0.72)
+    for (let b = 0; b < n; b++) {
+      for (let i = 0; i <= seg; i++) {
+        const k = i / seg
+        // gira no sentido de +ângulo: o rastro fica para trás
+        const a = (b / n) * Math.PI * 2 - k * len
+        const c = (1 - k) ** 1.6 * 0.55
+        for (const r of [ORBIT - 0.2 * (1 - k), ORBIT + 0.34 * (1 - k * 0.6)]) {
+          pos.push(Math.sin(a) * r, 0, Math.cos(a) * r)
+          col.push(c * 0.72, c * 0.88, c)
+        }
+        if (i < seg) {
+          const o = (b * (seg + 1) + i) * 2
+          idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3)
+        }
+      }
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+    g.setIndex(idx)
+    this.trail = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }))
+    this.trail.frustumCulled = false
+    this.trail.renderOrder = 7
+    this.trailN = n
+    this.parent.add(this.trail)
+    return this.trail
+  }
+
+  private dropTrail() {
+    if (!this.trail) return
+    this.parent.remove(this.trail)
+    this.trail.geometry.dispose()
+    this.trail.material.dispose()
+    this.trail = null
+    this.trailN = 0
+  }
+
+  /** O que acompanha o herói o tempo todo: lâminas, orbe e o círculo da forma lendária. */
+  private companions(a: number) {
+    const w = this.w
+    const h = w.hero
+    const x = lerp(h.px, h.x, a)
+    const z = lerp(h.pz, h.z, a)
+    const y = w.map.height(x, z)
+    // relógio da simulação, suavizado entre dois passos: para junto com a partida
+    const t = w.time + (a - 1) * BALANCE.tick
+    const bl = h.alive ? w.effect('blades') : 0
+    this.blades.begin()
+    if (bl) {
+      const n = Math.min(5, 2 + Math.ceil(bl))
+      const spin = t * (w.synergies.has('tornado') ? 7.5 : 5.4)
+      for (let i = 0; i < n; i++) {
+        const q = spin + (i / n) * Math.PI * 2
+        E.set(0, q + Math.PI / 2 + 0.22, 0.35)
+        M.compose(P.set(x + Math.sin(q) * ORBIT, y + 1.15 + Math.sin(q * 2 + i) * 0.1, z + Math.cos(q) * ORBIT), Q.setFromEuler(E), S.setScalar(1.15))
+        this.blades.push(M)
+      }
+      const m = this.trailMesh(n)
+      m.visible = true
+      m.position.set(x, y + 1.15, z)
+      m.rotation.y = spin
+    } else if (this.trail) this.trail.visible = false
+    this.blades.end()
+
+    const fm = h.alive ? Math.min(3, Math.ceil(w.effect('familiar'))) : 0
+    this.orbs.begin()
+    for (let i = 0; i < fm; i++) {
+      const q = t * 1.3 + (i / fm) * Math.PI * 2
+      E.set(0, t * 2, 0)
+      M.compose(P.set(x + Math.sin(q) * 1.15, y + 2.35 + Math.sin(t * 2.2 + i * 2) * 0.14, z + Math.cos(q) * 1.15), Q.setFromEuler(E), S.setScalar(1))
+      this.orbs.push(M)
+    }
+    this.orbs.end()
+
+    if (h.alive && h.formT > 0) {
+      this.form ??= this.rings.get()
+      this.form.place(SHAPE.selecao, x, z, t * 1.5, 2.1 + Math.sin(t * 6) * 0.15, { color: '#ffd76a', alpha: 1 })
+      this.form.life = this.form.total = 99
+      if (Math.random() < 0.5) this.fx.ember(x + (Math.random() - 0.5) * 1.6, y + Math.random() * 1.8, z + (Math.random() - 0.5) * 1.6, 'sagrado')
+    } else if (this.form) {
+      this.form.hide()
+      this.form = null
+    }
   }
 
   private arc(): Fx {
@@ -281,6 +387,8 @@ export class EffectsRenderer {
       else if (p.kind === 'flecha' && p.effect && Math.random() < dt * 25) this.fx.ember(x, y, z, p.effect)
     }
 
+    this.companions(a)
+
     const time = SHARED.uTime.value
     for (const it of w.pickups) {
       let b = this.picks.get(it.kind)
@@ -370,6 +478,9 @@ export class EffectsRenderer {
     for (const b of this.proj.values()) b.dispose()
     for (const b of this.picks.values()) b.dispose()
     this.meteor.dispose()
+    this.blades.dispose()
+    this.orbs.dispose()
+    this.dropTrail()
     this.tele.dispose()
     this.rings.dispose()
     for (const d of [this.range, this.grid, this.mark]) d.dispose()
