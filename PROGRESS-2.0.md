@@ -1,6 +1,6 @@
 # Eternal Bastion 2.0 • Registro de execução
 
-**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário (só prévia). Produção está em `f3a4334`.
+**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário (só prévia). Produção está em `9fd07db`.
 
 **Próxima ação** — Não há tarefa de código pendente do roteiro. O que falta depende de pessoas ou de autorização (veja "Pendências que dependem de alguém").
 
@@ -220,7 +220,7 @@ Encontrado e corrigido:
 - **Sair da janela:** no computador a partida segue, mesmo com a página escondida (`docs/INTERFACE.md`).
 - **Partida travada no nível alto:** carta Maestria quando todas estão no máximo. Em produção (`af9dc8f`).
 - **Novidade 18, em produção (`f3a4334`):** traçado de mapa por partida e cenário a cada dez waves (`docs/MUNDO.md`), barras de vida, traços, música e espólio de chefe (`docs/CHEFES.md`), horda à altura do equipamento (`docs/BALANCEAMENTO.md`), 28 cartas e 10 combinações, árvore de habilidades com 131 nós em dez galhos (`legacy.ts`, `utils/arvore.ts`, `LegacyPage.vue`) e herói em 3D na página Heróis.
-- **Novidade 19, na branch, sem publicar:** evoluções de classe nos níveis 24, 40 e 60 e ascensão do 100 em diante, carta automática após 10 s, Lâminas Orbitais e Orbe Familiar desenhados (`docs/HEROIS.md`), placa compacta no celular, minimapa de perto com setas na borda e altura corrigida no app do iPhone (`docs/INTERFACE.md`).
+- **Novidade 19, em produção (`9fd07db`):** evoluções de classe nos níveis 24, 40 e 60 e ascensão do 100 em diante, carta automática após 10 s, Lâminas Orbitais e Orbe Familiar desenhados (`docs/HEROIS.md`), placa compacta no celular, minimapa de perto com setas na borda e altura corrigida no app do iPhone (`docs/INTERFACE.md`).
 - **Próximo comando:** `node tests/e2e/run.mjs`. **Próximo teste humano:** wave 50 em diante com equipamento forte, escolhendo as três evoluções; conferir se a forma lendária deixa chefe fácil demais.
 - **Vozes pelo HeyGen:** as 106 falas refeitas em português do Brasil pela API, uma voz por personagem (`docs/FALAS.md`).
 
