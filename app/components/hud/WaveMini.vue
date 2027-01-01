@@ -9,7 +9,7 @@ const pct = computed(() => p.h.castle.hp / p.h.castle.max)
 const color = computed(() => pct.value > 0.5 ? 'var(--color-musgo)' : pct.value > 0.25 ? '#d08b28' : 'var(--color-ameaca)')
 /** o que tem prazo curto: só o símbolo e os segundos */
 const TONE = { bom: '#9ad06c', ruim: '#ff8470', epico: '#f3c74c' }
-const brief = computed(() => [p.h.ask ? null : p.h.event, p.h.land].filter(e => !!e))
+const brief = computed(() => [p.h.ask?.kind === 'evento' ? null : p.h.event, p.h.land].filter(e => !!e))
 const list = computed(() => {
   const { h } = p
   const w = h.wave
@@ -18,7 +18,12 @@ const list = computed(() => {
   if (prep.value) out.push({ icon: 'hunting-horn', name: `Wave ${w.next}: ${w.boss ? `${w.boss} se aproxima` : w.title}`, text: w.tip })
   out.push({ icon: h.era.icon, name: h.era.name, text: h.era.text, id: 'era' })
   if (h.fury) out.push({ icon: 'flame', name: [h.fury.n && `Fúria ${h.fury.n}`, h.fury.match && `horda ×${String(h.fury.match).replace('.', ',')}`].filter(Boolean).join(', '), text: h.fury.text, id: 'furia' })
-  for (const b of h.boons) out.push({ icon: b.icon, name: `${b.name}: ${b.left} ${b.left === 1 ? 'wave' : 'waves'}`, text: b.text })
+  const j = h.journey
+  const left = (n: number) => `${n} ${n === 1 ? 'wave' : 'waves'}`
+  if (j.goal) out.push({ icon: j.goal.icon, name: `Objetivo: ${j.goal.now} de ${j.goal.need}, ${left(j.goal.left)}`, text: `${j.goal.text}. Prêmio: ${j.goal.prize}`, id: 'objetivo-sorteado' })
+  if (j.curse) out.push({ icon: j.curse.icon, name: `Desafio ${j.curse.name}: ${left(j.curse.left)}`, text: `${j.curse.text}. No fim: ${j.curse.prize}`, id: 'desafio' })
+  for (const r of j.relics) out.push({ icon: r.icon, name: r.name, text: [r.good, r.bad].filter(Boolean).join('. ') })
+  for (const b of j.boons) out.push({ icon: b.icon, name: `${b.name}: ${b.left ? left(b.left) : 'até o fim'}`, text: b.text })
   for (const e of brief.value) out.push({ icon: e.icon, name: `${e.name}: ${Math.ceil(e.t)} s`, text: e.desc })
   return out
 })

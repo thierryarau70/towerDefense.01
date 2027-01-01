@@ -21,7 +21,8 @@ O jogador é um herói que defende um castelo de hordas sem fim. Cada partida é
 | Construções e fortalezas | 29 e 5 | `buildings.ts`, `fortress.ts` | `ECONOMIA.md` |
 | Inimigos, chefes, modificadores | 18, 9 e 9 | `enemies.ts`, `bossMods.ts` | `CHEFES.md` |
 | Mapas e cenários | 8 e 10 | `maps.ts`, `biomes.ts` | `MUNDO.md` |
-| Eras, tipos de horda, eventos | 9, 25 e 18 | `eras.ts`, `waves.ts`, `worldEvents.ts` | `ERAS.md` |
+| Eras, tipos de horda, eventos | 9, 25 e 23 | `eras.ts`, `waves.ts`, `worldEvents.ts` | `ERAS.md` |
+| Relíquias, sinergias delas, desafios, objetivos | 21, 11, 6 e 8 | `journey.ts` | `JORNADA.md` |
 | Modos e dificuldades | 9 e 4 | `modes.ts` | `MODOS.md` |
 | Falas | 106 | `falas.json` | `FALAS.md` |
 | Conquistas e melhorias permanentes | 33 e 131 | `achievements.ts`, `legacy.ts` | |

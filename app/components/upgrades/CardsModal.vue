@@ -3,6 +3,7 @@ import { RARITIES, SYNERGIES, capOf, isSupreme, SUPREME, UPGRADE_MAP, type Upgra
 import { BOSSES } from '~/game/data/enemies'
 import { BALANCE } from '~/game/data/balance'
 import { autoPick, cardPool, conflictsOf, rerollCost, suits } from '~/game/systems/ProgressionSystem'
+import { cardBond } from '~/game/systems/JourneySystem'
 const g = useGameStore()
 const a = useAccountStore()
 const w = () => g.engine!.world!
@@ -69,7 +70,7 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', key); clearTimeout
         <span class="text-[.9rem] font-extrabold" :style="{ color: RARITIES[c.rarity].color }">{{ RARITIES[c.rarity].name }}<span v-if="c.classes" class="ml-1.5 text-ouro-claro">de {{ w().hero.def.name }}</span></span>
         <span class="my-2 grid size-[6rem] place-items-center rounded-full portrait:my-1 portrait:size-[3.6rem]" :style="{ background: `radial-gradient(circle at 40% 30%, ${RARITIES[c.rarity].color}, #120c07 80%)`, boxShadow: '0 0 0 .16rem var(--color-ouro), 0 0 0 .26rem #1a0f06' }"><GIcon :name="c.icon" size="68%" class="drop-shadow-[0_.15rem_.15rem_#000]" /></span>
         <h3 class="text-[1.25rem] leading-tight text-ouro-claro">{{ c.name }}</h3>
-        <span class="papel mt-2 flex w-full flex-1 flex-col items-center justify-center gap-1 px-2 py-2.5 text-[1.05rem] font-bold leading-tight portrait:py-1.5"><span v-if="crown(c)" class="text-roxo-papel" data-teste="vira-aprimorada">Vira Aprimorada: {{ c.instant && !c.effect && !c.mods ? 'vale em dobro' : 'efeito 50% mais forte' }}, +{{ SUPREME.mods.dmgPct }}% de dano e +{{ SUPREME.mods.hpPct }}% de vida</span><template v-else-if="spare(c)">+1% de dano e +1% de vida. Falta{{ SUPREME.need - owned(c.id) - 1 === 1 ? '' : 'm' }} {{ SUPREME.need - owned(c.id) - 1 }} depois desta para virar Aprimorada</template><template v-else>{{ c.desc }}</template><span v-if="syn(c)" class="text-[.88rem] text-roxo-papel">{{ syn(c) }}</span><span v-if="clash(c)" class="text-[.88rem] text-ruim-papel">Conflito com {{ clash(c)!.card.name }}: {{ clash(c)!.why }}</span></span>
+        <span class="papel mt-2 flex w-full flex-1 flex-col items-center justify-center gap-1 px-2 py-2.5 text-[1.05rem] font-bold leading-tight portrait:py-1.5"><span v-if="crown(c)" class="text-roxo-papel" data-teste="vira-aprimorada">Vira Aprimorada: {{ c.instant && !c.effect && !c.mods ? 'vale em dobro' : 'efeito 50% mais forte' }}, +{{ SUPREME.mods.dmgPct }}% de dano e +{{ SUPREME.mods.hpPct }}% de vida</span><template v-else-if="spare(c)">+1% de dano e +1% de vida. Falta{{ SUPREME.need - owned(c.id) - 1 === 1 ? '' : 'm' }} {{ SUPREME.need - owned(c.id) - 1 }} depois desta para virar Aprimorada</template><template v-else>{{ c.desc }}</template><span v-if="syn(c)" class="text-[.88rem] text-roxo-papel">{{ syn(c) }}</span><span v-if="cardBond(w(), c.id)" class="text-[.88rem] text-roxo-papel" data-teste="carta-sinergia">{{ cardBond(w(), c.id) }}</span><span v-if="clash(c)" class="text-[.88rem] text-ruim-papel">Conflito com {{ clash(c)!.card.name }}: {{ clash(c)!.why }}</span></span>
         <span class="num mt-1.5 text-[.88rem] text-areia">{{ isSupreme(c, owned(c.id)) ? 'Aprimorada' : owned(c.id) ? `Você tem ${owned(c.id)}${isSupreme(c, SUPREME.need) ? ` de ${SUPREME.need}` : ''}` : 'Nova' }}<span class="tecla ml-2">{{ i + 1 }}</span></span>
       </button>
     </div>

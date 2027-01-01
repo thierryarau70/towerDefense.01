@@ -11,6 +11,8 @@
 | Borda da tela | setas do que está fora do quadro (`EdgeAlerts.vue`) |
 
 - **Placa da horda no celular** (`WaveMini.vue`, com a tela limpa ligada): wave, inimigos, eventos com prazo e a vida do castelo numa peça só. Era, fúria, bênçãos, objetivo e explicações abrem com um toque. Com a tela limpa desligada vale a placa completa (`WavePlate.vue`).
+- **Cartão de decisão** (`EventCard.vue`): eventos do mundo, encruzilhada, banca e butim. Alt e o número escolhem. No toque começa recolhido, menos na escolha inicial.
+- **Jornada** (`JourneyPanel.vue`): na pausa, as relíquias com origem e sinergia, o desafio, o objetivo e os efeitos em curso.
 - **Minimapa:** segue o herói num raio de 78 m. O que fica de fora vira seta na borda: castelo, chefes, inimigos somados por direção e a entrada da próxima horda.
 - **Altura no iPhone instalado** (`plugins/tela.client.ts`): ao girar, o sistema devolve uma página mais baixa que a tela; a altura passa a vir do aparelho. Conferido só por simulação.
 - **Mapa do vale** (`MapPanel.vue`): pausa a batalha, mostra o que há em cada ponto e leva a câmera até ele. Minimapa e mapa usam o mesmo desenho (`utils/mapa.ts`).

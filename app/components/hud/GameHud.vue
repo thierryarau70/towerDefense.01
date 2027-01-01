@@ -44,7 +44,7 @@ const clean = computed(() => g.ui.touch && a.settings.cleanHud)
 
     <Transition name="some"><div v-if="g.word" :key="g.word.id" class="palavra titulo" @animationend="g.word = null">{{ g.word.text }}</div></Transition>
 
-    <EventCard v-if="h.ask && h.event" :h="h" />
+    <EventCard v-if="h.ask && !h.build" :h="h" />
 
     <button v-if="h.away && !g.panel" class="btn btn-azul btn-peq pointer-events-auto absolute left-1/2 top-[30%] -translate-x-1/2" data-teste="voltar-heroi" @click="g.engine?.lookAt(null)"><GIcon name="person" size="1.2rem" />Voltar ao herói</button>
 

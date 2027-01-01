@@ -28,7 +28,7 @@ Reforço por batedor que escapa: 5% cada, até 30%, sempre anunciado na tela. N�
 
 ## Eventos com decisão
 
-Dez eventos com três alternativas cada. A última não custa nada e é a que vale se o tempo acabar. Não começam com chefe em campo, castelo abaixo de 35% ou herói caído, e o cartão se recolhe se isso acontecer. A partida não para. As decisões ficam em `era.log` e aparecem no Memorial.
+Quinze eventos com decisão, cada um com duas ou três alternativas. Cinco deles valem até o fim da partida (`JORNADA.md`). A última não custa nada e é a que vale se o tempo acabar. Não começam com chefe em campo, castelo abaixo de 35% ou herói caído, e o cartão se recolhe se isso acontecer. A partida não para. As decisões ficam em `era.log` e aparecem no Memorial.
 
 ## Salvamento
 

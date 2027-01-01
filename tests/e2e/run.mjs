@@ -75,12 +75,14 @@ const skip = (p, s, o = {}) => world(p, (w, _e, _s, { s, o }) => {
     w.events.length = 0
   }
 }, { s, o })
-const begin = async (p, cls = 'guerreiro') => {
+const begin = async (p, cls = 'guerreiro', keep = false) => {
   await p.click('[data-teste=jogar]')
   await p.click(`[data-teste=classe-${cls}]`)
   await p.click('[data-teste=comecar]')
   if (await p.waitForSelector('[data-teste=pular-tutorial]', { timeout: 6000 }).catch(() => null)) await p.click('[data-teste=pular-tutorial]')
   await until(p, (_w, e) => e.mode === 'jogo' && !e.paused, 'partida iniciada')
+  // a vantagem inicial fica recolhida, como faria quem quer o campo livre
+  if (!keep && await p.waitForSelector('[data-teste=cartao-evento]', { timeout: 3000 }).catch(() => null)) await p.click('[data-teste=cartao-evento] [aria-label=Recolher]')
 }
 
 const scenarios = {
@@ -1058,6 +1060,64 @@ const scenarios = {
     await p.click('[data-teste=aba-modo]')
     await p.waitForSelector('[data-teste=desafio]')
     await snap('desafio')
+    return t
+  },
+
+  async 'jornada da partida'(url) {
+    const t = await boot(url)
+    const p = t.page
+    const snap = async n => { if (shots) await p.screenshot({ path: join(shots, `jornada-${n}.png`) }) }
+    await begin(p, 'guerreiro', true)
+    // começo: quatro vantagens, a tecla escolhe e não vira ordem às tropas
+    await p.waitForSelector('[data-teste=escolha-suprimentos]')
+    const order = await world(p, w => w.command)
+    await p.keyboard.press('Alt+Digit2')
+    await until(p, w => w.era.boons.some(b => b.id === 'foco') && !w.journey.ask, 'vantagem inicial')
+    ok(await world(p, w => w.command) === order, 'Alt e número mudou a ordem das tropas')
+    await p.waitForSelector('[data-teste=cartao-evento]', { state: 'detached' })
+    // encruzilhada, banca e compra pelo mouse
+    const put = a => world(p, (w, e, _s, a) => { w.eventT = 1e9; w.wave.timer = 60; w.journey.ask = a; e.hooks.hud() }, a)
+    await world(p, (w) => { w.res.gold = 400 })
+    await put({ k: 'destino', w: 0, from: 'x', opts: ['elite', 'mercador', 'desafio:sede', 'seguir'] })
+    await p.waitForSelector('[data-teste=escolha-seguir]')
+    ok(/25%/.test(await p.textContent('[data-teste="escolha-desafio:sede"]')), 'o desafio não mostra a penalidade')
+    await snap('destino')
+    await p.click('[data-teste=escolha-mercador]')
+    await p.waitForSelector('[data-teste=escolha-sair]')
+    await put({ k: 'banca', w: 0, from: 'Mercador itinerante', opts: ['r:moeda', 'r:olho', 'cura', 'sair'], sold: [] })
+    await p.click('[data-teste="escolha-r:moeda"]')
+    await until(p, w => w.journey.relics.some(r => r.id === 'moeda') && w.res.gold < 400, 'compra da relíquia')
+    ok(await p.isDisabled('[data-teste="escolha-r:moeda"]') && await p.isDisabled('[data-teste=escolha-cura]'), 'compra repetida ou inútil ainda clicável')
+    await p.click('[data-teste=escolha-sair]')
+    // carga cheia: troca com volta
+    await world(p, (w) => { for (const id of ['casca', 'elmo', 'livro']) w.journey.relics.push({ id, from: 'Brakk', w: 1, n: 0 }); w.recalc() })
+    await put({ k: 'butim', w: 0, from: 'Brakk', opts: ['r:olho', 'passar'] })
+    await p.click('[data-teste="escolha-r:olho"]')
+    await p.click('[data-teste=escolha-voltar]')
+    await p.click('[data-teste="escolha-r:olho"]')
+    await p.click('[data-teste="escolha-largar:livro"]')
+    await until(p, w => w.journey.relics.length === 4 && w.journey.relics.some(r => r.id === 'olho') && !w.journey.relics.some(r => r.id === 'livro'), 'troca de relíquia')
+    // pausa: origem, largar com confirmação e dispensar o objetivo
+    await world(p, (w, e) => { w.journey.goal = { id: 'pares', base: 0, until: 99 }; e.hooks.hud() })
+    await p.keyboard.press('Escape')
+    await p.waitForSelector('[data-teste=jornada]')
+    ok(/Brakk/.test(await p.textContent('[data-teste=jornada]')), 'a origem não aparece')
+    await snap('pausa')
+    await p.click('[data-teste=dispensar-objetivo]')
+    const drop = p.locator('[data-teste=reliquia]').first().locator('button')
+    await drop.click()
+    ok(await world(p, w => w.journey.relics.length) === 4, 'largou sem confirmar')
+    await drop.click()
+    ok(await world(p, w => w.journey.relics.length === 3 && !w.journey.goal), 'não largou ou não dispensou')
+    await p.click('[data-teste=retomar]')
+    // sair e continuar: a mesa volta igual
+    await put({ k: 'butim', w: 0, from: 'Brakk', opts: ['r:angular', 'apoio:defesa', 'passar'] })
+    const was = await world(p, w => JSON.stringify(w.journey.relics))
+    await p.keyboard.press('Escape')
+    await p.click('[data-teste=sair]')
+    await p.click('[data-teste=continuar]')
+    await p.waitForSelector('[data-teste="escolha-r:angular"]', { timeout: 30000 })
+    ok(await world(p, w => JSON.stringify(w.journey.relics)) === was, 'as relíquias mudaram ao continuar')
     return t
   },
 

@@ -2,6 +2,7 @@
 import type { Hud } from '~/game/core/hud'
 const p = defineProps<{ h: Hud; slim?: boolean }>()
 const g = useGameStore()
+const j = computed(() => p.h.journey)
 const prep = computed(() => p.h.wave.phase === 'prep')
 const pct = computed(() => p.h.castle.hp / p.h.castle.max)
 </script>
@@ -29,7 +30,10 @@ const pct = computed(() => p.h.castle.hp / p.h.castle.max)
     <div class="mt-1.5 flex flex-wrap justify-center gap-1.5">
       <div v-dica="{ title: h.era.name, text: h.era.text }" class="pointer-events-auto flex items-center gap-1.5 rounded-md bg-[#120b06e6] px-2 py-0.5 text-[.88rem] font-bold text-ouro shadow-[0_0_0_.1rem_#8a6424]" data-teste="era" :aria-label="`${h.era.name}. ${h.era.text}`"><GIcon :name="h.era.icon" size="1.15rem" /><span v-if="!slim">{{ h.era.name }}</span></div>
       <div v-if="h.fury" v-dica="{ title: h.fury.n ? `Fúria da horda ${h.fury.n}` : 'Horda à sua altura', text: h.fury.text }" class="pointer-events-auto flex items-center gap-1 rounded-md bg-[#120b06e6] px-2 py-0.5 text-[.88rem] font-bold text-[#ff8a5a] shadow-[0_0_0_.1rem_#8a6424]" data-teste="furia" :aria-label="h.fury.text"><GIcon name="flame" size="1.15rem" /><template v-if="h.fury.n"><span v-if="!slim">Fúria</span><span class="num">{{ h.fury.n }}</span></template><template v-if="h.fury.match"><GIcon name="crossed-swords" size="1.05rem" /><span class="num" data-teste="altura">×{{ String(h.fury.match).replace('.', ',') }}</span></template></div>
-      <div v-for="b in h.boons" :key="b.name" v-dica="{ title: b.name, text: b.text }" class="pointer-events-auto flex items-center gap-1 rounded-md bg-[#120b06e6] px-2 py-0.5 text-[.88rem] font-bold text-[#f0a0ff] shadow-[0_0_0_.1rem_#8a6424]"><GIcon :name="b.icon" size="1.15rem" /><span class="num">{{ b.left }} {{ b.left === 1 ? 'wave' : 'waves' }}</span></div>
-      <EventPill v-if="h.event && !h.ask" :e="h.event" /><EventPill v-if="h.land" :e="h.land" /></div>
+      <button v-if="j.relics.length" v-dica="{ title: `Relíquias: ${j.relics.length} de ${j.carry}`, text: 'Abre a pausa com o efeito e a origem de cada uma.' }" class="pointer-events-auto flex items-center gap-1 rounded-md border-0 bg-[#120b06e6] px-2 py-0.5 text-ouro shadow-[0_0_0_.1rem_#8a6424]" data-teste="placa-reliquias" aria-label="Ver relíquias" @click="g.openPanel('pausa')"><GIcon v-for="r in j.relics" :key="r.id" :name="r.icon" size="1.2rem" :class="!r.on && 'opacity-45'" /></button>
+      <div v-if="j.goal" v-dica="{ title: 'Objetivo', text: `${j.goal.text}. Prêmio: ${j.goal.prize}. Ignorar não custa nada.` }" class="pointer-events-auto flex items-center gap-1 rounded-md bg-[#120b06e6] px-2 py-0.5 text-[.88rem] font-bold text-[#9ad06c] shadow-[0_0_0_.1rem_#8a6424]" data-teste="objetivo-sorteado" :aria-label="`Objetivo: ${j.goal.text}`"><GIcon :name="j.goal.icon" size="1.15rem" /><span class="num">{{ j.goal.now }} de {{ j.goal.need }}</span></div>
+      <div v-if="j.curse" v-dica="{ title: `Desafio: ${j.curse.name}`, text: `${j.curse.text}. No fim: ${j.curse.prize}.` }" class="pointer-events-auto flex items-center gap-1 rounded-md bg-[#120b06e6] px-2 py-0.5 text-[.88rem] font-bold text-[#ff8470] shadow-[0_0_0_.1rem_#8a6424]" data-teste="desafio" :aria-label="`Desafio: ${j.curse.name}. ${j.curse.text}`"><GIcon :name="j.curse.icon" size="1.15rem" /><span class="num">{{ j.curse.left }} {{ j.curse.left === 1 ? 'wave' : 'waves' }}</span></div>
+      <div v-for="b in j.boons" :key="b.name" v-dica="{ title: b.name, text: b.text }" class="pointer-events-auto flex items-center gap-1 rounded-md bg-[#120b06e6] px-2 py-0.5 text-[.88rem] font-bold text-[#f0a0ff] shadow-[0_0_0_.1rem_#8a6424]"><GIcon :name="b.icon" size="1.15rem" /><span class="num">{{ b.left ? `${b.left} ${b.left === 1 ? 'wave' : 'waves'}` : 'até o fim' }}</span></div>
+      <EventPill v-if="h.event && h.ask?.kind !== 'evento'" :e="h.event" /><EventPill v-if="h.land" :e="h.land" /></div>
   </div>
 </template>

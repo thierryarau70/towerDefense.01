@@ -283,3 +283,12 @@ Perigo dos chefes por barra de vida (`BALANCE.boss.peril`, `docs/CHEFES.md`) e b
 - Relato: no iPhone, na Alta, o jogo começa a travar do nada. Não reproduzido em aparelho físico.
 - Lógica e memória descartadas por medição (49 waves seguidas). Mudanças em `quality.ts`, `GameEngine.adapt`, `SceneManager` e `StaticField`.
 - Próximo passo: confirmar no iPhone do usuário.
+
+## Novidade 26: jornada da partida
+
+- Relíquias, encruzilhada, desafios, mercador, butim, objetivos, vantagem inicial e cinco decisões até o fim: `docs/JORNADA.md`.
+- Campo novo opcional no salvamento: `journey`. Nada muda no servidor nem na progressão permanente. Chefes não mudaram.
+- Testes: `tests/unit/jornada.test.ts` e o cenário de navegador "jornada da partida".
+- `estrategias.test.ts` passou a exigir duas de três sementes: uma semente só dependia da ordem das compras do jogador automático.
+- Falta: teste em aparelho físico, opinião de quem joga e equilíbrio com conta forte.
+- Próximo passo pedido: modelos e animações dos personagens (articulação, espera viva, passada sem deslizar). O que já existe está em `docs/ARTE.md`, seção "Personagens".
