@@ -1,6 +1,6 @@
 # Eternal Bastion 2.0 • Registro de execução
 
-**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `20294b3` (novidade 23).
+**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `72d4129` (novidade 23).
 
 **Próxima ação** — Não há tarefa de código pendente do roteiro. O que falta depende de pessoas ou de autorização (veja "Pendências que dependem de alguém").
 
@@ -232,7 +232,7 @@ Encontrado e corrigido:
 | --- | --- |
 | Ajuste de desempenho | medir em um Android intermediário e em um iPhone |
 | Equilíbrio das waves 20 em diante | partidas de pessoas |
-| Publicação da 2.0 | pedido explícito a cada versão; no ar está a `20294b3` |
+| Publicação da 2.0 | pedido explícito a cada versão; no ar está a `72d4129` |
 | Ranking on-line | pronto e desligado; ligar muda a função e o banco compartilhados com o Agenda Emi |
 | Falas e músicas | alguém ouvir, com atenção à pronúncia |
 | Branch `main` | decisão de quem cuida do repositório |
@@ -262,14 +262,14 @@ Duplique este bloco e mantenha o histórico. Só marque uma etapa concluída com
 
 Perigo dos chefes por barra de vida (`BALANCE.boss.peril`, `docs/CHEFES.md`) e barras de vida maiores (`OverlayRenderer.ts`).
 
-## Novidade 23: pacote 2 e fendas (em produção, `20294b3`)
+## Novidade 23: pacote 2 e fendas (publicada em `20294b3`)
 
 - Pacote 2, chão e construções: `docs/ARTE.md`, seção "Mundo: chão e construções".
 - Fendas: `RiftSystem.ts`. Defeito antigo corrigido: todas as manchas do chão dividiam o mesmo círculo e só a última aparecia.
 - Falta: teste em aparelho físico.
 - Próximo comando: `npm run typecheck && npm test`. Próximo teste: `npm run test:e2e`. Depois, pacote 3 (personagens).
 
-## Novidade 24: pacote 3 e cartas Aprimoradas (local, aguardando autorização)
+## Novidade 24: pacote 3 e cartas Aprimoradas (em produção, `72d4129`)
 
 - Cartas Aprimoradas (10 cópias): `docs/BALANCEAMENTO.md`. Não há campo novo no salvamento: tudo sai da contagem de cópias.
 - Heróis, tropas, inimigos, chefes, dragões, golem e máquinas: `docs/ARTE.md`, seção "Personagens". Esta parte não muda regras.
