@@ -100,8 +100,8 @@ export const useGameStore = defineStore('jogo', () => {
     if (hp < castleHp - 1) hurt.value++
     castleHp = hp
     // com chefe ou uma janela aberta, a placa espera a vez
-    const busy = !!hud.value?.boss || !!cards.value || path.value || !!panel.value
-    if (busy && unlocked.value) {
+    const wait = busy()
+    if (wait && unlocked.value) {
       // a placa já estava aberta quando o chefe entrou: volta para a fila
       clearTimeout(toastT)
       queue.unshift(unlocked.value)
@@ -112,15 +112,17 @@ export const useGameStore = defineStore('jogo', () => {
       checkT = now
       const got = account.checkAchievements(e.world)
       queue.push(...got)
-      if (queue.length && !unlocked.value && !busy) nextUnlocked()
+      if (queue.length && !unlocked.value && !wait) nextUnlocked()
     }
   }
+
+  /** A placa cobriria os avisos do chefe no chão ou a janela aberta. */
+  const busy = () => !!hud.value?.boss || !!cards.value || path.value || !!panel.value
 
   function nextUnlocked() {
     clearTimeout(toastT)
     unlocked.value = null
-    // durante um chefe a placa cobriria os avisos no chão: as conquistas esperam ele cair
-    if (hud.value?.boss) return
+    if (busy()) return
     const d = queue.shift()
     if (!d) return
     unlocked.value = d
