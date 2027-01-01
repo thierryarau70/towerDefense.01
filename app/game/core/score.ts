@@ -4,12 +4,12 @@ import { hasRule } from '../systems/EraSystem'
 import { waveEnemies } from '../systems/WaveSystem'
 import type { World } from './World'
 
-export type MusicId = 'menu' | 'campo' | 'preparo' | 'noite' | 'batalha' | 'cerco' | 'chefe' | 'lenda' | 'ascensao' | 'fim'
+export type MusicId = 'menu' | 'campo' | 'preparo' | 'noite' | 'batalha' | 'cerco' | 'chefe' | 'lenda' | 'ascensao' | 'fim' | 'gloria'
 export type AmbientId = 'ambiente' | 'ambiente_noite' | 'ambiente_gelo' | 'ambiente_cinzas' | 'ambiente_deserto' | 'ambiente_pantano' | 'ambiente_lua' | 'ambiente_celestial' | 'ambiente_abismo' | 'chuva' | 'vendaval'
 
 /** Música pedida pelo momento da partida. `now` evita que a do cerco ligue e desligue no limite. */
 export function musicFor(w: World, now: MusicId | null = null): MusicId {
-  if (w.over) return 'fim'
+  if (w.over) return w.won ? 'gloria' : 'fim'
   let boss: BossId | null = null
   for (const e of w.enemies) if (e.boss && e.alive && (!boss || e.boss.def.tier === 'lenda')) boss = e.def as BossId
   if (boss) return BOSSES[boss].tier === 'lenda' ? 'lenda' : 'chefe'

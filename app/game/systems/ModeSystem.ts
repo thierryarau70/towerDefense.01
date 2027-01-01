@@ -12,6 +12,7 @@ import { makeBoss } from '../entities/Boss'
 import { makeEnemy } from '../entities/Enemy'
 import { hpOf } from './FortressSystem'
 import { waveContext } from './EraSystem'
+import { sandboxFill } from './SandboxSystem'
 
 /** Por que a partida acabou. */
 export type EndCause = 'castelo' | 'heroi' | 'quedas' | 'desistiu' | 'objetivos' | 'tempo' | 'chefes'
@@ -115,21 +116,30 @@ export function goalNow(w: World, g: GoalDef): number {
 /** Objetivos da campanha com o andamento. Cumprido uma vez, fica cumprido. */
 export const goalList = (w: World) => (w.rules.chapter?.goals ?? []).map((g, i) => ({ text: g.text, need: g.need, now: Math.min(g.need, w.goals[i] ? g.need : goalNow(w, g)), done: !!w.goals[i] }))
 
-/** Quanto falta para vencer, em uma linha. */
-export function modeLine(w: World): string {
+/** O que a tela mostra sobre o modo. Na sobrevivência de Veterano, nada. */
+export function modeHud(w: World) {
   const R = w.rules
-  if (R.winTime) return `${Math.max(0, Math.ceil((R.winTime - w.stats.time) / 60))} min para vencer`
-  if (R.mode.hunt) return `${Math.min(R.winWave, w.wave.phase === 'prep' ? w.wave.n : w.wave.n - 1)} de ${R.winWave} chefes`
-  return ''
+  const c = R.chapter
+  const left = Math.max(0, Math.ceil(R.winTime - w.stats.time))
+  const goals = goalList(w)
+  const line = R.winTime ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
+    : R.mode.hunt ? `${Math.min(R.winWave, w.wave.phase === 'prep' ? w.wave.n : w.wave.n - 1)} de ${R.winWave}`
+      : goals.length ? `${goals.filter(g => g.done).length} de ${goals.length}` : ''
+  return {
+    id: R.mode.id, icon: R.mode.icon, name: c ? `Capítulo ${c.n}` : R.mode.name, diff: R.diff.id, diffName: R.diff.name, diffIcon: R.diff.icon, diffColor: R.diff.color, line, goals,
+    falls: R.falls ? Math.max(0, R.falls - w.hero.deaths) : null, twists: R.twists.map(t => ({ name: t.name, text: t.text, icon: t.icon })), show: R.mode.id !== 'sobrevivencia' || R.diff.id !== 'veterano',
+  }
 }
 
 export function updateMode(w: World, dt: number) {
   const R = w.rules
   const c = R.chapter
-  if (!c && !R.winTime && !R.mode.hunt) return
+  const free = R.mode.id === 'sandbox'
+  if (!c && !R.winTime && !R.mode.hunt && !free) return
   w.modeT -= dt
   if (w.modeT > 0) return
   w.modeT = 0.5
+  if (free) return sandboxFill(w)
   let won: EndCause | null = null
   if (c) {
     c.goals.forEach((g, i) => {

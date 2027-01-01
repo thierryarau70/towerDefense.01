@@ -23,7 +23,7 @@ const TAKES: Partial<Record<SfxId, number>> = { espada: 3, impacto: 3, flecha: 3
 /** anúncios que abaixam a música por um instante (segundos) */
 const DUCK: Partial<Record<SfxId, number>> = { rugido: 2.6, brado: 1.6, risada: 2, rugido_dragao: 3, rugido_pedra: 2.4, quebra: 1.2, reforco: 1.8, sino: 2, chefe: 3, wave: 2, nivel: 1.4, vitoria: 2, conquista: 1.8, noite: 2.6, amanhecer: 2.2, mau_agouro: 2.2, evento: 1.6, heroi_morte: 2, terremoto: 1 }
 /** trechos calmos tocam mais baixo que os de combate */
-const MUSIC_VOL: Record<MusicId, number> = { menu: 0.55, campo: 0.46, preparo: 0.46, noite: 0.4, batalha: 0.58, cerco: 0.56, chefe: 0.6, lenda: 0.58, ascensao: 0.56, fim: 0.36 }
+const MUSIC_VOL: Record<MusicId, number> = { menu: 0.55, campo: 0.46, preparo: 0.46, noite: 0.4, batalha: 0.58, cerco: 0.56, chefe: 0.6, lenda: 0.58, ascensao: 0.56, fim: 0.36, gloria: 0.56 }
 /** camada que abre com o perigo, gravada no mesmo compasso da música de base */
 const LAYER: Partial<Record<MusicId, string>> = { batalha: 'batalha_forte', chefe: 'chefe_forte', lenda: 'lenda_forte' }
 const LAYER_VOL = 0.62

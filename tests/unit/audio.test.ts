@@ -48,6 +48,8 @@ describe('áudio', () => {
     }
     w.over = true
     expect(musicFor(w)).toBe('fim')
+    w.won = true
+    expect(musicFor(w)).toBe('gloria')
   })
 
   it('a tensão cresce com as fases do chefe e com o herói ferido', () => {

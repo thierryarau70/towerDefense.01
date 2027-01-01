@@ -37,6 +37,8 @@ const clean = computed(() => g.ui.touch && a.settings.cleanHud)
 
     <Notices class="absolute left-[max(.8rem,var(--sl))] top-[calc(max(.7rem,var(--st))+8rem)] portrait:top-[calc(max(.7rem,var(--st))+19rem)]" />
 
+    <SandboxPanel v-if="h.mode.id === 'sandbox' && !g.panel" class="absolute left-[max(.8rem,var(--sl))] top-[calc(max(.7rem,var(--st))+12.5rem)] z-20 portrait:top-[calc(max(.7rem,var(--st))+23rem)]" />
+
     <Transition name="some"><div v-if="g.word" :key="g.word.id" class="palavra titulo" @animationend="g.word = null">{{ g.word.text }}</div></Transition>
 
     <EventCard v-if="h.ask && h.event" :h="h" />

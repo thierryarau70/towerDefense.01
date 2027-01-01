@@ -871,12 +871,79 @@ const scenarios = {
     await p.waitForSelector('text=Progresso importado')
     await p.click('[aria-label=Fechar]')
     ok((await p.textContent('main')).includes('Recorde: wave 12'), 'o recorde não voltou')
-    for (const id of ['herois', 'exercito', 'inventario', 'legado', 'conquistas', 'ranking']) {
+    for (const id of ['herois', 'exercito', 'inventario', 'legado', 'conquistas', 'ranking', 'salao', 'missoes']) {
       await p.click(`[data-teste=menu-${id}]`)
       await p.waitForTimeout(350)
       if (shots) await p.screenshot({ path: join(shots, `menu-${id}.png`) })
       await p.click('[aria-label=Fechar]')
     }
+    return t
+  },
+
+  async 'modos, relatório e salão'(url) {
+    const t = await boot(url)
+    const p = t.page
+    const snap = async (n) => { if (shots) await p.screenshot({ path: join(shots, `modos-${n}.png`) }) }
+    // campanha: capítulo 1 com objetivos na tela
+    await p.click('[data-teste=jogar]')
+    await p.click('[data-teste=aba-modo]')
+    await p.click('[data-teste=modo-campanha]')
+    ok(await p.isDisabled('[data-teste=capitulo-2]'), 'o capítulo 2 abriu sem vencer o primeiro')
+    await p.click('[data-teste=dif-pesadelo]')
+    ok((await p.textContent('[data-teste=resumo]')).includes('Pesadelo'), 'o resumo não mostra a dificuldade')
+    await p.click('[data-teste=comecar]')
+    await until(p, (_w, e) => e.mode === 'jogo' && !e.paused, 'capítulo iniciado')
+    ok(await world(p, w => w.rules.chapter?.n === 1 && w.rules.diff.id === 'pesadelo'), 'regras erradas')
+    await p.waitForSelector('[data-teste=objetivos]')
+    await p.click('[data-teste=modo]')
+    ok(!(await p.locator('[data-teste=objetivos]').count()), 'os objetivos não recolhem')
+    await skip(p, 50, { safe: true })
+    await world(p, (w) => { w.pendingLevels = 0; w.cardChoices = null; w.pois.forEach((q) => { q.claimed = true }); w.slain.brakk = 1 })
+    await p.waitForSelector('[data-teste=relatorio]', { timeout: 15000 })
+    ok((await p.textContent('[data-teste=fim-titulo]')).includes('Capítulo 1 vencido'), 'título de vitória')
+    await p.waitForSelector('[data-teste=desfecho]')
+    await snap('vitoria')
+    const [png] = await Promise.all([p.waitForEvent('download'), p.click('[data-teste=compartilhar]')])
+    const img = readFileSync(await png.path())
+    ok(img.readUInt32BE(16) === 1080 && img.readUInt32BE(20) === 1350, 'imagem da partida com tamanho errado')
+    // repetir mantém modo, dificuldade e capítulo
+    await p.click('[data-teste=denovo]')
+    await until(p, (w, e, s) => e.mode === 'jogo' && !s.result.value && !e.paused && w.wave.n === 0, 'partida repetida')
+    ok(await world(p, w => w.rules.chapter?.n === 1 && w.rules.diff.id === 'pesadelo' && !w.over), 'a repetição perdeu a configuração')
+    await world(p, (_w, _e, s) => s.openPanel('pausa'))
+    await p.click('[data-teste=sair]')
+    await until(p, (_w, _e, s) => s.screen.value === 'menu', 'menu')
+    // campo de testes não mexe na partida guardada nem na conta
+    const account = () => p.evaluate(() => new Promise((ok_) => { const q = indexedDB.open('eternal-bastion'); q.onsuccess = () => { const d = q.result; const n = [...d.objectStoreNames]; const x = d.transaction(n); const all = {}; let k = 0; for (const s of n) { const r = x.objectStore(s).getAll(); r.onsuccess = () => { all[s] = r.result; if (++k === n.length) { d.close(); ok_(JSON.stringify(all)) } } } } }))
+    await p.waitForSelector('[data-teste=continuar]')
+    const before = await account()
+    await p.click('[data-teste=jogar]')
+    await p.click('[data-teste=aba-modo]')
+    await p.click('[data-teste=modo-sandbox]')
+    await p.click('[data-teste=comecar]')
+    await until(p, (_w, e) => e.mode === 'jogo' && !e.paused, 'campo de testes')
+    await p.click('[data-teste=testes]')
+    await p.click('[data-teste=teste-chefe]')
+    await until(p, w => w.enemies.some(x => x.boss && x.alive), 'chefe chamado')
+    ok(await world(p, w => w.res.gold > 9e5 && w.godMode), 'recursos infinitos ou proteção desligados')
+    await snap('testes')
+    await p.waitForTimeout(600)
+    await world(p, (_w, _e, s) => { void s.leave() })
+    await until(p, (_w, _e, s) => s.screen.value === 'menu', 'menu')
+    ok(await account() === before, 'o campo de testes mudou o que estava salvo')
+    await p.waitForSelector('[data-teste=continuar]')
+    // salão e missões
+    await p.click('[data-teste=menu-salao]')
+    for (const id of ['recordes', 'memorial', 'bestiario', 'colecoes', 'brasoes']) { await p.click(`[data-teste=salao-${id}]`); await p.waitForTimeout(120) }
+    await p.click('[data-teste=brasao-vale]')
+    ok(await p.getAttribute('[data-teste=brasao-vale]', 'aria-pressed') === 'true', 'o brasão não foi escolhido')
+    await p.click('[aria-label=Fechar]')
+    await p.click('[data-teste=menu-missoes]')
+    ok(await p.locator('[data-teste^=missao-]').count() >= 6, 'missões faltando')
+    await p.click('[data-teste=ir-desafio]')
+    await p.click('[data-teste=aba-modo]')
+    await p.waitForSelector('[data-teste=desafio]')
+    await snap('desafio')
     return t
   },
 

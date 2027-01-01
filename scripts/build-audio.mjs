@@ -301,7 +301,7 @@ function tamb(o, at, g) {
 }
 
 /* ---------------------------------------------------------------- música */
-const MODE = { dorico: [0, 2, 3, 5, 7, 9, 10], eolio: [0, 2, 3, 5, 7, 8, 10], frigio: [0, 1, 3, 5, 7, 8, 10] }
+const MODE = { jonio: [0, 2, 4, 5, 7, 9, 11], dorico: [0, 2, 3, 5, 7, 9, 10], eolio: [0, 2, 3, 5, 7, 8, 10], frigio: [0, 1, 3, 5, 7, 8, 10] }
 const hz = (root, mode, deg) => {
   const o = Math.floor(deg / 7)
   return root * Math.pow(2, o + MODE[mode][((deg % 7) + 7) % 7] / 12)
@@ -499,6 +499,24 @@ Object.assign(MUSIC, {
       strings(L, t, 4 * beat + 0.8, h(ch - 7), 0.13, 1)
       choir(R, t, 4 * beat + 0.8, h(ch), 0.06)
       bass(D, t, 3.8 * beat, h(ch - 14), 0.26)
+    },
+  }),
+  /** vitória: metais abertos, sinos e a praça em festa */
+  gloria: () => song({
+    bpm: 104, bars: 16, root: 146.83, mode: 'jonio', chords: [0, 4, 5, 3, 0, 3, 4, 0],
+    melody: seq(`0:1:b 0:1:b 4:2:b 7:3:b 6:1:b 5:2:b 4:2:b 8:4:b 7:3:b 5:1:b 3:2:b 5:2:b 4:2:b 2:2:b 0:4:b
+      7:2:b 8:1:b 9:1:b 8:3:b 6:1:b 5:2:b 7:2:b 3:4:b 4:2:b 7:2:b 5:2:b 3:2:b 6:2:b 8:2:b 7:4:b`),
+    layers: ({ b, t, beat, ch, h, L, R, D }) => {
+      for (let i = 0; i < 8; i++) lute(i % 2 ? L : R, t + i * beat * 0.5, h(ch + [0, 4, 7, 9, 7, 4, 2, 4][i] - 7), 0.9, i % 2 ? 0.2 : 0.34, 0.5)
+      strings(L, t, 4 * beat + 0.2, h(ch - 7), 0.16, 0.2)
+      strings(R, t, 4 * beat + 0.2, h(ch - 3), 0.12, 0.2)
+      for (const k of [0, 2, 4]) choir(k === 2 ? R : L, t, 4 * beat + 0.3, h(ch + k), 0.055)
+      if (b % 2 === 0) { brass(L, t, beat * 1.6, h(ch - 7), 0.26); brass(R, t + beat * 2, beat * 1.6, h(ch - 7 + 4), 0.22) }
+      bass(D, t, beat * 1.9, h(ch - 14), 0.3)
+      bass(D, t + beat * 2, beat * 1.9, h(ch - 10), 0.26)
+      for (const [q, g, f] of [[0, 1, 50], [1, 0.5, 74], [1.5, 0.5, 74], [2, 0.9, 50], [3, 0.6, 74], [3.5, 0.5, 74]]) drum(D, t + q * beat, g, f)
+      for (let i = 0; i < 8; i++) tamb(D, t + i * beat * 0.5, i % 2 ? 0.5 : 0.28)
+      if (b % 4 === 0) metal(R, t, 2.6, 587.3, 0.12, 4, [0.5, 1, 1.5, 2, 3])
     },
   }),
 })

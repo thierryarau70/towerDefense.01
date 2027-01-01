@@ -105,7 +105,7 @@ export const useGameStore = defineStore('jogo', () => {
     debug.value = new URLSearchParams(location.search).has('debug')
     const unlock = () => engine.value?.audio.unlock()
     for (const t of ['pointerup', 'keydown', 'touchend']) window.addEventListener(t, unlock, { once: true })
-    if (import.meta.dev || debug.value) Object.assign(window, { __set: (o: Partial<typeof account.settings>) => { Object.assign(account.settings, o); applySettings() }, __EB: { damage, startWorldEvent, engine: engine.value, store: { screen, page, panel, hud, start, resume, toMenu, openPanel, openBuilding, pick, pickSpec } } })
+    if (import.meta.dev || debug.value) Object.assign(window, { __set: (o: Partial<typeof account.settings>) => { Object.assign(account.settings, o); applySettings() }, __EB: { damage, startWorldEvent, engine: engine.value, store: { result, leave, screen, page, panel, hud, start, resume, toMenu, openPanel, openBuilding, pick, pickSpec } } })
     toMenu()
   }
 
@@ -225,6 +225,9 @@ export const useGameStore = defineStore('jogo', () => {
     const r = await account.finishRun(w)
     setTimeout(() => {
       e.pause('fim')
+      // o relatório já lista as conquistas: o aviso não fica por cima dele
+      queue.length = 0
+      unlocked.value = null
       result.value = r
     }, 2600)
   }
@@ -237,7 +240,10 @@ export const useGameStore = defineStore('jogo', () => {
     e.world!.cause = 'desistiu'
     panel.value = null
     e.resume('pausa')
-    result.value = await account.finishRun(e.world!)
+    const r = await account.finishRun(e.world!)
+    queue.length = 0
+    unlocked.value = null
+    result.value = r
     e.pause('fim')
   }
 
