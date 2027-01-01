@@ -57,6 +57,15 @@ Tudo continua gerado por código, sem modelo ou textura baixada.
 - **Fogo** (`MeshBuilder.fire`): chama que olha para a câmera e muda de forma por ruído. A luz no chão vem de `LightPools.ts`.
 - **Transparência** (`EB_OCCLUDE` em `graphics/materials.ts`): some o que fica entre a câmera e o herói. A folhagem some até encostar nele; construção e gente param 5% antes, para não apagar quem luta ao lado. Com acabamento de tela a passagem é lisa; na Baixa é pontilhada.
 
+## Mundo: chão e construções
+
+- **Peças comuns** (`graphics/models/parts.ts`): janela em arco, porta, ameia, mísula, cunhal, barraca, pavilhão, banca, cerca e chão batido. Castelos, torres, fortalezas e cenário usam as mesmas, e por isso combinam.
+- **Telhados** (`MeshBuilder.spire` e `saddle`): fiadas sobrepostas com beiral aberto; na Baixa viram uma peça só.
+- **Torres** (`buildings.ts`): uma silhueta por tipo. A altura de cada nível é a mesma de antes, porque é dela que sai o tiro. Evolução igual em todas: pedra no 2º modelo, estandartes no 3º, cinta de ouro no 4º, flâmulas no 5º.
+- **Muralha:** o estandarte fica só nas colunas; um por trecho virava ruído.
+- **Terreno** (`TerrainGenerator.ts`): relevo pintado (crista clara, baixada escura), manchas largas de capim seco e beira de estrada irregular. Só muda o desenho: `WorldMap.groundHeight`, que a simulação lê, continua igual. Terra sem cor (neve, cinza) não recebe o tom de capim seco.
+- **Fendas** (`LandRenderer.ts`, `riftGeo`): rasgo em pé que murcha enquanto é fechado. Regras em `RiftSystem.ts`, números em `BALANCE.rift`.
+
 ## Avisos de ataque
 
 Todo aviso tem borda acesa e um contorno escuro por dentro, para aparecer em qualquer chão, e nunca fica abaixo da superfície do rio.

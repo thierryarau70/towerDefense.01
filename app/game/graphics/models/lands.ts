@@ -373,3 +373,31 @@ export function landPoi(kind: PoiKind, ally = false): BufferGeometry | null {
   }
   return b.build()
 }
+
+/** Fenda: rasgo vertical em brasa, com borda escura, pedras arrancadas do chão e lascas no ar. */
+export function riftGeo(): BufferGeometry {
+  const b = new MeshBuilder(true)
+  const edge = (k: number, o: number): [number, number][] => {
+    const w = [0.25, 0.8, 1.15, 0.85, 1.2, 0.7, 0.9, 0.35]
+    const l = w.map((v, i): [number, number] => [-(v * k + (i % 2) * o), 0.1 + i * 0.62 * (0.9 + k * 0.1)])
+    const r = w.map((v, i): [number, number] => [(w[(i + 3) % 8]! * 0.3 + v * 0.7) * k + ((i + 1) % 2) * o, 0.1 + i * 0.62 * (0.9 + k * 0.1)])
+    return [...l, [0.1, 5.2 * (0.9 + k * 0.1)], ...r.reverse()]
+  }
+  for (const r of [0, Math.PI / 2]) {
+    b.plate(edge(1.3, 0.12), 0.1, { c: '#2a0d1c', r: [0, r, 0] })
+    b.plate(edge(1, 0.08), 0.16, { c: '#ff2f6a', glow: 2, r: [0, r, 0] })
+    b.plate(edge(0.55, 0.05), 0.22, { c: '#ffd0e0', glow: 3, r: [0, r, 0] })
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = i * 0.698
+    b.rock(0.45 + (i % 3) * 0.2, { c: '#3a2f38', c2: '#5c4a58', p: [Math.sin(a) * 2.5, 0.15, Math.cos(a) * 2.5], s: [1, 1.3, 0.8], r: [Math.cos(a) * 0.4, a, -Math.sin(a) * 0.4] })
+    // rachaduras em brasa saindo do centro
+    b.box(0.16, 0.06, 1.7 + (i % 2) * 0.9, { c: '#ff2f6a', glow: 1.8, p: [Math.sin(a + 0.35) * 2, 0.1, Math.cos(a + 0.35) * 2], r: [0, a + 0.35, 0] })
+  }
+  b.bone(BONE.giro, [0, 2.4, 0])
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.898
+    b.rock(0.16 + (i % 3) * 0.08, { c: '#4a3a46', c2: '#8a6a7c', p: [Math.sin(a) * 1.9, 1.1 + (i * 0.53) % 3, Math.cos(a) * 1.9] })
+  }
+  return b.build()
+}

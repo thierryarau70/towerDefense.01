@@ -1,6 +1,6 @@
 # Eternal Bastion 2.0 • Registro de execução
 
-**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `050a8a6`.
+**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `20c56d0` (novidade 22).
 
 **Próxima ação** — Não há tarefa de código pendente do roteiro. O que falta depende de pessoas ou de autorização (veja "Pendências que dependem de alguém").
 
@@ -222,7 +222,7 @@ Encontrado e corrigido:
 - **Novidade 18, em produção (`f3a4334`):** traçado de mapa por partida e cenário a cada dez waves (`docs/MUNDO.md`), barras de vida, traços, música e espólio de chefe (`docs/CHEFES.md`), horda à altura do equipamento (`docs/BALANCEAMENTO.md`), 28 cartas e 10 combinações, árvore de habilidades com 131 nós em dez galhos (`legacy.ts`, `utils/arvore.ts`, `LegacyPage.vue`) e herói em 3D na página Heróis.
 - **Novidade 19, em produção (`9fd07db`):** evoluções de classe nos níveis 24, 40 e 60 e ascensão do 100 em diante, carta automática após 10 s, Lâminas Orbitais e Orbe Familiar desenhados (`docs/HEROIS.md`), placa compacta no celular, minimapa de perto com setas na borda e altura corrigida no app do iPhone (`docs/INTERFACE.md`).
 - **Novidade 20, em produção (`6d9f505`):** pacote Mundo: folhas, água, fogo, transparência e nitidez no celular (`docs/ARTE.md`, `docs/DESEMPENHO.md`); analógico que não prende (`useTouchGuard.ts`), menu de opções que recolhe e avisos no chão legíveis na Baixa. Próximos pacotes combinados: chão e construções; personagens.
-- **Novidade 21, em produção (`050a8a6`):** cada nível do castelo refaz a muralha inteira e traz um ganho (torres do 6 ao 10, resistência depois), e toda torre mostra a vida (`ConstructionSystem.ts`, `OverlayRenderer.ts`, `HANDOFF.md` seção 4).
+- **Novidade 21 (`050a8a6`):** cada nível do castelo refaz a muralha inteira e traz um ganho (torres do 6 ao 10, resistência depois), e toda torre mostra a vida (`ConstructionSystem.ts`, `OverlayRenderer.ts`, `HANDOFF.md` seção 4).
 - **Próximo comando:** `node tests/e2e/run.mjs`. **Próximo teste humano:** wave 50 em diante com equipamento forte, escolhendo as três evoluções; conferir se a forma lendária deixa chefe fácil demais.
 - **Vozes pelo HeyGen:** as 106 falas refeitas em português do Brasil pela API, uma voz por personagem (`docs/FALAS.md`).
 
@@ -232,7 +232,7 @@ Encontrado e corrigido:
 | --- | --- |
 | Ajuste de desempenho | medir em um Android intermediário e em um iPhone |
 | Equilíbrio das waves 20 em diante | partidas de pessoas |
-| Publicação da 2.0 | pedido explícito a cada versão; no ar está a `050a8a6` |
+| Publicação da 2.0 | pedido explícito a cada versão; no ar está a `20c56d0` |
 | Ranking on-line | pronto e desligado; ligar muda a função e o banco compartilhados com o Agenda Emi |
 | Falas e músicas | alguém ouvir, com atenção à pronúncia |
 | Branch `main` | decisão de quem cuida do repositório |
@@ -258,8 +258,13 @@ Duplique este bloco e mantenha o histórico. Só marque uma etapa concluída com
 - Testes físicos ou humanos pendentes
 - Commit local e próxima ação executável
 
-## Novidade 22 e pacote 2 (em andamento)
+## Novidade 22 (em produção, `20c56d0`)
 
-- Feito, sem publicar: perigo dos chefes por barra de vida (`BALANCE.boss.peril`, `docs/CHEFES.md`) e barras de vida maiores (`OverlayRenderer.ts`).
-- Em andamento: pacote 2, chão e construções (`graphics/models/parts.ts`, `buildings.ts`, `forts.ts`, `TerrainGenerator.ts`).
-- Próximo comando: `npm run gallery`, `?m=construcoes&l=1` e `?m=castelo`. Próximo teste: `npm run typecheck && npm test`.
+Perigo dos chefes por barra de vida (`BALANCE.boss.peril`, `docs/CHEFES.md`) e barras de vida maiores (`OverlayRenderer.ts`).
+
+## Novidade 23: pacote 2 e fendas (commits locais, sem publicar)
+
+- Pacote 2, chão e construções: `docs/ARTE.md`, seção "Mundo: chão e construções".
+- Fendas: `RiftSystem.ts`. Defeito antigo corrigido: todas as manchas do chão dividiam o mesmo círculo e só a última aparecia.
+- Falta: autorização para enviar e publicar; teste em aparelho físico.
+- Próximo comando: `npm run typecheck && npm test`. Próximo teste: `npm run test:e2e`. Depois, pacote 3 (personagens).

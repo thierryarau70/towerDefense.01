@@ -198,6 +198,16 @@ export const BALANCE = {
     breath: { r: 3.6, t: 2.4, every: 0.6, dmg: 0.1 },
   },
 
+  /** fendas abertas, das eras e do Abismo (RiftSystem): o que soltam enquanto abertas e o que rende fechá-las */
+  rift: {
+    first: 4, every: 7, max: 6,
+    /** cura por segundo dos inimigos perto da fenda da era, em fração da vida */
+    aura: { r: 12, heal: 0.01 },
+    blast: { r: 13, hurt: 0.25, boss: 0.03 },
+    rage: { t: 12, dmg: 0.25 },
+    heal: 0.25, crystals: 3, gold: [60, 12],
+  },
+
   /** regras das eras e dos tipos de wave (EraSystem) */
   era: {
     works: 1.3,

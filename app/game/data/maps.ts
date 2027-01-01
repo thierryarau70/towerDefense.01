@@ -130,7 +130,7 @@ export const MAPS: Record<string, MapDef> = {
     id: 'abismo', name: 'Abismo Eterno', desc: 'Fendas corrompem a terra até serem fechadas. Inimigos até 3 vezes mais resistentes, 4 vezes o legado.', seed: 2777, riverOffset: 42, riverKind: 'vazio', forest: 0.5,
     weather: ['vazio', 'vazio', 'limpo'], enemyHp: 3, reward: 4,
     land: {
-      id: 'abismo', flora: 'abismo', rule: 'Fendas se abrem a cada wave, ferem aliados e curam inimigos. Fique sobre uma delas para fechá-la.', income: { crystals: 1, wood: 0.7 }, extra: [['altar', 'Altar profano', 1]],
+      id: 'abismo', flora: 'abismo', rule: 'Fendas se abrem a cada wave, soltam criaturas, ferem aliados e curam inimigos. Fique sobre uma delas para fechá-la: a implosão fere a horda e aumenta seu dano.', income: { crystals: 1, wood: 0.7 }, extra: [['altar', 'Altar profano', 1]],
       phase: { name: 'Pulso do vazio', desc: 'As fendas crescem e soltam criaturas.', icon: 'portal', tone: 'ruim', dur: 18, first: 90, gap: [70, 105], weather: 'vazio' },
       relic: { name: 'Olho do Abismo', icon: 'all-seeing-eye', kind: 'colar', mods: { skillPct: 35, mana: 80, dmgPct: 15 }, effect: 'overload' },
     },

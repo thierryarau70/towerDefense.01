@@ -46,6 +46,8 @@ export class Hero extends Actor {
   primed = 0
   stillT = 0
   trophyT = 0
+  /** fúria de quem fechou uma fenda (RiftSystem) */
+  riftT = 0
   backCd = 0
   skinN = 0
   galeD = 0

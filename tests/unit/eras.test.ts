@@ -11,6 +11,8 @@ import type { Unit } from '../../app/game/entities/Unit'
 import { answer, choicesOf, QUEST } from '../../app/game/systems/ChoiceSystem'
 import { damage } from '../../app/game/systems/CombatSystem'
 import { activeRules, hasRule, waveGoal, weakSide } from '../../app/game/systems/EraSystem'
+import { type Rift } from '../../app/game/systems/EraSystem'
+import { sealTear, tearStep } from '../../app/game/systems/RiftSystem'
 import { spawnFoe, startWave } from '../../app/game/systems/WaveSystem'
 import { endWorldEvent, startWorldEvent } from '../../app/game/systems/WorldEventSystem'
 import { makeWorld } from '../helpers/bot'
@@ -158,6 +160,23 @@ describe('regras em campo', () => {
       for (let i = 0; i < 30 * 5 && w.era.rifts.includes(r); i++) { w.hero.setPos(r.x, r.z); w.hero.hp = w.hero.maxHp; w.step() }
     }
     expect(w.era.rifts.length).toBe(0)
+  })
+  it('fenda aberta solta criaturas até o teto; fechada, implode, cura e dá fúria', () => {
+    const w = begin(26, 'portais')
+    const [r, other] = w.era.rifts as [Rift, Rift]
+    w.hero.setPos(0, 5)
+    for (let i = 0; i < 30 * 70; i++) { tearStep(w, other, 1 / 30); for (const e of w.enemies) e.hp = 0, e.alive = false; w.enemies.length = 0 }
+    expect(other.out).toBe(BALANCE.rift.max)
+    const u = spawnFoe(w, 'escudeiro', r.x + 3, r.z)
+    u.hp = u.maxHp = 1e6
+    u.dmg = 0
+    w.hero.hp = w.hero.maxHp * 0.3
+    const before = w.hero.hp
+    w.step()
+    sealTear(w, r.x, r.z)
+    expect(u.hp).toBeLessThan(1e6 * (1 - BALANCE.rift.blast.hurt * 0.9))
+    expect(w.hero.hp).toBeGreaterThan(before)
+    expect(w.hero.riftT).toBe(BALANCE.rift.rage.t)
   })
   it('batedor que escapa reforça a próxima horda, e o aviso é visível', () => {
     const w = begin(9, 'reconhecimento')

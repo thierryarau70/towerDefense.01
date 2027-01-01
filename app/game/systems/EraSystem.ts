@@ -10,13 +10,14 @@ import type { Entry, Mark, WaveContext, WaveKind } from '../data/waves'
 import { ALLY, FOE, type Actor } from '../entities/Actor'
 import type { Unit } from '../entities/Unit'
 import { addTelegraph } from './BossSystem'
-import { addZone, damage } from './CombatSystem'
+import { addZone, damage, heal } from './CombatSystem'
+import { sealTear, tearStep, type Tear } from './RiftSystem'
 import { warm } from './TerritorySystem'
 import { addMorale } from './VeteranSystem'
 
 const E = BALANCE.era
 
-export interface Rift { x: number; z: number; seal: number }
+export type Rift = Tear
 export interface Blight { x: number; z: number; r: number; t: number }
 export interface Decision { w: number; e: string; o: string }
 /** Estado das eras. Vai inteiro para o salvamento. */
@@ -101,7 +102,7 @@ function openRifts(w: World, sides: number[]) {
     w.era.rifts.push({ x: p.x, z: p.z, seal: 0 })
     w.emit({ t: 'pillar', x: p.x, z: p.z, r: 4, color: 0xc0305a })
   }
-  w.notice('Fendas se abriram no vale. Fique sobre uma delas para fechá-la', 'ruim', 'portal')
+  w.notice('Fendas se abriram no vale: soltam criaturas e curam a horda. Fique sobre elas para fechar', 'ruim', 'portal')
   w.sfx('mau_agouro')
 }
 
@@ -249,7 +250,7 @@ export function waveGoal(w: World): string {
   return [
     say('campeao', 'Derrube o campeão', 'campeões'), say('capitao', '1 capitão de pé', 'capitães de pé'), say('comboio', 'Destrua o comboio', 'comboios'),
     say('batedor', '1 batedor à solta', 'batedores à solta'), say('general', '1 general em campo', 'generais em campo'),
-    w.era.rifts.length ? (w.era.rifts.length === 1 ? '1 fenda aberta' : `${w.era.rifts.length} fendas abertas`) : '',
+    w.era.rifts.length ? (w.era.rifts.length === 1 ? 'Feche a fenda' : `Feche as ${w.era.rifts.length} fendas`) : '',
   ].filter(Boolean).join(' · ')
 }
 
@@ -262,13 +263,9 @@ export function updateEra(w: World, dt: number) {
     const r = s.rifts[i]!
     const on = w.hero.alive && Math.hypot(w.hero.x - r.x, w.hero.z - r.z) < E.rift.r
     r.seal = on ? r.seal + dt : Math.max(0, r.seal - dt * 0.5)
-    if (r.seal < E.rift.seal) continue
+    if (r.seal < E.rift.seal) { tearStep(w, r, dt); continue }
     s.rifts.splice(i, 1)
-    w.sealed++
-    w.gain({ crystals: 1, gold: 30 + w.level * 6 })
-    w.emit({ t: 'pillar', x: r.x, z: r.z, r: 3, color: 0xffd76a })
-    w.notice('Fenda fechada: o resto da horda terá de vir pela estrada', 'epico', 'portal')
-    w.sfx('cura')
+    sealTear(w, r.x, r.z)
   }
   if (w.wave.phase === 'combate' && !w.hold && hasRule(w, 'dragoes') && (s.pass -= dt) <= 0) {
     s.pass = E.pass.every
@@ -279,6 +276,11 @@ export function updateEra(w: World, dt: number) {
   s.tick = 0.5
   // facho de luz: no meio da mata a marca no chão some
   if (Math.floor(w.time / 2) !== Math.floor((w.time - 0.5) / 2)) for (const r of s.rifts) w.emit({ t: 'pillar', x: r.x, z: r.z, r: 2.4, color: 0xff2f5e })
+  // a fenda cura a horda em volta dela
+  for (const r of s.rifts) {
+    w.hash.query(r.x, r.z, BALANCE.rift.aura.r, FOE, near)
+    for (const a of near) if (!(a as Unit).boss) heal(w, a, a.maxHp * BALANCE.rift.aura.heal * s.tick, false)
+  }
   const cold = hasRule(w, 'inverno')
   for (const a of [w.hero, ...w.soldiers]) a.cold = cold && a.alive && !warm(w, a.x, a.z)
   let generals = 0

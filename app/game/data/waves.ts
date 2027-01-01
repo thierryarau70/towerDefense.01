@@ -94,7 +94,7 @@ export const THEMES: Theme[] = [
   T('subterraneo', 'Túneis sob o vale', 1.4, 16, 'Sapadores abrem túneis e saem do chão perto das muralhas.', { barbaro: 3, orc: 2 }),
   T('elites', 'Guarda de elite', 1.3, 18, 'Poucos, todos de elite. Cada um deixa mais ouro.', {}, { budget: 1.05 }),
   T('colapso', 'Colapso do vale', 1.1, 20, 'O fenômeno do território começa junto com a horda.', {}),
-  T('portais', 'Fendas abertas', 1.3, 24, 'Fique sobre uma fenda para fechá-la. O resto da horda volta para a estrada.', { magico: 3 }),
+  T('portais', 'Fendas abertas', 1.3, 24, 'Cada fenda solta criaturas e cura a horda. Fique sobre ela até fechar: a implosão fere os inimigos e aumenta seu dano.', { magico: 3 }),
   T('ceu', 'Chuva de criaturas', 1.3, 26, 'Criaturas caem do céu dentro do vale. Elas chegam atordoadas.', { monstro: 2, esqueleto: 3 }),
   T('generais', 'Os generais marcham', 1.3, 28, 'Perto de um general os inimigos sofrem menos dano. Derrube-os.', { escudeiro: 3, cavalaria: 2 }, { budget: 1.05 }),
   T('voo', 'Asas no horizonte', 1.2, 30, 'Muralhas não seguram quem voa. Torres e arqueiros decidem.', { dragao: 26 }),

@@ -38,6 +38,7 @@ export function updateHero(w: World, dt: number) {
   h.lastHitT += dt
   h.invulnT = Math.max(0, h.invulnT - dt)
   h.buffT = Math.max(0, h.buffT - dt)
+  h.riftT = Math.max(0, h.riftT - dt)
   h.atkCd -= dt
   h.chillT = Math.max(0, h.chillT - dt)
   h.attackAnim = Math.max(0, h.attackAnim - dt / h.attackDur)

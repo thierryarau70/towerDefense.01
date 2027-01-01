@@ -2,6 +2,14 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 23, title: 'Chão, pedra e fendas', items: [
+      ['portal', 'Fendas que importam', 'A fenda virou um rasgo em pé, com barra de fechamento. Aberta, solta criaturas e cura a horda. Fechada, implode: fere os inimigos em volta, cura você e dá 25% de dano por 12 segundos.'],
+      ['watchtower', 'Cada torre com sua forma', 'Arqueiros na torre alta, canhão no bastião, fornalha de fogo, gelo em lâminas, pilão elétrico, tonel de veneno e agulha de mago. Dá para reconhecer de longe.'],
+      ['castle', 'Castelo e muralha refeitos', 'Do acampamento à fortaleza imperial, com telhados em camadas, janelas em arco, mísulas e portão de pedra. As barracas ganharam pano, cordas e listras.'],
+      ['forest', 'Terreno mais rico', 'Estradas com beira irregular, pedrinhas e sulcos de roda, capim seco e viçoso em manchas e relevo mais marcado.'],
+    ],
+  },
+  {
     id: 22, title: 'Chefes que dão medo', items: [
       ['crowned-skull', 'Mais forte você, mais perigoso o chefe', 'Cada barra de vida extra do chefe também aumenta o dano dele em você, mesmo com muita armadura. Escudo segura só metade do golpe e o roubo de vida rende menos nessas lutas.'],
       ['bullseye', 'Correr em volta não basta', 'Com três barras ou mais, os golpes especiais trazem marcas no chão aonde você está indo, os avisos ficam mais curtos e os ataques vêm mais depressa.'],

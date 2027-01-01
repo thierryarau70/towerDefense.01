@@ -714,6 +714,7 @@ export class GameEngine {
     const put = (id: string, icon: string, tone: string, name: string, x: number, z: number) => list.push({ id, icon, tone, name, x, z })
     for (const u of w.enemies) if (u.alive && u.boss) put(`c${u.id}`, 'crowned-skull', '#ff5a48', BOSSES[u.def as keyof typeof BOSSES].name, u.x, u.z)
     if (this.struck && w.time - this.struck.t < 3) put('dano', this.struck.castle ? 'castle' : 'broken-shield', '#ff8470', this.struck.castle ? 'Castelo sob ataque' : 'Construção sob ataque', this.struck.x, this.struck.z)
+    w.land.spots.forEach((r, i) => { if (r.kind === 'fenda') put(`v${i}`, 'portal', '#c07aff', 'Fenda', r.x, r.z) })
     w.era.rifts.forEach((r, i) => put(`f${i}`, 'portal', '#ff6a90', 'Fenda', r.x, r.z))
     for (const u of w.enemies) if (u.alive && !u.hid && u.mark && u.mark !== 'furtivo' && list.length < 7) put(`m${u.id}`, MARK_ICON[u.mark], '#ffcf5a', MARK_NAME[u.mark], u.x, u.z)
     const e = w.event

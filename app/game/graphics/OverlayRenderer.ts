@@ -160,6 +160,9 @@ vU = vec2((aB.w + uv.x) / ${GLYPHS.length}., uv.y); vC = vec4(aC.rgb, 1. - smoot
     }
     // ferido: barra amarela do tempo que resta, com o resgate em branco por cima
     for (const q of w.downed) if ((q.x - tx) ** 2 + (q.z - tz) ** 2 < v2) put(q.x, w.map.height(q.x, q.z) + 1.3, q.z, 1.3, q.t / BALANCE.army.downTime, 2, q.help / BALANCE.army.rescueTime)
+    // fenda sendo fechada: barra dourada que enche
+    for (const r of w.era.rifts) if (r.seal > 0) put(r.x, w.map.height(r.x, r.z) + 5.4, r.z, 3.4, r.seal / BALANCE.era.rift.seal, 2, 0, 0.5)
+    for (const q of w.land.spots) if (q.kind === 'fenda' && q.seal > 0) put(q.x, w.map.height(q.x, q.z) + 5.4, q.z, 3.4, q.seal / BALANCE.land.rift.seal, 2, 0, 0.5)
     for (const b of w.buildings) {
       // torre mostra a vida sempre; o resto, só quando ferido. O castelo tem a barra dele no alto da tela
       if ((b.hp >= b.maxHp * 0.995 && !b.def.attack) || b === w.castle || (b.x - tx) ** 2 + (b.z - tz) ** 2 > v2) continue

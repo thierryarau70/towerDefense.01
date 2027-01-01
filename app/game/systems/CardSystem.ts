@@ -1,4 +1,5 @@
 import type { World } from '../core/World'
+import { BALANCE } from '../data/balance'
 import { ALLY, FOE, type Actor } from '../entities/Actor'
 import type { Building } from '../entities/Building'
 import type { DamageType } from '../entities/Projectile'
@@ -60,6 +61,7 @@ export function cardDeals(w: World, u: Unit, skill: boolean) {
   if (u.elite) k += 0.35 * w.effect('elitehunter')
   if (h.stillT >= 1.2) k += 0.2 * w.effect('stance')
   if (w.effect('skulls')) k += Math.min(0.4, 0.01 * Math.floor(w.stats.kills / 100))
+  if (h.riftT > 0) k += BALANCE.rift.rage.dmg
   if (h.trophyT > 0) k += 0.3 * w.effect('trophy')
   k += Math.min(0.4, h.armor * 0.001) * w.effect('steelwall')
   if (h.crowdN <= 2) k += 0.4 * w.effect('duel')

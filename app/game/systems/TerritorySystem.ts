@@ -11,12 +11,13 @@ import { eraSpeed } from './EraSystem'
 import { addZone, damage, heal, kill } from './CombatSystem'
 import { spawnPickup } from './EconomySystem'
 import { giveItem } from './LootSystem'
+import { sealTear, tearStep } from './RiftSystem'
 import { spawnFoe } from './WaveSystem'
 
 const L = BALANCE.land
 
 /** Mancha no chão: fogo na mata ou fenda do abismo. */
-export interface LandSpot { kind: 'fogo' | 'fenda'; x: number; z: number; r: number; t: number; seal: number }
+export interface LandSpot { kind: 'fogo' | 'fenda'; x: number; z: number; r: number; t: number; seal: number; out?: number; cd?: number }
 /** Estado do território. Tudo entra no salvamento. */
 export interface LandState {
   /** segundos até a fase virar */
@@ -376,14 +377,11 @@ function spots(w: World, dt: number) {
     q.seal = byHero ? q.seal + dt : Math.max(0, q.seal - dt * 0.5)
     if (q.seal > L.rift.seal) {
       s.spots.splice(s.spots.indexOf(q), 1)
-      w.emit({ t: 'pillar', x: q.x, z: q.z, r: 3, color: 0xc07aff })
       w.emit({ t: 'land', on: s.on })
-      for (let i = 0; i < 2; i++) spawnPickup(w, 'crystals', q.x, q.z, 1)
-      w.gain({ gold: 40 + w.level * 10 })
-      w.notice('Fenda fechada', 'epico', 'portal')
-      w.sfx('cura')
+      sealTear(w, q.x, q.z)
       continue
     }
+    tearStep(w, q, dt)
     if (!beat) continue
     w.hash.query(q.x, q.z, q.r, -1, near)
     for (const a of near) {
@@ -404,7 +402,7 @@ function rift(w: World) {
     w.land.spots.push({ kind: 'fenda', x: p.x, z: p.z, r: 5, t: 0, seal: 0 })
     w.emit({ t: 'pillar', x: p.x, z: p.z, r: 4, color: 0x8a2fe0 })
     w.emit({ t: 'land', on: w.land.on })
-    w.notice('Uma fenda se abriu. Fique sobre ela para fechar', 'ruim', 'portal')
+    w.notice('Uma fenda se abriu: solta criaturas e cresce até ser fechada. Fique sobre ela para fechar', 'ruim', 'portal')
     return
   }
 }
@@ -438,6 +436,7 @@ function falls(w: World) {
 export function landWave(w: World) {
   const id = w.map.def.land.id
   const n = w.level
+  for (const q of w.land.spots) q.out = 0
   if (id === 'abismo' && n >= 2 && w.land.spots.length < L.rift.count) rift(w)
   if (id === 'ceu' && n >= 8 && n % 2 === 0) for (let i = 0; i < 1 + Math.floor(n / 16); i++) {
     const s = w.map.spawns[w.rng.int(0, 7)]!

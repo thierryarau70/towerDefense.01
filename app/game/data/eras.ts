@@ -12,7 +12,7 @@ export const RULES: Record<EraRule, { name: string; text: string; icon: string }
   estandartes: { name: 'Estandartes', text: 'Toda horda tem um general. Perto dele os inimigos sofrem 25% menos dano.', icon: 'flying-flag' },
   inverno: { name: 'Frio mortal', text: 'Longe do castelo, de braseiros e de torres de fogo, aliados andam 12% mais devagar e não se recuperam.', icon: 'snowing' },
   dragoes: { name: 'Céu em chamas', text: 'Em combate, dragões passam rasantes e deixam uma faixa de fogo. Saia da marca no chão.', icon: 'dragon-spiral' },
-  fendas: { name: 'Fendas do fim', text: 'Parte da horda sai de fendas abertas no vale. Fique sobre uma delas para fechá-la.', icon: 'portal' },
+  fendas: { name: 'Fendas do fim', text: 'Parte da horda sai de fendas no vale, que curam quem está perto e soltam mais criaturas. Fique sobre uma delas para fechá-la: a implosão fere a horda, cura você e aumenta seu dano.', icon: 'portal' },
   memoria: { name: 'Os que tombaram', text: 'As oito entradas são atacadas de uma vez, e os caídos do memorial voltam para lutar.', icon: 'angel-wings' },
 }
 export interface EraDef {
