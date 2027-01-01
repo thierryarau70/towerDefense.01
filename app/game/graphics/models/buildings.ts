@@ -494,8 +494,13 @@ export function wall(b: MeshBuilder, t: number, post: boolean) {
     corbels(b, 1.9, h + 0.48, 3, STONE2, 0.3)
     b.box(2.4, 0.3, 2.4, { c: STONE2, p: [0, h + 0.6, 0] })
     battlements(b, 2.0, h + 0.72, 3, c, 0.4)
-    if (b.hi) faces((at, r) => b.brick(0.13, 0.75, 0.05, { c: '#1d1812', p: at(1.03, h * 0.62), r }))
+    if (b.hi && t < 4) faces((at, r) => b.brick(0.13, 0.75, 0.05, { c: '#1d1812', p: at(1.03, h * 0.62), r }))
     if (t >= 4) torch(b, [0, h + 1.1, 0], 1.3)
+    // o estandarte fica só nas colunas: um por trecho viraria ruído ao longo da muralha
+    if (t >= 4) faces((at, r) => {
+      b.plate([[-0.36, 0.75], [-0.36, -0.6], [0, -0.88], [0.36, -0.6], [0.36, 0.75]], 0.05, { c: BLUE, p: at(1.07, h * 0.5), r })
+      b.plate([[0, -0.16], [0.13, 0], [0, 0.16], [-0.13, 0]], 0.05, { c: GOLD, metal: 0.8, p: at(1.1, h * 0.5 + 0.15), r })
+    })
     if (t >= 5) b.box(2.16, 0.12, 2.16, { c: GOLD, metal: 0.9, p: [0, h * 0.84, 0] })
     return
   }
@@ -515,10 +520,7 @@ export function wall(b: MeshBuilder, t: number, post: boolean) {
     b.brick(0.58, 0.55, 0.3, { c, p: [x, h + 0.36, s * (d / 2)] })
     if (b.hi) b.brick(0.66, 0.08, 0.38, { c: STONE2, p: [x, h + 0.66, s * (d / 2)] })
   }
-  if (t >= 4) {
-    b.plate([[-0.36, 0.75], [-0.36, -0.6], [0, -0.88], [0.36, -0.6], [0.36, 0.75]], 0.05, { c: BLUE, p: [0.55, h - 1.15, d / 2 + 0.1] })
-    b.plate([[0, -0.16], [0.13, 0], [0, 0.16], [-0.13, 0]], 0.05, { c: GOLD, metal: 0.8, p: [0.55, h - 1, d / 2 + 0.14] })
-  }
+  if (t >= 4) b.box(2, 0.12, d + 0.1, { c: STONE3, p: [0, h * 0.72, 0] })
   if (t >= 5) b.box(2, 0.1, d + 0.44, { c: GOLD, metal: 0.9, p: [0, h - 0.02, 0] })
 }
 
