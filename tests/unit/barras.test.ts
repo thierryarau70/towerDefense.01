@@ -5,7 +5,7 @@ import { barLife, barsFor, bossSeconds } from '../../app/game/entities/Boss'
 import { damage, heal, kill } from '../../app/game/systems/CombatSystem'
 import { spawnFoe } from '../../app/game/systems/WaveSystem'
 import { chooseCard, openCards, rerollCards } from '../../app/game/systems/ProgressionSystem'
-import { UPGRADES } from '../../app/game/data/upgrades'
+import { capOf, UPGRADES } from '../../app/game/data/upgrades'
 import { makeWorld } from '../helpers/bot'
 import { before } from '../helpers/chefe'
 
@@ -191,7 +191,7 @@ describe('traços e espólio', () => {
   })
   it('sem cartas raras sobrando, a mesa completa com as outras', () => {
     const w = slay()
-    for (const c of UPGRADES) if (c.rarity !== 'comum') w.cards[c.id] = c.max
+    for (const c of UPGRADES) if (c.rarity !== 'comum') w.cards[c.id] = capOf(c)
     openCards(w)
     expect(w.cardChoices).toHaveLength(3)
   })

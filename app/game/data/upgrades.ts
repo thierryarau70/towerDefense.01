@@ -175,6 +175,18 @@ export const SPEC_CARDS: UpgradeDef[] = Object.values(SPECS).flatMap(s => s.card
 export const MASTERY = u({ id: 'maestria', name: 'Maestria', desc: '+1% de dano e +1% de vida', icon: 'laurel-crown', rarity: 'lendario', max: Infinity, mods: { dmgPct: 1, hpPct: 1 } })
 export const UPGRADE_MAP = Object.fromEntries([...UPGRADES, ...SPEC_CARDS, ...EVO_CARDS, MASTERY].map(x => [x.id, x])) as Record<string, UpgradeDef>
 
+/** Com esta quantidade de cópias a carta vira Aprimorada: `mult` vezes o efeito, mais um bônus fixo. */
+export const SUPREME = { need: 10, mult: 1.5, mods: { dmgPct: 5, hpPct: 5 } satisfies StatMods }
+/** cartas de cópia única, ramos de evolução e Maestria não têm versão Aprimorada */
+const stackable = (c: UpgradeDef) => c.max > 1 && Number.isFinite(c.max)
+/** Quantas cópias podem ser escolhidas. De `max` até aqui, cada uma vale uma Maestria e conta para a Aprimorada. */
+export const capOf = (c: UpgradeDef) => (stackable(c) ? Math.max(SUPREME.need, c.max) : c.max)
+export const isSupreme = (c: UpgradeDef, n: number) => stackable(c) && n >= SUPREME.need
+/** Nível do efeito com `n` cópias. */
+export const rankOf = (c: UpgradeDef, n: number) => (isSupreme(c, n) ? Math.ceil(Math.min(n, c.max) * SUPREME.mult) : Math.min(n, c.max))
+/** Cópias além do limite do efeito. */
+export const spareOf = (c: UpgradeDef, n: number) => (stackable(c) ? Math.max(0, Math.min(n, SUPREME.need) - c.max) : 0)
+
 export interface SynergyDef { id: string; name: string; desc: string; needs: [string, string]; icon: string }
 /** Combinações: ativadas quando as duas cartas estão presentes. */
 export const SYNERGIES: SynergyDef[] = [

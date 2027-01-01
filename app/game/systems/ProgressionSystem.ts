@@ -3,7 +3,7 @@ import type { BossId } from '../data/types'
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
 import type { Rarity } from '../data/types'
-import { RARITIES, RARITY_ORDER, type CardTag, CONFLICTS, EVO_CARDS, EVO_NEED, MASTERY, SPEC_CARDS, SYNERGIES, tagsOf, UPGRADE_MAP, UPGRADES, type UpgradeDef } from '../data/upgrades'
+import { RARITIES, RARITY_ORDER, capOf, type CardTag, CONFLICTS, EVO_CARDS, EVO_NEED, isSupreme, MASTERY, SPEC_CARDS, SUPREME, SYNERGIES, tagsOf, UPGRADE_MAP, UPGRADES, type UpgradeDef } from '../data/upgrades'
 import { specCard } from '../data/specs'
 import { heal } from './CombatSystem'
 import { ultEvolved } from './SpecSystem'
@@ -41,6 +41,8 @@ function affinity(w: World) {
   for (const id in w.cards) if (UPGRADE_MAP[id]) for (const t of tagsOf(UPGRADE_MAP[id]!)) have[t] = (have[t] ?? 0) + w.cards[id]!
   return (c: UpgradeDef) => {
     let k = c.spec ? 3 : 1
+    // quem insiste em uma carta a encontra mais vezes, até ela virar Aprimorada
+    if (!isSupreme(c, w.cards[c.id] ?? 0)) k *= 1 + 0.35 * (w.cards[c.id] ?? 0)
     k *= 1 + 0.2 * Math.min(4, Math.max(0, ...tagsOf(c).map(t => have[t] ?? 0)))
     if (SYNERGIES.some(s => !w.synergies.has(s.id) && s.needs.includes(c.id) && s.needs.some(n => n !== c.id && w.cards[n]))) k *= 1.6
     return conflictsOf(w, c.id).length ? k * 0.35 : k
@@ -63,7 +65,7 @@ export const suits = (w: World, u: UpgradeDef) => !(w.rules.mode.noArmy && ARMY_
 export function cardPool(w: World, only?: Rarity[]): UpgradeDef[] {
   // as cartas do caminho só entram depois da escolha; a da suprema, depois que ela evolui
   const own = SPEC_CARDS.filter(u => u.spec === w.spec && (u.id !== specCard(w.spec!, 2) || ultEvolved(w)))
-  return [...UPGRADES, ...own].filter(u => (!only || only.includes(u.rarity)) && (w.cards[u.id] ?? 0) < u.max && suits(w, u)
+  return [...UPGRADES, ...own].filter(u => (!only || only.includes(u.rarity)) && (w.cards[u.id] ?? 0) < capOf(u) && suits(w, u)
     && (u.effect !== 'lonely' || w.soldiers.filter(s => s.alive && !s.summoned).length < 10)
     && (u.instant !== 'golem' && u.instant !== 'soldado' && u.instant !== 'soldados3' && u.instant !== 'cavaleiros' || w.soldiers.length < BALANCE.army.hardCap))
 }
@@ -151,14 +153,22 @@ export function chooseCard(w: World, id: string) {
   // o espólio não gasta nível
   if (w.spoil) w.spoil = null
   else w.pendingLevels = Math.max(0, w.pendingLevels - 1)
-  w.cards[id] = (w.cards[id] ?? 0) + 1
+  const n = w.cards[id] = (w.cards[id] ?? 0) + 1
   w.stats.cards++
+  const sup = isSupreme(c, n)
   const h = w.hero
   const hp0 = h.maxHp
   w.recalc()
   if (h.alive && h.maxHp > hp0) h.hp += h.maxHp - hp0 > 0 ? Math.min(h.maxHp - h.hp, h.maxHp - hp0) : 0
   const tier = w.recruitLevel()
-  switch (c.instant) {
+  if (sup && n === SUPREME.need) {
+    w.notice(`${c.name} agora é Aprimorada`, 'epico', c.icon)
+    w.emit({ t: 'pillar', x: h.x, z: h.z, r: 2.2, color: 0xffd76a })
+    w.emit({ t: 'ring', x: h.x, z: h.z, r: 7, color: 0xffd76a })
+    w.sfx('nivel')
+  }
+  // cópias além do limite só contam para a Aprimorada, que entrega o prêmio em dobro
+  for (let r = sup ? 2 : n <= c.max ? 1 : 0; r > 0; r--) switch (c.instant) {
     case 'soldado': w.addSoldier(w.level > 8 ? 'espadachim' : 'recruta', h.x + 2, h.z + 1, tier); break
     case 'soldados3': for (let i = 0; i < 3; i++) w.addSoldier('espadachim', h.x + i - 1, h.z + 2, tier); break
     case 'cavaleiros': for (let i = 0; i < 2; i++) w.addSoldier('cavaleiro', h.x + i * 2 - 1, h.z + 2, tier); break
@@ -172,9 +182,9 @@ export function chooseCard(w: World, id: string) {
   w.sfx('carta')
 }
 
-/** Carta escolhida quando o tempo acaba: sem conflito, mais rara, que feche combinação, de caminho; no empate, a primeira. */
+/** Carta escolhida quando o tempo acaba: sem conflito, mais rara, que feche combinação, de caminho, que já se tem mais; no empate, a primeira. */
 export function autoPick(w: World, cards: UpgradeDef[]): UpgradeDef | null {
   const closes = (c: UpgradeDef) => SYNERGIES.some(s => s.needs.includes(c.id) && !w.synergies.has(s.id) && s.needs.every(n => n === c.id || w.cards[n]))
-  const worth = (c: UpgradeDef) => (conflictsOf(w, c.id).length ? 0 : 100) + RARITY_ORDER.indexOf(c.rarity) * 10 + (closes(c) ? 5 : 0) + (c.spec ? 2 : 0)
+  const worth = (c: UpgradeDef) => ((w.cards[c.id] ?? 0) + 1 === SUPREME.need && isSupreme(c, SUPREME.need) ? 60 : 0) + (conflictsOf(w, c.id).length ? 0 : 100) + RARITY_ORDER.indexOf(c.rarity) * 10 + (closes(c) ? 5 : 0) + (c.spec ? 2 : 0) + Math.min(9, w.cards[c.id] ?? 0) * 0.2
   return cards.reduce<UpgradeDef | null>((a, c) => (!a || worth(c) > worth(a) ? c : a), null)
 }

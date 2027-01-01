@@ -99,6 +99,8 @@ Cada uma começa na wave pedida, para no máximo dez waves, com o mesmo nível d
 - **Depois disso o herói faz quase tudo.** Nas waves 200 e 300 ele responde pela maior parte do dano em todas as estratégias, e as torres ficam em poucos pontos. Nessas condições o jogo fica mais fácil na 200 do que na 100.
 - **Nenhum número foi mudado por causa disso.** O resultado depende do nível e do ouro supostos. Antes de mexer, vale ver uma partida de pessoa que passe da 100. Se confirmar, o lugar certo é o crescimento de dano das torres (`building.levelStat`) ou o das cartas do herói depois da wave 100.
 
+O teste automático não compara mais a fatia gasta em economia: no cenário pronto todas as estratégias erguem as oito produções e param no limite do castelo. Em 8 sementes, a estratégia Economia ficou na frente em 4 antes das cartas Aprimoradas e em 1 depois.
+
 ## Repetir
 
 ```bash
@@ -159,3 +161,15 @@ Simulado com o equipamento acima (arqueiro automático, modo solo, Inferno, Abis
 | Menor vida do herói na wave | 91 e 100% | 66 e 48% |
 
 Repetir: `node scripts/horda-forte.mjs 104 9120 5.1 28577 721 4`. Falta a avaliação de quem joga.
+
+## Cartas Aprimoradas
+
+Dez cópias da mesma carta a tornam Aprimorada (`SUPREME`, `capOf`, `rankOf` e `spareOf` em `data/upgrades.ts`).
+
+- Até o limite antigo (`max`), cada cópia vale o mesmo de antes. Dali até a décima, cada uma vale uma Maestria (+1% de dano e de vida).
+- Na décima: efeito 1,5 vez (arredondado para cima nos efeitos por nível), mais 5% de dano e de vida. O que a carta cobra não aumenta. Recompensa imediata vale em dobro.
+- Ficam de fora as cartas de cópia única, os ramos de evolução e a Maestria.
+- Tetos que seguram o exagero: Última Defesa e Último Bastião até 75% menos dano, Égide Arcana até 90%, Irmandade até 60%.
+- A chance de repetir uma carta cresce 35% por cópia, dentro da raridade.
+
+Medição por sorteio simulado, 12 sementes, sem combate: quem sempre pega a carta que mais tem consegue a primeira no nível 38 (mediana; de 26 a 70), 5,4 no nível 120 e 15,4 no nível 240. A escolha automática consegue a primeira no nível 148 (mediana). Não mede o efeito na dificuldade das lutas.

@@ -24,7 +24,7 @@ export function brothers(w: World, a: Actor) {
   const h = w.hero
   if (!k || !h.alive || Math.hypot(a.x - h.x, a.z - h.z) > 10) return 1
   const n = w.soldiers.reduce((t, s) => t + (s.alive && Math.hypot(s.x - h.x, s.z - h.z) < 10 ? 1 : 0), 0)
-  return 1 - Math.min(0.3, 0.03 * n) * Math.min(1.5, 0.5 + 0.5 * k)
+  return 1 - Math.min(0.3, 0.03 * n) * Math.min(2, 0.5 + 0.5 * k)
 }
 
 /** Multiplicador por quem bate: o inimigo enfraquecido por gelo ou veneno, e o último esforço do castelo. */
@@ -102,7 +102,7 @@ export function cardSoak(w: World, v: number, src: DamageSource) {
   const h = w.hero
   const m = w.effect('manashield')
   if (m && h.mana > 0) {
-    const off = Math.min(v * 0.25 * m, h.mana / 0.3)
+    const off = Math.min(v * Math.min(0.9, 0.25 * m), h.mana / 0.3)
     h.mana -= off * 0.3
     v -= off
   }

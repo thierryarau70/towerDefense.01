@@ -1,3 +1,4 @@
+import { rankOf, UPGRADE_MAP } from '../data/upgrades'
 import type { World } from '../core/World'
 import { SPEC_LEVEL, SPEC_ULT_LEVEL, specCard, SPECS, type SpecId } from '../data/specs'
 import { ALLY, FOE, type Actor } from '../entities/Actor'
@@ -9,7 +10,7 @@ import { addMorale } from './VeteranSystem'
 import { evoAvailable, evoKill, evoRank, evoSkill, evoTick, formArmy, formDeals, formHaste, formTakes } from './EvolutionSystem'
 
 /* Regras das doze especializações. `n(w, 0..2)` é quantas cartas da passiva, da habilidade e da suprema o jogador tem, somadas ao que as evoluções valem. */
-export const pathRank = (w: World, i: 0 | 1 | 2) => (w.spec ? (w.cards[specCard(w.spec, i)] ?? 0) + evoRank(w, i) : 0)
+export const pathRank = (w: World, i: 0 | 1 | 2) => (w.spec ? rankOf(UPGRADE_MAP[specCard(w.spec, i)]!, w.cards[specCard(w.spec, i)] ?? 0) + evoRank(w, i) : 0)
 const n = pathRank
 const is = (w: World, id: SpecId) => w.spec === id
 export const specAvailable = (w: World) => !w.spec && w.hero.level >= Math.max(SPEC_LEVEL, w.specWait)

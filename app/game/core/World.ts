@@ -13,7 +13,7 @@ import { MAPS } from '../data/maps'
 import type { Mats } from '../data/materials'
 import { TROOPS } from '../data/troops'
 import type { BossId, ClassId, Cost, EffectKey, ResourceKey, Resources, SkillSlot, StatKey, StatMods, TroopId } from '../data/types'
-import { SYNERGIES, UPGRADE_MAP, type UpgradeDef } from '../data/upgrades'
+import { isSupreme, MASTERY, rankOf, spareOf, SUPREME, SYNERGIES, UPGRADE_MAP, type UpgradeDef } from '../data/upgrades'
 import { type Actor, type IdCounter, useIds } from '../entities/Actor'
 import { Building } from '../entities/Building'
 import { Hero } from '../entities/Hero'
@@ -424,8 +424,15 @@ export class World {
     for (const id in this.cards) {
       const c = UPGRADE_MAP[id]
       if (!c) continue
-      add(c.mods, this.cards[id])
-      eff(c.effect, this.cards[id])
+      const n = this.cards[id]!
+      const sup = isSupreme(c, n)
+      add(c.mods, Math.min(n, c.max))
+      eff(c.effect, rankOf(c, n))
+      add(MASTERY.mods, spareOf(c, n))
+      if (!sup) continue
+      // a Aprimorada reforça o que a carta dá, não o que ela cobra
+      for (const key of Object.keys(c.mods ?? {}) as StatKey[]) if (c.mods![key]! > 0) m[key] += c.mods![key]! * Math.min(n, c.max) * (SUPREME.mult - 1)
+      add(SUPREME.mods)
     }
     this.setCounts = eachGear(this.equipped, add, eff)
     if (this.spec) {

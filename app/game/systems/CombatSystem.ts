@@ -122,7 +122,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
     v *= specTakes(w) * brothers(w, h) * (1 - 0.3 * lonely(w)) * cardTakes(w, src)
     if (v <= 0) return 0
     if (!src.dot && src.from) evoHurt(w)
-    if (h.hp < h.maxHp * 0.35) v *= 1 - 0.3 * Math.min(2, w.effect('guard'))
+    if (h.hp < h.maxHp * 0.35) v *= 1 - 0.3 * Math.min(2.5, w.effect('guard'))
   } else if (a.kind === 'soldier') {
     if (w.hero.alive && w.hero.cls === 'paladino') {
       const dx = a.x - w.hero.x
@@ -135,7 +135,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
     if (v <= 0) return 0
   } else if (a.kind === 'building') {
     v *= src.siege ?? 1
-    if (a === w.castle && besieged(w)) v *= 1 - 0.3 * Math.min(2, w.effect('laststand'))
+    if (a === w.castle && besieged(w)) v *= 1 - 0.3 * Math.min(2.5, w.effect('laststand'))
     if ((a as Building).def.walkable) v *= 0.2
   } else {
     const u = a as Unit

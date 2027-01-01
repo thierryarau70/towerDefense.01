@@ -27,6 +27,7 @@ export const TIPS = [
   'No nível 8 seu herói escolhe um de três caminhos. Dá para adiar a decisão.',
   'Trave um item para ele nunca ser vendido, desmontado ou fundido.',
   'Desmontar itens rende pó, que paga o refino, a reforja e as runas.',
+  'Dez cópias da mesma carta a tornam Aprimorada: efeito 50% mais forte e bônus de dano e vida.',
   'Três cópias da mesma carta de fogo, gelo, raio ou veneno abrem uma evolução.',
   'O livro das cartas, na pausa, mostra as combinações que faltam só uma carta.',
   'Cada mapa tem uma regra própria. Ela aparece na escolha do mapa.',

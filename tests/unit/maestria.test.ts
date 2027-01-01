@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EVO_CARDS, MASTERY, SPEC_CARDS, UPGRADES } from '../../app/game/data/upgrades'
+import { capOf, EVO_CARDS, MASTERY, SPEC_CARDS, UPGRADES } from '../../app/game/data/upgrades'
 import { chooseCard, openCards, rerollCards } from '../../app/game/systems/ProgressionSystem'
 import { deserialize, serialize } from '../../app/game/core/Serializer'
 import { makeWorld } from '../helpers/bot'
@@ -7,7 +7,7 @@ import { makeWorld } from '../helpers/bot'
 /** partida com todas as cartas no máximo e todos os ramos de evolução escolhidos */
 function full(mode: 'solo' | 'sobrevivencia' = 'solo') {
   const w = makeWorld({ cls: 'arqueiro', mode })
-  for (const c of [...UPGRADES, ...SPEC_CARDS]) w.cards[c.id] = c.max
+  for (const c of [...UPGRADES, ...SPEC_CARDS]) w.cards[c.id] = capOf(c)
   for (const e of EVO_CARDS) if (!EVO_CARDS.some(o => o.evo === e.evo && w.cards[o.id])) w.cards[e.id] = 1
   w.recalc()
   return w
