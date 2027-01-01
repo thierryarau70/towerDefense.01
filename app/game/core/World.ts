@@ -30,6 +30,9 @@ import { clockAt } from '../data/daynight'
 import { moveUnits } from '../systems/MovementSystem'
 import { Navigation } from '../systems/PathfindingSystem'
 import { initPois, type PoiState } from '../systems/PoiSystem'
+import { newSquads, type SquadOrder } from '../systems/SquadSystem'
+import { updateVeterans } from '../systems/VeteranSystem'
+import type { MemorialEntry, SoldierData } from '../data/army'
 import { initWaves, updateWaves, type WaveState } from '../systems/WaveSystem'
 import type { GameEvent, SfxId } from './events'
 import { Rng } from './math'
@@ -64,7 +67,7 @@ export interface SimInput {
 export interface RunStats {
   kills: number; bosses: number; gold: number; built: number; recruited: number; cards: number; items: number; legendaryItems: number
   skills: number; camps: number; chests: number; perfectWaves: number; earlyWaves: number; damage: number; time: number; synergies: number
-  nights: number; events: number; goblins: number; repaired: number; perfects: number; combos: number
+  nights: number; events: number; goblins: number; repaired: number; perfects: number; combos: number; promotions: number; losses: number; rescued: number
 }
 
 const EMPTY_INPUT = (): SimInput => ({ mx: 0, mz: 0, aim: null, attack: false, autoAttack: false, dodge: false, block: false, skills: [] })
@@ -110,7 +113,16 @@ export class World {
   pickups: Pickup[] = []
   zones: Zone[] = []
   telegraphs: Telegraph[] = []
-  fallen: { def: TroopId; level: number; t: number }[] = []
+  fallen: { def: TroopId; level: number; t: number; s?: SoldierData; by?: string }[] = []
+  /** feridos no chão, à espera de resgate */
+  downed: { s: SoldierData; x: number; z: number; t: number; help: number; by: string }[] = []
+  /** internados no hospital */
+  ward: { s: SoldierData; t: number }[] = []
+  memorial: MemorialEntry[] = []
+  nextSid = 1
+  morale: number = BALANCE.army.morale.rest
+  squads: SquadOrder[] = newSquads()
+  auraT = 0
   wave: WaveState
   pois: PoiState[]
 
@@ -143,7 +155,7 @@ export class World {
   army = { hp: 1, dmg: 1, armor: 0, speed: 1, regen: 0 }
   stats: RunStats = {
     kills: 0, bosses: 0, gold: 0, built: 0, recruited: 0, cards: 0, items: 0, legendaryItems: 0, skills: 0, camps: 0, chests: 0,
-    perfectWaves: 0, earlyWaves: 0, damage: 0, time: 0, synergies: 0, nights: 0, events: 0, goblins: 0, repaired: 0, perfects: 0, combos: 0,
+    perfectWaves: 0, earlyWaves: 0, damage: 0, time: 0, synergies: 0, nights: 0, events: 0, goblins: 0, repaired: 0, perfects: 0, combos: 0, promotions: 0, losses: 0, rescued: 0,
   }
 
   /** ações atrasadas curtas (não são salvas) */
@@ -226,8 +238,9 @@ export class World {
     this.nav.dirty = true
   }
 
-  addSoldier(id: TroopId, x: number, z: number, level = 1): Unit {
+  addSoldier(id: TroopId, x: number, z: number, level = 1, sid = 0): Unit {
     const u = makeSoldier(id, this.army)
+    u.sid = sid || this.nextSid++
     if (level > 1) {
       u.level = level
       applySoldierStats(u, this.army)
@@ -256,6 +269,9 @@ export class World {
   get popUsed() {
     let n = 0
     for (const s of this.soldiers) if (!s.summoned) n += TROOPS[s.def as TroopId].pop
+    // feridos e internados guardam a vaga: voltam sem estourar o limite
+    for (const q of this.downed) n += TROOPS[q.s.d].pop
+    for (const q of this.ward) n += TROOPS[q.s.d].pop
     return n
   }
 
@@ -474,7 +490,7 @@ export class World {
 
     if (this.soldiers.some(s => !s.alive)) this.soldiers = this.soldiers.filter(s => s.alive)
     if (this.enemies.some(s => !s.alive)) this.enemies = this.enemies.filter(s => s.alive)
-    for (let i = this.fallen.length - 1; i >= 0; i--) if ((this.fallen[i]!.t -= dt) <= 0) this.fallen.splice(i, 1)
+    updateVeterans(this, dt)
     this.input.skills.length = 0
     this.input.dodge = false
   }

@@ -2,6 +2,17 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 6, title: 'Veteranos, combate e som', items: [
+      ['medal', 'Soldados com história', 'Cada soldado tem nome e patente. Quem sobrevive vira veterano, elite, capitão e até lenda, com visual próprio.'],
+      ['healing', 'Feridos e hospital', 'Soldados com patente caem feridos. Chegue perto para levantá-los ou deixe o Hospital cuidar deles.'],
+      ['flying-flag', 'Três esquadrões', 'Dê ordens e formações diferentes a cada grupo e guarde seus planos de batalha.'],
+      ['checked-shield', 'Escudo e esquiva perfeita', 'Guerreiro e Paladino bloqueiam com Shift. Escapar no último instante abre um contra-ataque.'],
+      ['sparkles', 'Pares de habilidades', 'Oito pares ganham um efeito extra quando usados em seguida.'],
+      ['crown', 'Coração de Ignarys', 'Uma peça mítica única, e chefes em dupla a partir da wave 160.'],
+      ['drum', 'Som refeito', 'Músicas novas que crescem com a batalha, e voz própria para cada chefe.'],
+    ],
+  },
+  {
     id: 5, title: 'Chefes de verdade', items: [
       ['crowned-skull', 'Nove chefes refeitos', 'Cada um tem golpes, fases e uma mecânica própria. Leia a dica de cada chefe na página Exército.'],
       ['dodging', 'Aviso, esquiva e revide', 'A marca no chão segue você e depois trava. Saia dela e ataque enquanto o chefe está exposto.'],

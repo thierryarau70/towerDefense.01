@@ -15,6 +15,8 @@ import { dropLoot } from './LootSystem'
 import { gainXp } from './ProgressionSystem'
 import { NIGHT } from '../data/daynight'
 import { guardHit, perfectDodge } from './GuardSystem'
+import { orderOf } from './SquadSystem'
+import { addMorale, soldierDeals, soldierDown, soldierTakes } from './VeteranSystem'
 import { bleed, react, steam } from './ReactionSystem'
 
 export interface DamageSource {
@@ -67,6 +69,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
     if (src.from?.kind === 'enemy') v *= NIGHT.foeDmg * (w.event?.id === 'lua' ? 1.2 : 1)
     else if (a.team === FOE && (src.type === 'fogo' || src.type === 'sagrado')) v *= NIGHT.holyFire
   }
+  if (src.from?.kind === 'soldier') v *= soldierDeals(w, src.from as Unit, !!(a as Unit).boss)
   if (w.event?.id === 'nevoeiro' && src.from?.kind === 'soldier') v *= 1.25
 
   if (a.kind === 'hero') {
@@ -90,7 +93,10 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
       const dz = a.z - w.hero.z
       if (dx * dx + dz * dz < 144) v *= 0.8
     }
-    if (w.formation === 'parede' && w.command !== 'atacar') v *= 0.75
+    const o = orderOf(w, a as Unit)
+    if (o.formation === 'parede' && o.command !== 'atacar') v *= 0.75
+    v *= soldierTakes(w, a as Unit, !src.dot)
+    if (v <= 0) return 0
   } else if (a.kind === 'building') {
     v *= src.siege ?? 1
     if ((a as Building).def.walkable) v *= 0.2
@@ -190,7 +196,7 @@ export function kill(w: World, a: Actor, src: DamageSource) {
     const u = a as Unit
     w.emit({ t: 'death', unit: u })
     w.sfx('morte', u.x, u.z)
-    if (!u.summoned) w.fallen.push({ def: u.def as TroopId, level: u.level, t: 25 })
+    soldierDown(w, u, src.from)
   } else {
     onEnemyKilled(w, a as Unit, src)
   }
@@ -227,6 +233,12 @@ function onHeroDeath(w: World) {
 
 function onEnemyKilled(w: World, u: Unit, src: DamageSource) {
   w.stats.kills++
+  addMorale(w, u.boss ? 15 : u.elite ? 1 : 0.12)
+  if (src.from?.kind === 'soldier') {
+    const s = src.from as Unit
+    if (u.boss) s.bossKills++
+    else s.kills++
+  }
   w.emit({ t: 'death', unit: u })
   w.sfx('morte', u.x, u.z)
   const k = src.tower && !src.hero ? BALANCE.economy.towerXpRatio : 1
@@ -258,7 +270,7 @@ function onEnemyKilled(w: World, u: Unit, src: DamageSource) {
 
 export function gainSoldierXp(w: World, s: Unit, v: number) {
   if (s.summoned || s.level >= BALANCE.army.maxLevel) return
-  s.xp += v
+  s.xp += v * (1 + (s.aura?.xp ?? 0))
   const need = BALANCE.army.xpPerLevel(s.level)
   if (s.xp >= need) {
     s.xp -= need

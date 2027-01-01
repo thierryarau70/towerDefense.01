@@ -3,6 +3,7 @@ import type { World } from '../core/World'
 import { TROOPS } from '../data/troops'
 import type { TroopId } from '../data/types'
 import type { Unit } from '../entities/Unit'
+import { orderOf } from './SquadSystem'
 
 export type FormationId = 'linha' | 'coluna' | 'circulo' | 'v' | 'parede' | 'livre'
 export const FORMATIONS: { id: FormationId; name: string; icon: string; desc: string }[] = [
@@ -94,51 +95,86 @@ export function layout(f: FormationId, units: { front: boolean; big: boolean }[]
   return out
 }
 
-export function setCommand(w: World, c: World['command']) {
-  w.command = c
-  if (c === 'manter' || c === 'ponto') w.rally = { x: w.hero.x, z: w.hero.z }
-  if (c === 'castelo' || c === 'recuar') w.rally = { x: w.castle.x, z: w.castle.z + 11 }
+/** Ordem para o exército inteiro (`squad` 0) ou só para um esquadrão. */
+export function setCommand(w: World, c: World['command'], squad = 0) {
+  const o = squad ? w.squads[squad - 1]! : w
+  o.command = c
+  // ordem geral: todos voltam a obedecer junto
+  if (!squad) for (const q of w.squads) q.command = null
+  if (c === 'manter' || c === 'ponto') o.rally = { x: w.hero.x, z: w.hero.z }
+  if (c === 'castelo' || c === 'recuar') o.rally = { x: w.castle.x, z: w.castle.z + 11 }
   w.sfx('trombeta', w.hero.x, w.hero.z)
   for (const s of w.soldiers) {
+    if (squad && s.squad !== squad) continue
     s.target = null
     s.thinkT = w.rng.range(0, 0.15)
   }
 }
 
-let cache: { f: FormationId; key: string; off: Offset[] } | null = null
+export function setFormation(w: World, f: FormationId, squad = 0) {
+  if (squad) w.squads[squad - 1]!.formation = f
+  else {
+    w.formation = f
+    for (const q of w.squads) q.formation = null
+  }
+}
+
+/** Coloca o soldado no esquadrão (0 = reserva geral). */
+export function setSquad(u: Unit, n: number) {
+  u.squad = n
+  u.target = null
+}
+
+interface Cache { f: FormationId; key: string; off: Offset[] }
+const caches: (Cache | null)[] = []
 
 export function updateFormation(w: World, dt: number) {
   const h = w.hero
   if (h.move > 0.1) h.heading = lerpAngle(h.heading, Math.atan2(h.vx, h.vz), Math.min(1, dt * 3.2))
-  const list = w.soldiers
-  if (!list.length) return
-  list.sort((a, b) => ROLE_ORDER[role(a)] - ROLE_ORDER[role(b)] || a.id - b.id)
-  const f: FormationId = w.command === 'proteger' ? 'circulo' : w.formation
+  if (!w.soldiers.length) return
+  w.soldiers.sort((a, b) => ROLE_ORDER[role(a)] - ROLE_ORDER[role(b)] || a.id - b.id)
+  // esquadrões com ordem ou formação própria se arrumam à parte do resto
+  const groups: Unit[][] = []
+  for (const u of w.soldiers) (groups[orderOf(w, u).squad] ??= []).push(u)
+  for (let g = 0; g < groups.length; g++) if (groups[g]?.length) arrange(w, groups[g]!, g)
+}
+
+/** Lado de cada esquadrão quando anda junto do herói, para não disputar as mesmas vagas. */
+const SIDE = [0, -9, 9, 0]
+const BACK = [0, -2, -2, -11]
+
+function arrange(w: World, list: Unit[], g: number) {
+  const h = w.hero
+  const o = orderOf(w, list[0]!)
+  const f: FormationId = o.command === 'proteger' ? 'circulo' : o.formation
   const info = list.map(u => ({ front: role(u) === 'frente' || role(u) === 'cavalaria', big: u.radius > 0.9 }))
   const key = info.map(i => (i.front ? 'f' : 'b') + (i.big ? 'B' : '')).join('')
-  if (!cache || cache.f !== f || cache.key !== key) cache = { f, key, off: layout(f, info) }
+  let cache = caches[g]
+  if (!cache || cache.f !== f || cache.key !== key) cache = caches[g] = { f, key, off: layout(f, info) }
 
-  const guard = w.command === 'castelo'
-  const stay = w.command === 'manter' || w.command === 'ponto' || w.command === 'recuar'
+  const guard = o.command === 'castelo'
+  const stay = o.command === 'manter' || o.command === 'ponto' || o.command === 'recuar'
   // com o herói morto, o exército protege o castelo por conta própria
   const useHero = h.alive && !guard && !stay
-  let cx = useHero ? h.x : w.rally.x
-  let cz = useHero ? h.z : w.rally.z
-  if (guard || (!h.alive && !stay)) {
-    cx = w.castle.x
-    cz = w.castle.z
-  }
   const ring = guard || (!h.alive && !stay)
   const c = Math.cos(h.heading)
   const s = Math.sin(h.heading)
+  let cx = ring ? w.castle.x : useHero ? h.x : o.rally.x
+  let cz = ring ? w.castle.z : useHero ? h.z : o.rally.z
+  if (useHero && g) {
+    cx += SIDE[g]! * c + BACK[g]! * s
+    cz += -SIDE[g]! * s + BACK[g]! * c
+  }
   const lead = useHero ? Math.min(1.6, h.move * 1.6) : 0
-  if (ring) w.nav.updateRally(cx, cz + 11)
-  else if (stay) w.nav.updateRally(cx, cz)
+  if (ring || stay) {
+    if (g) w.nav.updateSquad(g, cx, ring ? cz + 11 : cz)
+    else w.nav.updateRally(cx, ring ? cz + 11 : cz)
+  }
   for (let i = 0; i < list.length; i++) {
     const u = list[i]!
     u.slot = i
     if (ring) {
-      const a = (i / list.length) * Math.PI * 2 + 0.4
+      const a = (i / list.length) * Math.PI * 2 + 0.4 + g * 0.3
       const r = 11.5 + (info[i]!.front ? 2.6 : 0) + (i % 3) * 0.8
       // a vaga nunca cai dentro de uma construção
       const p = w.nav.nearestFree(cx + Math.sin(a) * r, cz + Math.cos(a) * r, 0)
@@ -146,8 +182,8 @@ export function updateFormation(w: World, dt: number) {
       u.slotZ = p.z
       continue
     }
-    const o = cache.off[i]!
-    u.slotX = cx + o.x * c + (o.z + lead) * s
-    u.slotZ = cz - o.x * s + (o.z + lead) * c
+    const q = cache.off[i]!
+    u.slotX = cx + q.x * c + (q.z + lead) * s
+    u.slotZ = cz - q.x * s + (q.z + lead) * c
   }
 }

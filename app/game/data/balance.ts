@@ -60,6 +60,14 @@ export const BALANCE = {
     refund: 0.4,
     /** cura fora de combate por segundo (fração da vida) */
     restRegen: 0.012,
+    /** ferido no chão: segundos até ser dado como perdido; quem chega perto o levanta */
+    downTime: 24,
+    rescueRadius: 3,
+    rescueTime: 1.2,
+    wardTime: 50,
+    auraRadius: 12,
+    /** moral de 0 a 100: volta ao repouso sozinha */
+    morale: { rest: 60, drift: 0.35 },
   },
 
   waves: {

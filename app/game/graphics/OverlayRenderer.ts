@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { World } from '../core/World'
+import { BALANCE } from '../data/balance'
 import { lerp } from '../core/math'
 import { SHARED } from './materials'
 
@@ -146,6 +147,8 @@ vU = vec2((aB.w + uv.x) / ${GLYPHS.length}., uv.y); vC = vec4(aC.rgb, 1. - smoot
         put(x, w.map.height(x, z) + (u.flying ? 5 : 2.55 * u.scale), z, Math.min(2.4, 0.85 + u.radius * 0.7), u.hp / u.maxHp, u.team === 0 ? 0 : u.elite ? 2 : 1, Math.min(1, u.shield / u.maxHp))
       }
     }
+    // ferido: barra amarela do tempo que resta, com o resgate em branco por cima
+    for (const q of w.downed) if ((q.x - tx) ** 2 + (q.z - tz) ** 2 < v2) put(q.x, w.map.height(q.x, q.z) + 1.3, q.z, 1.3, q.t / BALANCE.army.downTime, 2, q.help / BALANCE.army.rescueTime)
     for (const b of w.buildings) {
       if (b.hp >= b.maxHp * 0.995 || b === w.castle || (b.x - tx) ** 2 + (b.z - tz) ** 2 > v2) continue
       put(b.x, w.map.groundHeight(b.x, b.z) + b.def.height + 0.7, b.z, Math.min(3, b.hw * 1.5), b.hp / b.maxHp, 0, 0)

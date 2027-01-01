@@ -7,6 +7,7 @@ import { planWave, type WavePlan } from '../data/waves'
 import { makeBoss } from '../entities/Boss'
 import { makeEnemy } from '../entities/Enemy'
 import type { Unit } from '../entities/Unit'
+import { waveSurvived } from './VeteranSystem'
 import { checkCamps, refreshCamps } from './PoiSystem'
 
 export interface WaveState {
@@ -70,6 +71,7 @@ function endWave(w: World) {
   if (w.castle.hp / w.castle.maxHp >= s.castleHpStart - 0.001) w.stats.perfectWaves++
   s.phase = 'prep'
   s.timer = B.prepTime
+  waveSurvived(w)
   s.plan = planWave(s.n + 1, w.rng)
   s.cursor = 0
   w.emit({ t: 'waveclear', wave: s.n, gold })

@@ -7,6 +7,7 @@ import type { Unit } from '../entities/Unit'
 import { addZone, applyEffect, chainLightning, control, damage, explode, heal, heroHit, knock } from './CombatSystem'
 import { resolveCollision } from './CollisionSystem'
 import { updateGuard } from './GuardSystem'
+import { reviveFallen, unpackSoldier } from './VeteranSystem'
 import { steam } from './ReactionSystem'
 import { COMBO_WINDOW, comboOf } from '../data/combos'
 
@@ -389,7 +390,7 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
     return
   }
   const st = h.stats
-  if (sk.id === 'ressurreicao' && !w.fallen.length) {
+  if (sk.id === 'ressurreicao' && !w.fallen.length && !w.downed.length) {
     w.notice('Nenhum soldado tombou recentemente', 'info', 'angel-wings')
     return
   }
@@ -576,9 +577,9 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
       w.sfx('cura', h.x, h.z)
       break
     case 'ressurreicao': {
-      const back = w.fallen.splice(pair ? -6 : -4)
+      const back = reviveFallen(w, pair ? 6 : 4)
       back.forEach((f, i) => {
-        const u = w.addSoldier(f.def, h.x + Math.cos(i * 1.57) * 2.5, h.z + Math.sin(i * 1.57) * 2.5, f.level)
+        const u = unpackSoldier(w, f, h.x + Math.cos(i * 1.57) * 2.5, h.z + Math.sin(i * 1.57) * 2.5)
         u.hp = u.maxHp * (pair ? 1 : 0.7)
         if (pair) u.shield = u.maxHp * 0.3
         w.emit({ t: 'pillar', x: u.x, z: u.z, r: 1.2, color: 0xffeaa0 })

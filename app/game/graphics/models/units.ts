@@ -11,8 +11,8 @@ const RUBRO = '#8c1d26'
 const RUBRO2 = '#4a1a1e'
 const FERRO = '#6f6a6c'
 
-export interface UnitModel { make: (b: MeshBuilder) => void; style: number }
-const hum = (o: HumanoidOpts): UnitModel => ({ make: b => humanoid(b, o), style: attackStyle(o.weapon) })
+export interface UnitModel { make: (b: MeshBuilder) => void; style: number; opts?: HumanoidOpts }
+const hum = (o: HumanoidOpts): UnitModel => ({ make: b => humanoid(b, o), style: attackStyle(o.weapon), opts: o })
 
 const ally = (o: Partial<HumanoidOpts> & Pick<HumanoidOpts, 'armor' | 'helm' | 'weapon' | 'shield'>) => hum({ cloth: AZUL, cloth2: AZUL2, trim: OURO, ...o })
 const foe = (o: Partial<HumanoidOpts> & Pick<HumanoidOpts, 'armor' | 'helm' | 'weapon' | 'shield'>) => hum({ cloth: RUBRO, cloth2: RUBRO2, trim: '#8d6a35', metal: FERRO, leather: '#3c2a22', ...o })
@@ -59,6 +59,17 @@ export const ENEMY_MODELS: Record<EnemyId, UnitModel> = {
   dragao: { make: b => dragon(b, { scale: '#8e2a2a', belly: '#d49a55', wing: '#b8442e', horn: '#2f2523', eye: '#ffd24a', size: 0.95 }), style: 0 },
   ariete: { make: b => ram(b, { wood: '#5d4028', roof: '#7a2027', metal: '#5f5d63' }), style: 0 },
   catapulta_ini: { make: b => catapult(b, { wood: '#4f3826', cloth: RUBRO, metal: '#5f5d63' }), style: 0 },
+}
+
+/** Elite ganha penacho, ombreiras e friso dourado; capitão, capa vermelha; lenda, metal e brilho próprios. */
+export function rankModel(m: UnitModel, rank: number): UnitModel {
+  const o = m.opts
+  if (!o) return m
+  const head = o.helm === 'gorro' || o.helm === 'chapeu' || o.helm === 'nenhum' ? 'elmo' : o.helm
+  const base = { ...o, trim: '#f0cf72', shoulders: Math.max(o.shoulders ?? 0, 0.95), plume: '#f3e7c6' }
+  if (rank === 3) return hum(o.robe ? { ...base, plume: undefined, cape: o.cape ?? AZUL } : { ...base, helm: head, armor: Math.max(2, o.armor) as 2 })
+  const cap = { ...base, helm: o.robe ? o.helm : 'alado' as const, cape: '#8e1f26', emblem: '#ffd76a', bulk: (o.bulk ?? 1) * 1.06, armor: (o.robe ? o.armor : Math.max(3, o.armor)) as 3 }
+  return hum(rank === 4 ? cap : { ...cap, metal: '#e9cf86', cape: '#e8dfc9', weaponGlow: '#ffd76a', shoulders: 1.25 })
 }
 
 /** Personagens de eventos e da base. */

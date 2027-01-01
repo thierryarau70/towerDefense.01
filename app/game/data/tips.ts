@@ -13,5 +13,11 @@ export const TIPS = [
   'Mandar a wave mais cedo rende ouro extra.',
   'O amanhecer queima as criaturas da noite e cura o exército.',
   'Uma mina ao lado de um veio rende o dobro.',
+  'Segure Shift para erguer o escudo com o Guerreiro ou o Paladino. Aparar no instante do golpe abre um contra-ataque.',
+  'Esquivar no último instante devolve energia e deixa o próximo golpe mais forte.',
+  'Duas habilidades que combinam, usadas em seguida, ganham um efeito extra. A carta de cada uma mostra o par.',
+  'Soldado que sobrevive sobe de patente. Chegue perto dos feridos para levantá-los.',
+  'Um Hospital recolhe os feridos que você não alcançou.',
+  'Divida o exército em três esquadrões e dê uma ordem diferente a cada um.',
   'Entre na sua conta para continuar o progresso em outro aparelho.',
 ] as const

@@ -11,7 +11,8 @@ import { channeling, grounded } from '../entities/Boss'
 import { veiled } from '../systems/BossModSystem'
 import { bossPhases } from '../systems/BossSystem'
 import { createCastleRing, maxBuildLevel, placeBuilding, snap, validatePlacement } from '../systems/ConstructionSystem'
-import { COMMANDS, FORMATIONS, setCommand } from '../systems/FormationSystem'
+import { SQUADS, squadCount } from '../systems/SquadSystem'
+import { COMMANDS, FORMATIONS, setCommand, setFormation, type FormationId } from '../systems/FormationSystem'
 import { skillReady } from '../systems/HeroSystem'
 import { openCards } from '../systems/ProgressionSystem'
 import { poiAction, usePoi } from '../systems/PoiSystem'
@@ -238,6 +239,7 @@ export class GameEngine {
     this.speed = 1
     this.mode = 'jogo'
     this.intro = null
+    this.squad = 0
     this.owlT = 0
     this.setWorld(w)
     this.input.reset()
@@ -660,7 +662,8 @@ export class GameEngine {
         case 'dodge': w.input.dodge = true; return
         case 'interact': return this.interact()
         case 'command': return this.command(COMMANDS[a.i]!.id)
-        case 'formation': w.formation = FORMATIONS[a.i]!.id; this.hooks.hud(); return
+        case 'formation': this.formation(FORMATIONS[a.i]!.id); return
+        case 'squad': this.nextSquad(); return
         case 'wave': startWave(w, true); this.hooks.hud(); return
       }
     }
@@ -688,8 +691,30 @@ export class GameEngine {
 
   command(id: World['command']) {
     if (!this.world) return
-    setCommand(this.world, id)
+    setCommand(this.world, id, this.squad)
     this.hooks.hud()
+  }
+
+  formation(id: FormationId) {
+    if (!this.world) return
+    setFormation(this.world, id, this.squad)
+    this.hooks.hud()
+  }
+
+  /** esquadrão que recebe as próximas ordens; 0 = exército inteiro */
+  squad = 0
+  pickSquad(n: number) {
+    this.squad = n
+    this.hooks.hud()
+  }
+
+  nextSquad() {
+    const w = this.world
+    if (!w) return
+    for (let i = 1; i <= SQUADS + 1; i++) {
+      const n = (this.squad + i) % (SQUADS + 1)
+      if (!n || squadCount(w, n)) return this.pickSquad(n)
+    }
   }
 
   /** O que está ao alcance do botão de interagir. */

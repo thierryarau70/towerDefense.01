@@ -10,7 +10,7 @@ import { veiled } from '../systems/BossModSystem'
 import { leaping } from '../systems/MovementSystem'
 import { InstancedBatch } from './InstancedBatch'
 import type { MaterialSet } from './materials'
-import { BOSS_MODELS, buildUnit, ENEMY_MODELS, EXTRA_MODELS, heroModel, TROOP_MODELS, type HeroLook, type UnitModel } from './models/units'
+import { BOSS_MODELS, buildUnit, ENEMY_MODELS, EXTRA_MODELS, heroModel, rankModel, TROOP_MODELS, type HeroLook, type UnitModel } from './models/units'
 import type { QualityDef } from './quality'
 
 const MODELS: Record<string, UnitModel> = { ...TROOP_MODELS, ...ENEMY_MODELS, ...BOSS_MODELS, ...EXTRA_MODELS }
@@ -100,7 +100,9 @@ export class UnitRenderer {
     const map = hi ? this.hi : this.lo
     let b = map.get(def)
     if (!b) {
-      const m = MODELS[def] ?? MODELS.recruta!
+      const [id, rank] = def.split('@')
+      const own = MODELS[id!] ?? MODELS.recruta!
+      const m = rank ? rankModel(own, +rank) : own
       b = new InstancedBatch(buildUnit(m, hi || (this.q.lodNear > 0 && 'medio')), this.mats.unit, this.mats.unitDepth, def in BOSS_MODELS ? 2 : 16, this.q.shadow > 0, this.parent)
       map.set(def, b)
     }
@@ -193,7 +195,7 @@ export class UnitRenderer {
       E.set(pose?.tilt ?? 0, rot, (u.stunT > 0 ? Math.sin(w.time * 12) * 0.06 : 0) + (pose?.sway ?? 0))
       M.compose(P.set(x, this.unitY(w, u, x, z) + (pose?.y ?? 0), z), Q.setFromEuler(E), S.set(s, s, s))
       const def = u.look ?? u.def
-      const b = this.batch(def, !!u.boss || (lod2 > 0 && near(x, z)))
+      const b = this.batch(u.rank >= 3 && u.team === 0 ? `${def}@${u.rank}` : def, !!u.boss || (lod2 > 0 && near(x, z)))
       const style = MODELS[def]?.style ?? 0
       const hold = this.freeze(u, lerp(u.pwalk, u.walk, a), warp(between(u.patk, u.attackAnim, a), 0.45))
       const atk = hold.atk
@@ -224,6 +226,13 @@ export class UnitRenderer {
       E.set(0, lerpAngle(k.prot, k.rot, a), 0)
       M.compose(P.set(x, w.map.height(x, z), z), Q.setFromEuler(E), S.setScalar(0.98))
       this.batch('construtor', lod2 > 0 && near(x, z)).push(M, lerp(k.pwalk, k.walk, a), k.move, warp(between(k.pswing, k.swing, a), 0.4), 0, 0, 0, 0, 0)
+    }
+    // feridos no chão, de bruços, tremendo de leve
+    for (const q of w.downed) {
+      if ((q.x - tx) ** 2 + (q.z - tz) ** 2 > view2) continue
+      E.set(-1.45 + Math.sin(w.time * 5 + q.x) * 0.03, q.s.i, 0.2)
+      M.compose(P.set(q.x, w.map.height(q.x, q.z) + 0.14, q.z), Q.setFromEuler(E), S.setScalar(1))
+      this.batch(q.s.r >= 3 ? `${q.s.d}@${q.s.r}` : q.s.d, lod2 > 0 && near(q.x, q.z)).push(M, 0, -0.6, 0, 0, 0, 0, 0, 0)
     }
     if (w.event?.id === 'mercador') {
       const { x, z } = w.event

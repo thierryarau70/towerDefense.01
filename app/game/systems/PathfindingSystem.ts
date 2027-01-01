@@ -110,6 +110,7 @@ export class Navigation {
     this.heroCell = -1
     this.rallyCell = -1
     this.sortieCell = -1
+    for (const q of this.squad) if (q) q.cell = -1
     this.dirty = false
   }
 
@@ -129,6 +130,17 @@ export class Navigation {
     this.rallyCell = k
     this.toRally.compute([k], this.allyCost)
   }
+
+  /** caminho até o posto de cada esquadrão com ordem própria; criado só quando usado */
+  private squad: ({ f: FlowField; cell: number } | undefined)[] = []
+  updateSquad(n: number, x: number, z: number) {
+    const q = (this.squad[n] ??= { f: new FlowField(), cell: -1 })
+    const k = cellIndex(toCell(x), toCell(z))
+    if (k === q.cell) return
+    q.cell = k
+    q.f.compute([k], this.allyCost)
+  }
+  rally(n: number) { return (n ? this.squad[n]?.f : null) ?? this.toRally }
 
   updateSortie(x: number, z: number) {
     const p = this.nearestFree(x, z, 0)

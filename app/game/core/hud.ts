@@ -4,6 +4,8 @@ import { BOSSES } from '../data/enemies'
 import type { SkillSlot } from '../data/types'
 import { COMBOS } from '../data/combos'
 import { canBlock } from '../systems/GuardSystem'
+import { squadCount } from '../systems/SquadSystem'
+import { moraleName } from '../systems/VeteranSystem'
 import { income } from '../systems/EconomySystem'
 import { skillReady } from '../systems/HeroSystem'
 import { earlyBonus, queued, remaining } from '../systems/WaveSystem'
@@ -33,9 +35,11 @@ export function buildHud(e: GameEngine) {
     },
     res: { ...w.res },
     inc: income(w),
-    army: { count, used: w.popUsed, max: w.popMax, n: w.soldiers.length },
-    command: w.command,
-    formation: w.formation,
+    army: { count, used: w.popUsed, max: w.popMax, n: w.soldiers.length, morale: w.morale, mood: moraleName(w.morale), down: w.downed.length, ward: w.ward.length },
+    command: (e.squad && w.squads[e.squad - 1]!.command) || w.command,
+    formation: (e.squad && w.squads[e.squad - 1]!.formation) || w.formation,
+    squad: e.squad,
+    squads: [1, 2, 3].map(n => ({ n, size: squadCount(w, n), own: !!w.squads[n - 1]!.command })),
     boss: boss && { ...boss, name: BOSSES[boss.id].name, title: BOSSES[boss.id].title, color: BOSSES[boss.id].color },
     blessing: w.blessing ? { ...w.blessing } : null,
     near: e.nearby(),

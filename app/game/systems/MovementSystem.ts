@@ -1,4 +1,5 @@
 import type { World } from '../core/World'
+import { orderOf } from './SquadSystem'
 import { HALF } from '../core/WorldMap'
 import { BALANCE } from '../data/balance'
 import { angleTo, lerpAngle } from '../core/math'
@@ -60,7 +61,8 @@ function moveUnit(w: World, u: Unit, dt: number) {
       if (w.night && u.team === 1) sp *= NIGHT.foeSpeed
       if (u.boss && u.boss.rageT > 0) sp *= 1.35
       if (u.team === 0) {
-        if (w.formation === 'parede' && !u.target) sp *= 0.82
+        if (!u.target && orderOf(w, u).formation === 'parede') sp *= 0.82
+        sp *= 1 + (u.aura?.speed ?? 0)
         // acelera para alcançar o posto e desacelera ao chegar, evitando tremedeira
         if (!u.target) sp *= d < 1.2 ? Math.max(0.25, d / 1.2) : d > 5 ? 1.25 : 1
       }
@@ -124,7 +126,7 @@ function moveUnit(w: World, u: Unit, dt: number) {
   const t = u.windTarget ?? u.target
   if (t && t.alive && (u.windup >= 0 || (!u.hasWp && act))) u.rot = lerpAngle(u.rot, angleTo(t.x - u.x, t.z - u.z), Math.min(1, dt * 12))
   else if (sp > 0.5 && real > 0.6) u.rot = lerpAngle(u.rot, angleTo(u.vx, u.vz), Math.min(1, dt * 9))
-  else if (u.team === 0 && !u.target && w.hero.alive && w.command === 'seguir') u.rot = lerpAngle(u.rot, w.hero.heading, Math.min(1, dt * 3))
+  else if (u.team === 0 && !u.target && w.hero.alive && orderOf(w, u).command === 'seguir') u.rot = lerpAngle(u.rot, w.hero.heading, Math.min(1, dt * 3))
 
   // detecção de travamento
   if (sp > 1 && real < sp * 0.22) {

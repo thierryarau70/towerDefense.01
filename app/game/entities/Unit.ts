@@ -1,4 +1,5 @@
 import type { AiKind, BossId, EnemyId, ProjectileKind, TroopId } from '../data/types'
+import type { DutyId, TraitId } from '../data/army'
 import { Actor } from './Actor'
 import type { BossState } from './Boss'
 
@@ -18,6 +19,18 @@ export class Unit extends Actor {
   level = 1
   xp = 0
   elite = false
+  /** soldado: número estável, história, patente e comando (ver data/army.ts) */
+  sid = 0
+  waves = 0
+  kills = 0
+  bossKills = 0
+  rank = 0
+  name = ''
+  trait: TraitId | null = null
+  fav = false
+  squad = 0
+  duty: DutyId = 'linha'
+  aura: { dmg: number; armor: number; speed: number; regen: number; bossDmg: number; xp: number; nightDmg: number; dodge: number } | null = null
 
   vx = 0
   vz = 0

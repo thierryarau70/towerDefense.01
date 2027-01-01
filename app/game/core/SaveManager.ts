@@ -19,6 +19,7 @@ export interface Account {
   lastMap: string
   tutorial: boolean
 }
+export interface BattlePlan { command: string; formation: string; squads: { command: string | null; formation: string | null }[] }
 export interface Settings {
   quality: 'auto' | 'baixa' | 'media' | 'alta'
   music: number
@@ -37,6 +38,8 @@ export interface Settings {
   fps: 0 | 30 | 45 | 60
   /** menos resolução, sem partículas de clima e 30 quadros */
   battery: boolean
+  /** planos de batalha: ordem e formação do exército e de cada esquadrão */
+  plans: (BattlePlan | null)[]
   leftHanded: boolean
   hudScale: number
   /** joystick preso no canto ou nascendo onde o polegar tocar */
@@ -50,7 +53,7 @@ export interface Settings {
   news: number
 }
 export const DEFAULT_SETTINGS: Settings = {
-  quality: 'auto', music: 0.6, sfx: 0.8, ambient: 0.8, shake: true, shakeK: 1, numbers: true, autoAttack: false, autoSkills: false, dayNight: true, weather: true, fps: 0, battery: false, leftHanded: false, hudScale: 1,
+  quality: 'auto', music: 0.6, sfx: 0.8, ambient: 0.8, shake: true, shakeK: 1, numbers: true, autoAttack: false, autoSkills: false, dayNight: true, weather: true, fps: 0, battery: false, plans: [null, null, null], leftHanded: false, hudScale: 1,
   joystick: 'fixo', cleanHud: true, minimap: true, landscape: true, news: 0,
 }
 export const newAccount = (): Account => ({

@@ -12,7 +12,9 @@ import { UPGRADE_MAP } from '../data/upgrades'
 import type { WavePlan } from '../data/waves'
 import { World, type WorldOptions } from './World'
 import { BALANCE } from '../data/balance'
-import { applySoldierStats } from '../entities/Soldier'
+import type { SoldierData } from '../data/army'
+import { SQUADS } from '../systems/SquadSystem'
+import { packSoldier, unpackSoldier } from '../systems/VeteranSystem'
 import { clockAt, isNight } from '../data/daynight'
 import { addBuilder } from '../systems/BuilderSystem'
 import { createCastleRing } from '../systems/ConstructionSystem'
@@ -28,7 +30,7 @@ export interface RunSnapshot {
   time: number
   res: World['res']
   hero: { x: number; z: number; hp: number; alive: boolean; level: number; xp: number; mana: number; energy: number; cds: World['hero']['cds']; respawnT: number; respawnTotal: number; deaths: number; secondCd: number }
-  soldiers: { d: TroopId; x: number; z: number; hp: number; l: number; xp: number }[]
+  soldiers: ({ d: TroopId; x: number; z: number; hp: number; l: number; xp: number } & Partial<SoldierData>)[]
   enemies: { d: string; b: boolean; x: number; z: number; hp: number; mx: number; e: boolean; c: number; hx: number; hz: number; w: number; sm: boolean; st?: boolean; lk?: string | null; fl?: boolean; bs?: BossSave }[]
   buildings: { t: Building['type']; cx: number; cz: number; r: number; l: number; hp: number; b: number; g: boolean }[]
   wave: { n: number; phase: 'prep' | 'combate'; timer: number; plan: WavePlan; cursor: number; castleHpStart: number }
@@ -55,6 +57,13 @@ export interface RunSnapshot {
   autoRepair?: boolean
   earned?: string[]
   /** avisos de golpe no chão; `o` é a posição do dono em `enemies` */
+  downed?: World['downed']
+  ward?: World['ward']
+  fallen?: World['fallen']
+  memorial?: World['memorial']
+  nextSid?: number
+  morale?: number
+  squads?: World['squads']
   mats?: World['mats']
   uniques?: string[]
   tele?: (Omit<Telegraph, 'id' | 'rev' | 'owner'> & { o: number })[]
@@ -87,6 +96,7 @@ interface BossSave {
   d: { t: number; vx: number; vz: number; dmg: number; r: number; h: string[] } | null
 }
 
+const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T
 const r2 = (v: number) => Math.round(v * 100) / 100
 
 const savedSoldiers = (w: World) => w.soldiers.filter(s => s.alive && !s.summoned)
@@ -147,7 +157,7 @@ export function serialize(w: World): RunSnapshot {
   return {
     v: SAVE_VERSION, savedAt: Date.now(), opts: { ...w.opts, loadout: undefined }, rng: w.rng.state, time: w.time, res: { ...w.res },
     hero: { x: r2(h.x), z: r2(h.z), hp: h.hp, alive: h.alive, level: h.level, xp: h.xp, mana: h.mana, energy: h.energy, cds: { ...h.cds }, respawnT: h.respawnT, respawnTotal: h.respawnTotal, deaths: h.deaths, secondCd: h.secondCd },
-    soldiers: savedSoldiers(w).map(s => ({ d: s.def as TroopId, x: r2(s.x), z: r2(s.z), hp: r2(s.hp), l: s.level, xp: r2(s.xp) })),
+    soldiers: savedSoldiers(w).map(s => ({ ...packSoldier(s), x: r2(s.x), z: r2(s.z), hp: r2(s.hp) })),
     enemies: foes.map(e => ({ d: e.def, b: !!e.boss, x: r2(e.x), z: r2(e.z), hp: r2(e.hp), mx: e.maxHp, e: e.elite, c: e.camp, hx: e.homeX, hz: e.homeZ, w: e.level, sm: e.summoned, st: e.stray, lk: e.look, fl: e.flee, bs: e.boss ? saveBoss(w, e) : undefined })),
     buildings: w.buildings.filter(b => b.alive).map(b => ({ t: b.type, cx: b.cx, cz: b.cz, r: b.turn, l: b.level, hp: r2(b.hp), b: r2(b.buildT), g: b.ring })),
     wave: { n: w.wave.n, phase: w.wave.phase, timer: w.wave.timer, plan: w.wave.plan, cursor: w.wave.cursor, castleHpStart: w.wave.castleHpStart },
@@ -155,6 +165,7 @@ export function serialize(w: World): RunSnapshot {
     blessing: w.blessing ? { ...w.blessing } : null, pendingLevels: w.pendingLevels, choices: w.cardChoices?.map(c => c.id) ?? null,
     command: w.command, formation: w.formation, rally: { ...w.rally }, stats: { ...w.stats },
     ring: 2, grid: GRID, event: w.event ? { ...w.event } : null, eventT: w.eventT, lastEvent: w.lastEvent, builders: w.builders.length, autoRepair: w.autoRepair, earned: [...w.earned],
+    downed: copy(w.downed), ward: copy(w.ward), fallen: copy(w.fallen), memorial: copy(w.memorial), nextSid: w.nextSid, morale: r2(w.morale), squads: copy(w.squads),
     mats: { ...w.mats }, uniques: [...w.uniques],
     tele: w.telegraphs.filter(t => t.owner?.alive).map(({ id: _i, rev: _r, owner, ...t }) => ({ ...t, x: r2(t.x), z: r2(t.z), dmg: r2(t.dmg), o: foes.indexOf(owner!) })),
   }
@@ -187,6 +198,13 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   w.earned = s.earned ?? []
   w.mats = { ...s.mats }
   w.uniques = [...(s.uniques ?? [])]
+  w.downed = s.downed ?? []
+  w.ward = s.ward ?? []
+  w.fallen = s.fallen ?? []
+  w.memorial = s.memorial ?? []
+  w.nextSid = s.nextSid ?? 1
+  w.morale = s.morale ?? BALANCE.army.morale.rest
+  if (s.squads?.length === SQUADS) w.squads = s.squads
   w.night = isNight(clockAt(w.time))
   const h = w.hero
   h.level = s.hero.level
@@ -221,10 +239,8 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   h.setPos(hp.x, hp.z)
   for (const q of s.soldiers) {
     const p = spot(q.x, q.z)
-    const u = w.addSoldier(q.d, p.x, p.z)
-    u.level = q.l
-    u.xp = q.xp
-    applySoldierStats(u, w.army)
+    // partidas de antes da 2.0 não têm número nem história: começam do zero, sem perder nível
+    const u = unpackSoldier(w, { w: 0, k: 0, b: 0, r: 0, ...q, i: q.i ?? w.nextSid++ }, p.x, p.z)
     u.hp = Math.min(u.maxHp, q.hp)
     u.spawnAnim = 0
   }
@@ -258,6 +274,5 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   for (let i = 0; i < (s.builders ?? 0); i++) addBuilder(w)
   w.rng.state = s.rng
   w.events = []
-  void BALANCE
   return w
 }

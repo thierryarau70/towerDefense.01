@@ -9,6 +9,7 @@ import { resolveUnitAttack } from './CombatSystem'
 import { edgeDist } from './CollisionSystem'
 import { canAct } from './MovementSystem'
 import type { FlowField } from './PathfindingSystem'
+import { orderOf } from './SquadSystem'
 import { spawnFoe } from './WaveSystem'
 
 /**
@@ -168,7 +169,9 @@ function evade(w: World, u: Unit): boolean {
 function thinkSoldier(w: World, u: Unit) {
   if (w.telegraphs.length && evade(w, u)) return
   const h = w.hero
-  const cmd = w.command
+  const o = orderOf(w, u)
+  const guard = u.duty === 'guarda' && h.alive
+  const cmd = guard ? 'proteger' : o.command
   const melee = !u.projectile
   if (u.target && !u.target.alive) u.target = null
 
@@ -192,6 +195,16 @@ function thinkSoldier(w: World, u: Unit) {
       return
     }
     if (u.target?.team === ALLY) u.target = null
+  }
+
+  if (u.duty === 'resgate' && w.downed.length && cmd !== 'recuar') {
+    const q = w.downed.reduce((a, b) => (Math.hypot(a.x - u.x, a.z - u.z) < Math.hypot(b.x - u.x, b.z - u.z) ? a : b))
+    if (Math.hypot(q.x - u.x, q.z - u.z) < 26) {
+      u.target = null
+      if (Math.hypot(q.x - u.x, q.z - u.z) > 1.6) setWp(u, q.x, q.z)
+      else u.hasWp = false
+      return
+    }
   }
 
   // centro e raio de engajamento de acordo com a ordem atual
@@ -229,8 +242,8 @@ function thinkSoldier(w: World, u: Unit) {
     r = 7.5
     leash = 11
   } else {
-    ax = w.rally.x
-    az = w.rally.z
+    ax = o.rally.x
+    az = o.rally.z
     r = 13
     leash = 18
   }
@@ -315,7 +328,7 @@ function thinkSoldier(w: World, u: Unit) {
       }
     }
     const heroField = h.alive && (cmd === 'seguir' || cmd === 'proteger' || cmd === 'atacar')
-    followField(w, u, heroField ? w.nav.toHero : w.nav.toRally, ALLY)
+    followField(w, u, heroField ? w.nav.toHero : w.nav.rally(o.squad), ALLY)
   } else {
     setWp(u, u.slotX, u.slotZ)
   }
