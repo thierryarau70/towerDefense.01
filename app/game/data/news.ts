@@ -2,6 +2,14 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 30, title: 'Movimentos mais naturais', items: [
+      ['run', 'Corrida no ritmo certo', 'Passadas mais longas e menos passos por segundo. Os braços balançam menos, e o da arma menos ainda. A velocidade não mudou.'],
+      ['knight-banner', 'Parado, mas firme', 'A espera não treme mais quando o personagem para ou arranca. Cabeça, mãos e quadril se mexem pouco e devagar.'],
+      ['shield', 'Guarda, dano e queda sem salto', 'O escudo sobe e desce em um movimento só, o susto do golpe é mais curto e quem cai correndo desfaz a passada. O bloqueio vale no mesmo instante de antes.'],
+      ['wizard-staff', 'Cajado e arco no lugar', 'O cajado sobe ao lado da cabeça, e a mão que puxa a corda não entra mais no capuz.'],
+    ],
+  },
+  {
     id: 29, title: 'Listas que andam no mouse', items: [
       ['hammer-nails', 'Todas as torres ao alcance', 'No computador, a lista de construções agora anda para o lado com a roda do mouse, arrastando ou pela barra dourada embaixo dela.'],
     ],

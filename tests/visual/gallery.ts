@@ -88,6 +88,27 @@ if (mode === 'jogo') {
     else if (q.get('s') === 'espada') mk(hero('guerreiro'), [{ mv: 0, st: 0, atk: true }, { mv: 0, st: 0.25, atk: true }, { mv: 0, st: 0.5, atk: true }])
     else { mk(hero('arqueiro'), [{ mv: 0, st: 1, atk: true }]); mk(hero('mago'), [{ mv: 0, st: 2, atk: true }]); mk(buildUnit(TROOP_MODELS.lanceiro!, true), [{ mv: 0, st: TROOP_MODELS.lanceiro!.style, atk: true }]) }
   }
+  // `m=tempo&u=t:recruta&v=4.6`: as contas de `walk` e `move` da simulação, um quadro a cada 1/15 s: parado, arranca, corre, para
+  const tempo: [ph: number, mv: number, t: number, atk?: number, st?: number, flash?: number][] = []
+  // `g=golpe` mostra os três golpes, um por linha; `g=reacao`: guarda subindo e descendo, dano e queda
+  if (mode === 'tempo' && q.get('g')) {
+    for (let i = 0; i < 30; i++) {
+      const c = i % 10, row = Math.floor(i / 10)
+      if (q.get('g') === 'golpe') tempo.push([0, 0, 30 + c / 15, 0.99 - c / 10, row * 0.25])
+      else if (!row) tempo.push([0, 0, 30 + c / 15, [0, 0.95, 0.9, 0.86, 0.86, 0.86, 0.86, 0.9, 0.95, 0][c]!, 5])
+      else if (row === 1) tempo.push([0, 0, 30 + c / 15, 0, 0, Math.max(0, 1 - c * 0.12)])
+      else tempo.push([3, -Math.max(0.001, c / 10), 30 + c / 15, -1])
+    }
+  } else if (mode === 'tempo') {
+    const v = N(q.get('v') ?? 4.6)
+    let walk = 0, move = 0
+    for (let i = 0; i < 180; i++) {
+      const go = i > 20 && i < 90
+      move += ((go ? 1 : 0) - move) * Math.min(1, 8 / 60)
+      walk += (2.2 + (go ? v : 0) * 1.75) / 60 * (move > 0.05 ? 1 : 0)
+      if (i >= 12 && i % 4 === 0 && tempo.length < 30) tempo.push([walk, move, 30 + i / 60])
+    }
+  }
   // `m=perto&s=h:mago:2,t:recruta,i:troll,c:brakk`: cada boneco em uma linha, de frente, de lado, de costas, correndo e no meio do golpe
   if (mode === 'perto') {
     const VIEWS: [r: number, mv: number, atk: number][] = [[0.35, 0, 0], [Math.PI / 2, 0, 0], [Math.PI + 0.45, 0, 0], [0.9, 1, 0], [0.9, 0, 0.47], [-0.5, 0, 0.72]]
@@ -127,6 +148,31 @@ if (mode === 'jogo') {
     })
     Object.assign(window, { ready: true, info: r.info.render, tris: [] })
   } else {
+  if (mode === 'tempo') {
+    const [k, id] = q.get('u')!.split(':') as [string, 'recruta']
+    const m = k === 'h' ? heroModel({ cls: id as unknown as ClassId, tier: 2, helmTier: 2, shieldTier: 2, bootsTier: 2 }) : ({ t: TROOP_MODELS, i: ENEMY_MODELS, c: BOSS_MODELS }[k] as typeof TROOP_MODELS)[id]
+    const b = new InstancedBatch(buildUnit(m, true), mats.unit, mats.unitDepth, 1, true, scene)
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100)
+    const cw = innerWidth / 10, ch = innerHeight / 3, h = N(q.get('h') ?? 2.3)
+    r.autoClear = false
+    r.setScissorTest(true)
+    tempo.forEach(([ph, mv, t, atk = 0, st = 0, flash = 0], i) => {
+      b.begin()
+      b.push(new THREE.Matrix4().makeRotationY(N(q.get('r') ?? 1.57)), ph, mv, atk, (st === 5 ? 5 : m.style + st) + 0.08, flash)
+      b.end()
+      Object.assign(cam, { left: -h / 2 * cw / ch, right: h / 2 * cw / ch, top: h / 2, bottom: -h / 2 })
+      cam.updateProjectionMatrix()
+      cam.position.set(0, h * 0.44 + 2, 14)
+      cam.lookAt(0, h * 0.44, 0)
+      const x = i % 10 * cw, y = innerHeight - (Math.floor(i / 10) + 1) * ch
+      r.setViewport(x, y, cw, ch)
+      r.setScissor(x, y, cw, ch)
+      SHARED.uTime.value = t
+      r.clear()
+      r.render(scene, cam)
+    })
+    Object.assign(window, { ready: true, tris: [] })
+  } else {
   const cols = mode === 'poses' ? 10 : Math.ceil(Math.sqrt(list.length * 2))
   const M = new THREE.Matrix4()
   const atk = N(q.get('atk') ?? 0)
@@ -146,5 +192,6 @@ if (mode === 'jogo') {
   SHARED.uTime.value = N(q.get('tm') ?? 1.3)
   r.render(scene, cam)
   Object.assign(window, { ready: true, info: r.info.render, tris: list.map(l => l.g.getAttribute('position').count / 3) })
+}
 }
 }

@@ -311,3 +311,22 @@ Só a camada gráfica mudou (`materials.ts`, `MeshBuilder.ts`, `models/humanoid.
 ## Novidade 29: listas de lado no mouse (em produção, `68bd01b`)
 
 - Roda, arraste e barra visível em todas as listas horizontais (`app/plugins/rolagem.client.ts`). Coberto no cenário "partida no computador".
+
+## Novidade 30: movimentos mais naturais (local, aguardando autorização)
+
+Só a camada gráfica mudou: `materials.ts` e `UnitRenderer.ts`. Nada em `systems`, `entities`, `core` ou `data` além de `news.ts`.
+
+- **Causa:** a espera usava a fase do passo como identidade do boneco. Como a fase dispara ao parar e arrancar, respiração, peso, olhar e mãos eram varridos junto. A isso somavam-se passos demais por segundo, braço da arma balançando como o livre e saltos de um quadro na guarda, no dano e na queda.
+- **Por cálculo** (`walk` e `move` da simulação, 40 unidades parando e arrancando): pico da cabeça de 920 para 146 graus por segundo; da mão, de 1013 para 92; do quadril, de 171 para 24 cm por segundo. Passos por segundo: herói 5,3 para 3,7; tropa 5,6 para 3,9; recruta inimigo 3,8 para 2,6.
+- **Galeria:** `m=tempo&u=t:recruta&v=4.6` mostra parar e arrancar em 30 quadros; `g=golpe` e `g=reacao` mostram golpes, guarda, dano e queda.
+- **Testes:** `passada.test.ts` cobra a cadência e que a espera não use a fase do passo.
+- **Falta:** ver em movimento, com gente, e em celular físico. Foram conferidos quadros parados. Retratos não refeitos. Montado, golem, lobo, dragão e máquinas: só ganharam a identidade própria na espera.
+
+Referências, buscadas com Bright e lidas:
+
+- [Procedural Animation: Locomotion 1](https://blog.littlepolygon.com/posts/loco1/) e [2](https://blog.littlepolygon.com/posts/loco2/), Little Polygon: pé preso no apoio, entrada rasante no chão, cadência alta fica cômica.
+- [Walk Cycle](https://rustyanimator.com/walk-cycle-animation/), Rusty Animator: braço oposto à perna, corpo mais baixo logo após o apoio.
+- [The attack starts before the hit](https://stillbrook.dev/articles/the-attack-starts-before-the-hit), Still Brook: aviso, golpe, contato e volta à guarda.
+- [Moving Kratos](https://www.eurogamer.net/moving-kratos-a-deep-dive-into-god-of-war-ragnaroks-animation), Eurogamer: o tempo do combate manda na animação.
+- [What makes a great idle animation?](https://www.gamedeveloper.com/art/what-makes-a-great-idle-animation-devs-share-their-favorites), Game Developer: espera viva, sem chamar atenção.
+- Sem artigo bom encontrado: postura de escudo, tiro com arco e mistura de transições.

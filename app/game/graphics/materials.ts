@@ -120,10 +120,11 @@ float eSurf(float s, vec2 uv, out float tone){
 
 /**
  * Passada dos bípedes. O pé no chão anda para trás na mesma velocidade em que o corpo avança, por isso não desliza.
- * `pace` acelera a fase que vem da simulação; `reach` é meia passada por fração de apoio, em unidades do modelo;
+ * `pace` ajusta a fase que vem da simulação: abaixo de 1 dá passadas mais longas e menos passos por segundo;
+ * `reach` é meia passada por fração de apoio, em unidades do modelo. Os dois andam juntos: mudou um, `passada.test.ts` cobra o outro;
  * `walk` e `run` são a fração do ciclo com o pé no chão.
  */
-export const GAIT = { pace: 1.15, reach: 1.28, ease: 0.33, walk: 0.5, run: 0.31 }
+export const GAIT = { pace: 0.8, reach: 1.84, ease: 0.33, walk: 0.5, run: 0.24 }
 const f = (v: number) => v.toFixed(4)
 
 const VERT_PARS = /* glsl */`
@@ -187,9 +188,13 @@ void ebPose(inout vec3 p, inout vec3 n){
     return;
   }
 #if defined(EB_ANIM) && !defined(EB_STATIC)
-  float ph = iAnim.x, mv = max(0., iAnim.y), dead = max(0., -iAnim.y), q = 1. - iAnim.z;
+  float ph = iAnim.x, dead = max(0., -iAnim.y), q = 1. - iAnim.z;
+  /* quem cai correndo traz em iAnim.z negativo o quanto andava: a passada se desfaz na queda, sem salto */
+  float mv = iAnim.z < 0. ? -iAnim.z * (1. - smoothstep(0., .5, dead)) : max(0., iAnim.y);
   /* parte inteira: estilo da arma; fração: qual dos três golpes */
-  float st = floor(iAnim.w + .01), vr = floor(fract(iAnim.w + .01) * 4. + .3);
+  float st = floor(iAnim.w + .01), s4 = fract(iAnim.w + .0005) * 4., vr = floor(s4);
+  /* o que sobra da fração identifica o boneco. A espera usa isto, nunca a fase do passo: a fase dispara ao arrancar e parar, e a pose tremeria junto */
+  float own = fract(s4) * 7.854;
   float on = step(.0001, iAnim.z);
   float env = on * smoothstep(0., .14, q) * (1. - smoothstep(.72, 1., q));
   /* a fração do osso marca os bípedes: só eles têm pé plantado */
@@ -208,18 +213,22 @@ void ebPose(inout vec3 p, inout vec3 n){
   if (id > 11.5 && id < 12.5) { float d = length(p.xz - pv.xz); ebRotY(p, n, pv, sin(uTime*1.8 - d*.5) * .1 * (1. + d*.25)); return; }
   float melee = st < .5 || (st > 2.5 && st < 4.5) ? 1. : 0.;
   float hitK = on * ebCurve(q, -.35, 1.) * melee;
-  float breath = sin(uTime*1.9 + ph), shift = clamp(sin(uTime*.45 + ph*1.7) * 1.6, -1., 1.);
+  float breath = sin(uTime*1.7 + own) * (1. - .7*mv), shift = clamp(sin(uTime*.4 + own*1.7) * 1.6, -1., 1.);
   /* o peso descansa em uma perna por alguns segundos e passa para a outra */
   shift *= (1.5 - .5*shift*shift) * rest;
   /* ajeitar a arma ou o escudo, de vez em quando, cada um na sua hora */
-  vec2 fid = smoothstep(vec2(.88), vec2(1.), vec2(sin(uTime*.33 + ph*2.9), sin(uTime*.27 + ph*4.1))) * rest * (1. - env);
+  vec2 fid = smoothstep(vec2(.88), vec2(1.), vec2(sin(uTime*.33 + own*2.9), sin(uTime*.27 + own*4.1))) * rest * (1. - env);
   /* sobe e desce duas vezes por passada: caminhando é mais alto na passagem, correndo é mais alto no salto */
+  float fly = smoothstep(.05, .7, mv), tap = max(0., iFx.x - .3) / .7;
+  /* o susto entra em rampa e passa; antes saltava em um quadro */
+  tap = tap * (1. - tap) * 4.;
   float bob = cos(ph*2.) * mv * mix(.03, -.05, run) - .02*run;
   vec2 pel = vec2(0.);
   if (two > .5) {
-    bob = mix(cos(ph*2.) * .022, cos(ph*2. - 2.14) * .036, run) * mv;
+    /* andando: mais baixo logo após o apoio, mais alto depois da passagem. Correndo: mais baixo no meio do apoio */
+    bob = mix(cos(ph*2. - .8) * .022, cos(ph*2. - ${f(GAIT.run * Math.PI * 2)}) * .036, fly) * mv;
     float guard = st > 4.5 ? env : 0.;
-    pel = vec2(-cw*.022 + shift*.038, bob - .02*rest - mix(.055, .068, run) * smoothstep(0., .5, mv) - max(0., hitK)*rest*.075 - env*.03 - guard*.05 - max(0., iFx.x - .3)*.06) * (1. - dead);
+    pel = vec2(-cw*.022 + shift*.028, bob - .02*rest - mix(.055, .068, run) * smoothstep(0., .5, mv) - max(0., hitK)*rest*.075 - env*.03 - guard*.05 - tap*.03) * (1. - dead);
   }
   bool leg = (id > 3.5 && id < 5.5) || (id > 13.5 && id < 15.5);
   if (leg) {
@@ -230,20 +239,21 @@ void ebPose(inout vec3 p, inout vec3 n){
       vec3 kn = shin ? pv : aPivot2;
       /* pé: no apoio anda para trás em linha reta; no ar volta em arco. Túnica encurta a passada */
       float gt = hip.z > .03 ? .4 : 1., lv = smoothstep(0., .4, mv) * gt;
-      float du = mix(${f(GAIT.walk)}, ${f(GAIT.run)}, run), half_ = ${f(GAIT.reach)} * du * mv / (${f(GAIT.ease)} + ${f(1 - GAIT.ease)}*mv) * gt;
+      float du = mix(${f(GAIT.walk)}, ${f(GAIT.run)}, fly), half_ = ${f(GAIT.reach)} * du * mv / (${f(GAIT.ease)} + ${f(1 - GAIT.ease)}*mv) * smoothstep(0., .45, mv) * gt;
 #ifdef USE_INSTANCING
       /* gigante dá menos passos por metro: a fase já vem dividida pela raiz da escala */
-      half_ /= sqrt(max(.64, length(instanceMatrix[0].xyz)));
+      float big = length(instanceMatrix[0].xyz);
+      half_ /= sqrt(max(.64, big)) * mix(uBig, 1., smoothstep(1.5, 2.4, big));
 #endif
       float t = fract((ph - 1.5708 + (sd < 0. ? 3.14159 : 0.)) / 6.28319);
       float fz, fy, fp;
       if (t < du) { float s = t / du, heel = smoothstep(.55, 1., s); fz = mix(half_, -half_, s); fy = heel*.075*lv; fp = heel*.6*lv - (1. - smoothstep(0., .22, s)) * .22 * lv * (1. - run); }
-      else { float s = (t - du) / (1. - du); fz = mix(-half_, half_, s*s*(3. - 2.*s)); fy = (.075*(1. - s)*(1. - s) + sin(3.14159*pow(s, .8)) * mix(.1, .27, run)) * lv; fp = (.6*(1. - s) + sin(3.14159*s)*.5*run - .22*s*(1. - run)) * lv; }
+      else { float s = (t - du) / (1. - du); fz = mix(-half_, half_, s*s*(3. - 2.*s)) - half_ * .7 * (1. - du) / du * s*(1. - s)*(1. - 2.*s); fy = (.075*(1. - s)*(1. - s) + sin(3.14159*pow(s, .8)) * mix(.09, .2, run)) * lv; fp = (.6*(1. - s) + sin(3.14159*s)*.5*run - .22*s*(1. - run)) * lv; }
       /* parado: um pé um pouco à frente, e o que está sem peso relaxa com o calcanhar leve */
       float loose = max(0., -shift*sd);
       fz += (sd*.04 + loose*.045) * rest; fy += loose*.014*rest; fp += loose*.13*rest;
-      /* golpe e guarda: abre a base, com o passo à frente na descida */
-      fz += ((sd > 0. ? .24 : -.16) * max(0., hitK) + sd*.07*env + (st > 4.5 ? sd*.1*env : 0.)) * rest * gt;
+      /* golpe e guarda: abre a base. O corpo avança no golpe, então o pé de trás recua o mesmo tanto e fica plantado */
+      fz += ((sd > 0. ? .14 : -.3) * max(0., hitK) + sd*.07*env + (st > 4.5 ? sd*.1*env : 0.)) * rest * gt;
       vec2 j = ebLeg(vec2(fz, .09 + fy - hip.y - pel.y), hip.y - kn.y, kn.y - .09);
       j = mix(j, vec2(-.5 - sd*.12, 1.1 + sd*.2), dead);
       if (shin) {
@@ -279,13 +289,13 @@ void ebPose(inout vec3 p, inout vec3 n){
     vec3 sh = fore ? aPivot2 : pv;
     float sd = armL ? 1. : -1.;
     /* o antebraço chega um pouco depois do braço */
-    float a = sin(ph) * sd * mv * mix(.42, .75, run) - (armL ? .14 : .2) * rest + breath * .025;
-    float el = -.5*rest - (.5 + .6*run + .3*sin(ph*1. - .55) * -sd) * mv - breath * .03;
+    float a = sin(ph) * sd * mv * (two > .5 ? mix(.34, .5, run) * (armR ? .75 : 1.) : mix(.42, .75, run)) - (armL ? .14 : .2) * rest + breath * .025;
+    float el = -.5*rest - (.5 + .6*run + mix(.3, .2, two)*sin(ph - .55) * -sd) * mv - breath * .03;
     float az = sd * (.09 + .05*run + breath*.012), ay = 0.;
     if (two > .5) {
       /* braços soltos seguem o peso do corpo; de vez em quando a mão ajeita o que segura */
       float fg = armL ? fid.y : fid.x;
-      a += shift*.05 - fg*.16; el -= fg*.34 + shift*sd*.05; ay = -sd * fg * .12;
+      a += shift*.035 - fg*.08; el -= fg*.2 + shift*sd*.03; ay = -sd * fg * .08;
     }
     /* armas longas: as duas mãos no cabo */
     if (st > 3.5 && st < 4.5 && abs(sh.x) < .52) { a = mix(a, armR ? -.6 : -1.05, .9); el = mix(el, armR ? -.8 : -.75, .9); ay = armR ? .5 : -.66; az = 0.; }
@@ -300,9 +310,10 @@ void ebPose(inout vec3 p, inout vec3 n){
       } else if (st < 1.5) {
         float pull = smoothstep(.04, .42, q) * (1. - smoothstep(.49, .54, q)), kick = smoothstep(.49, .54, q) * (1. - smoothstep(.56, .85, q));
         if (armL) { ta = -1.52 + kick*.12; te = -.05; ty = .5; }
-        else { ta = -1.4 + kick*.35; te = -.35 - 1.65*pull; ty = .5 - .45*pull; tz = -.1 - .35*pull; }
+        else { ta = -1.4 + kick*.35; te = -.35 - 1.45*pull; ty = .5 - .62*pull; tz = -.1 - .5*pull; }
       } else if (st < 2.5) {
-        if (armR) { ta = ebCurve(q, -2.5, -1.35); te = ebCurve(q, -.9, -.12) - .1; }
+        /* o cajado sobe ao lado da cabeça, não através do chapéu */
+        if (armR) { ta = ebCurve(q, -1.95, -1.35); te = ebCurve(q, -.55, -.12) - .1; tz = ebCurve(q, -.5, -.06); }
         else { ta = ebCurve(q, -1.1, -1.5); te = ebCurve(q, -1.3, -.15) - .1; tz = .1 + ebCurve(q, .5, .1); }
       } else if (st < 3.5) {
         if (armR) { ta = ebCurve(q, .5, -1.3); te = ebCurve(q, -1.7, -.08); } else { ta = -.75 + ebCurve(q, .15, -.55); te = -.75 + ebCurve(q, -.2, .5); }
@@ -342,23 +353,24 @@ void ebPose(inout vec3 p, inout vec3 n){
   /* cabeça de montaria e de dragão fica presa ao corpo, que não se inclina */
   float bp = id > .5 && id < 1.5 ? 1. - step(.2, abs(pv.z)) : 1.;
   up *= bp;
-  float lean = .1*mv + .16*run, flinch = max(0., iFx.x - .3) * .4;
+  float lean = two > .5 ? .07*mv + .11*run : .1*mv + .16*run, flinch = tap * mix(.2, .12, two);
   /* o peito enche ao respirar */
   if (two > .5 && id < .5) p.xz *= 1. + vec2(.014, .04) * breath * (1. - smoothstep(.0, .2, abs(p.y - 1.34))) * (1. - dead);
-  float twist = sin(ph) * mv * .17 + shift * .05, pitch = lean + breath*.014 - flinch;
+  float twist = sin(ph) * mv * mix(.17, .13, two) + shift * .035, pitch = lean + breath*.014 - flinch;
   if (on > .5) {
     if (melee > .5) { float wide = vr > .5 ? (vr < 1.5 ? 1.25 : (st < .5 ? -1.05 : 1.2)) : 1.; twist += ebCurve(q, -.62, .55) * wide; pitch += ebCurve(q, -.16, .3); }
     else if (st < 1.5) { twist -= .5*env; pitch -= .05*env; }
     else if (st < 2.5) pitch += ebCurve(q, -.2, .24);
-    else pitch += .42*env;
+    /* lança empurra o corpo inteiro; o escudo só fecha a guarda */
+    else pitch += (st < 4.5 ? .42 : .2)*env;
   }
   /* saia, manto e tabardo: a coxa da frente empurra o pano, o resto fica para trás e balança */
   if (id > 12.5 && id < 13.5) {
     float d = clamp((pv.y + .04 - p.y) / .6, 0., 1.5), dd = d * d / (1. + .6 * d * d * step(.8, d)), fr = smoothstep(-.06, .1, p.z), side = smoothstep(-.1, .1, p.x);
     float legF = mix(-sin(ph), sin(ph), side) * mv;
     p.z += dd * (max(0., legF) * .15 * fr + min(0., legF) * .13 * (1. - fr) - (.03*mv + .07*run) * (1. - fr * .5));
-    p.x += dd * (sin(uTime*1.7 + ph + p.z*3.) * .012 * uWind + cw * .03 - twist * .07);
-    p.z += dd * sin(uTime*2.3 + ph + p.x*7.) * .012 * uWind;
+    p.x += dd * (sin(uTime*1.7 + own + p.z*3.) * .012 * uWind + cw * .03 - twist * .07);
+    p.z += dd * sin(uTime*2.3 + own + p.x*7.) * .012 * uWind;
     p.y += dd * (.012 + max(0., legF) * .05 * fr) * mv + dd * max(0., hitK) * .03;
   }
   if (id > 5.5 && id < 6.5) { float d = clamp((pv.y - p.y) / 1.1, 0., 1.4);
@@ -367,11 +379,11 @@ void ebPose(inout vec3 p, inout vec3 n){
   if (id > .5 && id < 1.5) {
     /* penacho, ponta do chapéu e barba seguem com atraso */
     float bk = max(0., pv.z - .15 - p.z) * bp, be = max(0., pv.y - .03 - p.y) * step(.0, p.z - pv.z) * bp;
-    p.x += (sin(uTime*2.9 + ph) * .1 * uWind - twist * .7) * bk + sin(uTime*2.1 + ph) * .07 * uWind * be;
-    p.y += (bob * 2.4 + sin(uTime*3.7 + ph) * .07 * uWind + .22 * run) * bk;
+    p.x += (sin(uTime*2.9 + own) * .1 * uWind - twist * .7) * bk + sin(uTime*2.1 + own) * .07 * uWind * be;
+    p.y += (bob * 2.4 + sin(uTime*3.7 + own) * .07 * uWind + .22 * run) * bk;
     p.z -= (.12*mv + .3*run) * be;
     /* a cabeça olha em volta parada e se mantém na linha do horizonte correndo */
-    ebRotY(p, n, pv, -twist*.7*bp + sin(uTime*.47 + ph*2.3) * sin(uTime*.21 + ph) * mix(.22, .6, bp) * rest * (1. - env));
+    ebRotY(p, n, pv, -twist*.7*bp + sin(uTime*.47 + own*2.3) * sin(uTime*.21 + own) * mix(.22, .34, bp) * rest * (1. - env));
     ebRotX(p, n, pv, (-lean*.75 - flinch*.8 - .5*dead)*bp + breath*.02 + bob*.9);
   }
   if (id < 19.5) {
