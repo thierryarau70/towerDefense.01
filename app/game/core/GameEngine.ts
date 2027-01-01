@@ -140,6 +140,7 @@ export class GameEngine {
       this.hooks.context(false)
     }, o)
     document.addEventListener('visibilitychange', () => this.visibility(document.hidden), o)
+    window.addEventListener('blur', () => this.away(), o)
     window.addEventListener('pagehide', () => this.hooks.save(), o)
     this.ro = new ResizeObserver(() => this.resize())
     this.ro.observe(canvas.parentElement ?? canvas)
@@ -246,6 +247,12 @@ export class GameEngine {
   get cap() { return this.settings.battery ? 30 : this.settings.fps }
 
   get paused() { return this.pauses.size > 0 }
+
+  /** Outra janela na frente (Alt+Tab): a aba continua visível, então o navegador não avisa de outro jeito. */
+  private away() {
+    this.input.reset()
+    if (this.mode === 'jogo' && !this.paused && this.world && !this.world.over) this.hooks.action({ a: 'pause' })
+  }
 
   private visibility(hidden: boolean) {
     this.audio.suspend(hidden)

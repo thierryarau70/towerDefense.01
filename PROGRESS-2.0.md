@@ -211,6 +211,14 @@ Encontrado e corrigido:
 
 `.github/workflows/testes.yml` roda tipos, testes de unidade e geração do site. Os cenários no navegador continuam manuais: sem placa de vídeo são lentos e falham por tempo.
 
+### 01/01/2027: pedidos de quem joga
+
+- **3x:** velocidade 1, 1,5, 2 e 3.
+- **Sons:** arco, besta, espada, maça, escudo, magia e impactos montados com gravações CC0 (`docs/SONS.md`).
+- **Dificuldade:** fúria da horda, que reage a herói forte vencendo com folga (`FurySystem.ts`, `docs/BALANCEAMENTO.md`).
+- **Alt+Tab:** a partida pausa ao perder a janela.
+- **Vozes pelo HeyGen:** guerreiro e obras prontos. A cota gratuita de voz da conta conectada acabou. Próximo comando, quando houver cota: `node scripts/falas-heygen.mjs texto`; depois, `cortar`. Próximo teste: `npx vitest run tests/unit/falas.test.ts`. Detalhes em `docs/FALAS.md`.
+
 ## Pendências que dependem de alguém
 
 | Pendência | O que falta |

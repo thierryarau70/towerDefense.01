@@ -45,6 +45,7 @@ import { initWaves, updateWaves, type WaveState } from '../systems/WaveSystem'
 import type { GameEvent, SfxId } from './events'
 import { rulesOf, type DiffId, type ModeId, type Rules } from '../data/modes'
 import { modeBuildings, modeTroops, setupMode, updateMode, type EndCause } from '../systems/ModeSystem'
+import { newFury, type Fury } from '../systems/FurySystem'
 import { newReport, type Report, type SpendKey } from '../systems/ReportSystem'
 import { Rng } from './math'
 import { SpatialHash } from './SpatialHash'
@@ -164,6 +165,7 @@ export class World {
   memorial: MemorialEntry[] = []
   nextSid = 1
   morale: number = BALANCE.army.morale.rest
+  fury: Fury = newFury()
   squads: SquadOrder[] = newSquads()
   auraT = 0
   wave: WaveState

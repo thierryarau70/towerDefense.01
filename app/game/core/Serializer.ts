@@ -16,6 +16,7 @@ import { FORTS, REPAIR } from '../data/fortress'
 import { BUILDINGS } from '../data/buildings'
 import type { SoldierData } from '../data/army'
 import { newFoe } from '../systems/ModeSystem'
+import { newFury } from '../systems/FurySystem'
 import { packReport, readReport } from '../systems/ReportSystem'
 import { hpOf } from '../systems/FortressSystem'
 import { restoreMark } from '../systems/EraSystem'
@@ -70,6 +71,7 @@ export interface RunSnapshot {
   memorial?: World['memorial']
   nextSid?: number
   morale?: number
+  fury?: World['fury']
   squads?: World['squads']
   spec?: World['spec']
   specWait?: number
@@ -189,7 +191,7 @@ export function serialize(w: World): RunSnapshot {
     blessing: w.blessing ? { ...w.blessing } : null, pendingLevels: w.pendingLevels, choices: w.cardChoices?.map(c => c.id) ?? null,
     command: w.command, formation: w.formation, rally: { ...w.rally }, stats: { ...w.stats },
     ring: 2, grid: GRID, event: w.event ? { ...w.event } : null, eventT: w.eventT, lastEvent: w.lastEvent, builders: w.builders.length, autoRepair: w.autoRepair, earned: [...w.earned],
-    downed: copy(w.downed), ward: copy(w.ward), fallen: copy(w.fallen), memorial: copy(w.memorial), nextSid: w.nextSid, morale: r2(w.morale), squads: copy(w.squads),
+    downed: copy(w.downed), ward: copy(w.ward), fallen: copy(w.fallen), memorial: copy(w.memorial), nextSid: w.nextSid, morale: r2(w.morale), fury: { ...w.fury, low: r2(w.fury.low), castle: r2(w.fury.castle) }, squads: copy(w.squads),
     spec: w.spec, specWait: w.specWait, land: copy(w.land), era: copy(w.era),
     fort: w.fort, queue: copy(w.queue), auto: { ...w.auto }, repairFirst: w.repairFirst,
     ...(w.goals.length ? { goals: Array.from(w.goals, g => !!g) } : {}), ...(w.sealed ? { sealed: w.sealed } : {}), slain: { ...w.slain }, report: packReport(w.report),
@@ -239,6 +241,7 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   w.memorial = s.memorial ?? []
   w.nextSid = s.nextSid ?? 1
   w.morale = s.morale ?? BALANCE.army.morale.rest
+  w.fury = { ...newFury(), ...s.fury }
   if (s.squads?.length === SQUADS) w.squads = s.squads
   w.night = isNight(w.clock)
   w.fort = s.fort && FORTS[s.fort] ? s.fort : null

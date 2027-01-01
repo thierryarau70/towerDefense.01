@@ -1,3 +1,5 @@
+import type { ClassId } from './types'
+
 /**
  * Todos os números globais de balanceamento ficam aqui.
  * Valores específicos de cada tropa/inimigo/construção estão nos respectivos arquivos de dados.
@@ -87,6 +89,17 @@ export const BALANCE = {
     spawnInterval: (w: number) => Math.max(0.16, 0.7 - w * 0.012),
     /** segundos sem novos spawns até a próxima preparação começar mesmo com sobreviventes */
     stallTimeout: 150,
+  },
+
+  /** fúria da horda (FurySystem): cada ponto soma vida, dano, recompensa e chance de elite; limites em fração da vida */
+  fury: {
+    /** força comum do herói (raiz de dano por segundo × vida efetiva) nas waves 10, 20, 30 e 40, medida em partidas simuladas */
+    power: { arqueiro: [350, 777, 1745, 3247], mago: [269, 911, 1692, 2247], guerreiro: [951, 1606, 2583, 3827], paladino: [431, 964, 1889, 2603] } as Record<ClassId, number[]>,
+    /** quantas vezes acima do comum conta como herói forte; abaixo disso a fúria só sobe da wave `late` em diante, e devagar */
+    strong: 1.35, late: 20,
+    from: 8, max: 40, hp: 0.09, dmg: 0.05, gain: 0.03, elite: 0.005,
+    trivial: { castle: 0.01, hero: 0.7 }, easy: { castle: 0.04, hero: 0.45 },
+    tense: { castle: 0.1, hero: 0.15 }, hard: { castle: 0.2 },
   },
 
   /** chefes: multiplicam a ficha de `enemies.ts` e o crescimento por wave */

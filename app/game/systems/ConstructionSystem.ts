@@ -361,7 +361,7 @@ export function updateBuildings(w: World, dt: number) {
       }
       launch(w, p, b.x, top, b.z, tg)
     }
-    w.sfx(a.projectile === 'flecha' ? 'flecha' : a.projectile === 'bala' ? 'canhao' : a.projectile === 'fogo' ? 'fogo' : a.projectile === 'gelo' ? 'gelo' : 'magia', b.x, b.z)
+    w.sfx(a.projectile === 'flecha' ? 'besta' : a.projectile === 'bala' ? 'canhao' : a.projectile === 'fogo' ? 'fogo' : a.projectile === 'gelo' ? 'gelo' : a.projectile === 'arcano' ? 'cajado' : 'magia', b.x, b.z)
   }
 }
 

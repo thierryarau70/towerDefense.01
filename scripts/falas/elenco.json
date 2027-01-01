@@ -1,0 +1,18 @@
+{
+  "obras": { "voice": "e50970adfd2943cfb331a85a26ddbd3f", "name": "Thiago", "tags": ["", "", "", ""] },
+  "guerreiro": { "voice": "e50970adfd2943cfb331a85a26ddbd3f", "name": "Thiago", "pitch": -2, "tags": ["excited", "excited", "through gritted teeth", "through gritted teeth", "groans", "shouts", "shouts"] },
+  "arauto": { "voice": "e53736ed385f4b9f9dc8635a4eef3b4f", "name": "Rogerio", "part": 8, "tags": ["shouts", "shouts", "shouts", "shouts", "serious", "serious", "nervous", "excited", "excited", "excited", "excited", "shouts", "shouts", "nervous", "serious", "serious", "warm", "happy", "excited", "excited", "shouts", "sad", "sad", "excited"] },
+  "arqueiro": { "voice": "d703f08d1ef34302a36945aa3efc7b3f", "name": "Murilo", "tags": ["happy", "calm", "nervous", "nervous", "groans", "serious", "calm"] },
+  "mago": { "voice": "e53736ed385f4b9f9dc8635a4eef3b4f", "name": "Rogerio", "pitch": -2, "speed": 0.95, "fx": "salao", "tags": ["calm", "serious", "nervous", "nervous", "softly", "shouts", "serious"] },
+  "paladino": { "voice": "9ce5f601f9e04382bb26141d5a3f839d", "name": "Afonso", "tags": ["warm", "serious", "shouts", "through gritted teeth", "softly", "shouts", "serious"] },
+  "tropa": { "voice": "e50970adfd2943cfb331a85a26ddbd3f", "name": "Thiago", "pitch": 1, "part": 7, "tags": ["excited", "excited", "serious", "serious", "shouts", "shouts", "serious", "serious", "shouts", "shouts", "shouts", "shouts", "excited", "serious"] },
+  "brakk": { "voice": "e50970adfd2943cfb331a85a26ddbd3f", "name": "Thiago", "pitch": -4, "tags": ["angry", "angry", "shouts", "groans"] },
+  "corvo": { "voice": "9ce5f601f9e04382bb26141d5a3f839d", "name": "Afonso", "pitch": -2, "fx": "salao", "tags": ["serious", "as if sharing a secret", "shouts", "sighs"] },
+  "ossario": { "voice": "d703f08d1ef34302a36945aa3efc7b3f", "name": "Murilo", "pitch": -3, "fx": "osso", "tags": ["barely containing excitement", "sarcastic", "shouts", "groans"] },
+  "mordrak": { "voice": "9ce5f601f9e04382bb26141d5a3f839d", "name": "Afonso", "pitch": -4, "tags": ["shouts", "angry", "shouts", "groans"] },
+  "galdor": { "voice": "e53736ed385f4b9f9dc8635a4eef3b4f", "name": "Rogerio", "pitch": -4, "speed": 0.9, "fx": "salao", "tags": ["deep voice", "deep voice", "shouts", "slowly"] },
+  "darius": { "voice": "d703f08d1ef34302a36945aa3efc7b3f", "name": "Murilo", "pitch": -2, "fx": "elmo", "tags": ["shouts", "serious", "shouts", "groans"] },
+  "valthor": { "voice": "e53736ed385f4b9f9dc8635a4eef3b4f", "name": "Rogerio", "pitch": -3, "speed": 0.92, "fx": "salao", "tags": ["as if sharing a secret", "serious", "building to a shout", "whispers"] },
+  "ignarys": { "voice": "9ce5f601f9e04382bb26141d5a3f839d", "name": "Afonso", "pitch": -4, "speed": 0.92, "fx": "dragao", "tags": ["deep voice", "deep voice", "shouts", "groans"] },
+  "aetherion": { "voice": "9ce5f601f9e04382bb26141d5a3f839d", "name": "Afonso", "pitch": -1, "speed": 0.9, "fx": "coroa", "tags": ["serious", "serious", "shouts", "softly"] }
+}

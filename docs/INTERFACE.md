@@ -42,6 +42,11 @@ Trocar por uma tecla em uso inverte as duas ações, então nenhuma fica sem tec
 - `tests/e2e/run.mjs interface`: setas, câmera, mapa, menu circular, troca de tecla, conforto, 1×, 1,5× e 2× contra o relógio (tolerância de 15%) e permanência depois de recarregar.
 - `tests/e2e/run.mjs toque`: andar, atacar e usar habilidade com três dedos; oito direções; menu circular com o outro polegar andando; editor; e, a 130%, nada fora da tela nem sobreposto, destro e canhoto.
 
+
+## Pausa ao sair da janela
+
+Alt+Tab, outro programa ou outra aba pausam a partida e soltam as teclas presas. Para voltar, **Continuar** ou Esc.
+
 ## Depende de uma pessoa
 
 - Conforto do polegar, sensibilidade e tamanho em aparelho de verdade.

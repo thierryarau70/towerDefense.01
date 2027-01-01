@@ -9,6 +9,7 @@ import { BOONS, eraAt, eraName, RULES } from '../data/eras'
 import { themeTip } from '../data/waves'
 import { choicesOf, critical } from '../systems/ChoiceSystem'
 import { modeHud } from '../systems/ModeSystem'
+import { furyHud } from '../systems/FurySystem'
 import { activeRules, eraWave, waveGoal } from '../systems/EraSystem'
 import type { World } from './World'
 import { canBlock } from '../systems/GuardSystem'
@@ -75,6 +76,7 @@ export function buildHud(e: GameEngine) {
     night: w.night,
     era: eraHud(w),
     mode: modeHud(w),
+    fury: furyHud(w),
     boons: w.era.boons.map(b => ({ ...BOONS[b.id], left: Math.max(1, b.until - w.wave.n) })),
     ask: w.event?.ask ? { id: w.event.id, bad: critical(w), list: choicesOf(w, w.event.id).map(c => ({ ...c, poor: !!c.cost && !w.canAfford(c.cost) })) } : null,
     event: w.event ? { ...WORLD_EVENTS[w.event.id], t: w.event.t, dur: w.event.dur } : null,

@@ -8,6 +8,7 @@ import type { Unit } from '../entities/Unit'
 import { newFoe, newMods, planNext } from './ModeSystem'
 import { arrive, entryPoint, eraWaveEnd, eraWaveStart } from './EraSystem'
 import { logWave } from './ReportSystem'
+import { furyEnd, furyStart, furyWatch } from './FurySystem'
 import { waveSurvived } from './VeteranSystem'
 import { landCleared, landWave } from './TerritorySystem'
 import { checkCamps, poiWave, refreshCamps } from './PoiSystem'
@@ -61,6 +62,7 @@ export function startWave(w: World, early = false) {
   s.castleHpStart = w.castle.hp / w.castle.maxHp
   // o treinamento do exército avança junto com a wave
   w.recalc()
+  furyStart(w)
   landWave(w)
   eraWaveStart(w)
   poiWave(w)
@@ -81,6 +83,7 @@ function endWave(w: World) {
   fortWaveCleared(w, s.n)
   waveSurvived(w)
   eraWaveEnd(w)
+  furyEnd(w)
   s.plan = planNext(w, s.n + 1)
   s.cursor = 0
   logWave(w)
@@ -115,6 +118,7 @@ export function updateWaves(w: World, dt: number) {
     if (s.timer <= 0) startWave(w)
     return
   }
+  furyWatch(w)
   const max = w.opts.maxActive ?? BALANCE.waves.maxActive
   let active = waveEnemies(w)
   s.spawnT -= dt

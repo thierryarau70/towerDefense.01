@@ -13,9 +13,18 @@
 
 Nas configurações: volume próprio em **Falas** (`voice`) e **Legendas das falas** (`captions`). Com o volume em zero e as legendas ligadas, o texto continua aparecendo.
 
-## Como gravar de novo
+## Vozes do HeyGen
 
-As vozes são geradas por computador com o Supertonic 3, de Supertone (código MIT, pesos OpenRAIL-M), rodando nesta máquina, sem serviço pago. Nenhuma pessoa real foi imitada, e a tela de configurações informa que as vozes são geradas por computador, como a licença pede.
+Pedido de 01/01/2027: refazer todas as vozes pelo HeyGen, em português do Brasil. Prontos: **guerreiro** e **obras**. O arauto tem uma parte de três. A cota gratuita de voz da conta conectada acabou, então os demais continuam com a voz anterior.
+
+- Elenco, tom, ritmo e emoção de cada fala: `scripts/falas/elenco.json`. Gravações originais: `scripts/falas/<personagem>_<parte>.mp3`.
+- `node scripts/falas-heygen.mjs texto` lista as 16 partes que faltam, com a voz e o texto a enviar.
+- Cada resposta vira `scripts/falas/<personagem>_<parte>.mp3`. Depois, `node scripts/falas-heygen.mjs cortar` separa as falas e substitui as antigas. Personagem incompleto não é trocado.
+- O plano gratuito também não permite criar vozes próprias; por isso o elenco usa vozes prontas com o tom alterado.
+
+## Como gravar com o modelo local
+
+As demais vozes são geradas por computador com o Supertonic 3, de Supertone (código MIT, pesos OpenRAIL-M), rodando nesta máquina, sem serviço pago. Nenhuma pessoa real foi imitada, e a tela de configurações informa que as vozes são geradas por computador, como a licença pede.
 
 1. Obter os arquivos do modelo (`duration_predictor.onnx`, `text_encoder.onnx`, `vector_estimator.onnx`, `vocoder.onnx`, `tts.json`, `unicode_indexer.bin`, `voice.bin`). Foram lidos do pacote npm `@3sln/donki-lle-voice-multi` (três partes, blocos em base64), porque a Hugging Face é bloqueada no ambiente.
 2. `pip install sherpa-onnx sherpa-onnx-core numpy`

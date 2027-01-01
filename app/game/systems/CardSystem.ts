@@ -118,7 +118,7 @@ export function cardTick(w: World, dt: number) {
     }
     if (foes.length) {
       h.walkCd = 1.5
-      w.sfx('flecha', h.x, h.z)
+      w.sfx('besta', h.x, h.z)
     }
   }
   const er = w.effect('endlessrain')

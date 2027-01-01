@@ -110,3 +110,29 @@ node scripts/estrategias.mjs pronta 100,200,300 1,2 guerreiro,arqueiro heroi,exe
 ```
 
 `tests/unit/estrategias.test.ts` garante a cada push que as cinco passam da wave 6.
+
+## Fúria da horda
+
+Dado humano que motivou: com itens muito bons, a wave 30 ainda estava fácil. O jogo olha o resultado de cada wave e a força do herói (`FurySystem.ts`, constantes em `BALANCE.fury`).
+
+| Wave vencida com | Herói forte | Herói comum |
+| --- | --- | --- |
+| castelo perdendo até 1% e herói sempre acima de 70% | +3 | +1, só da wave 20 em diante |
+| castelo até 4% e herói acima de 45% | +1 | 0 |
+| castelo mais de 10% ou herói abaixo de 15% | −2 | −2 |
+| castelo mais de 20% ou queda do herói | −4 | −4 |
+
+- Herói forte: 1,35 vez a força comum da classe naquela wave (`BALANCE.fury.power`), medida em partidas simuladas com equipamento comum.
+- Vale da wave 8 em diante, de 0 a 40. Cada ponto: +9% de vida, +5% de dano, +3% de ouro e experiência, +0,5 ponto de chance de elite.
+- Fica fora do Aventureiro, da campanha, do desafio diário, da blitz, da caçada e do campo de testes.
+- Aparece ao lado da era, com explicação ao tocar. É salva na partida (`fury?`); partida antiga começa em 0 e sobe nas waves seguintes.
+
+Jogador automático, estratégia híbrida, uma semente por linha (amostra pequena, não prevê pessoas):
+
+| Partida | Wave final sem fúria | Com fúria | Fúria no fim |
+| --- | --- | --- | --- |
+| mago, itens comuns | 24 | 24 | 0 |
+| guerreiro, itens comuns | 25 | 25 | 0 |
+| arqueiro, dez itens lendários ou míticos +8 | 34 | 29 | 29 |
+
+Falta a avaliação de quem joga: se a wave 30 com itens fortes ficou no ponto.

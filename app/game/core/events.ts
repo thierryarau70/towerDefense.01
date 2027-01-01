@@ -8,6 +8,7 @@ import type { Building } from '../entities/Building'
 
 export type SfxId =
   | 'espada' | 'impacto' | 'escudo' | 'flecha' | 'flecha_hit' | 'canhao' | 'explosao' | 'fogo' | 'gelo' | 'raio' | 'magia' | 'cura'
+  | 'arco' | 'arco_forte' | 'arco_leque' | 'besta' | 'cajado' | 'maca' | 'maca_hit' | 'catapulta'
   | 'construir' | 'pronto' | 'destruir' | 'moeda' | 'nivel' | 'carta' | 'chefe' | 'wave' | 'vitoria' | 'derrota' | 'morte' | 'heroi_morte'
   | 'esquiva' | 'cavalo' | 'passo' | 'clique' | 'erro' | 'item' | 'trombeta' | 'terremoto'
   | 'trava' | 'corte' | 'salto' | 'queda' | 'carga' | 'sopro' | 'asas' | 'chicote' | 'ossos' | 'sombra' | 'guarda' | 'quebra' | 'invocar' | 'canalizar'

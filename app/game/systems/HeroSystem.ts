@@ -272,7 +272,7 @@ function strike(w: World) {
     const arc = whirl ? Math.PI * 2 : at.arc!
     const r = st.range + (whirl ? 1.2 : 0)
     w.emit({ t: 'swing', x: h.x, z: h.z, rot: h.aimRot, r: r + 0.4, arc, color: w.effect('flame') ? 0xff9a3c : COLORS[h.cls], big: whirl })
-    w.sfx('espada', h.x, h.z)
+    w.sfx(h.cls === 'paladino' ? 'maca' : 'espada', h.x, h.z)
     w.hash.query(h.x, h.z, r, FOE, list)
     const max = whirl ? 99 : (h.cls === 'guerreiro' ? 5 : 4) + w.effect('pierce') * 2
     let n = 0
@@ -286,7 +286,7 @@ function strike(w: World) {
       knock(a, h.x, h.z, h.cls === 'paladino' ? 6 : 3.5)
       w.emit({ t: 'spark', x: a.x, y: 1.3 * ((a as Unit).scale || 1), z: a.z, type: h.cls === 'paladino' ? 'sagrado' : 'fisico' })
     }
-    if (n) w.sfx('impacto', h.x, h.z)
+    if (n) w.sfx(h.cls === 'paladino' ? 'maca_hit' : 'impacto', h.x, h.z)
     const qk = w.effect('quake')
     if (n && qk && h.combo % 5 === 0) quake(w, w.synergies.has('cataclismo') ? 6.6 : 4.4, 0.6 + 0.5 * qk, 0.8)
     const sm = w.effect('smite')
@@ -307,7 +307,7 @@ function strike(w: World) {
   if (mark && h.combo % 5 === 0) {
     shoot(w, h.aimRot, (1.9 + 0.6 * mark) * (w.synergies.has('cacada') ? st.critDmg : 1), { pierce: 4 + w.effect('pierce'), size: 2, speed: at.speed! * 1.3 })
     w.emit({ t: 'shake', v: 0.08 })
-    w.sfx('flecha', h.x, h.z)
+    w.sfx(h.cls === 'mago' ? 'cajado' : 'arco_forte', h.x, h.z)
     return
   }
   const shots = 1 + w.effect('multishot')
@@ -316,7 +316,7 @@ function strike(w: World) {
     const a = h.aimRot + (i - (shots - 1) / 2) * 0.13
     shoot(w, a, i === Math.floor((shots - 1) / 2) ? 1 : 0.7, { kind: arrowKind(w, h.combo), ...(steady ? { pierce: w.effect('pierce') + 1, size: 1.5 } : {}) })
   }
-  w.sfx(h.cls === 'mago' ? 'magia' : 'flecha', h.x, h.z)
+  w.sfx(h.cls === 'mago' ? 'cajado' : shots > 2 ? 'arco_leque' : 'arco', h.x, h.z)
 }
 
 function shoot(w: World, rot: number, mul: number, o: { pierce?: number; size?: number; speed?: number; skill?: boolean; range?: number; kind?: 'fogo' | 'flecha' | 'arcano' | 'gelo' | 'raio'; splash?: number; steam?: boolean }) {
@@ -487,7 +487,7 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
     case 'perfurante':
       for (const a of pair ? [-0.16, 0, 0.16] : [0]) shoot(w, rot + a, a ? 1.8 : 3, { pierce: 99, size: 2.4, speed: 42, skill: true, range: 24 })
       w.emit({ t: 'shake', v: 0.12 })
-      w.sfx('flecha', h.x, h.z)
+      w.sfx('arco_forte', h.x, h.z)
       break
     case 'armadilha':
       {
@@ -505,13 +505,13 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
       break
     case 'leque':
       for (let i = 0; i < 11; i++) shoot(w, rot + (i - 5) * 0.11, 0.95 * k, { skill: true, kind: arrowKind(w, i), pierce: pair ? 99 : 1 + w.effect('pierce') })
-      w.sfx('flecha', h.x, h.z)
+      w.sfx('arco_leque', h.x, h.z)
       break
     case 'chuva':
       addZone(w, 'chuva', tx, tz, 6.5, 4, 0.33, 0.62 * k, 'fisico')
       if (pair) pin(w, tx, tz, 6.5)
       w.emit({ t: 'ring', x: tx, z: tz, r: 6.5, color: 0xb8e08a })
-      w.sfx('flecha', h.x, h.z)
+      w.sfx('arco_leque', h.x, h.z)
       break
     /* mago */
     case 'bola_fogo':

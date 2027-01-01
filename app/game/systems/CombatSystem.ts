@@ -532,7 +532,9 @@ export function fireAt(w: World, u: Actor & { projectile?: Projectile['kind']; s
   launch(w, p, u.x, y0, u.z, t)
   if (p.kind === 'fogo') p.effect = 'fogo'
   if (p.kind === 'flecha') w.sfx('flecha', u.x, u.z)
-  else if (p.kind === 'pedra') w.sfx('canhao', u.x, u.z)
+  else if (p.kind === 'pedra') w.sfx('catapulta', u.x, u.z)
+  else if (p.kind === 'fogo') w.sfx('fogo', u.x, u.z)
+  else if (p.kind === 'arcano') w.sfx('cajado', u.x, u.z)
   else w.sfx('magia', u.x, u.z)
 }
 

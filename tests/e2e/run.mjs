@@ -364,6 +364,11 @@ const scenarios = {
       const r = await world(p, async (w, e, _s, k) => { e.speed = k; const t = w.time; const n = performance.now(); await new Promise(f => setTimeout(f, 2500)); return (w.time - t) / ((performance.now() - n) / 1000) }, k)
       ok(Math.abs(r - k) < k * 0.15, `a ${k}x o mundo correu a ${r.toFixed(2)}x`)
     }
+    // Alt+Tab: a janela perde o foco sem esconder a aba
+    await p.evaluate(() => window.dispatchEvent(new Event('blur')))
+    await until(p, (_w, e, s) => e.paused && s.panel.value === 'pausa', 'a partida pausa ao trocar de janela')
+    await p.keyboard.press('Escape')
+    await until(p, (_w, e) => !e.paused, 'volta da troca de janela')
     await world(p, (_w, e) => { e.speed = 1 })
     for (const k of [1.5, 2, 3, 1]) { await p.keyboard.press('g'); await until(p, (_w, e, _s, k) => e.speed === k, `o botão de velocidade foi a ${k}x`, 12000, k) }
     // as escolhas continuam depois de recarregar

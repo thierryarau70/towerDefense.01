@@ -5,6 +5,7 @@ import type { AmbientId, MusicId } from './score'
 /** [volume, variação de tom, intervalo mínimo em ms] */
 const SFX: Record<SfxId, [number, number, number]> = {
   espada: [0.32, 0.14, 60], impacto: [0.36, 0.16, 55], escudo: [0.4, 0.12, 80], flecha: [0.26, 0.16, 60], flecha_hit: [0.24, 0.16, 70], canhao: [0.6, 0.1, 90],
+  arco: [0.42, 0.07, 60], arco_forte: [0.58, 0.05, 120], arco_leque: [0.5, 0.06, 120], besta: [0.3, 0.1, 70], cajado: [0.36, 0.1, 80], maca: [0.36, 0.1, 60], maca_hit: [0.46, 0.1, 55], catapulta: [0.55, 0.08, 120],
   explosao: [0.6, 0.14, 90], fogo: [0.4, 0.12, 100], gelo: [0.4, 0.1, 110], raio: [0.4, 0.12, 110], magia: [0.36, 0.12, 80], cura: [0.42, 0.06, 200],
   construir: [0.5, 0.06, 150], pronto: [0.5, 0.03, 200], destruir: [0.7, 0.1, 180], moeda: [0.3, 0.1, 70], nivel: [0.75, 0, 400], carta: [0.55, 0.03, 100],
   chefe: [0.9, 0, 1000], wave: [0.75, 0, 1000], vitoria: [0.8, 0, 1000], derrota: [0.9, 0, 1000], morte: [0.3, 0.2, 90], heroi_morte: [0.8, 0, 800],
@@ -16,10 +17,10 @@ const SFX: Record<SfxId, [number, number, number]> = {
   brado: [0.95, 0.04, 600], risada: [0.95, 0.04, 600], rugido_dragao: [1, 0.03, 600], rugido_pedra: [1, 0.03, 600],
   hit_pedra: [0.34, 0.14, 90], hit_madeira: [0.34, 0.14, 90], critico: [0.42, 0.08, 120], perfeita: [0.6, 0.03, 250], combo: [0.65, 0.03, 300], reforco: [0.8, 0, 1000], promocao: [0.7, 0, 500], sino: [0.75, 0, 1500], sela: [0.4, 0.08, 200],
 }
-const FREQUENT: SfxId[] = ['espada', 'impacto', 'escudo', 'flecha', 'flecha_hit', 'canhao', 'explosao', 'fogo', 'gelo', 'raio', 'magia', 'moeda', 'morte', 'passo', 'clique', 'construir', 'cavalo', 'trava', 'hit_pedra', 'hit_madeira', 'critico', 'perfeita']
+const FREQUENT: SfxId[] = ['espada', 'impacto', 'escudo', 'flecha', 'flecha_hit', 'arco', 'besta', 'cajado', 'maca', 'maca_hit', 'canhao', 'explosao', 'fogo', 'gelo', 'raio', 'magia', 'moeda', 'morte', 'passo', 'clique', 'construir', 'cavalo', 'trava', 'hit_pedra', 'hit_madeira', 'critico', 'perfeita']
 
 /** sons muito repetidos têm mais de uma gravação */
-const TAKES: Partial<Record<SfxId, number>> = { espada: 3, impacto: 3, flecha: 3, flecha_hit: 3, morte: 3, passo: 3, martelo: 3, hit_pedra: 3, hit_madeira: 3 }
+const TAKES: Partial<Record<SfxId, number>> = { espada: 3, impacto: 3, flecha: 3, flecha_hit: 3, arco: 3, arco_leque: 2, besta: 3, cajado: 3, maca: 3, maca_hit: 3, escudo: 3, fogo: 3, morte: 3, passo: 3, martelo: 3, hit_pedra: 3, hit_madeira: 3 }
 /** anúncios que abaixam a música por um instante (segundos) */
 const DUCK: Partial<Record<SfxId, number>> = { rugido: 2.6, brado: 1.6, risada: 2, rugido_dragao: 3, rugido_pedra: 2.4, quebra: 1.2, reforco: 1.8, sino: 2, chefe: 3, wave: 2, nivel: 1.4, vitoria: 2, conquista: 1.8, noite: 2.6, amanhecer: 2.2, mau_agouro: 2.2, evento: 1.6, heroi_morte: 2, terremoto: 1 }
 /** trechos calmos tocam mais baixo que os de combate */

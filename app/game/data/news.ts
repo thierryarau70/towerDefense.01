@@ -3,6 +3,9 @@ export interface News { id: number; title: string; items: [icon: string, name: s
 export const NEWS: News[] = [
   {
     id: 13, title: 'Um reino mais vivo', items: [
+      ['flame', 'A horda reage a você', 'Da wave 8 em diante, vencer com folga aumenta a fúria: inimigos mais fortes, mais elites e mais ouro. Se a defesa sofrer, ela diminui.'],
+      ['shouting', 'Novas vozes', 'O Guerreiro e os construtores ganharam vozes brasileiras mais naturais.'],
+      ['bow-arrow', 'Armas com som de verdade', 'Arco, besta, espada, maça e magia agora usam gravações reais. Cada herói tem o seu som.'],
       ['hourglass', 'Velocidade 3x', 'O botão de velocidade agora vai de 1x a 3x, para as waves que você já domina.'],
       ['castle', 'O menu é o seu reino', 'Seu maior castelo, seu herói, patrulhas, ferreiro e mercado. Em Aparência você troca o mapa, o herói e o céu, ou deixa a câmera parada.'],
       ['film-strip', 'Pule as cenas', 'Quem prefere ir direto à batalha pode desligar cenas e transições.'],
@@ -11,6 +14,7 @@ export const NEWS: News[] = [
       ['shouting', 'O vale fala', 'Arauto, heróis, tropas e os nove chefes agora têm voz em português, com legenda. Volume próprio nas configurações.'],
       ['target-poster', 'Avisos de ataque mais claros', 'Ganharam contorno escuro e aparecem bem na neve, na areia, no rio e à noite.'],
       ['feathered-wing', 'Derrube o dragão do céu', 'As asas e a cauda de Ignarys agora quebram. Sem asas ele nunca mais voa; sem cauda, as costas dele ficam livres.'],
+      ['hourglass', 'Pausa ao trocar de janela', 'Com Alt+Tab, a partida para sozinha.'],
       ['palette', 'Novas cores', 'Ouro envelhecido, ferro e madeira em toda a interface. O brilho fica para ameaças, comandos e recompensas.'],
     ],
   },
