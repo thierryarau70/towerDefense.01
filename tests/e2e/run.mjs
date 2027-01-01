@@ -947,6 +947,55 @@ const scenarios = {
     return t
   },
 
+  async 'placar online com o servidor local'(url) {
+    const cloud = await localCloud()
+    const log = []
+    const t = await boot(url)
+    const p = t.page
+    await wire(p, cloud, log)
+    await p.click('[data-teste=menu-ranking]')
+    ok(!(await p.locator('[data-teste=placar-online]').count()), 'o placar online apareceu sem ser ligado')
+    // a mesma página com a chave ligada, como ficará depois de o servidor ser atualizado
+    await p.route(`${url}/?debug=1`, async (r) => { const a = await r.fetch(); const html = await a.text(); ok(/ranking:false/.test(html), 'a chave não está no HTML'); await r.fulfill({ response: a, body: html.replace('ranking:false', 'ranking:true') }) })
+    await p.goto(`${url}/?debug=1`)
+    await menu(p)
+    await light(p)
+    await p.click('[data-teste=menu-conta]')
+    await p.click('[data-teste=modo-criar]')
+    await p.fill('[data-teste=campo-apelido]', 'Sentinela')
+    await p.fill('[data-teste=campo-senha]', 'muralha-forte')
+    await p.click('[data-teste=enviar-conta]')
+    await p.waitForFunction(() => document.querySelector('[data-teste=situacao]')?.textContent.includes('Tudo salvo'), null, { timeout: 15000 })
+    await p.evaluate(() => { __EB.store.page.value = 'ranking' })
+    await p.click('[data-teste=placar-online]')
+    ok(!(await p.isChecked('[data-teste=aparecer]')), 'o envio começou ligado')
+    await p.check('[data-teste=aparecer]')
+    await p.click('[aria-label=Fechar]')
+    await begin(p)
+    for (let i = 0; i < 60 && !(await cloud.pg.query('select id from eternal_bastion.tickets')).rows.length; i++) await p.waitForTimeout(100)
+    await cloud.pg.query(`update eternal_bastion.tickets set started_at = now() - interval '20 minutes'`)
+    // duas waves simuladas de verdade
+    await world(p, (w) => { for (let i = 0; i < 30 * 200 && w.wave.n < 3; i++) { w.hero.hp = w.hero.maxHp; w.castle.hp = w.castle.maxHp; w.pendingLevels = 0; w.cardChoices = null; if (i % 30 === 0) for (const x of w.enemies) if (!x.camp) __EB.damage(w, x, 9e9, { type: 'fisico' }); w.step(1 / 30); w.events.length = 0 } })
+    await world(p, (w, e, s) => { w.pendingLevels = 0; w.cardChoices = null; s.openPanel('pausa') })
+    await p.click('text=Encerrar partida')
+    await p.click('text=Confirmar: encerrar agora')
+    await p.waitForSelector('[data-teste=relatorio]')
+    let rows = []
+    for (let i = 0; i < 60 && !rows.length; i++) { await p.waitForTimeout(100); rows = (await cloud.pg.query('select * from eternal_bastion.scores')).rows }
+    ok(rows[0]?.verified && rows[0].wave === 3, `resultado no servidor: ${JSON.stringify(rows)}`)
+    await p.click('text=Menu principal')
+    await until(p, (_w, _e, s) => s.screen.value === 'menu', 'menu')
+    await p.click('[data-teste=menu-ranking]')
+    await p.click('[data-teste=placar-online]')
+    await p.waitForSelector('[data-teste=placar-lista] li')
+    ok((await p.textContent('[data-teste=placar-lista]')).includes('Sentinela'), 'o apelido não está no placar')
+    if (shots) await p.screenshot({ path: join(shots, 'placar.png') })
+    await p.uncheck('[data-teste=aparecer]')
+    await p.waitForSelector('[data-teste=placar-lista] li', { state: 'detached' })
+    ok(!(await cloud.pg.query('select id from eternal_bastion.scores')).rows.length, 'desligar não apagou os resultados')
+    return t
+  },
+
   async 'waves aceleradas e perda de contexto'(url) {
     const t = await boot(url)
     const p = t.page

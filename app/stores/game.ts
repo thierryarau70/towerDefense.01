@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { shallowRef, ref, reactive, markRaw } from 'vue'
 import { useAccountStore, saver, type RunResult } from './account'
+import { useRankStore } from './rank'
 import { GameEngine, type Diagnostics } from '~/game/core/GameEngine'
 import { buildHud, type Hud } from '~/game/core/hud'
 import { deserialize } from '~/game/core/Serializer'
@@ -39,6 +40,7 @@ const screen_ = globalThis.screen
 
 export const useGameStore = defineStore('jogo', () => {
   const account = useAccountStore()
+  const rank = useRankStore()
   const engine = shallowRef<GameEngine | null>(null)
   const screen = ref<'carregando' | 'menu' | 'jogo'>('carregando')
   const page = ref<MenuPage>(null)
@@ -223,6 +225,7 @@ export const useGameStore = defineStore('jogo', () => {
     const w = e.world!
     if (w.won) announce('Vitória', causeText[w.cause!], 'bom', 2600)
     const r = await account.finishRun(w)
+    void rank.finish(w)
     setTimeout(() => {
       e.pause('fim')
       // o relatório já lista as conquistas: o aviso não fica por cima dele
@@ -241,6 +244,7 @@ export const useGameStore = defineStore('jogo', () => {
     panel.value = null
     e.resume('pausa')
     const r = await account.finishRun(e.world!)
+    void rank.finish(e.world!)
     queue.length = 0
     unlocked.value = null
     result.value = r
@@ -351,7 +355,11 @@ export const useGameStore = defineStore('jogo', () => {
         const sandbox = o.mode === 'sandbox'
         // o campo de testes não encosta na partida guardada
         const old = account.run && !sandbox ? await saver.loadRun() : null
-        if (old) await account.finishRun(deserialize(old))
+        if (old) {
+          const o2 = deserialize(old)
+          await account.finishRun(o2)
+          void rank.finish(o2)
+        }
         if (!sandbox) {
           // herói e mapa do desafio não viram a sua escolha
           if (!daily) Object.assign(account.account, { lastClass: cls, lastMap: map })
@@ -368,6 +376,7 @@ export const useGameStore = defineStore('jogo', () => {
         castleHp = 0
         screen.value = 'jogo'
         e.begin(w)
+        void rank.begin(w)
         refresh()
       },
       autosave,

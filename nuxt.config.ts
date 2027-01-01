@@ -55,6 +55,8 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       version,
+      // ranking online: só ligar depois de aplicar a migração e publicar a função (docs/RANKING.md)
+      ranking: false,
       // contas dos jogadores; vazio esconde o login. A região fixa deixa a função ao lado do banco
       cloud: 'https://mdsgzthzgxwhjldzfrtf.supabase.co/functions/v1/eternal-bastion?forceFunctionRegion=sa-east-1',
     },

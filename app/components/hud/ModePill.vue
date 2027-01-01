@@ -8,7 +8,7 @@ const open = computed(() => m.value.goals.length > 0 && (pinned.value ?? (p.h.wa
 const text = computed(() => `${m.value.diffName}. ${m.value.twists.map(t => `${t.name}: ${t.text}`).join(' ')}`)
 </script>
 <template>
-  <div v-if="m.show" class="pointer-events-auto flex flex-col items-center">
+  <div v-if="m.show && !h.boss" class="pointer-events-auto flex flex-col items-center">
     <component :is="m.goals.length ? 'button' : 'div'" v-dica="m.goals.length ? null : { title: m.name, text }" class="flex min-h-[1.6rem] items-center gap-1.5 rounded-md border-0 bg-[#120b06e6] px-2 py-0.5 text-[.88rem] font-bold text-[#fff1cd] shadow-[0_0_0_.1rem_#8a6424]" data-teste="modo" :aria-expanded="m.goals.length ? open : undefined" @click="m.goals.length && (pinned = !open)">
       <GIcon :name="m.icon" size="1.15rem" /><span v-if="!slim || !m.line">{{ m.name }}</span><span v-if="m.line" class="num text-ouro">{{ m.line }}</span>
       <GIcon v-if="m.diff !== 'veterano'" :name="m.diffIcon" size="1.1rem" :style="{ color: m.diffColor }" :aria-label="m.diffName" />

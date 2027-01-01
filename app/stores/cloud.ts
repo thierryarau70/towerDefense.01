@@ -10,7 +10,7 @@ const CALM_MS = 4000
 
 export interface Progress { account: Account; run: RunSnapshot | null; at: number }
 interface Remote { rev: number; data: string | null; at: number }
-type Reply = Partial<Remote> & { status: number; erro?: string; token?: string; apelido?: string; codigo?: string; igual?: boolean }
+type Reply = Partial<Remote> & { status: number; erro?: string; token?: string; apelido?: string; codigo?: string; igual?: boolean; bilhete?: string; linhas?: unknown[] }
 
 const parse = (r: Remote): Progress | null => {
   try {
@@ -252,5 +252,5 @@ export const useCloudStore = defineStore('nuvem', () => {
     else if (m) schedule(1200)
   })
 
-  return { url, meta, status, conflict, battle, menu, load, sync, login, register, logout, remove, choose, review, forget }
+  return { call, keep, url, meta, status, conflict, battle, menu, load, sync, login, register, logout, remove, choose, review, forget }
 })

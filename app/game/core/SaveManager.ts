@@ -114,7 +114,13 @@ export const newAccount = (): Account => ({
 })
 
 /** Vínculo deste aparelho com a conta na nuvem. */
-export interface CloudMeta { token: string; nick: string; rev: number; dirty: boolean; changed: number; sent: number }
+export interface RankRun { mode: ModeId; diff: DiffId; hero: ClassId; map: string; seed: number; chapter: number; rules: number }
+export interface RankSend { run: RankRun; ticket?: string; out: { wave: number; kills: number; bosses: number; secs: number; level: number; won: boolean; log: number[][] } }
+export interface CloudMeta {
+  token: string; nick: string; rev: number; dirty: boolean; changed: number; sent: number
+  /** ranking online: só envia com `on`, que a pessoa liga */
+  rank?: { on: boolean; tickets: Record<string, string>; queue: RankSend[] }
+}
 
 interface Boxed<T> { sum: number; at: number; data: T }
 interface Schema extends DBSchema {
