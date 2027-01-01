@@ -23,7 +23,7 @@ const AUTO = [['rebuild', 'Reconstruir o que cair', 'A obra destruída volta par
     <section class="papel p-2.5">
       <h3 class="m-0 mb-1 text-[1.05rem]">Fila de obras <span class="num">{{ list.length }}/{{ QUEUE_MAX }}</span></h3>
       <p v-if="!list.length" class="m-0 text-[.95rem]">Nada na fila. Construa sem ter os recursos, ou toque em “Pôr na fila” em uma construção, e ela começa sozinha quando der. Entrar e sair da fila é grátis.</p>
-      <div v-for="q in list" :key="q.key" class="flex items-center gap-2 border-t border-[#6b431a33] py-1 first-of-type:border-0">
+      <div v-for="q in list" :key="q.key" class="flex items-center gap-2 border-t border-[color-mix(in_srgb,var(--color-ouro-fundo)_20%,transparent)] py-1 first-of-type:border-0">
         <b class="num w-5 text-center">{{ q.i + 1 }}</b><img :src="`/img/retratos/${q.type}.webp`" alt="" class="size-9 object-contain">
         <span class="min-w-0 flex-1 text-[.94rem] leading-tight"><b>{{ q.name }}</b><br>{{ q.sub }}</span>
         <CostTag :cost="q.cost" :have="g.hud!.res" dark />
@@ -35,7 +35,7 @@ const AUTO = [['rebuild', 'Reconstruir o que cair', 'A obra destruída volta par
         <div class="flex flex-wrap gap-2"><button v-for="(n, k) in REPAIR" :key="k" class="btn btn-peq" :class="set.first === k ? 'btn-ouro ligado' : ''" :aria-pressed="set.first === k" @click="first(k)">{{ n }}</button></div>
       </div>
       <div class="papel p-2.5"><h3 class="m-0 text-[1.05rem]">Automático</h3>
-        <label v-for="a in AUTO" :key="a[0]" class="mt-1 flex min-h-[2.6rem] cursor-pointer items-center gap-2.5 text-[.92rem] leading-tight"><input type="checkbox" class="size-6 shrink-0 accent-[#4c7a2c]" :checked="set[a[0]]" :data-teste="`auto-${a[0]}`" @change="flip(a[0])"><span><b>{{ a[1] }}</b><br>{{ a[2] }}</span></label>
+        <label v-for="a in AUTO" :key="a[0]" class="mt-1 flex min-h-[2.6rem] cursor-pointer items-center gap-2.5 text-[.92rem] leading-tight"><input type="checkbox" class="size-6 shrink-0 accent-musgo" :checked="set[a[0]]" :data-teste="`auto-${a[0]}`" @change="flip(a[0])"><span><b>{{ a[1] }}</b><br>{{ a[2] }}</span></label>
       </div>
       <BuilderCard />
     </section>

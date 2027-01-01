@@ -48,22 +48,22 @@ function sell() {
 <template>
   <section v-if="info" class="placa pointer-events-auto flex max-h-full w-[21rem] max-w-full flex-col p-3 pt-0" role="dialog" :aria-label="info.name">
     <header class="relative z-10 -mt-3 mb-2 flex justify-center"><h2 class="fita !px-7 text-[1.1rem]">{{ info.name }}</h2>
-      <button class="selo absolute -right-6 -top-1" style="--d: 2.9rem; --k: #7d2022" aria-label="Fechar" @click="g.closePanel()"><GIcon name="cross-mark" size="1.2rem" /></button></header>
+      <button class="selo absolute -right-6 -top-1" style="--d: 2.9rem; --k: var(--color-vida)" aria-label="Fechar" @click="g.closePanel()"><GIcon name="cross-mark" size="1.2rem" /></button></header>
     <div class="rolagem min-h-0 flex-1 pb-2">
       <div class="papel flex gap-3 p-2.5">
         <img :src="`/img/retratos/${info.img}.webp`" alt="" class="size-[5.6rem] shrink-0 object-contain">
         <div class="min-w-0 text-[.94rem] leading-tight">
           <div class="num text-[1.05rem]">Nível {{ info.level }}<span v-if="info.busy" class="text-[#8a5a14]"> em obras, {{ info.busy }} s</span></div>
           <p class="my-1">{{ info.desc }}</p>
-          <div v-if="info.dmg" class="num">Dano {{ info.dmg[0] }}<span v-if="!info.max" class="text-[#3d6d1c]"> → {{ info.dmg[1] }}</span></div>
-          <div v-if="info.range" class="num">Alcance {{ info.range }} m<span v-if="info.dark" class="text-[#8e1f1f]"> no escuro: construa um Braseiro perto</span></div>
-          <div v-if="info.pop" class="num">Soldados +{{ info.pop[0] }}<span v-if="!info.max" class="text-[#3d6d1c]"> → +{{ info.pop[1] }}</span></div>
-          <div v-if="info.make" class="num flex flex-wrap items-center gap-x-1.5">Por minuto <CostTag :cost="info.make" dark /><span v-if="!info.max && info.makeUp" class="flex items-center gap-x-1.5 text-[#3d6d1c]">→ <CostTag :cost="info.makeUp" dark /></span></div>
+          <div v-if="info.dmg" class="num">Dano {{ info.dmg[0] }}<span v-if="!info.max" class="text-bom-papel"> → {{ info.dmg[1] }}</span></div>
+          <div v-if="info.range" class="num">Alcance {{ info.range }} m<span v-if="info.dark" class="text-ruim-papel"> no escuro: construa um Braseiro perto</span></div>
+          <div v-if="info.pop" class="num">Soldados +{{ info.pop[0] }}<span v-if="!info.max" class="text-bom-papel"> → +{{ info.pop[1] }}</span></div>
+          <div v-if="info.make" class="num flex flex-wrap items-center gap-x-1.5">Por minuto <CostTag :cost="info.make" dark /><span v-if="!info.max && info.makeUp" class="flex items-center gap-x-1.5 text-bom-papel">→ <CostTag :cost="info.makeUp" dark /></span></div>
           <div v-if="info.fort" class="font-bold">{{ info.fort.growText }} a cada nível acima do {{ FORT_LEVEL }}</div>
-          <div v-if="info.grow" class="font-bold text-[#3d6d1c]">Evoluir afasta a muralha e aumenta o espaço da base</div>
+          <div v-if="info.grow" class="font-bold text-bom-papel">Evoluir afasta a muralha e aumenta o espaço da base</div>
         </div>
       </div>
-      <Barra class="mx-1 mt-3 h-5 text-[.86rem]" :v="info.hp" :max="info.maxHp" color="#4f8f3c" :label="`${fmt(info.hp)} / ${fmt(info.maxHp)}`" />
+      <Barra class="mx-1 mt-3 h-5 text-[.86rem]" :v="info.hp" :max="info.maxHp" color="var(--color-musgo)" :label="`${fmt(info.hp)} / ${fmt(info.maxHp)}`" />
       <div class="mt-4 flex flex-col gap-3.5 px-1.5">
         <button class="btn btn-ouro w-full flex-col !gap-0.5 !py-1.5" :disabled="info.max || !!info.busy" data-teste="evoluir" @click="upgrade()">
           <span>{{ info.max ? (info.cap ? 'Nível máximo' : 'Evolua o castelo primeiro') : info.next ? `Evoluir para ${info.next}` : `Evoluir ao nível ${info.level + 1}` }}</span>

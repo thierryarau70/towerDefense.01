@@ -9,7 +9,7 @@ defineProps<{ title: string; sub?: string; art: string; tip?: string; pct: numbe
     <Brasas />
     <div class="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2.5 px-6 pb-[max(2.2rem,calc(var(--sb)+1rem))] text-center baixo:gap-1.5 baixo:pb-[max(1rem,var(--sb))]">
       <h2 class="dourado text-[clamp(2rem,7vw,3.6rem)] leading-none baixo:text-[2rem]">{{ title }}</h2>
-      <p v-if="sub" class="m-0 text-[1.15rem] text-[#eadfbd]">{{ sub }}</p>
+      <p v-if="sub" class="m-0 text-[1.15rem] text-osso">{{ sub }}</p>
       <div class="barra-carga"><i :style="{ transform: `scaleX(${pct})`, transitionDuration: `${ms}ms` }" /><b /></div>
       <p v-if="tip" class="m-0 max-w-[40rem] text-[1.05rem] leading-snug text-[#f3e7c4] [text-shadow:0_.1rem_.3rem_#000]">{{ tip }}</p>
     </div>

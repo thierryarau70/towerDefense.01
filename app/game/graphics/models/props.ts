@@ -327,3 +327,59 @@ export function caravanGeo(): BufferGeometry {
   for (const s of [1, -1]) torch(b, [1.05 * s, 1.9, 1.7], 1.2)
   return b.build()
 }
+
+/** Entulho solto: lasca de pedra ou tábua quebrada. */
+export function bitGeo(kind: 'pedra' | 'madeira'): BufferGeometry {
+  const b = new MeshBuilder(true)
+  if (kind === 'pedra') {
+    b.rock(0.24, { c: '#8d8b84', c2: '#a9a69b', p: [0, 0.1, 0], s: [1.2, 0.8, 1], jitter: 0.1 }, 0.2)
+    b.rock(0.13, { c: '#76746c', p: [0.34, 0.05, 0.12], jitter: 0.1 }, 0.25)
+  } else {
+    b.box(0.14, 0.05, 0.9, { c: WOOD, p: [0, 0.05, 0], jitter: 0.1 })
+    b.box(0.12, 0.045, 0.5, { c: WOOD2, p: [0.2, 0.08, 0.1], r: [0, 0.9, 0.1], jitter: 0.1 })
+  }
+  return b.build()
+}
+
+/** Ruínas baixas, sem colisão: base de coluna, canto de muro e lápides. */
+export function ruinGeo(k: number, p: MapDef['palette']): BufferGeometry {
+  const b = nature(new MeshBuilder(true), p)
+  const st = '#9a988f'
+  if (k === 0) {
+    b.box(1.1, 0.18, 1.1, { c: '#8d8b84', p: [0, 0.06, 0], ao: 0.3 })
+    b.cyl(0.36, 0.42, 0.62, 10, { c: st, p: [0, 0.44, 0], r: [0.03, 0, 0.04], ao: 0.3 })
+    b.cyl(0.35, 0.36, 1.2, 10, { c: st, p: [1.25, 0.3, 0.5], r: [Math.PI / 2, 0, 0.7], ao: 0.3 })
+  } else if (k === 1) {
+    for (let i = 0; i < 4; i++) b.box(0.62, 0.34 + ((i * 7) % 3) * 0.2, 0.42, { c: i % 2 ? st : '#8d8b84', p: [i * 0.66 - 1, 0.18 + ((i * 7) % 3) * 0.1, 0], jitter: 0.08, ao: 0.35 })
+    for (let i = 1; i < 3; i++) b.box(0.42, 0.5 - i * 0.14, 0.62, { c: st, p: [-1.1, 0.2, i * 0.66], jitter: 0.08, ao: 0.35 })
+  } else {
+    for (let i = 0; i < 3; i++) {
+      b.box(0.5, 0.62 - i * 0.12, 0.14, { c: st, p: [i * 0.85 - 0.8, 0.26, (i % 2) * 0.4], r: [-0.12 + i * 0.1, 0.2 * i, 0.08 * (i - 1)], ao: 0.35 })
+      b.cyl(0.25, 0.25, 0.14, 10, { c: st, p: [i * 0.85 - 0.8, 0.56 - i * 0.12, (i % 2) * 0.4], r: [Math.PI / 2 - 0.12 + i * 0.1, 0, 0] })
+    }
+  }
+  for (let i = 0; i < 4; i++) b.rock(0.13, { c: p.leafA, p: [Math.sin(i * 1.9) * 0.8, 0.07, Math.cos(i * 1.9) * 0.55], s: [1.5, 0.6, 1.5] })
+  return b.build()
+}
+
+/** Margem: juncos na água e no lodo, lascas de gelo, pedra incandescente junto à lava. */
+export function shoreGeo(kind: string, p: MapDef['palette']): BufferGeometry | null {
+  const b = nature(new MeshBuilder(true), p)
+  if (kind === 'agua' || kind === 'lodo') {
+    b.bone(BONE.folha, [0, 0, 0])
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.4
+      const r = 0.08 + i * 0.05
+      const h = 0.9 + (i % 3) * 0.3
+      const q: [number, number, number] = [Math.sin(a) * r, h / 2, Math.cos(a) * r]
+      b.cyl(0.008, 0.02, h, 3, { c: p.leafB, p: q, r: [Math.cos(a) * 0.14, 0, -Math.sin(a) * 0.14] })
+      if (i % 2) b.cyl(0.04, 0.04, 0.2, 5, { c: '#6b4426', p: [q[0] * 1.9, h * 0.97, q[2] * 1.9] })
+    }
+  } else if (kind === 'gelo') for (let i = 0; i < 4; i++) b.cyl(0, 0.14 + (i % 2) * 0.08, 0.5 + (i % 3) * 0.28, 5, { c: '#9fd4ee', c2: '#eefaff', glow: 0.12, p: [Math.sin(i * 1.9) * 0.3, 0.2, Math.cos(i * 1.9) * 0.3], r: [Math.cos(i * 2) * 0.35, 0, Math.sin(i * 2) * 0.35] })
+  else if (kind === 'lava') for (let i = 0; i < 4; i++) {
+    b.rock(0.3 - i * 0.04, { c: '#2c2422', c2: '#4a3a34', p: [Math.sin(i * 1.9) * 0.42, 0.1, Math.cos(i * 1.9) * 0.42], jitter: 0.1 }, 0.25)
+    b.ball(0.05, { c: '#ff6a1f', glow: 1.4, p: [Math.sin(i * 1.9 + 0.9) * 0.34, 0.04, Math.cos(i * 1.9 + 0.9) * 0.34] }, 0)
+  }
+  else return null
+  return b.build()
+}

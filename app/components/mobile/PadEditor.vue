@@ -37,13 +37,13 @@ function done() { g.padEdit = false; g.applySettings() }
 </script>
 <template>
   <div ref="box" class="absolute inset-0 z-40 touch-none bg-[#0a0f0ce6]" role="dialog" aria-label="Posição dos controles" data-teste="editor-controles">
-    <div v-for="k in ids" :key="k" class="absolute grid -translate-x-1/2 -translate-y-1/2 cursor-move touch-none place-items-center border-2 border-dashed border-ouro bg-[#ecc86822]" :class="k === 'joystick' ? 'rounded-full' : 'rounded-xl'" :style="{ left: `${at(k)[0] * 100}%`, top: `${at(k)[1] * 100}%`, width: size(k)[0], height: size(k)[1], opacity: 0.4 + s.padAlpha * 0.6 }" :data-teste="`mover-${k}`" @pointerdown.prevent="down(k, $event)" @pointermove="move" @pointerup="up" @pointercancel="up">
+    <div v-for="k in ids" :key="k" class="absolute grid -translate-x-1/2 -translate-y-1/2 cursor-move touch-none place-items-center border-2 border-dashed border-ouro bg-[color-mix(in_srgb,var(--color-ouro)_13%,transparent)]" :class="k === 'joystick' ? 'rounded-full' : 'rounded-xl'" :style="{ left: `${at(k)[0] * 100}%`, top: `${at(k)[1] * 100}%`, width: size(k)[0], height: size(k)[1], opacity: 0.4 + s.padAlpha * 0.6 }" :data-teste="`mover-${k}`" @pointerdown.prevent="down(k, $event)" @pointermove="move" @pointerup="up" @pointercancel="up">
       <span class="pointer-events-none flex flex-col items-center text-center text-[.9rem] font-extrabold leading-tight"><GIcon :name="ICON[k]" size="1.7rem" />{{ PADS[k] }}</span>
     </div>
     <div class="placa absolute left-1/2 top-[max(1rem,var(--st))] flex w-[min(34rem,92vw)] -translate-x-1/2 flex-col gap-1 p-3">
       <b class="text-center">Arraste cada controle para o lugar que preferir{{ s.joystick === 'movel' ? '. O analógico móvel nasce onde você tocar.' : '' }}</b>
-      <label class="flex items-center gap-3"><span class="w-[7rem] font-bold">Tamanho</span><input v-model.number="s.padSize" type="range" min="0.8" max="1.3" step="0.05" class="h-8 flex-1 accent-[#ecc868]"><b class="num w-12 text-right">{{ Math.round(s.padSize * 100) }}%</b></label>
-      <label class="flex items-center gap-3"><span class="w-[7rem] font-bold">Opacidade</span><input v-model.number="s.padAlpha" type="range" min="0.35" max="1" step="0.05" class="h-8 flex-1 accent-[#ecc868]"><b class="num w-12 text-right">{{ Math.round(s.padAlpha * 100) }}%</b></label>
+      <label class="flex items-center gap-3"><span class="w-[7rem] font-bold">Tamanho</span><input v-model.number="s.padSize" type="range" min="0.8" max="1.3" step="0.05" class="h-8 flex-1 accent-ouro"><b class="num w-12 text-right">{{ Math.round(s.padSize * 100) }}%</b></label>
+      <label class="flex items-center gap-3"><span class="w-[7rem] font-bold">Opacidade</span><input v-model.number="s.padAlpha" type="range" min="0.35" max="1" step="0.05" class="h-8 flex-1 accent-ouro"><b class="num w-12 text-right">{{ Math.round(s.padAlpha * 100) }}%</b></label>
       <div class="mt-1 flex justify-center gap-4"><button class="btn btn-peq" @click="reset()">Voltar ao original</button><button class="btn btn-peq btn-verde" data-teste="salvar-controles" @click="done()">Salvar</button></div>
     </div>
   </div>

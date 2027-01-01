@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { shallowRef, ref, reactive, markRaw } from 'vue'
 import { useAccountStore, saver, type RunResult } from './account'
 import { useRankStore } from './rank'
+import { SPEAKERS, type Fala } from '~/game/core/falas'
 import { GameEngine, type Diagnostics } from '~/game/core/GameEngine'
 import type { MenuLook } from '~/game/core/MenuScene'
 import { buildHud, type Hud } from '~/game/core/hud'
@@ -65,6 +66,19 @@ export const useGameStore = defineStore('jogo', () => {
   const rev = ref(0)
   const hurt = ref(0)
   /** palavra curta no meio da tela: esquiva perfeita, aparada */
+  /** fala em legenda */
+  const caption = shallowRef<{ id: number; who: string; text: string } | null>(null)
+  let captionT = 0
+  function onFala(f: Fala, delay: number) {
+    clearTimeout(captionT)
+    caption.value = null
+    if (!account.settings.captions) return
+    captionT = window.setTimeout(() => {
+      const id = nid++
+      caption.value = { id, who: SPEAKERS[f.who], text: f.text }
+      captionT = window.setTimeout(() => { if (caption.value?.id === id) caption.value = null }, 1500 + f.text.length * 60)
+    }, delay * 1000)
+  }
   const word = shallowRef<{ id: number; text: string } | null>(null)
   const ui = reactive({ touch: false, portrait: false, error: '' })
   /** menu circular de ordens: onde nasceu e qual dedo o segura (-1 = teclado) */
@@ -98,7 +112,7 @@ export const useGameStore = defineStore('jogo', () => {
     up.addEventListener('change', () => { ui.portrait = up.matches })
     try {
       engine.value = markRaw(new GameEngine(canvas, { ...account.settings }, {
-        event: onEvent, action: onAction, hud: refresh, interact: (_k, id) => openBuilding(id), save: () => { void autosave() }, context: (v) => { lost.value = v }, cine: (v) => { cine.value = v; if (!v) boss.value = null },
+        event: onEvent, action: onAction, hud: refresh, interact: (_k, id) => openBuilding(id), save: () => { void autosave() }, context: (v) => { lost.value = v }, fala: onFala, cine: (v) => { cine.value = v; if (!v) boss.value = null },
       }))
     } catch (e) {
       console.error(e)
@@ -312,6 +326,8 @@ export const useGameStore = defineStore('jogo', () => {
   }
 
   function toMenu() {
+    clearTimeout(captionT)
+    caption.value = null
     tutorial.value = false
     result.value = null
     panel.value = null
@@ -594,7 +610,7 @@ export const useGameStore = defineStore('jogo', () => {
   }
 
   return {
-    again, engine, screen, page, panel, hud, cards, path, forge, pickSpec, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, word, ui, cine, unlocked, buildLevel, buildTab, tutorial, endTutorial, replayTutorial,
+    again, engine, screen, page, panel, hud, cards, path, forge, pickSpec, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, word, caption, ui, cine, unlocked, buildLevel, buildTab, tutorial, endTutorial, replayTutorial,
     radial, radialEnd, radialTap, padEdit, openRadial, nextUnlocked, init, refresh, toast, toMenu, leave, quit, load, menuLook, redrawMenu, curtain, newsFrom, checkNews, closeNews, start, resume, abandon, openPanel, closePanel, openBuilding, applySettings, toggleAuto, toggleSpeed, pick, reroll, build, callWave, click, act, autosave,
   }
 })

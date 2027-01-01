@@ -10,6 +10,7 @@ describe('menu vivo', () => {
       const m = new MenuScene(look({ map, castle }), 12)
       expect(m.world.castle.level).toBe(castle)
       expect([m.world.hero.cls, m.world.hero.level]).toEqual(['mago', 12])
+      if (castle > 2) expect(m.world.buildings.some(b => b.type === 'portao'), `${map} ${castle}: portões`).toBe(true)
       // nada nasce dentro de outra construção
       const own = m.world.buildings.filter(b => !b.ring)
       for (const a of own) for (const b of own) if (a.id < b.id) expect(Math.abs(a.x - b.x) >= a.hw + b.hw - 0.2 || Math.abs(a.z - b.z) >= a.hd + b.hd - 0.2, `${map} ${castle}: ${a.type} e ${b.type}`).toBe(true)

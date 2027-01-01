@@ -260,6 +260,33 @@ const scenarios = {
     return t
   },
 
+  async 'menu vivo: aparência, céu e cenas'(url) {
+    const { browser, page: p, errors } = await boot(url)
+    const look = () => p.evaluate(() => { const m = __EB.engine.menu; return { map: m.world.map.def.id, cls: m.world.hero.cls, castle: m.world.castle.level, clock: m.clock, take: m.name, still: m.still, cut: m.cut } })
+    const first = await look()
+    ok(first.castle === 5 && first.cls === 'guerreiro', `conta nova: castelo ${first.castle}, ${first.cls}`)
+    await p.click('[data-teste=menu-cena]')
+    await p.waitForFunction(t => __EB.engine.menu.name !== t, first.take)
+    await p.click('[data-teste=menu-aparencia]')
+    ok(await p.locator('[data-teste=menu-heroi-mago]').isDisabled(), 'herói bloqueado não pode ser escolhido')
+    await p.click('[data-teste=ceu-noite]')
+    await p.waitForFunction(() => __EB.engine.menu.clock > 0.6)
+    await p.selectOption('[data-teste=menu-mapa]', 'gelida')
+    await p.waitForFunction(() => __EB.engine.menu?.world.map.def.id === 'gelida')
+    await p.click('[data-teste=menu-heroi-arqueiro]')
+    await p.waitForFunction(() => __EB.engine.menu?.world.hero.cls === 'arqueiro')
+    await p.click('[data-teste=menu-parada]')
+    await p.click('[data-teste=menu-pular]')
+    await p.waitForFunction(() => __EB.engine.menu.still && __EB.engine.menu.cut)
+    ok(await p.locator('[data-teste=menu-cena]').count() === 0, 'sem botão de próxima cena com a câmera parada')
+    if (shots) await p.screenshot({ path: `${shots}/menu-vivo.png` })
+    await p.waitForTimeout(600)
+    await p.reload()
+    await menu(p)
+    const again = await look()
+    ok(again.map === 'gelida' && again.cls === 'arqueiro' && again.clock > 0.6 && again.still && again.cut, `a aparência ficou salva: ${JSON.stringify(again)}`)
+    return { browser, page: p, errors }
+  },
   async 'interface: mapa, alertas, ordens, teclas e conforto'(url) {
     const t = await boot(url)
     const p = t.page
@@ -636,7 +663,7 @@ const scenarios = {
     // a placa espera as cartas: quem subiu de nível enquanto anoitecia escolhe antes
     await until(p, (w, e, s) => { if (w.cardChoices) s.pick(w.cardChoices[0].id); return !w.cardChoices && !e.paused }, 'cartas escolhidas')
     await world(p, (w) => { w.stats.kills = Math.max(w.stats.kills, 120) })
-    await p.waitForSelector('[data-teste=conquista]').catch(async (x) => { throw new Error(x.message.split('\n')[0] + JSON.stringify(await world(p, (w, e, s) => ({ kills: w.stats.kills, earned: w.earned, wave: w.wave.n, over: w.over, boss: !!s.hud.value.boss, panel: s.panel.value, pauses: [...e.pauses], ask: w.event?.id, cards: !!w.cardChoices })))) })
+    await until(p, (w, e, s) => { if (w.cardChoices) s.pick(w.cardChoices[0].id); return !!document.querySelector('[data-teste=conquista]') }, 'placa de conquista').catch(async (x) => { throw new Error(x.message.split('\n')[0] + JSON.stringify(await world(p, (w, e, s) => ({ kills: w.stats.kills, earned: w.earned, wave: w.wave.n, over: w.over, boss: !!s.hud.value.boss, panel: s.panel.value, pauses: [...e.pauses], ask: w.event?.id, cards: !!w.cardChoices })))) })
     ok(await world(p, w => new Set(w.earned).size === w.earned.length && w.earned.length > 0), 'conquista repetida')
     // chefe: a interface some e o chefe fica dentro do quadro
     await world(p, (w, e) => {
@@ -965,6 +992,7 @@ const scenarios = {
     await p.fill('[data-teste=campo-apelido]', 'Sentinela')
     await p.fill('[data-teste=campo-senha]', 'muralha-forte')
     await p.click('[data-teste=enviar-conta]')
+    await p.click('[data-teste=guardei]')
     await p.waitForFunction(() => document.querySelector('[data-teste=situacao]')?.textContent.includes('Tudo salvo'), null, { timeout: 15000 })
     await p.evaluate(() => { __EB.store.page.value = 'ranking' })
     await p.click('[data-teste=placar-online]')

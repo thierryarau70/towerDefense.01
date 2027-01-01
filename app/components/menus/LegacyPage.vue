@@ -21,9 +21,9 @@ function buy(id: string) {
         <div v-for="(n, i) in branch(b.id)" :key="n.id">
           <div v-if="i" class="mx-auto h-3 w-1.5" :style="{ background: a.account.legacy[n.id] ? b.color : '#0009' }" />
           <button class="papel flex w-full items-center gap-2.5 border-0 p-2 text-left leading-tight transition-transform active:scale-[.98]" :class="a.legacyState(n.id) === 'bloqueado' && 'opacity-60 grayscale'" :style="a.legacyState(n.id) === 'ok' ? { boxShadow: `0 0 0 .18rem ${b.color}, 0 0 .9rem ${b.color}` } : {}" :aria-disabled="a.legacyState(n.id) !== 'ok'" :data-teste="`legado-${n.id}`" @click="buy(n.id)">
-            <span class="grid size-[3.1rem] shrink-0 place-items-center rounded-full text-osso" :style="{ background: `radial-gradient(circle at 40% 30%, ${b.color}, #1a120a 85%)`, boxShadow: '0 0 0 .12rem #a97a2c' }"><GIcon :name="n.icon" size="64%" /></span>
+            <span class="grid size-[3.1rem] shrink-0 place-items-center rounded-full text-osso" :style="{ background: `radial-gradient(circle at 40% 30%, ${b.color}, #1a120a 85%)`, boxShadow: '0 0 0 .12rem var(--color-ouro-velho)' }"><GIcon :name="n.icon" size="64%" /></span>
             <span class="flex-1"><b class="titulo text-[.98rem]">{{ n.name }}</b><br><span class="text-[.96rem]">{{ n.desc }}</span><br v-if="a.legacyState(n.id) === 'bloqueado'"><small v-if="a.legacyState(n.id) === 'bloqueado'" class="font-bold">Requer {{ nameOf(n.needs!) }}</small></span>
-            <span class="num text-right text-[.95rem]">{{ a.account.legacy[n.id] ?? 0 }}/{{ n.max }}<br><b v-if="a.legacyState(n.id) !== 'max'" class="inline-flex items-center gap-0.5" :class="a.legacyState(n.id) === 'caro' && 'text-[#a01c1c]'"><GIcon name="laurels" size="1.05em" />{{ a.legacyCost(n.id) }}</b><b v-else>Máx.</b></span>
+            <span class="num text-right text-[.95rem]">{{ a.account.legacy[n.id] ?? 0 }}/{{ n.max }}<br><b v-if="a.legacyState(n.id) !== 'max'" class="inline-flex items-center gap-0.5" :class="a.legacyState(n.id) === 'caro' && 'text-ruim-papel'"><GIcon name="laurels" size="1.05em" />{{ a.legacyCost(n.id) }}</b><b v-else>Máx.</b></span>
           </button>
         </div>
       </section>

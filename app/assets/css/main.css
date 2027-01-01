@@ -6,16 +6,30 @@
 @theme {
   --font-titulo: 'Cinzel', Georgia, serif;
   --font-texto: 'Alegreya Sans', 'Trebuchet MS', sans-serif;
-  --color-ouro: #ecc868;
-  --color-ouro-velho: #a97a2c;
-  --color-noite: #101512;
-  --color-carvao: #1c1510;
-  --color-tinta: #35220f;
-  --color-osso: #f3e7c9;
-  --color-areia: #cdb98c;
-  --color-vida: #c93a32;
-  --color-mana: #3b7fd6;
-  --color-musgo: #5c8a3c;
+  /* matérias do reino (ver docs/ARTE.md) */
+  --color-ouro: #c9a45c;
+  --color-ouro-velho: #8f7038;
+  --color-ouro-fundo: #5c4524;
+  --color-noite: #171a20;
+  --color-ferro-claro: #353b47;
+  --color-madeira: #39271d;
+  --color-madeira-clara: #5d4231;
+  --color-carvao: #20160f;
+  --color-tinta: #2f2016;
+  --color-osso: #e8dfc9;
+  --color-areia: #c4b590;
+  /* significado: o maior contraste fica para ameaça, comando e recompensa */
+  --color-ouro-claro: #ffe3a0;
+  --color-ameaca: #e5483a;
+  --color-vida: #a33333;
+  --color-mana: #355b91;
+  --color-musgo: #398565;
+  --color-roxo: #8053b7;
+  --color-bom: #8fdcb9;
+  --color-ruim: #ff9c8a;
+  --color-bom-papel: #1d5a41;
+  --color-ruim-papel: #8a2222;
+  --color-roxo-papel: #5d3492;
 }
 
 :root {
@@ -27,8 +41,8 @@
   --madeira: url('/img/texturas/madeira.webp');
   --papel: url('/img/texturas/pergaminho.webp');
   --metal: url('/img/texturas/metal.webp');
-  --aro: linear-gradient(160deg, #f6dd92 0%, #b98a36 18%, #6d4a18 46%, #d9b052 58%, #8a6424 80%, #f0d27c 100%);
-  --ferro: linear-gradient(160deg, #aab0ba 0%, #5b616b 22%, #2c3037 50%, #7c838e 62%, #3b4048 82%, #99a0ab 100%);
+  --aro: linear-gradient(160deg, #e9cf95 0%, #a98548 18%, #5c4524 46%, #c9a45c 58%, #7b6033 80%, #e0c180 100%);
+  --ferro: linear-gradient(160deg, #8f96a3 0%, #4a505c 22%, #20242c 50%, #646b78 62%, #2c313b 82%, #7f8693 100%);
 }
 
 @layer base {
@@ -46,7 +60,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--color-ouro); outline-offset: 2px; }
-.rolagem { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: #8a6424 #0004; }
+.rolagem { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: #7b6033 #0004; }
 .rolagem-x { overflow-x: auto; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; }
 h1, h2, h3, .titulo { font-family: var(--font-titulo); font-weight: 900; letter-spacing: .02em; margin: 0; }
 .num { font-weight: 800; font-variant-numeric: lining-nums tabular-nums; }
@@ -56,76 +70,76 @@ h1, h2, h3, .titulo { font-family: var(--font-titulo); font-weight: 900; letter-
 /* ------------------------------------------------ painéis */
 .placa {
   position: relative; border: .22rem solid transparent; border-radius: .7rem;
-  background: linear-gradient(#0003, #0006) padding-box, var(--madeira) padding-box, var(--aro) border-box;
+  background: linear-gradient(#39271d55, #1d130dcc) padding-box, var(--madeira) padding-box, var(--aro) border-box;
   box-shadow: 0 0 0 .12rem #1a0f06, 0 .7rem 1.8rem #000a, inset 0 0 0 .1rem #0009, inset 0 0 2rem #0009;
 }
 .placa-ferro {
   position: relative; border: .18rem solid transparent; border-radius: .6rem;
-  background: linear-gradient(#0002, #0005) padding-box, var(--metal) padding-box, var(--ferro) border-box;
+  background: linear-gradient(#171a2099, #171a20dd) padding-box, var(--metal) padding-box, var(--ferro) border-box;
   box-shadow: 0 0 0 .1rem #0b0c0e, 0 .3rem .8rem #0009, inset 0 0 0 .08rem #0008, inset 0 .12rem 0 #ffffff14;
 }
 /* cantoneiras rebitadas */
 .placa::before {
   content: ''; position: absolute; inset: -.38rem; pointer-events: none; border-radius: .9rem;
-  --r: radial-gradient(circle at 40% 35%, #fff2bd 0 14%, #d6a944 30%, #6d4a18 62%, #1a0f06 66% 74%, transparent 76%);
+  --r: radial-gradient(circle at 40% 35%, #f3e0b0 0 14%, #c9a45c 30%, #5c4524 62%, #1a0f06 66% 74%, transparent 76%);
   background: var(--r) 0 0, var(--r) 100% 0, var(--r) 0 100%, var(--r) 100% 100%; background-size: 1.25rem 1.25rem; background-repeat: no-repeat;
 }
 .papel {
   background: linear-gradient(#fff2, #8a5a2022), var(--papel); color: var(--color-tinta); border-radius: .35rem;
   box-shadow: inset 0 0 1.6rem #6b431a66, inset 0 0 0 .08rem #6b431a88, 0 .12rem .3rem #0007;
 }
-.campo { min-height: 2.4rem; border: 1px solid #6d4a18; border-radius: .4rem; background: #17110b; color: #f2e6c4; padding: 0 .5rem; font: inherit; font-size: max(.95rem, 13px); color-scheme: dark; }
+.campo { min-height: 2.4rem; border: 1px solid #5c4524; border-radius: .4rem; background: var(--color-carvao); color: var(--color-osso); padding: 0 .5rem; font: inherit; font-size: max(.95rem, 13px); color-scheme: dark; }
 .cova { background: #0b0704b3; border-radius: .4rem; box-shadow: inset 0 .14rem .4rem #000c, 0 .06rem 0 #ffffff12; }
 .fita {
   font-family: var(--font-titulo); font-weight: 900; color: #fff4d2; text-shadow: 0 .1rem 0 #4a0f10, 0 0 .5rem #0008; padding: .42rem 2.4rem; text-align: center;
-  background: linear-gradient(#a8312f, #7a1c1f 55%, #611417); clip-path: polygon(0 0, 100% 0, 97% 50%, 100% 100%, 0 100%, 3% 50%);
+  background: linear-gradient(#a33333, #7a2224 55%, #5c1719); clip-path: polygon(0 0, 100% 0, 97% 50%, 100% 100%, 0 100%, 3% 50%);
   filter: drop-shadow(0 .16rem .16rem #0008);
 }
-.dourado { background: linear-gradient(#fff3c4, #ecc868 42%, #a9752a 55%, #f0d27c 90%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 .1rem 0 #3a2408) drop-shadow(0 .2rem .35rem #000b); }
+.dourado { background: linear-gradient(#fff0c8, #dcb668 42%, #98742f 55%, #ecd08c 90%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 .1rem 0 #3a2408) drop-shadow(0 .2rem .35rem #000b); }
 
 /* ------------------------------------------------ botões com profundidade */
 .btn {
-  --a: #7d5a34; --b: #5a3d20; --c: #2e1d0d; --t: #ffeec4;
+  --a: #6d4f3b; --b: #473124; --c: #22160f; --t: #f6e8c8;
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.7rem; padding: .35rem 1.1rem .5rem;
   font-family: var(--font-titulo); font-weight: 900; color: var(--t); text-shadow: 0 .09rem 0 #0009; border: 0; border-radius: .5rem;
   background: linear-gradient(#ffffff38, #ffffff00 45%), linear-gradient(var(--a), var(--b));
-  box-shadow: 0 0 0 .13rem #c79a45, 0 0 0 .24rem #1a0f06, 0 .36rem 0 .2rem var(--c), 0 .6rem .8rem .2rem #0008, inset 0 .1rem 0 #ffffff55, inset 0 -.16rem .3rem #0005;
+  box-shadow: 0 0 0 .13rem var(--color-ouro), 0 0 0 .24rem #1a0f06, 0 .36rem 0 .2rem var(--c), 0 .6rem .8rem .2rem #0008, inset 0 .1rem 0 #ffffff55, inset 0 -.16rem .3rem #0005;
   transition: transform .07s, box-shadow .07s, filter .15s;
 }
 @media (hover: hover) { .btn:hover:not(:disabled) { filter: brightness(1.15); } }
-.btn:active:not(:disabled), .btn.ligado { transform: translateY(.2rem); box-shadow: 0 0 0 .13rem #ecc868, 0 0 0 .24rem #1a0f06, 0 .12rem 0 .2rem var(--c), 0 .25rem .4rem .2rem #0008, inset 0 .15rem .35rem #0006; }
+.btn:active:not(:disabled), .btn.ligado { transform: translateY(.2rem); box-shadow: 0 0 0 .13rem var(--color-ouro-claro), 0 0 0 .24rem #1a0f06, 0 .12rem 0 .2rem var(--c), 0 .25rem .4rem .2rem #0008, inset 0 .15rem .35rem #0006; }
 .btn:disabled { filter: grayscale(.85) brightness(.68); }
-.btn-ouro { --a: #e0ae46; --b: #a8741f; --c: #5b3a0c; }
-.btn-azul { --a: #3f74cf; --b: #26468c; --c: #13234b; }
-.btn-verde { --a: #6b9f43; --b: #41692a; --c: #203712; }
-.btn-rubro { --a: #b9403a; --b: #7d2022; --c: #3f0e10; }
-.btn-ferro { --a: #6a717d; --b: #434852; --c: #1f2227; }
+.btn-ouro { --a: #e6bd66; --b: #a87a30; --c: #553c16; --t: #fff6dc; }
+.btn-azul { --a: #4673b0; --b: #2b4b79; --c: #15263f; }
+.btn-verde { --a: #46a07a; --b: #2a664d; --c: #123327; }
+.btn-rubro { --a: #b83d3c; --b: #7c2526; --c: #3c0f10; }
+.btn-ferro { --a: #545b69; --b: #30353f; --c: #171a20; }
 .btn-peq { min-height: 2.1rem; padding: .15rem .7rem .3rem; font-size: .84rem; }
 
 /* botão redondo da barra de combate */
 .selo {
   position: relative; display: grid; place-items: center; width: var(--d, 3.6rem); height: var(--d, 3.6rem); padding: 0; border: .2rem solid transparent; border-radius: 50%; color: var(--color-osso);
-  background: radial-gradient(circle at 38% 28%, #ffffff33, transparent 46%) padding-box, radial-gradient(circle, var(--k, #3a4150), #14161b) padding-box, var(--aro) border-box;
+  background: radial-gradient(circle at 38% 28%, #ffffff33, transparent 46%) padding-box, radial-gradient(circle, var(--k, #353b47), #171a20) padding-box, var(--aro) border-box;
   box-shadow: 0 0 0 .12rem #150c05, 0 .26rem .5rem .1rem #000a, inset 0 0 .7rem #000a; transition: transform .07s, filter .15s; touch-action: none;
 }
 .selo:active:not(:disabled), .selo.preso { transform: scale(.93); filter: brightness(1.25); }
 .selo.quadrado { border-radius: .7rem; }
-.selo.ligado { box-shadow: 0 0 0 .12rem #150c05, 0 0 .9rem .15rem #ecc868aa, inset 0 0 .7rem #0008; }
+.selo.ligado { box-shadow: 0 0 0 .12rem #150c05, 0 0 .9rem .15rem #ffe3a0aa, inset 0 0 .7rem #0008; }
 .selo svg { filter: drop-shadow(0 .1rem .1rem #000c); }
 .selo .tecla { position: absolute; bottom: -.42rem; left: 50%; transform: translateX(-50%); }
-.tecla { font: 800 .72rem/1 var(--font-texto); color: #2c1c0a; background: linear-gradient(#f6e3ae, #cfa856); border-radius: .22rem; padding: .16rem .36rem; box-shadow: 0 0 0 .07rem #1a0f06, 0 .1rem 0 .07rem #1a0f06; }
+.tecla { font: 800 .72rem/1 var(--font-texto); color: var(--color-carvao); background: linear-gradient(#ecd9a8, #c9a45c); border-radius: .22rem; padding: .16rem .36rem; box-shadow: 0 0 0 .07rem #1a0f06, 0 .1rem 0 .07rem #1a0f06; }
 @media (pointer: coarse) { .tecla { display: none; } }
 
 /* ------------------------------------------------ barras */
-.barra { position: relative; color: var(--color-osso); overflow: hidden; border-radius: .28rem; background: #0a0705; box-shadow: 0 0 0 .1rem #b68b3c, 0 0 0 .19rem #150c05, inset 0 .1rem .3rem #000; }
-.barra > i { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(#ffffff66, #fff0 38%, #0000 60%, #0006), var(--k, #c93a32); transition: transform .16s linear; }
+.barra { position: relative; color: var(--color-osso); overflow: hidden; border-radius: .28rem; background: #0a0705; box-shadow: 0 0 0 .1rem #a98548, 0 0 0 .19rem #150c05, inset 0 .1rem .3rem #000; }
+.barra > i { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(#ffffff66, #fff0 38%, #0000 60%, #0006), var(--k, var(--color-vida)); transition: transform .16s linear; }
 .barra > i.eco { background: #ffe9b0aa; transition: transform .6s .18s ease-out; }
 .barra > span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; text-shadow: 0 0 .22rem #000, 0 .06rem 0 #000; font-variant-numeric: lining-nums tabular-nums; }
 
-.moldura { border: .18rem solid transparent; border-radius: .5rem; background: radial-gradient(circle at 50% 30%, #56657a, #1a2028 78%) padding-box, var(--aro) border-box; box-shadow: 0 0 0 .1rem #150c05, inset 0 0 .7rem #000a; overflow: hidden; }
+.moldura { border: .18rem solid transparent; border-radius: .5rem; background: radial-gradient(circle at 50% 30%, #4b5566, #171a20 78%) padding-box, var(--aro) border-box; box-shadow: 0 0 0 .1rem #150c05, inset 0 0 .7rem #000a; overflow: hidden; }
 .vinheta { background: radial-gradient(ellipse at center, #0b0f0dcc 0%, #060806ee 80%); }
 .aba { padding: .4rem .9rem .5rem; border-radius: .5rem .5rem 0 0; font-family: var(--font-titulo); font-weight: 700; font-size: .9rem; color: var(--color-areia); background: #0006; border: 0; white-space: nowrap; }
-.aba.ligado { color: var(--color-tinta); background: var(--papel); box-shadow: inset 0 .16rem 0 #a97a2c; }
+.aba.ligado { color: var(--color-tinta); background: var(--papel); box-shadow: inset 0 .16rem 0 var(--color-ouro-velho); }
 }
 
 /* ------------------------------------------------ transições */
@@ -147,8 +161,8 @@ h1, h2, h3, .titulo { font-family: var(--font-titulo); font-weight: 900; letter-
 .aproxima { animation: aproxima 16s linear both; }
 .surge { animation: chega .38s cubic-bezier(.2, .9, .3, 1) both; }
 .brasa { position: absolute; bottom: -1rem; width: .5rem; height: .5rem; border-radius: 50%; background: #ffcf6b; box-shadow: 0 0 .8rem .2rem #ff9a3c99; animation: brasa 6s linear infinite; }
-.barra-carga { position: relative; width: min(30rem, 78vw); height: 1rem; border-radius: .6rem; overflow: hidden; background: #0a0705; box-shadow: 0 0 0 .13rem #c79a45, 0 0 0 .24rem #1a0f06, 0 .3rem .8rem #000; }
-.barra-carga i { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(#ffe9a6, #d79a2c 60%, #a66a14); transition: transform .3s cubic-bezier(.1, .75, .25, 1); }
+.barra-carga { position: relative; width: min(30rem, 78vw); height: 1rem; border-radius: .6rem; overflow: hidden; background: #0a0705; box-shadow: 0 0 0 .13rem var(--color-ouro), 0 0 0 .24rem #1a0f06, 0 .3rem .8rem #000; }
+.barra-carga i { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(#ffe3a0, #c9a45c 60%, #8f7038); transition: transform .3s cubic-bezier(.1, .75, .25, 1); }
 .barra-carga b { position: absolute; inset: 0 72% 0 0; background: linear-gradient(90deg, transparent, #fff9, transparent); animation: passa 1.5s linear infinite; }
 @keyframes roda { to { transform: rotate(1turn); } }
 @keyframes aproxima { from { transform: scale(1.03); } to { transform: scale(1.2) translate(-1.5%, 1%); } }

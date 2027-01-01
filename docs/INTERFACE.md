@@ -29,6 +29,8 @@ Todas em `Settings` (`SaveManager.ts`), com valor padrão. Configuração antiga
 | `slowOrders` | sim | tempo lento no menu circular |
 | `calm` | não | 35% das partículas, sem clarão de raio nem tremor, interface sem animação |
 | `palette` | `normal` | `verde` (protanopia e deuteranopia) e `azul` (tritanopia) |
+| `voice`, `captions` | 0,9 e sim | volume e legendas das falas (`docs/FALAS.md`) |
+| `menuMap`, `menuClock`, `menuStill`, `skipScenes` | vazio, `auto`, não, não | aparência do menu e pular cenas (`docs/ARTE.md`) |
 | `plainFont` | não | letra simples nos títulos |
 | `heroMark`, `edgeAlerts` | sim | anel sob o herói e setas |
 

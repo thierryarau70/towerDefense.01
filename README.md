@@ -81,5 +81,6 @@ O jogo é um SPA estático, sem rotas de servidor. Para empacotar, aponte o `web
 ## Créditos
 
 - Ícones da interface: [game-icons.net](https://game-icons.net), por Lorc, Delapouite e outros autores, sob [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+- Falas: escritas para o jogo e geradas por computador com [Supertonic 3](https://github.com/supertone-inc/supertonic), de Supertone (código MIT, pesos OpenRAIL-M). Veja `docs/FALAS.md`.
 - Fontes Cinzel e Alegreya Sans, sob SIL Open Font License.
 - Modelos 3D, texturas, músicas e efeitos sonoros são gerados por código deste repositório.

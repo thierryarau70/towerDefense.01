@@ -23,13 +23,15 @@ import { Decal, SHAPE } from './Decals'
 import { EffectsRenderer } from './EffectsRenderer'
 import { LightingManager, metalEnv } from './LightingManager'
 import { createMaterials, SHARED, type MaterialSet } from './materials'
-import { bridgeGeo, bushGeo, caravanGeo, clutterGeo, flowerGeo, grassGeo, poiGeo, rockGeo, treeGeo } from './models/props'
+import { bridgeGeo, bushGeo, caravanGeo, clutterGeo, flowerGeo, grassGeo, poiGeo, rockGeo, ruinGeo, shoreGeo, treeGeo } from './models/props'
 import { OverlayRenderer } from './OverlayRenderer'
 import { ParticleManager } from './ParticleManager'
 import { QUALITY, type QualityId } from './quality'
 import { StaticField } from './StaticField'
 import { createRiver, createTerrain } from './TerrainGenerator'
 import { LandRenderer } from './LandRenderer'
+import { FaunaRenderer } from './FaunaRenderer'
+import { ScarRenderer } from './ScarRenderer'
 import { landTree } from './models/lands'
 import { heroLook, UnitRenderer } from './UnitRenderer'
 import { WeatherManager } from './WeatherManager'
@@ -59,6 +61,8 @@ export class GameScene {
   private fields: StaticField[] = []
   private pois: { p: Poi; mesh: THREE.Mesh; look: string }[] = []
   private land: LandRenderer
+  readonly scars: ScarRenderer
+  readonly fauna: FaunaRenderer
   private bridges: THREE.Mesh[] = []
   /** campo e posição de cada árvore do mapa, para tirar as que queimam */
   private treeAt: [StaticField, number][] = []
@@ -150,6 +154,8 @@ export class GameScene {
     this.weather = new WeatherManager(this.scene, map.def, q.weather)
     this.weather.onThunder = () => { if (!this.calm) this.light.lightning() }
     this.land = new LandRenderer(this.scene, world, this.mats, this.bridges, this.particles)
+    this.scars = new ScarRenderer(this.scene, world, this.mats, q, q.bloom)
+    this.fauna = new FaunaRenderer(this.scene, world, this.mats, q)
     this.refreshHero()
     this.camera.snapTo(world.hero.x, map.height(world.hero.x, world.hero.z), world.hero.z)
 
@@ -239,6 +245,22 @@ export class GameScene {
       }
       this.fields.push(f)
     })
+    // ruínas do reino antigo e vegetação de margem
+    const scatter = (g: THREE.BufferGeometry, n: number, r: number, shadow: boolean, far: number, ok: (x: number, z: number) => boolean) => {
+      const f = new StaticField(this.scene, g, this.mats, n, r, shadow, far)
+      for (let i = 0, t = 0; i < n && t < n * 90; t++) {
+        const x = rng.range(3 - HALF, HALF - 3)
+        const z = rng.range(3 - HALF, HALF - 3)
+        if (Math.hypot(x, z) < 40 || map.roadDist(x, z) < 5 || map.groundHeight(x, z) > 9 || !ok(x, z) || map.pois.some(p => Math.hypot(p.x - x, p.z - z) < 6)) continue
+        const s = rng.range(0.8, 1.35)
+        f.add(M.compose(new THREE.Vector3(x, map.groundHeight(x, z) - 0.05, z), Q.setFromAxisAngle(up, rng.range(0, 6.28)), new THREE.Vector3(s, s, s)))
+        i++
+      }
+      this.fields.push(f)
+    }
+    for (let k = 0; k < 3; k++) scatter(ruinGeo(k, map.def.palette), 16, 2.5, this.q.shadow > 0, 1e9, (x, z) => map.riverDist(x, z) > 7 && !map.isTerrainSolid(x, z))
+    const shore = this.q.grass ? shoreGeo(map.def.riverKind, map.def.palette) : null
+    if (shore) scatter(shore, 260, 1, false, 80, (x, z) => { const d = map.riverDist(x, z); return d > 3.9 && d < 5.6 })
   }
 
   /** preferência do jogador: esconde o capacete sem tirar os atributos */
@@ -316,6 +338,7 @@ export class GameScene {
     this.effects.flushNumbers(dt, this.overlay)
     for (const e of events) {
       this.effects.handle(e, this.overlay)
+      this.scars.handle(e)
       if (e.t === 'death') this.units.onDeath(w, e.unit)
       else if (e.t === 'collapse') this.buildings.onCollapse(e.b)
       else if (e.t === 'shake') this.camera.shake(e.v)
@@ -336,7 +359,7 @@ export class GameScene {
     const view = this.view
     const star = this.camera.inCinematic ? this.star : null
     this.units.clear = star ? { x: star.x, z: star.z, cx: cam.position.x, cz: cam.position.z } : null
-    this.units.update(w, a, dt, tg.x, tg.z, this.menu ? 200 : view, true, this.menu ? null : cam.position)
+    this.units.update(w, a, dt, tg.x, tg.z, this.menu ? 200 : view, true, cam.position, this.menu ? 0.38 : 1)
     this.buildings.update(w, dt, this.ghost)
     this.effects.update(a, dt)
     if (!this.menu) this.overlay.update(w, a, tg.x, tg.z, view)
@@ -367,6 +390,8 @@ export class GameScene {
     this.pools.update(w, ev?.id === 'mercador' ? { x: ev.x, z: ev.z, r: 6 } : null)
     this.weather.update(dt, tg)
     this.land.update(dt)
+    this.scars.update(dt, tg.x, tg.z, view)
+    this.fauna.update(dt, tg.x, tg.z, this.menu ? 120 : view)
     this.burn()
     this.ambient(dt)
     this.particles.update()
@@ -465,6 +490,8 @@ export class GameScene {
     this.particles.dispose()
     this.weather.dispose()
     this.land.dispose()
+    this.scars.dispose()
+    this.fauna.dispose()
     this.mark?.mesh.geometry.dispose()
     this.mark?.mesh.material.dispose()
     this.light.dispose()

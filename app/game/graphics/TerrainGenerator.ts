@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { makeNoise, Rng } from '../core/math'
 import { EXT, type WorldMap } from '../core/WorldMap'
+import { RIVER_Y } from './Decals'
 import { NOISE, SHARED } from './materials'
 
 /** Pinta o chão (grama, estradas, margens, clareiras) em um canvas: barato e com aparência ilustrada. */
@@ -206,7 +207,7 @@ export function createRiver(map: WorldMap) {
     const s = (map.riverZ(x + 1) - map.riverZ(x - 1)) / 2
     const l = Math.hypot(1, s)
     for (const k of [-1, 1]) {
-      pos.push(x + (-s / l) * w * k, -0.62, z + (1 / l) * w * k)
+      pos.push(x + (-s / l) * w * k, RIVER_Y, z + (1 / l) * w * k)
       uv.push(x, k)
     }
     if (i < seg) {
@@ -224,13 +225,14 @@ export function createRiver(map: WorldMap) {
     depthWrite: false,
     side: THREE.DoubleSide,
     fog: true,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uCol: { value: new THREE.Color(map.def.palette.water) }, uKind: { value: kind }, uLight: { value: 1 } }]),
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uCol: { value: new THREE.Color(map.def.palette.water) }, uKind: { value: kind } }]),
     vertexShader: `varying vec2 vUv; varying vec3 vP;
 #include <fog_pars_vertex>
 void main(){ vUv = uv; vP = position; vec4 mvPosition = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * mvPosition;
 #include <fog_vertex>
 }`,
-    fragmentShader: `varying vec2 vUv; varying vec3 vP; uniform float uTime; uniform vec3 uCol; uniform float uKind; uniform float uLight;
+    fragmentShader: `varying vec2 vUv; varying vec3 vP; uniform float uTime; uniform vec3 uCol; uniform float uKind; uniform float uNight;
+#define uLight mix(vec3(1.), vec3(.3,.36,.5), uNight)
 #include <fog_pars_fragment>
 float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
 float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x), mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x), f.y); }
@@ -282,6 +284,7 @@ void main(){
 }`,
   })
   mat.uniforms.uTime = SHARED.uTime
+  mat.uniforms.uNight = SHARED.uNight
   const m = new THREE.Mesh(geo, mat)
   m.renderOrder = -9
   m.frustumCulled = false

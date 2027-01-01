@@ -65,7 +65,7 @@ onBeforeUnmount(() => g.engine?.input.setJoystick(0, 0))
   <!-- fixo: só a região do próprio joystick responde; móvel: nasce onde o polegar tocar -->
   <div class="pointer-events-auto absolute touch-none" :class="[fixed ? '' : 'h-[62%] w-[42%]', pos('joystick') ? '' : a.settings.leftHanded ? 'bottom-0 right-0' : 'bottom-0 left-0']" :style="fixed ? pos('joystick') ? { width: px(150), height: px(150), ...place('joystick', px(75), px(75)) } : { width: `calc(${px(116)} + 74px)`, height: `calc(${px(116)} + 60px + var(--sb))` } : {}" data-teste="joystick" @pointerdown.prevent="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up">
     <div ref="base" class="pointer-events-none grid place-items-center rounded-full border-2 border-[#e9cf8a88] bg-[radial-gradient(circle,#0b0f0d44,#0b0f0daa)] shadow-[inset_0_0_1rem_#000a]" :class="on && !fixed ? 'fixed' : 'absolute'" :style="{ width: px(116), height: px(116), opacity: a.settings.padAlpha * (on ? 1 : 0.65), ...rest }">
-      <div class="size-[45%] rounded-full shadow-[0_.2rem_.5rem_#000a,0_0_0_2px_#6d4a18]" style="background: radial-gradient(circle at 38% 30%, #ffedb8, #cf9f45 48%, #7c5420)" :style="{ transform: `translate(${k.x}px, ${k.y}px)` }" />
+      <div class="size-[45%] rounded-full shadow-[0_.2rem_.5rem_#000a,0_0_0_2px_#6d4a18]" style="background: radial-gradient(circle at 38% 30%, #ffedb8, #cf9f45 48%, var(--color-ouro-velho))" :style="{ transform: `translate(${k.x}px, ${k.y}px)` }" />
     </div>
   </div>
 </template>

@@ -59,6 +59,7 @@ async function retry() {
     <template v-if="g.screen === 'jogo'">
       <GameHud />
       <Banners />
+      <FalaCaption />
       <Tutorial v-if="g.tutorial" />
       <Transition name="sobe">
         <div v-if="g.panel && !g.cards && !g.path" :key="g.panel" class="pointer-events-none absolute inset-0 grid overflow-hidden pb-[max(.8rem,var(--sb))] pl-[max(1.2rem,var(--sl))] pr-[max(1.2rem,var(--sr))] pt-[max(1.5rem,var(--st))] [grid-template-rows:minmax(0,1fr)]" :class="{ 'pointer-events-auto bg-[#070b0999]': ['pausa', 'inventario', 'ajustes', 'ajuda', 'conquistas', 'cartas', 'fortaleza', 'mapa'].includes(g.panel), 'place-items-center': !['construir', 'construcao'].includes(g.panel), 'items-end justify-items-center': g.panel === 'construir', 'items-center justify-items-end': g.panel === 'construcao' }">

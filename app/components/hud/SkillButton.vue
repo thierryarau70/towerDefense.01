@@ -12,7 +12,7 @@ const tip = computed(() => ({
 }))
 </script>
 <template>
-  <button v-dica="tip" class="selo pointer-events-auto" :class="s.combo && s.state === 'ok' && 'emenda'" :data-teste="`habilidade-${s.slot}`" :style="{ '--d': size ?? '4rem', '--k': s.state === 'mana' ? '#1c2f5a' : '#5b2c1c' }" :aria-label="`${s.name}. ${s.desc}`" @pointerdown.prevent="g.engine?.cast(s.slot)">
+  <button v-dica="tip" class="selo pointer-events-auto" :class="s.combo && s.state === 'ok' && 'emenda'" :data-teste="`habilidade-${s.slot}`" :style="{ '--d': size ?? '4rem', '--k': s.state === 'mana' ? '#1c2f5a' : 'var(--color-madeira)' }" :aria-label="`${s.name}. ${s.desc}`" @pointerdown.prevent="g.engine?.cast(s.slot)">
     <GIcon :name="s.icon" size="62%" :class="s.state !== 'ok' && 'opacity-45'" />
     <span v-if="pct > 0" class="absolute inset-0 rounded-full" :style="{ background: `conic-gradient(#050403cc ${pct * 360}deg, transparent 0)` }" />
     <span v-if="s.state === 'nivel'" class="absolute inset-0 grid place-items-center text-[.78rem] font-extrabold text-ouro"><span class="flex flex-col items-center leading-none"><GIcon name="padlock" size="1.2rem" />Nv {{ s.unlock }}</span></span>

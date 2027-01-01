@@ -6,7 +6,7 @@ const g = useGameStore()
     <div v-if="g.banner && !g.boss" :key="g.banner.id" class="pointer-events-none absolute inset-x-0 top-[27%] flex flex-col items-center">
       <div class="flex w-full animate-[surge_.4s] flex-col items-center py-3" style="background: linear-gradient(90deg, transparent, #0c0704d9 26%, #0c0704d9 74%, transparent)">
         <div class="titulo dourado text-[3rem] leading-none">{{ g.banner.title }}</div>
-        <div class="mt-1 text-[1.25rem] font-bold" :class="g.banner.tone === 'bom' ? 'text-[#b8e58c]' : 'text-[#ffd9c0]'">{{ g.banner.sub }}</div>
+        <div class="mt-1 text-[1.25rem] font-bold" :class="g.banner.tone === 'bom' ? 'text-bom' : 'text-[#ffd9c0]'">{{ g.banner.sub }}</div>
       </div>
     </div>
   </Transition>

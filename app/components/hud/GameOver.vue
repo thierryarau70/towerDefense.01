@@ -43,7 +43,7 @@ async function share() {
         <div class="mt-2 text-center">
           <div class="titulo dourado text-[3.1rem] leading-none baixo:text-[2.3rem]">Wave {{ r.wave }}</div>
           <p class="m-0 mt-1 text-[1.05rem]"><b>{{ HEROES[r.cls].name }} nível {{ r.level }}</b>, {{ MAPS[r.map]?.name }}. {{ MODES[r.mode].name }}<template v-if="MODES[r.mode].diffs?.length !== 1"> em {{ DIFFS[r.diff].name }}</template>.</p>
-          <p class="m-0 font-bold" :class="s.won ? 'text-[#b8e58c]' : 'text-[#ffb39a]'">{{ causeText[s.cause] }}<span v-if="r.record && r.mode !== 'sandbox'" class="text-[#b8e58c]">. Novo recorde neste modo</span></p>
+          <p class="m-0 font-bold" :class="s.won ? 'text-bom' : 'text-ruim'">{{ causeText[s.cause] }}<span v-if="r.record && r.mode !== 'sandbox'" class="text-bom">. Novo recorde neste modo</span></p>
           <p v-if="r.twists?.length" class="m-0 text-areia">{{ r.twists.map(t => TWISTS.find(q => q.id === t)?.name).join(' e ') }}</p>
         </div>
         <p v-if="s.won && ch" class="papel m-0 mt-3 p-3 text-center text-[1.08rem] italic" data-teste="desfecho">{{ ch.outro }}</p>

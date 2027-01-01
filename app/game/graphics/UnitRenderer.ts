@@ -169,11 +169,11 @@ export class UnitRenderer {
     return w.map.height(x, z) + (u.flying || u.boss?.def.flying ? 2.6 : 0)
   }
 
-  update(w: World, a: number, dt: number, tx: number, tz: number, view: number, showHero = true, eye: THREE.Vector3 | null = null) {
+  update(w: World, a: number, dt: number, tx: number, tz: number, view: number, showHero = true, eye: THREE.Vector3 | null = null, lod = 1) {
     for (const b of this.hi.values()) b.begin()
     for (const b of this.lo.values()) b.begin()
     // de perto o modelo completo; além disso o médio, igual a olho nu nessa distância
-    const lod2 = this.q.lodNear ** 2
+    const lod2 = (this.q.lodNear * lod) ** 2
     const near = (x: number, z: number) => !eye || (x - eye.x) ** 2 + eye.y ** 2 + (z - eye.z) ** 2 < lod2
     const view2 = view * view
     const draw = (u: Unit) => {

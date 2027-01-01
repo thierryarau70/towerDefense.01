@@ -57,18 +57,18 @@ function drop(id: TroopId) {
     <div v-if="tab === 'recrutar'" class="grid grid-cols-[repeat(auto-fill,minmax(15.5rem,1fr))] gap-2.5 pt-1">
       <div class="cova col-span-full flex flex-wrap gap-x-6 gap-y-0.5 px-3 py-1.5 text-[.95rem]" data-teste="treinamento">
         <span v-dica="{ title: 'Treinamento de guerra', text: 'O exército aprende a cada wave. Níveis dos soldados, ferreiro e cartas somam por cima.' }"><b class="text-ouro">Treinamento:</b> <span class="num">{{ war.dmg }} dano, {{ war.hp }} vida</span></span>
-        <span><b class="text-[#ff9a88]">Inimigos agora:</b> <span class="num">{{ war.fhp }} vida, {{ war.fdmg }} dano</span></span>
+        <span><b class="text-ruim">Inimigos agora:</b> <span class="num">{{ war.fhp }} vida, {{ war.fdmg }} dano</span></span>
         <span v-dica="{ title: 'Moral', text: 'Sobe com abates, chefes e waves vencidas. Cai quando soldados tombam, mais ainda um capitão. Volta ao normal com o tempo.' }"><b class="text-ouro">Moral:</b> <span class="num">{{ g.hud!.army.mood }}, {{ Math.round(g.hud!.army.morale) }}</span></span>
         <span class="num">Nível médio {{ dec(war.avg) }}, recrutas chegam no nível {{ war.rec }}</span>
       </div>
       <BuilderCard />
       <article v-for="t in list" :key="t.d.id" class="papel flex gap-2.5 p-2" :class="t.lock && 'opacity-70'">
-        <div class="relative shrink-0"><div class="moldura size-[4.8rem]" :class="t.lock && 'grayscale'"><img :src="`/img/retratos/${t.d.id}.webp`" alt="" class="size-full object-cover" loading="lazy"></div><span v-if="t.n" class="num absolute -right-1.5 -top-1.5 rounded-md bg-[#23180d] px-1.5 text-[.95rem] text-ouro shadow-[0_0_0_.09rem_#c79a45]">{{ t.n }}</span></div>
+        <div class="relative shrink-0"><div class="moldura size-[4.8rem]" :class="t.lock && 'grayscale'"><img :src="`/img/retratos/${t.d.id}.webp`" alt="" class="size-full object-cover" loading="lazy"></div><span v-if="t.n" class="num absolute -right-1.5 -top-1.5 rounded-md bg-carvao px-1.5 text-[.95rem] text-ouro shadow-[0_0_0_.09rem_#c79a45]">{{ t.n }}</span></div>
         <div class="flex min-w-0 flex-1 flex-col text-[.9rem] leading-tight">
           <h3 class="text-[1rem]">{{ t.d.name }}</h3>
           <p class="my-0.5 flex-1">{{ t.d.desc }}</p>
           <div class="num mb-1 text-[.82rem]">{{ t.d.hp }} vida, {{ t.d.dmg }} dano, {{ t.d.pop }} {{ t.d.pop > 1 ? 'vagas' : 'vaga' }}</div>
-          <div v-if="t.lock" class="flex items-center gap-1 font-extrabold text-[#8e1f1f]"><GIcon name="padlock" size="1rem" />{{ t.lock }}</div>
+          <div v-if="t.lock" class="flex items-center gap-1 font-extrabold text-ruim-papel"><GIcon name="padlock" size="1rem" />{{ t.lock }}</div>
           <div v-else class="flex items-center gap-2.5 pb-1">
             <button class="btn btn-verde btn-peq flex-1" :data-teste="`recrutar-${t.d.id}`" @click="g.act(() => recruit(w(), t.d.id))"><CostTag :cost="t.cost" :have="g.hud!.res" /></button>
             <button v-if="t.n" class="btn btn-peq btn-rubro !px-2" :aria-label="`Dispensar ${t.d.name}`" title="Dispensar um" @click="drop(t.d.id)">-1</button>

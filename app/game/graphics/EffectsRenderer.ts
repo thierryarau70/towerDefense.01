@@ -15,7 +15,7 @@ const Q = new THREE.Quaternion()
 const E = new THREE.Euler(0, 0, 0, 'YXZ')
 const P = new THREE.Vector3()
 const S = new THREE.Vector3()
-const TELE: Record<string, string> = { fogo: '#ff5a1f', gelo: '#6fd6ff', raio: '#9fb8ff', terra: '#ff8a3a', sombra: '#b04aff' }
+const TELE: Record<string, string> = { fogo: '#ff5a1f', gelo: '#35c8ff', raio: '#7f9dff', terra: '#ff8a3a', sombra: '#b04aff' }
 const TRAIL: Partial<Record<ProjectileKind, DamageType>> = { fogo: 'fogo', gelo: 'gelo', arcano: 'arcano', veneno: 'veneno', luz: 'sagrado', osso: 'veneno' }
 const DMG: Record<DamageType, number> = { fisico: 0xffffff, fogo: 0xffa03a, gelo: 0x9fe8ff, raio: 0xa8ccff, veneno: 0xa6ec58, arcano: 0xd3a4ff, sagrado: 0xffec9a }
 
@@ -337,7 +337,7 @@ export class EffectsRenderer {
       if (!d || d.rev !== t.rev) {
         d ??= this.tele.get()
         d.rev = t.rev
-        d.place(SHAPE[t.shape], t.x, t.z, t.rot, t.r, { len: t.len, inner: t.inner, angle: t.angle, color: this.danger ?? TELE[t.effect] ?? '#ff5030', alpha: t.aiming ? 0.55 : 1 })
+        d.place(SHAPE[t.shape], t.x, t.z, t.rot, t.r, { len: t.len, inner: t.inner, angle: t.angle, color: this.danger ?? TELE[t.effect] ?? '#ff5030', alpha: t.aiming ? 0.6 : 1, edge: true })
         d.life = d.total = 99
         this.byId.set(t.id, d)
       }

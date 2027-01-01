@@ -44,18 +44,18 @@ const list = computed(() => {
       </div>
       <button class="btn btn-peq btn-azul" :class="top > 1 && cat !== 'obras' ? '' : 'ml-auto'" @click="g.act(() => repairAll(g.engine!.world!), 'Construções reparadas')"><GIcon name="auto-repair" size="1.1rem" />Reparar tudo</button>
     </div>
-    <button class="selo absolute -right-3 -top-3" style="--d: 2.9rem; --k: #7d2022" aria-label="Fechar" @click="g.closePanel()"><GIcon name="cross-mark" size="1.2rem" /></button>
+    <button class="selo absolute -right-3 -top-3" style="--d: 2.9rem; --k: var(--color-vida)" aria-label="Fechar" @click="g.closePanel()"><GIcon name="cross-mark" size="1.2rem" /></button>
     <WorksTab v-if="cat === 'obras'" />
     <div v-else class="rolagem-x flex gap-2.5 px-1 pb-1.5 pt-1">
       <div v-for="b in list" :key="b.d.id" class="relative flex shrink-0"><button class="papel relative flex w-[10.4rem] shrink-0 flex-col items-center border-0 p-2 text-center transition-transform active:scale-95" :class="b.lock && 'opacity-65 grayscale'" :data-teste="`obra-${b.d.id}`" @click="b.lock ? g.act(() => b.lock) : g.build(b.d.id)">
-        <span v-if="b.lv > 1 && !b.lock" class="num absolute right-1.5 top-1.5 rounded-md bg-[#23180d] px-1.5 text-[.85rem] text-ouro shadow-[0_0_0_.09rem_#c79a45]">Nv {{ b.lv }}</span>
+        <span v-if="b.lv > 1 && !b.lock" class="num absolute right-1.5 top-1.5 rounded-md bg-carvao px-1.5 text-[.85rem] text-ouro shadow-[0_0_0_.09rem_#c79a45]">Nv {{ b.lv }}</span>
         <img :src="`/img/retratos/${b.d.id}.webp`" alt="" class="h-[5.4rem] object-contain drop-shadow-[0_.2rem_.2rem_#0006]" draggable="false">
         <span class="titulo mt-1 text-[.92rem] leading-tight">{{ b.d.name }}</span>
         <span class="mt-0.5 line-clamp-3 min-h-[3rem] text-[.84rem] leading-[1rem]">{{ b.d.desc }}</span>
-        <span v-if="b.lock" class="mt-1 text-[.84rem] font-extrabold text-[#8e1f1f]">{{ b.lock }}</span>
+        <span v-if="b.lock" class="mt-1 text-[.84rem] font-extrabold text-ruim-papel">{{ b.lock }}</span>
         <CostTag v-else class="mt-1 justify-center" :cost="b.cost" :have="g.hud!.res" dark />
       </button>
-        <button class="absolute left-0.5 top-0.5 grid size-[2.3rem] place-items-center border-0 bg-transparent" :class="favs.includes(b.d.id) ? 'text-[#c98a1c]' : 'text-[#6b431a55]'" :aria-pressed="favs.includes(b.d.id)" :aria-label="`Favoritar ${b.d.name}`" :data-teste="`fav-${b.d.id}`" @click="star(b.d.id)"><GIcon name="round-star" size="1.25rem" /></button>
+        <button class="absolute left-0.5 top-0.5 grid size-[2.3rem] place-items-center border-0 bg-transparent" :class="favs.includes(b.d.id) ? 'text-[#c98a1c]' : 'text-[color-mix(in_srgb,var(--color-ouro-fundo)_33%,transparent)]'" :aria-pressed="favs.includes(b.d.id)" :aria-label="`Favoritar ${b.d.name}`" :data-teste="`fav-${b.d.id}`" @click="star(b.d.id)"><GIcon name="round-star" size="1.25rem" /></button>
       </div>
     </div>
   </section>

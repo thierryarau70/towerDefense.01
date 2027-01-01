@@ -24,6 +24,7 @@ import { startWave } from '../systems/WaveSystem'
 import { PALETTES } from '../data/controls'
 import { brokenBridge, bridgeCost, rebuildBridge } from '../systems/TerritorySystem'
 import { buyFromMerchant, merchantAction } from '../systems/WorldEventSystem'
+import { FalaDirector, type Fala } from './falas'
 import { AudioManager } from './AudioManager'
 import { ambientFor, musicFor, tension, type MusicId } from './score'
 import type { GameEvent } from './events'
@@ -49,6 +50,8 @@ export interface EngineHooks {
   context: (lost: boolean) => void
   /** câmera assumiu ou devolveu o controle */
   cine: (on: boolean) => void
+  /** alguém vai falar daqui a `delay` segundos */
+  fala: (f: Fala, delay: number) => void
 }
 export type Interactable = { kind: 'poi' | 'building' | 'mercador' | 'ponte'; id: number; label: string; cost?: Cost; alt?: { id: string; label: string } } | null
 
@@ -77,6 +80,7 @@ export class GameEngine {
   private scoreKey = ''
   private track: MusicId | null = null
   private owlT = 0
+  private falas = new FalaDirector()
   readonly pauses = new Set<PauseReason>()
   readonly diag: Diagnostics = { fps: 60, ms: 16, p50: 0, p95: 0, losses: 0, sim: 0, calls: 0, tris: 0, entities: 0, queued: 0, mem: 0, quality: 'media', scale: 1, geometries: 0 }
   private acc = 0
@@ -186,6 +190,7 @@ export class GameEngine {
     this.mode = 'menu'
     this.setWorld(m.world)
     this.scene!.menu = m
+    this.audio.hush()
     this.audio.playMusic('menu')
     this.audio.ambient([])
   }
@@ -259,7 +264,7 @@ export class GameEngine {
     const saver = this.settings.battery !== s.battery
     this.settings = s
     this.input.setBinds(s.keys)
-    this.audio.setVolumes(s.music, s.sfx, s.ambient)
+    this.audio.setVolumes(s.music, s.sfx, s.ambient, s.voice)
     const sc = this.scene
     if (sc) {
       sc.camera.shakeScale = s.shake && !s.calm ? s.shakeK : 0
@@ -388,6 +393,7 @@ export class GameEngine {
           }
         }
         alpha = this.paused ? 1 : this.acc / TICK
+        if (!idle) this.speak(this.falas.tick(dt, this.world))
         this.consume()
         if (this.intro) this.playIntro(dt)
         if (this.pauses.has('cena') && !this.scene.camera.inCinematic) this.resume('cena')
@@ -494,6 +500,8 @@ export class GameEngine {
           break
         case 'checkpoint': this.hooks.save(); break
       }
+      // o chefe ruge primeiro e fala depois
+      this.speak(this.falas.hear(e, w), e.t === 'boss' && this.intro ? 2.3 : 0)
       this.hooks.event(e)
     }
     if (!this.paused && w.night && w.time > this.owlT) {
@@ -505,6 +513,12 @@ export class GameEngine {
       this.stepT = 0.36
       this.audio.play('passo')
     }
+  }
+
+  private speak(f: Fala | null, delay = 0) {
+    if (!f || (this.settings.voice <= 0 && !this.settings.captions)) return
+    this.audio.speak(`${f.id}_${f.take + 1}`, delay)
+    this.hooks.fala(f, delay)
   }
 
   private measure(dt: number, now: number) {
@@ -725,6 +739,7 @@ export class GameEngine {
   command(id: World['command']) {
     if (!this.world) return
     setCommand(this.world, id, this.squad)
+    if (this.world.soldiers.length) this.speak(this.falas.say(`ordem_${id}`))
     this.hooks.hud()
   }
 

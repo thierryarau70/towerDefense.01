@@ -1,16 +1,16 @@
 # Eternal Bastion 2.0 • Registro de execução
 
-**Estado** — Etapas 01 e 03 a 10 e 12 implementadas e testadas por máquina; 11 só sem as falas. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário (só prévia). Produção segue em `2b5cd8e`.
+**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário (só prévia). Produção segue em `2b5cd8e`.
 
-**Próxima ação** — Etapa 02 (Direção de arte). Depois, as falas em português da etapa 11.
+**Próxima ação** — Verificação final do roteiro: comparar estratégias (herói, exército, economia, torres, híbrida) até as waves 100 e 200, fechar os restos listados abaixo e atualizar README e HANDOFF.
 
-- Próximo comando: `npm run typecheck` e `npx vitest run tests/unit/modos.test.ts`.
-- Próximo teste a escrever: o menu vivo mostra o maior castelo conquistado e o herói atual.
+- Próximo comando: `node scripts/balance.mjs` e `node scripts/modos.mjs`.
+- Próximo teste a escrever: cada estratégia chega à wave esperada com a mesma semente.
 
 ## Etapas
 
 - [x] 01 • Base técnica e desempenho — cenário repetível, medição, limite de FPS e economia de bateria
-- [ ] 02 • Direção de arte
+- [x] 02 • Direção de arte — menu vivo, fauna, ruínas, marcas da batalha, avisos medidos e paleta única
 - [x] 03 • Chefes mais difíceis — prioridade máxima
 - [x] 04 • Combate
 - [x] 05 • Exército
@@ -19,7 +19,7 @@
 - [x] 08 • Exploração — oito territórios
 - [x] 09 • Fortaleza — cinco rumos
 - [x] 10 • Eras e hordas — nove eras, 25 tipos de wave, dez eventos com decisão
-- [ ] 11 • Interface, mobile e som — **parcial**: interface, controles e som prontos; só faltam as falas em português, que dependem de baixar uma voz
+- [x] 11 • Interface, mobile e som — interface, controles, trilha, ambiente e falas em português com legenda
 - [x] 12 • Modos e progressão — nove modos, quatro dificuldades, campanha, Salão, missões, relatório; ranking online pronto e desligado; cooperativo como protótipo isolado
 
 ## Primeira entrega verificável
@@ -35,6 +35,7 @@
 ## O que ainda falta nas etapas marcadas
 
 - Cauda e asas de Ignarys como alvos separados (03).
+- No Solo e no Comandante, conferir se todo botão sem uso some (12).
 - Aetherion continua abaixo da duração sugerida no roteiro com guerreiro (03).
 
 ## Como verificar
@@ -45,6 +46,16 @@
 - Retratos de um modelo só: `node scripts/build-images.mjs retratos <filtro>`.
 
 ## Sessões
+
+### 01/01/2027 • etapa 02 e falas
+
+**Feito.** Menu vivo com o castelo e o herói da conta (`docs/ARTE.md`), painel de aparência, pular cenas, bichos por mapa, ruínas e margens, crateras, queimaduras, pegadas, flechas, entulho, rachaduras nas muralhas, contorno escuro nos avisos, paleta única em toda a interface. 106 falas em português com legenda e volume próprio (`docs/FALAS.md`).
+
+**Defeitos achados e corrigidos.** Avisos de ataque sumiam sob a superfície do rio. O rio ficava claro como de dia durante a noite. No menu, castelo 6 ou maior aparecia com muralha pequena e sem portões, e todo soldado usava o modelo mais detalhado. Dois testes de navegador dependiam de sorte.
+
+**Medições automáticas.** 457 testes de unidade. Dezesseis cenários de navegador passam; cinco falharam na bateria completa, com a gravação das falas disputando a máquina, e passaram depois, dois deles com o teste corrigido. Avisos na qualidade baixa, 8 mapas, dia e noite: diferença de cor mínima 53 (Lab) e contraste mínimo de 4,1:1 (`node scripts/sinais.mjs todos baixa`). Menu na qualidade média: 1,6 milhão de triângulos e 120 chamadas com castelo 10; na baixa, 0,28 milhão e 61.
+
+**Não verificado por pessoas.** As falas não foram ouvidas. Quadros por segundo do menu e das marcas em celular de verdade. Gosto pela paleta.
 
 ### 01/01/2027 • etapa 12
 

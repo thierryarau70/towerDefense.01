@@ -45,6 +45,9 @@ export class AudioManager {
   private musicVol = 0.6
   private sfxVol = 0.8
   private ambVol = 0.8
+  private voiceVol = 0.9
+  private voice: Howl | null = null
+  private voiceT = 0
   private layer: { of: MusicId; h: Howl; on: boolean } | null = null
   private heat = 0
   private recent: MusicId[] = []
@@ -89,10 +92,13 @@ export class AudioManager {
     return h
   }
 
-  setVolumes(music: number, sfx: number, amb: number) {
+  setVolumes(music: number, sfx: number, amb: number, voice: number) {
     this.musicVol = music
     this.sfxVol = sfx
     this.ambVol = amb
+    this.voiceVol = voice
+    if (voice > 0) this.voice?.volume(voice)
+    else this.hush()
     if (this.layer?.on) this.layer.h.volume(this.layerLevel())
     if (this.playing) this.music.get(this.playing)?.volume(this.musicLevel())
     for (const [id, h] of this.amb) if (this.ambWant.includes(id)) h.volume(AMB_VOL[id] * amb)
@@ -183,6 +189,35 @@ export class AudioManager {
     h.once('playerror', done, n)
   }
 
+  /** Uma fala por vez, sem posição no espaço; a música baixa enquanto ela dura. Carrega só quando é dita. */
+  speak(file: string, delay = 0) {
+    this.hush()
+    if (!this.ready || this.voiceVol <= 0 || this.suspended) return
+    const h = this.voice = new Howl({ src: [`/audio/fala/${file}.mp3`], volume: this.voiceVol })
+    const gone = () => {
+      h.unload()
+      if (this.voice === h) this.voice = null
+    }
+    h.once('end', gone)
+    h.once('loaderror', gone)
+    h.once('playerror', gone)
+    this.voiceT = window.setTimeout(() => {
+      h.once('play', () => this.duck(h.duration() + 0.2))
+      h.play()
+    }, delay * 1000)
+  }
+
+  /** Cala quem estiver falando. */
+  hush() {
+    clearTimeout(this.voiceT)
+    const h = this.voice
+    this.voice = null
+    if (!h) return
+    if (!h.playing()) return void h.unload()
+    h.fade(h.volume() as number, 0, 160)
+    setTimeout(() => h.unload(), 200)
+  }
+
   private duck(s: number) {
     const m = this.playing && this.music.get(this.playing)
     if (!m) return
@@ -258,6 +293,7 @@ export class AudioManager {
     for (const h of this.sfx.values()) h.unload()
     for (const h of this.music.values()) h.unload()
     for (const h of this.amb.values()) h.unload()
+    this.hush()
     this.layer?.h.unload()
     this.layer = null
     clearTimeout(this.duckT)

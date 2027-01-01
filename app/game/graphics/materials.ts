@@ -363,8 +363,18 @@ if (vMat.y < .3) ebH = eSurf(floor(vSurf.z + .5), vSurf.xy, ebTone);
 #endif
 diffuseColor.rgb *= ebTone * (1. - uCloud * eCloud(vWorldP.xz, uTime));
 if (uEra.a > .01 && (abs(vSurf.z - 6.) < .5 || vSurf.z > 12.5)) { float l = dot(diffuseColor.rgb, vec3(.3,.6,.1)); diffuseColor.rgb = mix(diffuseColor.rgb, uEra.rgb * (.45 + l * 2.2), uEra.a * (.55 + .45 * eN(vWorldP.xz * .35 + vWorldP.y))); }
-#ifdef EB_ANIM
+#ifdef EB_STATIC
+/* construção ferida: fuligem subindo da base e rachaduras que se abrem conforme a vida cai */
+if (vFx.y > .12) {
+  vec2 q = vec2(vWorldP.x + vWorldP.z, vWorldP.y + vWorldP.z * .31); float dm = smoothstep(.12, .95, vFx.y);
+  float cr = abs(eN(q * 1.15 + eN(q * 3.7) * .9) - .5);
+  diffuseColor.rgb *= 1. - .78 * smoothstep(.012 + .05 * dm, .0, cr) * step(vMat.y, .2);
+  diffuseColor.rgb *= 1. - .5 * dm * smoothstep(.35, .75, eN(q * .55 + 7.));
+}
+#elif defined(EB_ANIM)
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.55,.82,.95), clamp(vFx.y, 0., 1.) * .7);
+#endif
+#ifdef EB_ANIM
 if (vFx.w > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vFx.w > 2.5 ? vec3(.35,.6,1.) : vFx.w > 1.5 ? vec3(1.,.16,.1) : vec3(.25,1.,.4), .62);
 #endif`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

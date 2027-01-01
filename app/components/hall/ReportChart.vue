@@ -33,10 +33,10 @@ const table = ref(false)
         <div class="mt-1 text-[.9rem] font-bold text-areia">{{ k === 1 ? 'Vida do castelo ao fim de cada wave' : 'Dano causado em cada wave' }}</div>
         <svg :viewBox="`0 0 ${W} ${H + (k === 2 ? 20 : 4)}`" class="block w-full touch-pan-y" aria-hidden="true" @pointermove="move" @pointerdown="move" @pointerleave="at = -1">
           <g stroke="#ffffff1f" stroke-width="1"><path :d="`M${X0} ${H}H${W - 8}M${X0} ${(H + 8) / 2}H${W - 8}M${X0} 8H${W - 8}`" /></g>
-          <g class="num" fill="#cdb98c" font-size="13" text-anchor="end"><text :x="X0 - 6" y="13">{{ k === 1 ? '100%' : fmt(top) }}</text><text :x="X0 - 6" :y="H">0</text></g>
-          <path v-if="at >= 0" :d="`M${x(at)} 4V${H}`" stroke="#f3e7c9" stroke-width="1" />
-          <template v-if="k === 1"><path :d="`${line}L${x(rows.length - 1)} ${H}L${x(0)} ${H}z`" fill="#3987e5" opacity=".14" /><path :d="line" fill="none" stroke="#3987e5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><circle v-if="cur || rows.length === 1" :cx="x(Math.max(0, at))" :cy="H - (cur ?? rows[0]!).castle / 100 * (H - 8)" r="4.5" fill="#3987e5" stroke="#17110b" stroke-width="2" /></template>
-          <template v-else><path v-for="(r, i) in rows" :key="r.n" :d="bar(i, r.dmg)" fill="#d95926" :opacity="at < 0 || at === i ? 1 : .6" /><g class="num" fill="#cdb98c" font-size="13" text-anchor="middle"><text v-for="m in marks" :key="m.n" :x="x(m.i)" :y="H + 16">{{ m.n }}</text></g></template>
+          <g class="num" fill="var(--color-areia)" font-size="13" text-anchor="end"><text :x="X0 - 6" y="13">{{ k === 1 ? '100%' : fmt(top) }}</text><text :x="X0 - 6" :y="H">0</text></g>
+          <path v-if="at >= 0" :d="`M${x(at)} 4V${H}`" stroke="var(--color-osso)" stroke-width="1" />
+          <template v-if="k === 1"><path :d="`${line}L${x(rows.length - 1)} ${H}L${x(0)} ${H}z`" fill="#3987e5" opacity=".14" /><path :d="line" fill="none" stroke="#3987e5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><circle v-if="cur || rows.length === 1" :cx="x(Math.max(0, at))" :cy="H - (cur ?? rows[0]!).castle / 100 * (H - 8)" r="4.5" fill="#3987e5" stroke="var(--color-carvao)" stroke-width="2" /></template>
+          <template v-else><path v-for="(r, i) in rows" :key="r.n" :d="bar(i, r.dmg)" fill="#d95926" :opacity="at < 0 || at === i ? 1 : .6" /><g class="num" fill="var(--color-areia)" font-size="13" text-anchor="middle"><text v-for="m in marks" :key="m.n" :x="x(m.i)" :y="H + 16">{{ m.n }}</text></g></template>
         </svg>
       </template>
     </div>

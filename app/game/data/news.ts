@@ -2,6 +2,17 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 13, title: 'Um reino mais vivo', items: [
+      ['castle', 'O menu é o seu reino', 'Seu maior castelo, seu herói, patrulhas, ferreiro e mercado. Em Aparência você troca o mapa, o herói e o céu, ou deixa a câmera parada.'],
+      ['film-strip', 'Pule as cenas', 'Quem prefere ir direto à batalha pode desligar cenas e transições.'],
+      ['deer', 'Bichos em cada mapa', 'Cervos, lebres, raposas, sapos, borboletas e bandos de aves. Eles fogem quando a guerra chega perto.'],
+      ['stone-wall', 'A batalha deixa marcas', 'Crateras, queimaduras, pegadas, flechas fincadas e entulho. Muralhas feridas racham até serem reparadas.'],
+      ['shouting', 'O vale fala', 'Arauto, heróis, tropas e os nove chefes agora têm voz em português, com legenda. Volume próprio nas configurações.'],
+      ['target-poster', 'Avisos de ataque mais claros', 'Ganharam contorno escuro e aparecem bem na neve, na areia, no rio e à noite.'],
+      ['palette', 'Novas cores', 'Ouro envelhecido, ferro e madeira em toda a interface. O brilho fica para ameaças, comandos e recompensas.'],
+    ],
+  },
+  {
     id: 12, title: 'Novas formas de jogar', items: [
       ['open-book', 'Campanha de cinco capítulos', 'Da Ponte Velha ao Abismo, cada capítulo tem história, objetivos, um chefe e um brasão.'],
       ['hourglass', 'Oito modos', 'Blitz de 12 minutos, desafio diário, caçada aos nove chefes, sobrevivente solo, comandante e hardcore, além da sobrevivência e da campanha.'],

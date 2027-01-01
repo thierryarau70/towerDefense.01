@@ -128,7 +128,7 @@ export class BuildingRenderer {
         if (b.attackAnim > (this.fired.get(b.id) ?? 0) + 0.2 && b.type !== 'castelo') this.muzzle(b, y)
         this.fired.set(b.id, b.attackAnim)
       }
-      this.batch(b.type, tierOf(b.type, b.level, this.fort), post).push(M, turret, 0, b.attackAnim, 0, b.flash * 0.45, 0, k < 1 ? 0.25 * (1 - k) : 0, 0)
+      this.batch(b.type, tierOf(b.type, b.level, this.fort), post).push(M, turret, 0, b.attackAnim, 0, b.flash * 0.45, k < 1 ? 0 : 1 - b.hp / b.maxHp, k < 1 ? 0.25 * (1 - k) : 0, 0)
       if (k < 1) {
         if (!b.ring) {
           M.compose(P.set(b.x, y, b.z), Q.setFromEuler(E), S.set(b.def.w * 1.05, Math.max(1.6, b.def.height * 0.85), b.def.d * 1.05))

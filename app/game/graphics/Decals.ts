@@ -2,27 +2,33 @@ import * as THREE from 'three'
 import type { WorldMap } from '../core/WorldMap'
 import { SHARED } from './materials'
 
+/** Altura da superfície do rio: nada desenhado no chão pode ficar abaixo dela. */
+export const RIVER_Y = -0.62
+
 /** Formas desenhadas no chão, acompanhando o relevo. */
 export const SHAPE = { circulo: 0, anel: 1, cone: 2, linha: 3, alcance: 4, grade: 5, onda: 6, selecao: 7 } as const
 
 const FRAG = `
-varying vec2 vL; uniform float uTime; uniform float uShape; uniform vec3 uColor; uniform float uProg; uniform float uR; uniform float uInner; uniform float uAngle; uniform float uLen; uniform float uAlpha;
+varying vec2 vL; uniform float uTime; uniform float uShape; uniform vec3 uColor; uniform float uProg; uniform float uR; uniform float uInner; uniform float uAngle; uniform float uLen; uniform float uAlpha; uniform float uEdge;
 void main(){
-  float d = length(vL); float a = 0.; float e = .14;
+  float d = length(vL); float a = 0.; float e = .14; float b = 9.;
   if (uShape < 1.5) {
     float inn = uShape > .5 ? uInner : 0.;
     if (d > uR || d < inn) discard;
     float p = inn + (uR - inn) * uProg;
     a = .2 + .34 * step(d, p) + smoothstep(e, 0., abs(d - p)) * .5;
     a += smoothstep(e*1.4, 0., uR - d) + (uShape > .5 ? smoothstep(e*1.4, 0., d - inn) : 0.);
+    b = uShape > .5 ? min(uR - d, d - inn) : uR - d;
   } else if (uShape < 2.5) {
     float ang = abs(atan(vL.x, vL.y));
     if (d > uR || ang > uAngle*.5) discard;
     a = .2 + .34 * step(d, uR*uProg) + smoothstep(e*1.4, 0., uR - d) + smoothstep(e*1.4, 0., (uAngle*.5 - ang) * d);
+    b = min(uR - d, (uAngle*.5 - ang) * d);
   } else if (uShape < 3.5) {
     if (abs(vL.x) > uR || vL.y < 0. || vL.y > uLen) discard;
     a = .2 + .34 * step(vL.y, uLen*uProg) + smoothstep(e*1.4, 0., uR - abs(vL.x));
     float ch = fract((vL.y + abs(vL.x)*.7) * .35 - uTime*1.2); a += smoothstep(.72,.9,ch)*.3;
+    b = min(uR - abs(vL.x), min(vL.y, uLen - vL.y)); a += smoothstep(e*1.4, 0., min(vL.y, uLen - vL.y));
   } else if (uShape < 4.5) {
     if (d > uR) discard;
     float s = step(.35, fract(atan(vL.x, vL.y) * uR * .32 + uTime*.35));
@@ -37,7 +43,9 @@ void main(){
   } else {
     a = smoothstep(.12, .03, abs(uR - d)) + step(d, uR) * .1;
   }
-  gl_FragColor = vec4(uColor * (.85 + .5 * a), min(1., a) * uAlpha);
+  /* contorno escuro por dentro da borda acesa: o aviso se destaca na neve, na areia clara e no escuro */
+  float k = uEdge * smoothstep(.15, .22, b) * smoothstep(.5, .36, b);
+  gl_FragColor = vec4(mix(uColor * (.85 + .5 * a), vec3(.018, .008, .012), k * .92), mix(min(1., a), .9, k) * uAlpha);
   #include <colorspace_fragment>
 }`
 
@@ -54,7 +62,7 @@ export class Decal {
     const g = new THREE.PlaneGeometry(1, 1, seg, seg)
     g.setAttribute('aL', new THREE.BufferAttribute(new Float32Array((seg + 1) * (seg + 1) * 2), 2))
     this.u = {
-      uTime: SHARED.uTime, uShape: { value: 0 }, uColor: { value: new THREE.Color() }, uProg: { value: 0 }, uR: { value: 1 }, uInner: { value: 0 }, uAngle: { value: 0 }, uLen: { value: 0 }, uAlpha: { value: 1 },
+      uTime: SHARED.uTime, uShape: { value: 0 }, uColor: { value: new THREE.Color() }, uProg: { value: 0 }, uR: { value: 1 }, uInner: { value: 0 }, uAngle: { value: 0 }, uLen: { value: 0 }, uAlpha: { value: 1 }, uEdge: { value: 0 },
     }
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6,
@@ -69,7 +77,7 @@ export class Decal {
   }
 
   /** Posiciona e molda a malha ao terreno. */
-  place(shape: number, x: number, z: number, rot: number, r: number, o: { len?: number; inner?: number; angle?: number; color: THREE.ColorRepresentation; alpha?: number }) {
+  place(shape: number, x: number, z: number, rot: number, r: number, o: { len?: number; inner?: number; angle?: number; color: THREE.ColorRepresentation; alpha?: number; edge?: boolean }) {
     const len = o.len ?? 0
     const line = shape === SHAPE.linha
     const P = this.mesh.geometry.getAttribute('position') as THREE.BufferAttribute
@@ -85,7 +93,7 @@ export class Decal {
         const lz = line ? (j / n) * len : (j / n - 0.5) * 2 * e
         const wx = x + lx * c + lz * s
         const wz = z - lx * s + lz * c
-        P.setXYZ(k, wx, this.map.height(wx, wz) + 0.09, wz)
+        P.setXYZ(k, wx, Math.max(this.map.height(wx, wz), RIVER_Y + 0.06) + 0.09, wz)
         L.setXY(k, lx, lz)
       }
     }
@@ -96,6 +104,7 @@ export class Decal {
     this.u.uInner.value = o.inner ?? 0
     this.u.uAngle.value = o.angle ?? 0
     this.u.uAlpha.value = o.alpha ?? 1
+    this.u.uEdge.value = o.edge ? 1 : 0
     this.u.uProg.value = 0
     this.u.uColor.value.set(o.color)
     this.active = true

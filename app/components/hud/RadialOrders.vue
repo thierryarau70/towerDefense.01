@@ -33,9 +33,9 @@ watch(() => g.radialEnd, end)
 <template>
   <div class="pointer-events-none absolute inset-0 z-30 bg-[#05080744]" role="menu" aria-label="Ordens do exército" data-teste="radial">
     <div class="absolute" :style="{ left: `${c.x}px`, top: `${c.y}px` }">
-      <span class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#ecc86855] bg-[radial-gradient(circle,#0b0704cc_30%,#0b070466)]" :style="{ width: `${R * 2.5}px`, height: `${R * 2.5}px` }" />
+      <span class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-[color-mix(in_srgb,var(--color-ouro)_33%,transparent)] bg-[radial-gradient(circle,#0b0704cc_30%,#0b070466)]" :style="{ width: `${R * 2.5}px`, height: `${R * 2.5}px` }" />
       <div v-for="(q, i) in COMMANDS" :key="q.id" class="absolute -translate-x-1/2 -translate-y-1/2" :style="{ left: `${Math.cos(at(i)) * R}px`, top: `${Math.sin(at(i)) * R}px` }" role="menuitem">
-        <span class="selo quadrado transition-transform duration-75" :class="on === i && 'ligado scale-125'" :style="{ '--d': '3.5rem', '--k': on === i ? '#a8741f' : g.hud?.command === q.id ? '#27488a' : '#2f3540' }" :data-teste="`radial-${q.id}`"><GIcon :name="q.icon" size="64%" /></span>
+        <span class="selo quadrado transition-transform duration-75" :class="on === i && 'ligado scale-125'" :style="{ '--d': '3.5rem', '--k': on === i ? '#a8741f' : g.hud?.command === q.id ? 'var(--color-mana)' : 'var(--color-ferro-claro)' }" :data-teste="`radial-${q.id}`"><GIcon :name="q.icon" size="64%" /></span>
       </div>
       <div class="absolute w-[9rem] -translate-x-1/2 -translate-y-1/2 text-center"><b class="titulo dourado block text-[1.1rem] leading-tight">{{ COMMANDS[on]?.name ?? 'Ordens' }}</b><span class="text-[.85rem] leading-tight">{{ COMMANDS[on] ? 'Solte para mandar' : 'Arraste para escolher' }}</span></div>
     </div>

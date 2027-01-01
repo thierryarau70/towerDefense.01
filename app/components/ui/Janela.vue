@@ -6,7 +6,7 @@ const emit = defineEmits<{ close: [] }>()
   <section class="placa pointer-events-auto flex max-h-full min-h-0 w-full flex-col p-3 pt-0" :class="wide ? 'max-w-[72rem]' : 'max-w-[46rem]'" role="dialog" :aria-label="title">
     <header class="relative z-10 -mt-3 mb-2 flex shrink-0 items-center justify-center">
       <h2 class="fita text-[1.25rem] leading-tight">{{ title }}</h2>
-      <button class="selo absolute -right-3 -top-1" style="--d: 2.9rem; --k: #7d2022" aria-label="Fechar" @click="emit('close')"><GIcon name="cross-mark" size="1.2rem" /></button>
+      <button class="selo absolute -right-3 -top-1" style="--d: 2.9rem; --k: var(--color-vida)" aria-label="Fechar" @click="emit('close')"><GIcon name="cross-mark" size="1.2rem" /></button>
     </header>
     <slot name="top" />
     <div class="rolagem min-h-0 flex-1 px-1 pb-1"><slot /></div>

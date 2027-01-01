@@ -58,8 +58,13 @@ export class MenuScene {
     const w = this.world = new World({ cls: look.hero.cls, map: look.map, seed: 4, legacy: {}, loadout: look.hero.gear })
     this.clock = menuClock(look.clock, hour)
     w.time = 1
-    w.castle.level = L
+    // o traçado cresce até o nível 5; daí em diante a mesma muralha só fica mais forte
+    w.castle.level = Math.min(L, 5)
     createCastleRing(w)
+    if (L > 5) {
+      w.castle.level = L
+      createCastleRing(w)
+    }
     const b0 = ringBounds(w)
     const edge = Math.min(HALF - b0.x0 * CELL, (b0.x1 + 1) * CELL - HALF, HALF - b0.z0 * CELL, (b0.z1 + 1) * CELL - HALF)
     const lv = Math.min(5, Math.ceil(L / 2) + 1)
@@ -134,12 +139,21 @@ export class MenuScene {
     } }
     // o herói e as oficinas ficam à direita dos botões; em pé, acima deles
     const south = (b0.z1 + 1) * CELL - HALF
-    const near = (id: string, x: number, y: number, z: number, dist: number, yaw: number, pitch: number, pan = 0.035): Take => ({ id, dur: 11, at: (t, aspect) => {
+    const east = (b0.x1 + 1) * CELL - HALF
+    const walled = (x: number, z: number, a: number, d: number) => z < south && (z + Math.cos(a) * d > south - 3 || x + Math.sin(a) * d > east - 3)
+    const near = (id: string, x: number, y: number, z: number, dist: number, want: number, pitch: number, pan = 0.035): Take => ({ id, dur: 11, at: (t, aspect) => {
       const tall = aspect < 1
-      const a = yaw + (t - 5.5) * pan
       const d = tall ? dist * 1.35 : dist
       const off = side(aspect) * d
-      return { x: x - Math.cos(a) * off, y: y - (tall ? d * 0.2 : 0), z: z + Math.sin(a) * off, dist: d, yaw: a, pitch: z + Math.cos(a) * d > south - 1.5 && z < south ? Math.max(pitch, 0.62) : pitch }
+      // gira em volta do assunto até a muralha não ficar na frente
+      let yaw = want
+      for (let k = 1; k < 20; k++) {
+        const clear = [-0.2, 0.2].every(q => !walled(x - Math.cos(yaw + q) * off, z + Math.sin(yaw + q) * off, yaw + q, d))
+        if (clear) break
+        yaw = want + Math.ceil(k / 2) * 0.13 * (k % 2 ? 1 : -1)
+      }
+      const a = yaw + (t - 5.5) * pan
+      return { x: x - Math.cos(a) * off, y: y - (tall ? d * 0.2 : 0), z: z + Math.sin(a) * off, dist: d, yaw: a, pitch: walled(x, z, a, d) ? Math.max(pitch, 0.62) : pitch }
     } })
     this.takes = [wide, near('heroi', h.x, 1.35, h.z, 7.6, -0.45, 0.13)]
     if (smith) this.takes.push(near('ferreiro', smith.x + 0.6, 1.5, smith.z + smith.hd + 1, 11, 0.55, 0.3))
@@ -150,7 +164,13 @@ export class MenuScene {
       const a = Math.atan2(q.x, q.z) + 0.25
       const d = tall ? 20 : 15
       const off = side(aspect) * d
-      return { x: q.x - Math.cos(a) * off, y: tall ? -2 : 2, z: q.z + Math.sin(a) * off, dist: d, yaw: a, pitch: tall ? 0.38 : 0.24 }
+      const x = q.x - Math.cos(a) * off
+      const z = q.z + Math.sin(a) * off
+      // perto da muralha a câmera sobe e olha por cima dela
+      const cx = x + Math.sin(a) * d
+      const cz = z + Math.cos(a) * d
+      const over = this.inner < edge ? Math.max(cz - south, cx - east, HALF * -1 + b0.z0 * CELL - cz, HALF * -1 + b0.x0 * CELL - cx) : -99
+      return { x, y: tall ? -2 : 2, z, dist: d, yaw: a, pitch: lerp(tall ? 0.38 : 0.24, 0.85, smoothstep(-5, 0, over)) }
     } })
     if (market) this.takes.push(near('mercado', market.x, 1.4, market.z + market.hd + 2.4, 13, 0.4, 0.3))
     this.step(0)

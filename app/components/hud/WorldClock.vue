@@ -13,7 +13,7 @@ const tip = computed(() => p.h.night
   : { title: 'Dia', text: 'Hora de construir, recrutar e explorar. À noite as torres longe da luz perdem alcance.', rows: [['Anoitece em', `${left.value} s`]] as [string, string][] })
 </script>
 <template>
-  <div v-dica="tip" class="pointer-events-auto relative size-[3.1rem] overflow-hidden rounded-full border-[.18rem] border-[#c79a45] shadow-[0_0_0_.12rem_#150c05,0_.2rem_.5rem_#000a]" data-teste="relogio" role="img" :aria-label="h.night ? `Noite, amanhece em ${left} segundos` : `Dia, anoitece em ${left} segundos`" :style="{ background: h.night ? 'linear-gradient(#0b1436, #26336b)' : 'linear-gradient(#4f9be0, #cfe6f2)' }">
+  <div v-dica="tip" class="pointer-events-auto relative size-[3.1rem] overflow-hidden rounded-full border-[.18rem] border-ouro shadow-[0_0_0_.12rem_#150c05,0_.2rem_.5rem_#000a]" data-teste="relogio" role="img" :aria-label="h.night ? `Noite, amanhece em ${left} segundos` : `Dia, anoitece em ${left} segundos`" :style="{ background: h.night ? 'linear-gradient(#0b1436, #26336b)' : 'linear-gradient(#4f9be0, #cfe6f2)' }">
     <!-- sol e lua giram em lados opostos do disco -->
     <div class="absolute inset-0" :style="{ transform: `rotate(${(h.clock - 0.34) * 360}deg)` }">
       <span class="absolute left-1/2 top-[8%] size-[1.05rem] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,#fff6c9,#ffc93a_70%)] shadow-[0_0_.5rem_#ffd76a]" />
