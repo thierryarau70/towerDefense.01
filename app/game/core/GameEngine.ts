@@ -72,6 +72,9 @@ export class GameEngine {
   scene: GameScene | null = null
   mode: 'menu' | 'jogo' | 'vazio' = 'vazio'
   speed = 1
+  /** a partida foi pausada por sair da janela */
+  left = false
+  private backT = 0
   quality: QualityId
   settings: Settings
   /** `line` liga o modo em linha; `from` é a ponta já marcada */
@@ -141,6 +144,7 @@ export class GameEngine {
     }, o)
     document.addEventListener('visibilitychange', () => this.visibility(document.hidden), o)
     window.addEventListener('blur', () => this.away(), o)
+    window.addEventListener('focus', () => this.back(), o)
     window.addEventListener('pagehide', () => this.hooks.save(), o)
     this.ro = new ResizeObserver(() => this.resize())
     this.ro.observe(canvas.parentElement ?? canvas)
@@ -251,7 +255,21 @@ export class GameEngine {
   /** Outra janela na frente (Alt+Tab): a aba continua visível, então o navegador não avisa de outro jeito. */
   private away() {
     this.input.reset()
-    if (this.mode === 'jogo' && !this.paused && this.world && !this.world.over) this.hooks.action({ a: 'pause' })
+    clearTimeout(this.backT)
+    if (this.mode !== 'jogo' || this.paused || !this.world || this.world.over) return
+    this.left = true
+    this.hooks.action({ a: 'pause' })
+  }
+
+  /** De volta à janela: a partida segue sozinha depois de um instante, só se foi a saída que a pausou. No toque, quem decide é a pessoa. */
+  private back() {
+    clearTimeout(this.backT)
+    if (!this.left || matchMedia('(pointer: coarse)').matches) return
+    this.backT = window.setTimeout(() => {
+      if (document.hidden || !document.hasFocus()) return
+      this.left = false
+      this.hooks.action({ a: 'back' })
+    }, 1500)
   }
 
   private visibility(hidden: boolean) {
@@ -263,7 +281,8 @@ export class GameEngine {
     } else {
       this.resume('oculto')
       // volta com o menu de pausa aberto: ninguém retorna direto para o meio da horda
-      if (this.mode === 'jogo' && !this.paused && this.world && !this.world.over) this.hooks.action({ a: 'pause' })
+      this.away()
+      this.back()
     }
   }
 

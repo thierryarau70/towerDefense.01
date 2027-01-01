@@ -5,7 +5,7 @@ import type { World } from './World'
 
 export type FalaId = keyof typeof LINES
 export const SPEAKERS = {
-  arauto: 'Arauto', guerreiro: 'Guerreiro', arqueiro: 'Arqueiro', mago: 'Mago', paladino: 'Paladino', tropa: 'Tropa', obras: 'Obras',
+  arauto: 'Narradora', guerreiro: 'Guerreiro', arqueiro: 'Arqueiro', mago: 'Mago', paladino: 'Paladino', tropa: 'Tropa', obras: 'Obras',
   brakk: 'Brakk', corvo: 'Sir Corvo', ossario: 'Ossário', mordrak: 'Mordrak', galdor: 'Galdor', darius: 'Darius', valthor: 'Valthor', ignarys: 'Ignarys', aetherion: 'Aetherion',
 }
 export type Speaker = keyof typeof SPEAKERS

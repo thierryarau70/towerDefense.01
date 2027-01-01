@@ -3,7 +3,7 @@ import { bindOf, KEY_IDS, type Binds, type KeyId } from '../data/controls'
 import { FORMATIONS } from '../systems/FormationSystem'
 
 export type KeyAction =
-  | { a: 'skill'; slot: SkillSlot } | { a: 'dodge' } | { a: 'interact'; alt?: boolean } | { a: 'build' } | { a: 'inventory' } | { a: 'pause' } | { a: 'troops' }
+  | { a: 'skill'; slot: SkillSlot } | { a: 'dodge' } | { a: 'interact'; alt?: boolean } | { a: 'build' } | { a: 'inventory' } | { a: 'pause' } | { a: 'back' } | { a: 'troops' }
   | { a: 'command'; i: number } | { a: 'formation'; i: number } | { a: 'squad' } | { a: 'rotate' } | { a: 'wave' } | { a: 'auto' } | { a: 'speed' } | { a: 'debug' } | { a: 'escape' }
   | { a: 'map' } | { a: 'castle' } | { a: 'radial'; on: boolean }
   | { a: 'click'; x: number; y: number } | { a: 'cancel' }

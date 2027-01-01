@@ -2,6 +2,12 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 14, title: 'Cada um com a sua voz', items: [
+      ['shouting', 'Uma voz para cada personagem', 'Uma narradora conta a batalha, e cada herói, chefe e tropa tem a própria voz. Ninguém mais divide a mesma.'],
+      ['hourglass', 'Volta sozinha', 'No computador, a partida pausa ao sair da janela e segue sozinha quando você volta. Se foi você que pausou, ela espera.'],
+    ],
+  },
+  {
     id: 13, title: 'Um reino mais vivo', items: [
       ['flame', 'A horda reage a você', 'Da wave 8 em diante, vencer com folga aumenta a fúria: inimigos mais fortes, mais elites e mais ouro. Se a defesa sofrer, ela diminui.'],
       ['shouting', 'Novas vozes', 'Heróis, tropa, arauto e os nove chefes falam com vozes brasileiras mais naturais e com emoção.'],

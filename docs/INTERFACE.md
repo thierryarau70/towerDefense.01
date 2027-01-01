@@ -45,7 +45,7 @@ Trocar por uma tecla em uso inverte as duas ações, então nenhuma fica sem tec
 
 ## Pausa ao sair da janela
 
-Alt+Tab, outro programa ou outra aba pausam a partida e soltam as teclas presas. Para voltar, **Continuar** ou Esc.
+Alt+Tab, outro programa ou outra aba pausam a partida e soltam as teclas presas. Ao voltar, a partida segue sozinha depois de 1,5 s, desde que a saída a tenha pausado: pausa pedida pela pessoa fica. No toque, a volta é sempre pelo menu.
 
 ## Depende de uma pessoa
 

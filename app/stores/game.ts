@@ -499,6 +499,7 @@ export const useGameStore = defineStore('jogo', () => {
   }
 
   function closePanel() {
+    if (engine.value) engine.value.left = false
     panel.value = null
     selected.value = null
     engine.value?.select(null)
@@ -514,6 +515,7 @@ export const useGameStore = defineStore('jogo', () => {
   function onAction(a: KeyAction) {
     switch (a.a) {
       case 'pause': return openPanel(panel.value === 'pausa' ? null : 'pausa')
+      case 'back': return panel.value === 'pausa' ? closePanel() : undefined
       case 'escape': return panel.value ? closePanel() : openPanel('pausa')
       case 'build': return hud.value?.mode.build === false ? undefined : openPanel('construir')
       case 'inventory': return openPanel('inventario')
