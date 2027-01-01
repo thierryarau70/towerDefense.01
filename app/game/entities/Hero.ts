@@ -25,6 +25,8 @@ export class Hero extends Actor {
   vx = 0
   vz = 0
   dodgeT = 0
+  /** gelado por um chefe glacial: anda mais devagar */
+  chillT = 0
   dashT = 0
   dashKind: 'esquiva' | 'investida' = 'esquiva'
   dashHit = new Set<number>()

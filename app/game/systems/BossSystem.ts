@@ -10,6 +10,7 @@ import { act, followField } from './AISystem'
 import { damage, heal, knock } from './CombatSystem'
 import { edgeDist, pointToActor } from './CollisionSystem'
 import { canAct } from './MovementSystem'
+import { frenzy, modImpact, updateBossMods } from './BossModSystem'
 import { spawnFoe } from './WaveSystem'
 
 /** Aviso no chão antes de um golpe poderoso: dá tempo de esquivar. */
@@ -35,14 +36,16 @@ export interface Telegraph {
   stun: number
   /** muda quando a área se move, para a tela redesenhar */
   rev: number
+  /** eco de um modificador: não gera outro eco */
+  echo: boolean
   /** sorteio de quem percebe o aviso: depende só da partida, nunca do processo */
   seed: number
 }
-type Optional = 'total' | 'inner' | 'len' | 'angle' | 'aiming' | 'stun' | 'rev' | 'seed'
+type Optional = 'total' | 'inner' | 'len' | 'angle' | 'aiming' | 'stun' | 'rev' | 'seed' | 'echo'
 let tid = 1
 
 export function addTelegraph(w: World, t: Omit<Telegraph, Optional | 'id'> & Partial<Pick<Telegraph, Optional>>) {
-  const made: Telegraph = { inner: 0, len: 0, angle: 0, aiming: false, stun: 0, rev: 0, seed: Math.round(w.time * 30) + w.telegraphs.length, total: t.t, ...t, id: tid++ }
+  const made: Telegraph = { inner: 0, len: 0, angle: 0, aiming: false, stun: 0, rev: 0, echo: false, seed: Math.round(w.time * 30) + w.telegraphs.length, total: t.t, ...t, id: tid++ }
   w.telegraphs.push(made)
   return made
 }
@@ -96,13 +99,16 @@ export function updateTelegraphs(w: World, dt: number) {
     w.sfx(t.effect === 'terra' ? 'terremoto' : t.effect === 'raio' ? 'raio' : 'explosao', cx, cz)
     const reach = Math.max(t.r, t.len) + 1
     const list: Actor[] = []
+    const hit: Actor[] = []
     w.hash.query(t.x, t.z, reach, ALLY, list)
     for (const a of list) {
       if (!insideTelegraph(t, a.x, a.z, a.radius * 0.6)) continue
       damage(w, a, t.dmg, { type, from: t.owner })
+      hit.push(a)
       knock(a, t.x, t.z, 8)
       if (t.stun && a.kind === 'soldier') (a as Unit).stunT = Math.max((a as Unit).stunT, t.stun)
     }
+    modImpact(w, t, hit)
     for (const b of w.buildings.slice()) {
       if (!b.alive) continue
       const q = pointToActor(t.x, t.z, b)
@@ -146,6 +152,7 @@ export function updateBosses(w: World, dt: number) {
     const B = BALANCE.boss
     s.rageT -= dt
     s.wardT -= dt
+    updateBossMods(w, u, dt)
     if (s.def.flying) {
       const down = grounded(s)
       if (down && u.flying) {
@@ -202,7 +209,7 @@ export function updateBosses(w: World, dt: number) {
     }
 
     const t = pickTarget(w, u)
-    const speed = s.phase === 3 ? 1.35 : s.phase === 2 ? 1.15 : 1
+    const speed = (s.phase === 3 ? 1.35 : s.phase === 2 ? 1.15 : 1) * frenzy(u)
     for (let i = 0; i < s.cds.length; i++) s.cds[i]! -= dt * speed
     s.gap -= dt
     const near = t ?? (edgeDist(u, w.castle) < 12 ? w.castle : w.nearestBuilding(u.x, u.z, 7, b => !b.def.walkable))

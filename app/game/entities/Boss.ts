@@ -1,5 +1,6 @@
 import { BOSSES, type BossDef } from '../data/enemies'
 import type { BossId } from '../data/types'
+import type { BossModId } from '../data/bossMods'
 import { BALANCE } from '../data/balance'
 import { makeFoeStats } from './Enemy'
 import type { Unit } from './Unit'
@@ -48,6 +49,10 @@ export interface BossState {
   rageT: number
   /** guarda erguida: quase nada passa pela frente */
   wardT: number
+  /** modificadores (acima da wave 100), o relógio deles e quanto o vampírico ainda pode beber */
+  mods: BossModId[]
+  modT: number
+  sip: number
 }
 
 export const poiseFor = (u: { maxHp: number }, breaks: number) => u.maxHp * BALANCE.boss.poise * Math.min(2, 1 + breaks * 0.25)
@@ -90,7 +95,7 @@ export function makeBoss(id: BossId, wave: number, hpMul: number): Unit {
   const poise = poiseFor(u, 0)
   u.boss = {
     def, phase: 1, cds: def.abilities.map((_, i) => 0.6 + i * 2.2), mode: 'livre', t: 0, total: 0, cast: null, last: -1, force: -1, gap: 0,
-    poise, poiseMax: poise, calm: 0, breaks: 0, ctrl: 0, ctrlT: 0, dash: null, rageT: 0, wardT: 0,
+    poise, poiseMax: poise, calm: 0, breaks: 0, ctrl: 0, ctrlT: 0, dash: null, rageT: 0, wardT: 0, mods: [], modT: 0, sip: 0,
   }
   return u
 }

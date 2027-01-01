@@ -3,6 +3,7 @@ import { cellCenter, cellIndex, GRID, toCell } from '../core/WorldMap'
 import { BALANCE } from '../data/balance'
 import { ALLY, FOE, type Actor } from '../entities/Actor'
 import type { Unit } from '../entities/Unit'
+import { frenzy } from './BossModSystem'
 import { insideTelegraph } from './BossSystem'
 import { resolveUnitAttack } from './CombatSystem'
 import { edgeDist } from './CollisionSystem'
@@ -87,7 +88,7 @@ export function act(w: World, u: Unit, dt: number) {
     let interval = u.interval
     if (u.def === 'berserker') interval *= 0.45 + 0.55 * (u.hp / u.maxHp)
     if (u.hasteT > 0) interval *= 0.75
-    if (u.boss && u.boss.rageT > 0) interval *= 0.6
+    if (u.boss) interval *= (u.boss.rageT > 0 ? 0.6 : 1) / frenzy(u)
     u.cd = interval
     u.attackDur = Math.min(0.75, Math.max(0.35, interval * 0.75))
     u.windup = u.attackDur * 0.45

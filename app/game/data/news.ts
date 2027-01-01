@@ -2,6 +2,15 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 5, title: 'Chefes de verdade', items: [
+      ['crowned-skull', 'Nove chefes refeitos', 'Cada um tem golpes, fases e uma mecânica própria. Leia a dica de cada chefe na página Exército.'],
+      ['dodging', 'Aviso, esquiva e revide', 'A marca no chão segue você e depois trava. Saia dela e ataque enquanto o chefe está exposto.'],
+      ['broken-shield', 'Postura', 'Esvazie a barra dourada para derrubar o chefe e causar mais dano.'],
+      ['three-friends', 'Soldados atentos', 'As tropas percebem os golpes marcados e saem da área. Contra chefes, o dano delas é menor e o do herói pesa mais.'],
+      ['ghost', 'Além da wave 100', 'Os chefes ganham modificadores, como Glacial, Vampírico e Espectral.'],
+    ],
+  },
+  {
     id: 4, title: 'Reino nítido de longe', items: [
       ['castle', 'Câmera afastada sem perder qualidade', 'Pedra, madeira, telhas e chão mantêm a textura no zoom máximo. Personagens e árvores usam os modelos completos, com sombras melhores.'],
     ],

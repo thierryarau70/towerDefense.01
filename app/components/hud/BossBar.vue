@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Hud } from '~/game/core/hud'
+import { BOSS_MODS } from '~/game/data/bossMods'
 const p = defineProps<{ b: NonNullable<Hud['boss']> }>()
 /** o que o jogador faz agora: fugir, bater ou esperar */
 const state = computed(() => {
@@ -10,13 +11,14 @@ const state = computed(() => {
     case 'recuperacao': return { text: p.b.grounded ? 'No chão: ataque!' : 'Exposto: ataque!', icon: 'broadsword', cls: 'bg-[#22603a] text-[#e6ffe6]', bar: '#7be08c' }
     case 'quebrado': return { text: 'Postura quebrada: dano maior!', icon: 'broken-shield', cls: 'bg-[#8a6412] text-[#fff3cf]', bar: '#ffd76a' }
     case 'transicao': return { text: `Fase ${p.b.phase}`, icon: 'crowned-skull', cls: 'bg-[#4a1550] text-[#ffe0ff]', bar: '#e08cff' }
-    default: return p.b.ward ? { text: 'Guarda erguida: ataque por trás', icon: 'shield', cls: 'bg-[#1f3c66] text-[#e2efff]', bar: '#8fc1ff' } : null
+    default: return p.b.veil ? { text: 'Espectral: espere ele voltar', icon: 'ghost', cls: 'bg-[#1d4650] text-[#e0fbff]', bar: '#b9f3ff' } : p.b.ward ? { text: 'Guarda erguida: ataque por trás', icon: 'shield', cls: 'bg-[#1f3c66] text-[#e2efff]', bar: '#8fc1ff' } : null
   }
 })
 </script>
 <template>
   <div class="flex w-[min(38rem,58vw)] flex-col items-center" data-chefe :data-modo="b.mode">
     <div class="titulo flex max-w-full items-center gap-2 text-[1.05rem] text-[#ffe6d8] [text-shadow:0_.1rem_.3rem_#000,0_0_.6rem_#000]"><GIcon name="crowned-skull" size="1.4rem" class="shrink-0" :style="{ color: b.color }" /><span class="truncate">{{ b.name }}, {{ b.title }}</span></div>
+    <div v-if="b.mods.length" class="mb-1 flex gap-1.5"><span v-for="m in b.mods" :key="m" class="flex items-center gap-1 rounded bg-[#0b0704d0] px-1.5 text-[.82rem] font-bold" :style="{ color: BOSS_MODS[m].color }" :title="BOSS_MODS[m].desc"><GIcon :name="BOSS_MODS[m].icon" size=".95rem" />{{ BOSS_MODS[m].name }}</span></div>
     <Barra class="mt-0.5 h-[1.2rem] w-full text-[.8rem]" :v="b.hp" :max="b.max" color="linear-gradient(90deg,#6e0f14,#d8322a)" echo :label="fmt(b.hp)" :aria-label="`Vida de ${b.name}, fase ${b.phase}`">
       <!-- onde cada fase começa -->
       <b v-for="m in b.marks" :key="m" class="absolute inset-y-0 w-[.16rem] -translate-x-1/2" :class="b.hp / b.max > m ? 'bg-[#ffe9b0]' : 'bg-[#0009]'" :style="{ left: `${m * 100}%` }" />

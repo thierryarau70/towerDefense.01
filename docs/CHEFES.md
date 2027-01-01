@@ -1,0 +1,61 @@
+# Chefes
+
+Como as lutas contra chefes funcionam, onde se ajusta cada coisa e como medir uma mudança.
+
+## Estados
+
+| Estado | O que acontece | O que o jogador faz |
+| --- | --- | --- |
+| `livre` | persegue, bate e escolhe o próximo golpe | posiciona-se |
+| `preparo` | aviso no chão; a mira acompanha o alvo e trava antes do golpe | sai da área ou, se for canalização, quebra a postura |
+| `execucao` | corre em investida | sai da frente |
+| `recuperacao` | parado e exposto | contra-ataca |
+| `quebrado` | postura no chão | concentra o dano |
+| `transicao` | muda de fase; quase não recebe dano por 1,5 s | recua |
+
+- Depois que a mira trava, a área não se move mais. Um teste confere se dá tempo de sair andando de todos os golpes.
+- O chefe não repete o último golpe se tiver outro pronto e prefere golpes de grupo quando está cercado.
+- As fases só andam para a frente. Um golpe que cruza dois limites muda de fase uma vez.
+- Se o chefe cai, os avisos dele somem na hora.
+- Atordoar e congelar valem 50% em chefes e, repetidos em 12 s, 100%, 60% e 30% disso. Cada controle também abala a postura.
+- Soldados percebem os avisos e saem. A chance vai de 50% a 90%, conforme o nível.
+- Tropas causam 60% do dano em chefes: o exército ajuda, mas quem decide é o herói.
+
+## Onde ajustar
+
+- `app/game/data/enemies.ts`: ficha, golpes, fases, momento de entrada (`enter`) e dica de cada chefe.
+- `app/game/data/balance.ts`, em `boss`: vida, dano, postura, exposição, controle e modificadores.
+- `app/game/data/bossMods.ts`: modificadores acima da wave 100 e as duplas proibidas.
+- `app/game/systems/BossSystem.ts` e `BossModSystem.ts`: regras. Nada ali conhece a tela.
+
+Campos de um golpe: `windup` (aviso), `lock` (quanto antes do golpe a mira trava), `recover` (exposição), `cd` (recarga), `chain` (repetições), `crowd` (mínimo de aliados por perto), `stun`, `weak` (interrompível), `mirror` (ilusões), `phase` e `until`.
+
+## Os nove
+
+| Chefe | Mecânica própria | Entra em |
+| --- | --- | --- |
+| Brakk | o chicote apressa a horda | 35% da fila |
+| Sir Corvo | salta em quem está longe | 60% |
+| Ossário | remonta-se: interrompa a cura | 25% |
+| Mordrak | salto marcado, corrida dupla e anéis | 45% |
+| Galdor | se bater numa construção, perde o equilíbrio | 55% |
+| Darius | guarda erguida: ataque pelas costas | 30% |
+| Valthor | ilusões e cura interrompível; mantém distância | 50% |
+| Ignarys | voa; pousa depois do mergulho ou com a postura quebrada | 25% |
+| Aetherion | três estilos: espada, magia e fúria | 60% |
+
+## Acima da wave 100
+
+Um modificador a partir da 101 e dois a partir da 151: Incendiário, Glacial, Vampírico, Tempestuoso, Corrompido, Blindado, Invocador, Berserker e Espectral. Todas as duplas permitidas são simuladas nos testes.
+
+## Salvamento
+
+O estado do chefe vai em `enemies[].bs` e os avisos em `tele`, ambos opcionais. Partidas antigas abrem com a fase deduzida da vida. Recarregar no meio de um golpe mantém golpe, mira, tempo restante e quem já foi atingido.
+
+## Medir uma mudança
+
+```bash
+node scripts/chefes.mjs guerreiro,arqueiro,mago,paladino 1,2,3,4,5,6 10
+```
+
+O comando luta a partir de partidas fixas em `tests/fixtures`, com o herói passivo (ignora os avisos) e ativo (desvia e usa habilidades). As partidas das waves 30 em diante são assistidas, e da wave 20 em diante o castelo é restaurado a cada passo: servem para comparar chefes, não para dizer até onde se chega. Não refaça as partidas com `--gravar`: isso troca a base de comparação.

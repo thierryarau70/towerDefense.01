@@ -74,7 +74,7 @@ export const BALANCE = {
 
   /** chefes: multiplicam a ficha de `enemies.ts` e o crescimento por wave */
   boss: {
-    hp: { mini: 1.6, chefe: 3.6, lenda: 6 },
+    hp: { mini: 3, chefe: 3.6, lenda: 6 },
     dmg: { mini: 1.15, chefe: 1.25, lenda: 1.3 },
     /** dano recebido com a guarda alta, exposto após um golpe, com a postura quebrada e mudando de fase */
     guard: 0.55,
@@ -102,6 +102,11 @@ export const BALANCE = {
     controlSteps: [1, 0.6, 0.3],
     controlReset: 12,
     gap: [1.6, 1.1, 0.7],
+    /** modificadores acima da wave 100 */
+    mods: {
+      echoDelay: 1.3, echoDmg: 0.4, chill: 2.5, chillSpeed: 0.65, sip: 0.35, sipCap: 0.008, stormEvery: 6.5, stormDmg: 1.1,
+      rotRadius: 6, rot: 0.02, armorTaken: 0.72, callEvery: 18, frenzy: 0.6, veilEvery: 14, veilTime: 2.5, veilTaken: 0.15,
+    },
     /** chance de um soldado perceber a área marcada e sair: base + por nível, até o teto */
     evade: { base: 0.5, perLevel: 0.035, max: 0.9 },
   },

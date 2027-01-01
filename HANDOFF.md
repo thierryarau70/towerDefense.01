@@ -90,7 +90,7 @@ A separação entre `World` e o resto é a regra mais importante do projeto. Ela
 | Eventos de mundo | 8 | `worldEvents.ts` |
 | Mapas | 3 | `maps.ts` |
 
-- **Waves:** a cada 5 vem um mini-chefe e a cada 10, um chefe. As waves 25, 50 e 100 (e seus múltiplos) têm evento próprio; vale sempre o maior.
+- **Waves:** a cada 5 vem um mini-chefe e a cada 10, um chefe. As waves 25, 50 e 100 (e seus múltiplos) têm evento próprio; vale sempre o maior. As lutas contra chefes, com ajustes e medições, estão em `docs/CHEFES.md`.
 - **Castelo:** dez níveis com nome e aparência próprios e melhorias sem fim depois disso. A muralha se afasta até o nível 8.
 - **Exército:** limite absoluto de 120 soldados. Castelo, quartel (até o nível 15, três vagas por nível) e fazendas aumentam as vagas.
 - **Noite:** o ciclo dura cinco minutos. No escuro as torres longe de luz perdem alcance, e os inimigos batem mais forte e pagam mais.
@@ -184,7 +184,7 @@ npm run typecheck && npm test
 npm run generate && npm run test:e2e
 ```
 
-São 133 testes de unidade (simulação, waves, cartas, salvamento, a auditoria do que os textos prometem e a API real sobre um Postgres embutido) e 11 cenários no Chromium. `npm run test:e2e offline` roda só os cenários com esse texto no nome. Os cenários e os geradores de imagem precisam do Playwright com Chromium instalado na máquina; ele não é dependência do projeto.
+São 177 testes de unidade (simulação, waves, chefes, cartas, salvamento, a auditoria do que os textos prometem e a API real sobre um Postgres embutido) e 11 cenários no Chromium. `npm run test:e2e offline` roda só os cenários com esse texto no nome. Os cenários e os geradores de imagem precisam do Playwright com Chromium instalado na máquina; ele não é dependência do projeto.
 
 Sem placa de vídeo os cenários são lentos. Rode no máximo dois ao mesmo tempo, ou eles falham por tempo.
 

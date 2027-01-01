@@ -1,5 +1,6 @@
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
+import { pickMods } from '../data/bossMods'
 import { BOSSES } from '../data/enemies'
 import type { BossId, EnemyId } from '../data/types'
 import { planWave, type WavePlan } from '../data/waves'
@@ -78,6 +79,7 @@ function endWave(w: World) {
 export function spawnFoe(w: World, id: EnemyId | BossId, x: number, z: number, boss = false, elite = false): Unit {
   const lvl = Math.max(1, w.wave.n)
   const u = boss ? makeBoss(id as BossId, lvl, w.map.def.enemyHp) : makeEnemy(id as EnemyId, lvl, w.map.def.enemyHp, elite)
+  if (u.boss) u.boss.mods = pickMods(lvl, w.rng)
   const p = u.flying ? { x, z } : w.nav.nearestFree(x, z, 1)
   u.setPos(p.x + w.rng.range(-0.5, 0.5), p.z + w.rng.range(-0.5, 0.5))
   u.rot = u.prot = Math.atan2(-x, -z)

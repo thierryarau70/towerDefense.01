@@ -8,6 +8,7 @@ import type { DamageType, Projectile } from '../entities/Projectile'
 import { applySoldierStats } from '../entities/Soldier'
 import type { Unit } from '../entities/Unit'
 import { bossTaken, hitPoise } from '../entities/Boss'
+import { modDealt, modTaken } from './BossModSystem'
 import { wrapAngle } from '../core/math'
 import { pointToActor } from './CollisionSystem'
 import { dropLoot } from './LootSystem'
@@ -94,7 +95,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
       }
     }
     if (u.camp && !u.target && src.from) u.target = src.from
-    if (u.boss) v *= bossTaken(u.boss) * (src.from?.kind === 'soldier' ? BALANCE.boss.troops : 1)
+    if (u.boss) v *= bossTaken(u.boss) * modTaken(u) * (src.from?.kind === 'soldier' ? BALANCE.boss.troops : 1)
     if (u.boss && u.boss.wardT > 0 && u.boss.mode === 'livre' && !src.dot) {
       const ox = src.ox ?? src.from?.x
       const W = BALANCE.boss.ward
@@ -126,6 +127,8 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
   if (a.team === FOE || a.kind === 'hero') w.emit({ t: 'dmg', x: a.x, y, z: a.z, v, crit: !!src.crit, type: src.type, team: a.team, hero: !!src.hero })
   if (src.hero && a.team === FOE) w.stats.damage += v
   const foe = a.kind === 'enemy' ? (a as Unit).boss : null
+  const by = a.kind === 'enemy' ? null : src.from as Unit | null | undefined
+  if (by?.boss && by.alive && !src.dot) modDealt(w, by, v)
   if (foe && a.hp > 0) hitPoise(foe, v, !!src.hero)
 
   if (src.melee && src.from?.alive && a.kind !== 'enemy') {

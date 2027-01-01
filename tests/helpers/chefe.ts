@@ -35,6 +35,8 @@ export interface BossReport {
 const RARE = ['comum', 'incomum', 'raro', 'epico', 'lendario', 'mitico']
 const SKILLS: SkillSlot[] = ['r', 'c', 'e', 'q']
 
+const turn = new WeakMap<World, number>()
+
 /** Um passo de decisão do herói. O passivo fica no lugar e ignora os avisos; o ativo luta com o chefe, usa habilidades e sai das áreas marcadas. */
 export function drive(w: World, boss: Unit | null, how: Strategy) {
   const h = w.hero
@@ -45,7 +47,21 @@ export function drive(w: World, boss: Unit | null, how: Strategy) {
   inp.mx = inp.mz = 0
   if (!h.alive) return
   const ranged = h.def.attack.kind === 'ranged'
-  const go = (x: number, z: number) => { const d = Math.hypot(x - h.x, z - h.z) || 1; inp.mx = (x - h.x) / d; inp.mz = (z - h.z) / d; return d }
+  const go = (x: number, z: number) => {
+    const d = Math.hypot(x - h.x, z - h.z) || 1
+    let a = Math.atan2(x - h.x, z - h.z)
+    const free = (q: number, len: number) => w.nav.clearLine(h.x, h.z, h.x + Math.sin(q) * len, h.z + Math.cos(q) * len, 0)
+    const len = Math.min(d, 6)
+    // obstáculo no caminho: contorna sempre pelo mesmo lado até a linha abrir
+    if (d > 2 && !free(a, len)) {
+      const side = turn.get(w) ?? (free(a + 0.8, len) || !free(a - 0.8, len) ? 1 : -1)
+      turn.set(w, side)
+      for (let k = 1; k <= 11; k++) if (free(a + side * k * 0.26, len)) { a += side * k * 0.26; break }
+    } else turn.delete(w)
+    inp.mx = Math.sin(a)
+    inp.mz = Math.cos(a)
+    return d
+  }
   const foe = boss?.alive && Math.hypot(boss.x, boss.z) < 36 ? boss : w.hash.nearest(0, 0, 45, 1, a => !(a as Unit).camp)
   const gap = foe ? Math.hypot(foe.x - h.x, foe.z - h.z) - foe.radius : 0
   const keep = ranged ? h.stats.range * 0.75 : h.stats.range * 0.6
