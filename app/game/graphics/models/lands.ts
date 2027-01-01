@@ -3,7 +3,13 @@ import type { MapDef } from '../../data/maps'
 import type { PoiKind } from '../../core/WorldMap'
 import { SURF } from '../materials'
 import { BONE, MeshBuilder } from '../MeshBuilder'
-import { campfire, flag, flame, torch } from './buildings'
+import { campfire, flag, flame, saddle, torch } from './parts'
+
+/** Telhado de duas águas com oitão fechado e beiral. */
+function roofed(b: MeshBuilder, w: number, h: number, d: number, c: string) {
+  b.gable(w, h * 0.92, d, { c: '#8f7d60', ao: 0 })
+  saddle(b, w, h, d, c, 0.24)
+}
 
 type V3 = [number, number, number]
 type Pal = MapDef['palette']
@@ -231,7 +237,7 @@ export function landPoi(kind: PoiKind, ally = false): BufferGeometry | null {
       b.cyl(0.62, 0.66, 0.6, 10, { c: STONE, p: [0.2, 0.3, 1.2] })
       b.cyl(0.48, 0.48, 0.04, 10, { c: '#2c5f72', p: [0.2, 0.56, 1.2] })
       for (const s of [1, -1]) b.box(0.1, 1.3, 0.1, { c: WOOD, p: [0.2 + s * 0.55, 1, 1.2] })
-      b.push([0.2, 1.6, 1.2]); b.gable(1.5, 0.45, 1.1, { c: '#a5573a' }); b.pop()
+      b.push([0.2, 1.6, 1.2]); roofed(b, 1, 0.45, 0.6, '#a5573a'); b.pop()
       for (let i = 0; i < 6; i++) b.box(0.08, 0.7, 0.08, { c: WOOD, p: [-4.4 + i * 0.55, 0.35, 1.9] })
       b.box(3, 0.08, 0.06, { c: WOOD, p: [-3, 0.5, 1.9] })
       if (ally) flag(b, [3.8, 0, 1], 3.2)
@@ -239,7 +245,7 @@ export function landPoi(kind: PoiKind, ally = false): BufferGeometry | null {
     case 'forja':
       b.box(3.4, 0.24, 2.8, { c: STONE, p: [0, 0.12, 0] })
       for (const [x, z] of [[-1.5, -1.2], [1.5, -1.2], [-1.5, 1.2], [1.5, 1.2]] as const) b.box(0.2, 2.4, 0.2, { c: WOOD, p: [x, 1.3, z] })
-      b.push([0, 2.45, 0], [0, 0, 0.06]); b.gable(4, 1, 3.3, { c: '#5f4a38', surf: SURF.telha }); b.pop()
+      b.push([0, 2.45, 0], [0, 0, 0.06]); roofed(b, 3.5, 1, 2.8, '#5f4a38'); b.pop()
       b.box(1.3, 1.3, 1, { c: '#74726c', p: [-0.8, 0.85, -0.8], surf: SURF.pedra })
       b.box(0.8, 0.5, 0.1, { c: '#ff7a2e', glow: 2, p: [-0.8, 0.85, -0.28] })
       b.cyl(0.24, 0.34, 2.2, 7, { c: '#74726c', p: [-0.8, 2.4, -0.9], surf: SURF.pedra })
@@ -275,7 +281,7 @@ export function landPoi(kind: PoiKind, ally = false): BufferGeometry | null {
         if (h > 2) b.box(0.62, 0.18, 0.62, { c: LIGHT, p: [x, 3.4, z] })
       }
       b.box(4.4, 0.3, 3.9, { c: '#c9c2ae', p: [-0.4, 3.62, 0] })
-      b.push([-0.4, 3.77, 0]); b.gable(4.6, 1, 4.1, { c: '#b5553c', surf: SURF.telha }); b.pop()
+      b.push([-0.4, 3.77, 0]); roofed(b, 4.1, 1, 3.6, '#b5553c'); b.pop()
       b.cyl(0.34, 0.42, 0.7, 8, { c: LIGHT, p: [0, 1.05, 0] })
       flame(b, [0, 1.4, 0], 0.24, '#ffd76a', '#fff3c0')
       break
@@ -290,7 +296,7 @@ export function landPoi(kind: PoiKind, ally = false): BufferGeometry | null {
         b.pop()
       }
       b.box(1.9, 1.8, 1.7, { c: STONE, p: [3.3, 0.9, -2.6] })
-      b.push([3.3, 1.8, -2.6]); b.gable(2.2, 0.8, 2, { c: '#55525c', surf: SURF.telha }); b.pop()
+      b.push([3.3, 1.8, -2.6]); roofed(b, 1.7, 0.8, 1.5, '#55525c'); b.pop()
       b.box(0.7, 1.2, 0.1, { c: ally ? '#ffe9a8' : '#3fe08a', glow: ally ? 0.9 : 0.5, p: [3.3, 0.6, -1.72] })
       for (let i = 0; i < 11; i++) if (i !== 5) b.cyl(0.02, 0.04, 1, 4, { c: '#2c2d33', metal: 0.6, p: [-3.4 + i * 0.68, 0.5, 3.2] })
       b.box(6.8, 0.05, 0.05, { c: '#2c2d33', metal: 0.6, p: [0, 0.8, 3.2] })
@@ -336,7 +342,7 @@ export function landPoi(kind: PoiKind, ally = false): BufferGeometry | null {
       b.box(2.4, 0.6, 0.8, { c: LIGHT, p: [0, 2.9, 2.6] })
       for (let i = 0; i < 6; i++) b.box(0.4, 0.4, 0.4, { c: LIGHT, p: [-2.3 + i * 0.92, 2.9, -3.4] })
       b.box(2.6, 3.6, 2.2, { c: STONE, p: [0, 1.8, -1.5] })
-      b.push([0, 3.6, -1.5]); b.gable(3, 1.4, 2.6, { c: ally ? '#2f4f8f' : '#7a2436', surf: SURF.telha }); b.pop()
+      b.push([0, 3.6, -1.5]); roofed(b, 2.5, 1.4, 2.1, ally ? '#2f4f8f' : '#7a2436'); b.pop()
       for (const x of [-1, 1]) b.push([x * 1.7, 2.4, 2.98]).cloth(0.9, 1.5, 2, 4, { c: cloth, p: [-0.45, 0, 0] }).pop()
       flag(b, [0, 4.6, -1.5], 2.2, cloth, 1.5, 0.85)
       break

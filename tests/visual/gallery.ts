@@ -70,8 +70,9 @@ if (mode === 'jogo') {
   if (mode === 'inimigos') for (const m of Object.values(ENEMY_MODELS)) list.push({ g: buildUnit(m, true), style: m.style })
   if (mode === 'chefes') { gap = 5; for (const m of Object.values(BOSS_MODELS)) list.push({ g: buildUnit(m, true), style: m.style }) }
   if (mode === 'herois') for (const cls of ['guerreiro', 'arqueiro', 'mago', 'paladino'] as ClassId[]) for (const tier of [0, 2, 4]) { const m = heroModel({ cls, tier, helmTier: tier, shieldTier: tier, bootsTier: tier }); list.push({ g: buildUnit(m, true), style: m.style }) }
-  if (mode === 'construcoes') { gap = 7; for (const k of Object.keys(BUILDINGS)) if (k !== 'castelo') list.push({ g: buildBuilding(k as BuildingId, N(q.get('l') ?? 1), true), style: 0 }) }
-  if (mode === 'castelo') { gap = 18; for (let i = N(q.get('de') ?? 1); i <= 10; i++) list.push({ g: buildBuilding('castelo', i, true), style: 0 }) }
+  // `s=torre_fogo,portao` mostra só estas; `q=baixa` usa a malha simples
+  if (mode === 'construcoes') { gap = 7; for (const k of Object.keys(BUILDINGS)) if (k !== 'castelo' && (!q.get('s') || q.get('s')!.split(',').includes(k))) list.push({ g: buildBuilding(k as BuildingId, N(q.get('l') ?? 1), q.get('q') !== 'baixa', q.get('post') === '1'), style: 0 }) }
+  if (mode === 'castelo') { gap = 18; for (let i = N(q.get('de') ?? 1); i <= N(q.get('ate') ?? 10); i++) list.push({ g: buildBuilding('castelo', i, q.get('q') !== 'baixa'), style: 0 }) }
   // `m=poses`: cada linha é um movimento, cada coluna um instante dele
   const rows: { mv: number; st: number; atk?: boolean; dead?: boolean }[] = []
   if (mode === 'poses') {

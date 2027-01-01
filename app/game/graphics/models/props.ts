@@ -4,7 +4,7 @@ import type { PoiKind } from '../../core/WorldMap'
 import type { ProjectileKind, ResourceKey } from '../../data/types'
 import { SURF } from '../materials'
 import { BONE, MeshBuilder, registerSurfaces } from '../MeshBuilder'
-import { campfire, flag, flame, torch } from './buildings'
+import { campfire, flag, flame, tent, torch } from './parts'
 import { landPoi } from './lands'
 
 const WOOD = '#6b4a2e'
@@ -176,8 +176,7 @@ export function poiGeo(kind: PoiKind, ally = false): BufferGeometry {
       b.cyl(0.45, 0.52, 0.6, 9, { c: '#8a6340', p: [1.6, 0.3, 0.9] })
       b.box(0.08, 0.9, 0.08, { c: WOOD2, p: [1.75, 0.95, 0.9], r: [0, 0, -0.5] })
       b.box(0.34, 0.24, 0.07, { c: '#c9d1dc', metal: 0.9, p: [1.55, 0.72, 0.9], r: [0, 0, -0.5] })
-      b.plate([[-1.2, 0], [1.2, 0], [0, 1.8]], 2.2, { c: '#8d7a4e', p: [2, 0, -1.8], r: [0, 0.6, 0] })
-      b.plate([[-0.4, 0], [0.4, 0], [0, 1.2]], 2.26, { c: '#2a211a', p: [2, 0, -1.8], r: [0, 0.6, 0] })
+      tent(b, [2, 0, -1.8], 0.6, '#a8905a', 1)
       campfire(b, [0.3, 0, 2], 1)
       break
     case 'pedreira':
@@ -213,8 +212,7 @@ export function poiGeo(kind: PoiKind, ally = false): BufferGeometry {
       break
     case 'acampamento':
       for (const [x, z, r] of [[-3, -1.6, 0.9], [2.9, -2, -0.7], [0.4, -3.6, 0.1]] as const) {
-        b.plate([[-1.25, 0], [1.25, 0], [0, 1.9]], 2.4, { c: '#6f2a28', p: [x, 0, z], r: [0, r, 0], ao: 0.4 })
-        b.plate([[-0.45, 0], [0.45, 0], [0, 1.4]], 2.46, { c: '#1d1512', p: [x, 0, z], r: [0, r, 0] })
+        tent(b, [x, 0, z], r, x < 0 ? '#7d2f2b' : x > 1 ? '#8a6a4a' : '#6f2a28', 1.08)
       }
       campfire(b, [0, 0, 0.6], 1.5)
       for (let i = 0; i < 9; i++) {

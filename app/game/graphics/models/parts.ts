@@ -245,8 +245,8 @@ function sheet(b: MeshBuilder, A: V3[], B: V3[], c: string, inner = true) {
   const u: number[] = []
   for (let i = 1; i < A.length; i++) {
     const [p, q, r, s] = [A[i - 1]!, B[i - 1]!, B[i]!, A[i]!]
-    t.push(...p, ...q, ...r, ...p, ...r, ...s)
-    u.push(...p, ...r, ...q, ...p, ...s, ...r)
+    t.push(...p, ...r, ...q, ...p, ...s, ...r)
+    u.push(...p, ...q, ...r, ...p, ...r, ...s)
   }
   b.add(t, { c, surf: SURF.pano, ao: 0.2, jitter: 0.02 })
   if (inner && b.hi) b.add(u, { c: shade(c, 0.42), surf: SURF.pano, ao: 0, jitter: 0 })
@@ -373,4 +373,15 @@ export function fence(b: MeshBuilder, a: [number, number], e: [number, number], 
   const at = (t: number): [number, number] => [a[0] + (e[0] - a[0]) * t, a[1] + (e[1] - a[1]) * t]
   for (let i = 0; i <= n; i++) { const [x, z] = at(i / n); b.cyl(0.045, 0.06, h + (i % 2) * 0.08, 5, { c: WOOD, p: [x, h / 2, z] }) }
   for (const y of [0.42, 0.82]) b.beam([a[0], h * y, a[1]], [e[0], h * y + 0.03, e[1]], 0.035, { c: PLANK }, 0.035, 4)
+}
+
+/** Chão batido de contorno irregular, que desce até encostar na grama em vez de terminar num disco. */
+export function yard(b: MeshBuilder, r: number, c: string) {
+  const n = b.hi ? 30 : 16
+  const R = (i: number) => r * (0.93 + Math.sin(i * 1.9) * 0.045 + Math.sin(i * 3.7 + 1) * 0.035)
+  const at = (i: number, k: number, y: number): V3 => { const a = ((i % n) / n) * Math.PI * 2; return [Math.sin(a) * R(i % n) * k, y, Math.cos(a) * R(i % n) * k] }
+  const t: number[] = []
+  for (let i = 0; i < n; i++) t.push(0, 0.09, 0, ...at(i, 0.9, 0.09), ...at(i + 1, 0.9, 0.09), ...at(i, 0.9, 0.09), ...at(i, 1.04, -0.05), ...at(i + 1, 1.04, -0.05), ...at(i, 0.9, 0.09), ...at(i + 1, 1.04, -0.05), ...at(i + 1, 0.9, 0.09))
+  b.add(t, { c, ao: 0, jitter: 0.03 })
+  if (b.hi) for (let i = 0; i < 16; i++) b.rock(0.1 + (i % 3) * 0.035, { c: STONE2, p: at(i * 1.87, 0.96, 0.03), s: [1.2, 0.6, 1] })
 }

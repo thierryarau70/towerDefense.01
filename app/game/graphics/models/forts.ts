@@ -2,10 +2,10 @@ import type { FortId } from '../../data/fortress'
 import type { BuildingId } from '../../data/types'
 import { SURF } from '../materials'
 import { BONE, type MeshBuilder, registerSurfaces } from '../MeshBuilder'
-import { battlements, castle, type CastleSkin, crates, door, flag, flame, house, lit, roundTower, stones, torch, windowLit } from './buildings'
+import { castle, type CastleSkin } from './buildings'
+import { around, battlements, corbels, crates, door, flag, flame, house, lit, roundTower, saddle, stall, stones, torch, type V3, windowLit } from './parts'
 
 /* Cinco fortalezas e as construções avançadas. */
-type V3 = [number, number, number]
 const GOLD = '#d1a848'
 const WOOD = '#7d5835'
 const WOOD2 = '#5a3e26'
@@ -18,13 +18,6 @@ const IRON = '#4b4f58'
 registerSurfaces(SURF.pedra, '#dcd2bb', '#b7b2cf', '#6d727b', '#e6dcc2', '#3d3842', '#57525d', '#c8bfa8')
 registerSurfaces(SURF.telha, '#8f2230', '#4d3f9c', '#2f7d62', '#241f2b', '#5d4632')
 registerSurfaces(SURF.pano, '#a3303f')
-
-const around = (n: number, f: (x: number, z: number, a: number, i: number) => void, r = 1, off = 0) => {
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + off
-    f(Math.sin(a) * r, Math.cos(a) * r, a, i)
-  }
-}
 
 const SKINS: Record<FortId, CastleSkin> = {
   imperial: { stone: '#dcd2bb', roof: '#8f2230', spire: '#d9a93c', trim: GOLD, banner: '#a3303f', glow: '#ffd76a' },
@@ -119,18 +112,10 @@ const FORT: Record<FortId, (b: MeshBuilder) => void> = {
     b.ball(2.75, { c: GOLD, metal: 0.85, p: [0, KH + 1.35, 0], s: [1, 0.98, 1] })
     b.cyl(0.05, 0.22, 1.8, 7, { c: GOLD, metal: 0.95, p: [0, KH + 4.6, 0] })
     // feira em volta das muralhas
-    const stall = (x: number, z: number, r: number, c: string) => {
-      b.push([x, 0, z], [0, r, 0])
-      for (const sx of [-0.8, 0.8]) for (const sz of [-0.45, 0.45]) b.cyl(0.05, 0.05, 1.7, 5, { c: WOOD2, p: [sx, 0.85, sz] })
-      b.box(1.7, 0.6, 0.6, { c: PLANK, p: [0, 0.3, 0.2] })
-      for (let i = 0; i < 5; i++) b.box(0.38, 0.07, 1.35, { c: i % 2 ? '#efe6d0' : c, p: [-0.76 + i * 0.38, 1.78, 0], r: [0.24, 0, 0] })
-      for (let i = 0; i < 5; i++) b.ball(0.11, { c: ['#c8452e', '#e0a33a', '#6fa84a'][i % 3]!, p: [-0.6 + i * 0.3, 0.68, 0.25] }, 0)
-      b.pop()
-    }
-    stall(3.6, 5.1, 0, '#2f7d62')
-    stall(-3.6, 5.1, 0, '#a3202c')
-    stall(5.2, -2.3, Math.PI / 2, '#c78a2a')
-    stall(-5.2, 2.3, -Math.PI / 2, '#2f55b0')
+    stall(b, [3.6, 0, 5.1], 0, '#2f7d62', 1.7)
+    stall(b, [-3.6, 0, 5.1], 0, '#a3202c', 1.7)
+    stall(b, [5.2, 0, -2.3], Math.PI / 2, '#c78a2a', 1.7)
+    stall(b, [-5.2, 0, 2.3], -Math.PI / 2, '#2f55b0', 1.7)
     // cofres abertos
     for (const s of [1, -1]) {
       b.box(0.9, 0.5, 0.6, { c: WOOD, p: [1.9 * s, 0.25, 5.3] })
@@ -198,6 +183,7 @@ export const ADVANCED: Partial<Record<BuildingId, (b: MeshBuilder, t: number) =>
     b.box(5.4, 0.35, 5.2, { c: STONE2, p: [0, 0.17, 0] })
     b.box(4.2, h, 3.6, { c, p: [0, h / 2 + 0.3, -0.4], ao: 0.35, jitter: 0.07 })
     stones(b, 4.1, 0.8, h, 12, '#a6a49b')
+    corbels(b, 3.55, h + 0.14, 5, STONE2, 0.3)
     battlements(b, 4, h + 0.35, 5, c, 0.4)
     for (const x of [-1, 1]) for (const z of [-1, 1]) roundTower(b, [2.1 * x, 0.2, -0.4 + 1.8 * z], 0.62, h + 0.7, c, t >= 3 ? '#8f2230' : '#2f4f8f')
     door(b, [0, 0.3, 1.43], [0, 0, 0], 1.3, 1.9)
@@ -231,7 +217,7 @@ export const ADVANCED: Partial<Record<BuildingId, (b: MeshBuilder, t: number) =>
       b.box(0.1, 0.45, 2.2, { c: PLANK, p: [1.05 * s, h + 0.35, 0] })
       for (const x of [-0.95, 0.95]) b.cyl(0.06, 0.06, 1.5, 5, { c: WOOD2, p: [x, h + 0.85, 0.95 * s] })
     }
-    b.cyl(0.04, 1.75, 0.95, 4, { c: t >= 3 ? '#2f4f8f' : '#b39a5c', p: [0, h + 2.05, 0], r: [0, Math.PI / 4, 0] })
+    b.spire(4, 1.42, 1, { c: t >= 3 ? '#2f4f8f' : '#b39a5c', p: [0, h + 1.55, 0] }, 0.22, 3)
     // lampião que ilumina o lugar
     b.ball(0.24, { c: '#ffcf73', glow: 2.3, p: [0, h + 1.2, 0] })
     b.box(0.1, 0.5, 0.1, { c: WOOD2, p: [0, h + 1.55, 0] })
@@ -284,7 +270,9 @@ export const ADVANCED: Partial<Record<BuildingId, (b: MeshBuilder, t: number) =>
     const h = 2.7 + t * 0.12
     b.box(4.3, h, 2.7, { c: t >= 3 ? '#dcd2bb' : '#c8bfa8', p: [0, h / 2 + 0.3, -0.25], ao: 0.3 })
     b.gable(4.6, 1.3, 2.9, { c: '#c8bfa8', p: [0, h + 0.3, -0.25] })
-    for (const s of [1, -1]) b.box(2.75, 0.14, 3.3, { c: '#4d3f9c', p: [1.2 * s, h + 0.98, -0.25], r: [0, 0, -0.515 * s], jitter: 0.08 })
+    b.push([0, h + 0.3, -0.25])
+    saddle(b, 4.6, 1.3, 2.9, '#4d3f9c', 0.28)
+    b.pop()
     for (const x of [-1.8, -0.75, 0.75, 1.8]) {
       b.cyl(0.14, 0.17, h - 0.1, 9, { c: '#e2dccb', p: [x, h / 2 + 0.3, 1.4] })
       b.box(0.4, 0.14, 0.4, { c: '#d0cabb', p: [x, h + 0.25, 1.4] })
