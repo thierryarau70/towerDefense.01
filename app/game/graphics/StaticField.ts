@@ -8,7 +8,7 @@ export class StaticField {
   private pos: Float32Array
   private n = 0
 
-  constructor(parent: THREE.Object3D, geo: THREE.BufferGeometry, mats: MaterialSet, cap: number, readonly r: number, shadow: boolean, readonly maxDist = 1e9, readonly thin = 0.5) {
+  constructor(parent: THREE.Object3D, geo: THREE.BufferGeometry, mats: MaterialSet, cap: number, readonly r: number, shadow: boolean, readonly maxDist = 1e9, readonly thin = 0.25) {
     this.mats = new Float32Array(cap * 16)
     this.pos = new Float32Array(cap * 3)
     const m = this.mesh = new THREE.InstancedMesh(geo, mats.prop, cap)

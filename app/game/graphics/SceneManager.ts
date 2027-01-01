@@ -378,6 +378,9 @@ export class GameScene {
     const tg = this.camera.center
     const view = this.view
     const star = this.camera.inCinematic ? this.star : null
+    const far = this.menu ? 0 : smoothstep(38, 100, this.camera.dist)
+    SHARED.uFar.value = far
+    SHARED.uBig.value = 1 + 0.42 * far
     this.units.clear = star ? { x: star.x, z: star.z, cx: cam.position.x, cz: cam.position.z } : null
     this.units.update(w, a, dt, tg.x, tg.z, this.menu ? 200 : view, true, cam.position, this.menu ? 0.38 : 1)
     this.buildings.update(w, dt, this.ghost)

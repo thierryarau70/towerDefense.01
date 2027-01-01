@@ -119,6 +119,8 @@ export class LightingManager {
     k.uDir.value.set(Math.sin(a) * Math.cos(el), Math.sin(el) * 0.6, Math.cos(a) * Math.cos(el))
     const c = this.sun.shadow.camera
     const ext = clampExt(zoom)
+    // afastada, cada ponto do mapa de sombra cobre mais chão: menos desfoque mantém a silhueta
+    this.sun.shadow.radius = 2.2 - 1.2 * SHARED.uFar.value
     if (this.sun.castShadow && Math.abs(c.right - ext) > 1.5) {
       c.left = c.bottom = -ext
       c.right = c.top = ext

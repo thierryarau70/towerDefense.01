@@ -4,7 +4,7 @@ import * as G from './gear'
 import type { GearLook } from './gear'
 
 type V3 = [number, number, number]
-export type Helm = 'nenhum' | 'capuz' | 'gorro' | 'chapeu' | 'elmo' | 'grande' | 'chifres' | 'coroa' | 'alado' | 'caveira' | 'mago' | 'mitra'
+export type Helm = 'nenhum' | 'capuz' | 'gorro' | 'chapeu' | 'elmo' | 'grande' | 'chifres' | 'coroa' | 'alado' | 'caveira' | 'mago' | 'mitra' | 'palha'
 export type Weapon = 'espada' | 'machado' | 'lanca' | 'arco' | 'cajado' | 'martelo' | 'adagas' | 'alabarda' | 'clava' | 'machadao' | 'forcado' | 'montante' | 'foice' | 'nenhuma'
 export type Shield = 'nenhum' | 'redondo' | 'kite' | 'torre'
 
@@ -41,6 +41,8 @@ export interface HumanoidOpts {
   plume?: string
   /** peças de equipamento por cima do modelo base (só o herói) */
   gear?: GearLook
+  /** pintura de guerra no rosto e no peito */
+  paint?: string
 }
 
 const HIP = 0.92
@@ -57,7 +59,7 @@ export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
   const skin = o.skin ?? '#c98f68'
   const metal = o.metal ?? '#a2aab5'
   const trim = o.trim ?? '#c9a24a'
-  const leather = o.leather ?? '#54371f'
+  const leather = o.leather ?? '#6a4526'
   const A = o.armor
   const plate = A >= 3
   const sk = o.skeleton
@@ -74,7 +76,7 @@ export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
     // o deslocamento em z avisa o shader que há túnica por cima: passada curta
     const hip: V3 = [x, HIP + my, o.robe ? 0.05 : 0]
     const knee: V3 = [x * 1.06, KNEE + my, 0.012]
-    const legC = plate ? metal : sk ? bone : o.bare || A === 0 ? o.cloth2 : A === 1 ? '#3a2616' : MAIL
+    const legC = plate ? metal : sk ? bone : o.bare || A === 0 ? o.cloth2 : A === 1 ? shade(o.cloth2, 0.85) : MAIL
     const lm = plate ? M : 0
     if (o.mounted) {
       // cavaleiro: pernas abertas sobre a sela, sem balanço
@@ -164,13 +166,22 @@ export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
       // sobreveste sem mangas por cima da malha
       b.body([{ y: 0.9, w: 0.335 * k, d: 0.245 * k }, { y: 1.07, w: 0.312 * k, d: 0.222 * k }, { y: 1.22, w: 0.372 * k, d: 0.262 * k, z: 0.012 }, { y: 1.35, w: 0.36 * k, d: 0.282 * k, z: 0.014 }, { y: 1.45, w: 0.29 * k, d: 0.24 * k }, { y: 1.5, w: 0.2 * k, d: 0.19 * k }], { c: o.cloth, ao: 0.35 })
       if (b.hi) emblem(b, o, trim, 1.28, 0.147 * k)
-    } else if (A === 1 && b.hi) {
+    } else if (A === 1) {
+      // peitilho de pano com as cores do exército por cima do couro
+      for (const s of o.cape ? [1] : [1, -1]) b.cloth(0.2, 0.5, b.hi ? 4 : 2, 4, { c: o.cloth, ao: 0.3 }, (u, v) => {
+        const z = [0.088, 0.128, 0.137, 0.118, 0.118][Math.round(v * 4)]!
+        return [(u - 0.5) * (0.23 - v * 0.05) * k * s, 1.475 - v * 0.49, (s * (z - Math.abs(u - 0.5) * 0.03) + (s > 0 ? 0.008 : 0.004)) * k + s * 0.012]
+      })
+      if (b.hi) {
       // gibão de couro: costura, cadarço e ombros de tecido
-      for (let i = 0; i < 4; i++) for (const s of [1, -1]) b.tube([[0.028 * s, 1.4 - i * 0.07, 0.123 * k + (i === 0 ? -0.004 : 0.006)], [-0.028 * s, 1.36 - i * 0.07, 0.125 * k + 0.006]], [0.006, 0.006], 4, { c: '#d9c7a0' })
+      for (let i = 0; i < 4; i++) for (const s of [1, -1]) b.tube([[0.028 * s, 1.4 - i * 0.07, 0.14 * k + (i === 0 ? -0.004 : 0.012)], [-0.028 * s, 1.36 - i * 0.07, 0.142 * k + 0.012]], [0.006, 0.006], 4, { c: '#d9c7a0' })
       b.torus(0.17 * k, 0.017, 16, { c: '#2c1c10', p: [0, 1.23, 0.008], r: [Math.PI / 2 - 0.12, 0.72, 0], s: [1.2, 0.8, 1] })
-      b.box(0.05, 0.045, 0.018, { c: trim, metal: 0.85, p: [-0.035 * k, 1.24, 0.139 * k], r: [0, 0, 0.7] })
+      b.box(0.05, 0.045, 0.018, { c: trim, metal: 0.85, p: [-0.035 * k, 1.24, 0.158 * k], r: [0, 0, 0.7] })
+      }
     }
+    if (!o.mounted) b.bone(BONE.saia, [0, HIP, 0])
     clothes(b, o, k, metal, trim, leather)
+    b.bone(BONE.corpo, [0, HIP + my, 0])
     if (o.gear) G.torso(b, o.gear, k, (plate ? 0.176 : A === 2 ? 0.152 : o.bare ? 0.16 : 0.138) * k)
   }
 
@@ -202,7 +213,7 @@ export function humanoid(b: MeshBuilder, o: HumanoidOpts) {
 
   /* ------------------------------------------------------------ cabeça */
   b.bone(BONE.cabeca, [0, 1.53, 0])
-  b.push([0, 1.71, 0.012 + lean * 0.3], [-lean * 0.6, 0, 0], 1.1)
+  b.push([0, 1.71, 0.012 + lean * 0.3], [-lean * 0.6, 0, 0], 1.17)
   head(b, o, skin, bone)
   helm(b, o, metal, trim, leather)
   if (o.gear && o.helm !== 'nenhum') G.helmet(b, o.gear.helm)
@@ -299,17 +310,20 @@ function clothes(b: MeshBuilder, o: HumanoidOpts, k: number, metal: string, trim
     const plate = A >= 3
     const long = A === 0 || o.bare ? 0.6 : 0.64
     b.skirt([{ y: 1.0, w: (plate ? 0.28 : 0.315) * k, d: (plate ? 0.19 : 0.225) * k }, { y: plate ? 0.9 : 0.94, w: (plate ? 0.34 : 0.385) * k, d: (plate ? 0.25 : 0.27) * k }, { y: 0.84, w: (plate ? 0.425 : 0.435) * k, d: 0.32 * k }, { y: long, w: 0.49 * k, d: 0.4 * k }], 9, 0.07, { c: A === 2 ? MAIL : o.cloth, surf: A === 2 ? SURF.malha : undefined, metal: A === 2 ? 0.45 : 0, ao: 0.45 }, A === 0 ? 0.035 : 0.012)
-    if (A >= 2 && !o.bare) {
+    if (A >= 1 && !o.bare) {
       // tabardo com barra bordada, à frente e atrás
       for (const s of o.cape ? [1] : [1, -1]) {
         const z = (v: number) => s * (0.15 + v * 0.095) * k + s * 0.012
         b.cloth(0.2, 0.5, b.hi ? 5 : 2, 4, { c: o.cloth, ao: 0.35 }, (u, v) => [(u - 0.5) * (0.19 + v * 0.05) * k * s, 0.98 - v * 0.47 + (v > 0.95 ? -Math.cos((u - 0.5) * Math.PI) * 0.045 : 0), z(v) + Math.sin(u * 9) * 0.006 * v])
         if (b.hi) b.cloth(0.2, 0.05, 5, 1, { c: trim, metal: 0.4 }, (u, v) => [(u - 0.5) * 0.246 * k * s, 0.565 - v * 0.03 - Math.cos((u - 0.5) * Math.PI) * 0.045 * (0.6 + v * 0.4), z(0.95) + s * 0.005 + Math.sin(u * 9) * 0.006])
       }
-    } else if (A === 1 && b.hi) {
+    }
+    if (A === 1 && b.hi) {
       // tiras de couro rebitadas
       for (let i = 0; i < 11; i++) {
         const a = (i / 11) * Math.PI * 2
+        // abertura para o tabardo com as cores do exército
+        if (Math.abs(Math.sin(a)) < 0.45 && (Math.cos(a) > 0 || !o.cape)) continue
         b.push([Math.sin(a) * 0.192 * k, 0.965, Math.cos(a) * 0.137 * k], [0, a, 0])
         b.push([0, 0, 0], [-0.24, 0, 0])
         b.box(0.066 * k, 0.21, 0.012, { c: leather, p: [0, -0.1, 0.012], ao: 0.4 })
@@ -320,6 +334,7 @@ function clothes(b: MeshBuilder, o: HumanoidOpts, k: number, metal: string, trim
   }
   if (o.bare && o.fur) b.fur(0.99, 0.15 * k, 0.108 * k, 17, 0.17, { c: o.fur }, 1.1)
   // cinto, fivela, bolsa, cantil e bainha
+  if (!o.mounted) b.bone(BONE.corpo, [0, HIP, 0])
   b.body([{ y: 0.965, w: 0.33 * k, d: 0.24 * k }, { y: 1.0, w: 0.335 * k, d: 0.245 * k }, { y: 1.035, w: 0.325 * k, d: 0.235 * k }], { c: o.robe ? trim : '#2c1c10', metal: 0 })
   if (!b.hi) return
   b.torus(0.032, 0.0085, 10, { c: trim, metal: 0.95, p: [0, 1, (o.armor >= 3 ? 0.156 : 0.13) * k], s: [1, 1, 1] })
@@ -394,7 +409,9 @@ function ribs(b: MeshBuilder, o: HumanoidOpts, bone: string) {
     b.ball(0.085, { c: bone, p: [0.075 * s, 0.94, -0.01], s: [1, 0.95, 0.6], r: [0, 0.3 * s, 0.3 * s] })
   }
   // trapos presos na cintura
+  b.bone(BONE.saia, [0, HIP, 0])
   b.skirt([{ y: 0.98, w: 0.25, d: 0.2 }, { y: 0.82, w: 0.31, d: 0.27 }, { y: 0.62, w: 0.36, d: 0.32 }], 7, 0.12, { c: o.cloth, ao: 0.5 }, 0.09)
+  b.bone(BONE.corpo, [0, HIP, 0])
   b.torus(0.115, 0.018, 12, { c: '#3a2616', p: [0, 0.975, 0], r: [Math.PI / 2, 0, 0], s: [1.15, 0.9, 1] })
 }
 
@@ -442,12 +459,13 @@ function head(b: MeshBuilder, o: HumanoidOpts, skin: string, bone: string) {
   const eye = o.eyes
   for (const s of [1, -1]) {
     // órbita funda, globo, íris e pálpebra
-    b.ball(0.024, { c: b.hi ? shade(skin, 0.62) : '#221a14', p: [0.038 * s, 0.006, 0.086], s: [1.15, 0.72, 0.6] }, b.hi ? 1 : 0)
+    b.ball(0.024, { c: b.hi ? shade(skin, 0.62) : '#221a14', p: [0.038 * s, 0.006, 0.086], s: [1.3, 0.84, 0.6] }, b.hi ? 1 : 0)
     if (b.hi) {
-      b.ball(0.0165, { c: eye ?? '#e9e2d4', glow: eye ? 2.2 : 0, p: [0.038 * s, 0.004, 0.0945], s: [1.15, 0.7, 0.55] }, 1)
-      if (!eye) b.ball(0.0082, { c: '#2b2118', p: [0.0375 * s, 0.004, 0.1025], s: [1, 1.05, 0.5] }, 1)
-      b.tube([[0.016 * s, 0.03, 0.101], [0.042 * s, 0.037, 0.099], [0.068 * s, 0.026, 0.08]], orc ? [0.013, 0.014, 0.007] : [0.007, 0.0085, 0.004], 5, { c: orc ? skin : o.hair ?? o.beard ?? '#3a271a' })
-      b.ball(0.024, { c: skin, p: [0.055 * s, -0.035, 0.07], s: [1, 0.7, 0.8] }, 0)
+      b.ball(0.0195, { c: eye ?? '#f4eee2', glow: eye ? 2.4 : 0, p: [0.038 * s, 0.004, 0.0945], s: [1.18, 0.78, 0.55] }, 1)
+      if (!eye) b.ball(0.0112, { c: '#33261a', p: [0.0365 * s, 0.003, 0.1028], s: [1, 1.12, 0.5] }, 1)
+      b.tube([[0.016 * s, 0.03, 0.101], [0.042 * s, 0.037, 0.099], [0.068 * s, 0.026, 0.08]], orc ? [0.013, 0.014, 0.007] : [0.0095, 0.0115, 0.005], 5, { c: orc ? skin : o.hair ?? o.beard ?? '#3a271a' })
+      // pálpebra de cima: olhar firme, sem arregalar
+      b.ball(0.0215, { c: skin, p: [0.038 * s, 0.0165, 0.0925], s: [1.25, 0.6, 0.62] }, 1)
       if (orc) b.tube([[0.085 * s, 0.01, -0.005], [0.125 * s, 0.035, -0.02], [0.17 * s, 0.07, -0.04]], [0.024, 0.02, 0], 5, { c: skin })
       else b.ball(0.024, { c: skin, p: [0.092 * s, -0.012, -0.005], s: [0.42, 1.15, 0.8] }, 0)
     } else if (eye) b.ball(0.018, { c: eye, glow: 2.2, p: [0.038 * s, 0.004, 0.098] }, 0)
@@ -457,6 +475,11 @@ function head(b: MeshBuilder, o: HumanoidOpts, skin: string, bone: string) {
     b.tube([[0, 0.022, 0.1], [0, -0.012, 0.117], [0, -0.038, orc ? 0.118 : 0.128], [0, -0.048, 0.104]], orc ? [0.013, 0.02, 0.027, 0.018] : [0.009, 0.0115, 0.0165, 0.011], 6, { c: skin })
     b.box(orc ? 0.075 : 0.044, 0.006, 0.01, { c: shade(skin, 0.45), p: [0, -0.083, 0.1], r: [0.1, 0, 0] })
     b.tube([[-0.02, -0.092, 0.099], [0, -0.095, 0.104], [0.02, -0.092, 0.099]], [0.003, 0.008, 0.003], 5, { c: shade(skin, 0.8) })
+  }
+  if (o.paint) {
+    // faixa sobre os olhos e riscos na face
+    b.tube([[-0.093, 0.052, 0.02], [-0.066, 0.056, 0.08], [0, 0.06, 0.106], [0.066, 0.056, 0.08], [0.093, 0.052, 0.02]], [0.004, 0.013, 0.013, 0.013, 0.004], 5, { c: o.paint, ao: 0 })
+    for (const s of [1, -1]) b.tube([[0.046 * s, -0.022, 0.097], [0.056 * s, -0.055, 0.092], [0.058 * s, -0.09, 0.076]], [0.006, 0.01, 0.002], 4, { c: o.paint, ao: 0 })
   }
   if (orc) for (const s of [1, -1]) b.tube([[0.032 * s, -0.095, 0.096], [0.04 * s, -0.07, 0.116], [0.043 * s, -0.035, 0.116]], [0.0125, 0.01, 0], 5, { c: '#e8dcb8' })
   if (o.beard) {
@@ -552,6 +575,12 @@ function helm(b: MeshBuilder, o: HumanoidOpts, metal: string, trim: string, leat
       else b.skirt([{ y: -0.14, w: 0.21, d: 0.215, z: -0.012 }, { y: -0.21, w: 0.27, d: 0.25, z: -0.012 }], 6, 0.05, { c: o.cloth2 })
       break
     }
+    case 'palha':
+      hair(b, H, true)
+      b.skirt([{ y: 0.17, w: 0.06, d: 0.07 }, { y: 0.13, w: 0.19, d: 0.215 }, { y: 0.055, w: 0.25, d: 0.28 }, { y: 0.02, w: 0.46, d: 0.48, z: 0.01 }], 6, 0.03, { c: '#d9b566', surf: SURF.palha, ao: 0.2 }, 0.02)
+      b.dome(0.1, 1.4, { c: '#d9b566', surf: SURF.palha, p: [0, 0.085, 0], s: [1, 0.9, 1.1] })
+      if (b.hi) b.torus(0.122, 0.014, 16, { c: o.cloth, p: [0, 0.07, 0], r: [Math.PI / 2, 0, 0], s: [1, 1.12, 1] })
+      break
     case 'chapeu':
       hair(b, H, true)
       cap(metal, 0.85, 0.045)

@@ -59,10 +59,18 @@ void main(){
 }`,
     })
     this.mOut = new THREE.ShaderMaterial({
-      uniforms: { ...this.common, tCol: { value: null }, tAo: { value: this.blur.texture }, uNight: SHARED.uNight }, vertexShader: VERT, depthTest: false, depthWrite: false,
-      fragmentShader: `${pars} uniform sampler2D tCol; uniform sampler2D tAo; uniform float uNight;
+      uniforms: { ...this.common, tCol: { value: null }, tAo: { value: this.blur.texture }, uNight: SHARED.uNight, uFar: SHARED.uFar, uFull: { value: new THREE.Vector2() } }, vertexShader: VERT, depthTest: false, depthWrite: false,
+      fragmentShader: `${pars} uniform sampler2D tCol; uniform sampler2D tAo; uniform float uNight; uniform float uFar; uniform vec2 uFull;
 void main(){
-  vec4 c = texture2D(tCol, vUv); float a = mix(texture2D(tAo, vUv).r, 1., smoothstep(150., 250., vz(vUv)));
+  vec4 c = texture2D(tCol, vUv);
+  // realce de contorno que cresce com a distância, preso às cores vizinhas para não criar halo
+  if (uFar > .01) {
+    vec3 e = texture2D(tCol, vUv + vec2(uFull.x, 0.)).rgb, w = texture2D(tCol, vUv - vec2(uFull.x, 0.)).rgb;
+    vec3 n = texture2D(tCol, vUv + vec2(0., uFull.y)).rgb, s = texture2D(tCol, vUv - vec2(0., uFull.y)).rgb;
+    vec3 lo = min(c.rgb, min(min(e, w), min(n, s))), hi = max(c.rgb, max(max(e, w), max(n, s)));
+    c.rgb = clamp(c.rgb + (c.rgb - (e + w + n + s) * .25) * .95 * uFar, lo * .8, hi * 1.15);
+  }
+  float a = mix(texture2D(tAo, vUv).r, 1., smoothstep(150., 250., vz(vUv)));
   // a sombra puxa levemente para o azul, como luz de céu
   c.rgb *= mix(vec3(.2, .22, .3), vec3(1.), a);
   float l = dot(c.rgb, vec3(.2126, .7152, .0722));
@@ -81,6 +89,7 @@ void main(){
     this.ao.setSize(x, y)
     this.blur.setSize(x, y)
     this.common.uPx.value.set(1 / x, 1 / y)
+    this.mOut.uniforms.uFull!.value.set(1 / w, 1 / h)
   }
 
   private draw(r: THREE.WebGLRenderer, m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) {

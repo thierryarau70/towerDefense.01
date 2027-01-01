@@ -66,6 +66,15 @@ Tudo continua gerado por código, sem modelo ou textura baixada.
 - **Terreno** (`TerrainGenerator.ts`): relevo pintado (crista clara, baixada escura), manchas largas de capim seco e beira de estrada irregular. Só muda o desenho: `WorldMap.groundHeight`, que a simulação lê, continua igual. Terra sem cor (neve, cinza) não recebe o tom de capim seco.
 - **Fendas** (`LandRenderer.ts`, `riftGeo`): rasgo em pé que murcha enquanto é fechado. Regras em `RiftSystem.ts`, números em `BALANCE.rift`.
 
+## Personagens
+
+- **Leitura:** azul é aliado, vermelho é inimigo. `RUBRO` e `AZUL` em `units.ts` valem para os dois exércitos. Couro é fundo, nunca a cor principal: quem usa `armor: 1` leva peitilho e tabardo da cor do exército.
+- **Luz própria:** só os bonecos têm contorno reforçado (`EB_RIM`) e um pouco de luz sem sombra, no fim de `materials.ts`. Sem isso eles somem nas Cinzas.
+- **Silhueta por tipo:** chapéu de palha no camponês, peito nu e pele no orc, no troll e no gigante, roxo no assassino. Opções novas de `humanoid`: `helm: 'palha'` e `paint`.
+- **Pano:** o osso `BONE.saia` empurra saia, túnica e tabardo com a coxa da frente. A capa tem ondas que descem. Penacho, aba e barba seguem a cabeça com atraso. Tudo no shader, sem custo no processador.
+- **Chefes:** `dressed(modelo, peças)` acrescenta peças presas ao tronco. Cada chefe tem uma que aparece de longe.
+- **Criaturas e máquinas** (`creatures.ts`): as alturas e os eixos de giro são os mesmos de antes.
+
 ## Avisos de ataque
 
 Todo aviso tem borda acesa e um contorno escuro por dentro, para aparecer em qualquer chão, e nunca fica abaixo da superfície do rio.
@@ -80,3 +89,10 @@ Medição automática (`node scripts/sinais.mjs todos baixa`), qualidade baixa, 
 | Contraste claro/escuro dentro da borda | 4,0:1, sombra |
 
 São números de tela, não de percepção: falta confirmar com pessoas, em celular de verdade e sob sol.
+
+## Câmera afastada
+
+- `SHARED.uFar` vai de 0 (câmera a 38 m) a 1 (100 m). Com ele, personagens ganham luz própria e a tela ganha realce de contorno (`DepthPass`, só na Média e na Alta).
+- `SHARED.uBig` aumenta o desenho dos personagens em até 42%. É só visual: alcance, colisão e mira não mudam. Chefes já são grandes e não crescem. O menu e as prévias usam 1.
+- A sombra perde desfoque de longe, e na Média o mapa dela passou de 1536 para 2048. A grama rareia menos (`StaticField.thin`).
+- No celular, a Média pode chegar a 2,6 de densidade e a Baixa a 1,5 se houver folga, e de longe tenta subir na metade do tempo.

@@ -21,6 +21,10 @@ export const SHARED = {
   uSun: { value: new THREE.Vector3(0, 1, 0) },
   uSunC: { value: new THREE.Color(1, 1, 1) },
   uLeaf: { value: null as THREE.Texture | null },
+  /** câmera afastada, de 0 a 1: personagens ganham luz própria e a tela, nitidez */
+  uFar: { value: 0 },
+  /** aumento visual dos personagens com a câmera afastada; alcance e colisão não mudam */
+  uBig: { value: 1 },
 }
 
 /** Superfícies com textura procedural (o terceiro componente de `aSurf`). */
@@ -122,6 +126,7 @@ attribute vec3 aSurf;
 varying vec3 vSurf;
 uniform float uTime;
 uniform float uWind;
+uniform float uBig;
 varying vec2 vMat;
 varying vec3 vWorldP;
 #ifdef EB_ANIM
@@ -284,8 +289,24 @@ void ebPose(inout vec3 p, inout vec3 n){
     else if (st < 2.5) pitch += ebCurve(q, -.2, .24);
     else pitch += .42*env;
   }
-  if (id > 5.5 && id < 6.5) { float d = clamp((pv.y - p.y) / 1.1, 0., 1.4); ebRotX(p, n, pv, (.1 + .26*mv + .26*run + max(0., hitK)*.35 + sin(uTime*3.4 + ph*.5 + p.x*2.) * (.05 + .08*mv) - bob*2.) * (.4 + .55*d) - lean*.6); ebRotY(p, n, pv, (-twist*.55 + sin(ph - .8)*.1*mv) * d); }
+  /* saia, manto e tabardo: a coxa da frente empurra o pano, o resto fica para trás e balança */
+  if (id > 12.5 && id < 13.5) {
+    float d = clamp((pv.y + .04 - p.y) / .6, 0., 1.5), dd = d * d / (1. + .6 * d * d * step(.8, d)), fr = smoothstep(-.06, .1, p.z), side = smoothstep(-.1, .1, p.x);
+    float legF = mix(-sin(ph), sin(ph), side) * mv;
+    p.z += dd * (max(0., legF) * .15 * fr + min(0., legF) * .13 * (1. - fr) - (.03*mv + .07*run) * (1. - fr * .5));
+    p.x += dd * (sin(uTime*1.7 + ph + p.z*3.) * .012 * uWind + cw * .03 - twist * .07);
+    p.z += dd * sin(uTime*2.3 + ph + p.x*7.) * .012 * uWind;
+    p.y += dd * (.012 + max(0., legF) * .05 * fr) * mv + dd * max(0., hitK) * .03;
+  }
+  if (id > 5.5 && id < 6.5) { float d = clamp((pv.y - p.y) / 1.1, 0., 1.4);
+    /* ondas que descem pela capa */
+    float wv = d * 7. - uTime * (2.6 + 4.2*mv) + p.x * 3.5 + ph * .2; p.z += sin(wv) * d * (.022 + .05*mv) * uWind; n = normalize(n + vec3(0., cos(wv) * d * (.1 + .22*mv) * uWind, 0.)); ebRotX(p, n, pv, (.1 + .26*mv + .26*run + max(0., hitK)*.35 + sin(uTime*3.4 + ph*.5 + p.x*2.) * (.05 + .08*mv) - bob*2.) * (.4 + .55*d) - lean*.6); ebRotY(p, n, pv, (-twist*.55 + sin(ph - .8)*.1*mv) * d); }
   if (id > .5 && id < 1.5) {
+    /* penacho, ponta do chapéu e barba seguem com atraso */
+    float bk = max(0., pv.z - .15 - p.z) * bp, be = max(0., pv.y - .03 - p.y) * step(.0, p.z - pv.z) * bp;
+    p.x += (sin(uTime*2.9 + ph) * .1 * uWind - twist * .7) * bk + sin(uTime*2.1 + ph) * .07 * uWind * be;
+    p.y += (bob * 2.4 + sin(uTime*3.7 + ph) * .07 * uWind + .22 * run) * bk;
+    p.z -= (.12*mv + .3*run) * be;
     /* a cabeça olha em volta parada e se mantém na linha do horizonte correndo */
     ebRotY(p, n, pv, -twist*.7*bp + sin(uTime*.47 + ph*2.3) * sin(uTime*.21 + ph) * mix(.22, .6, bp) * rest * (1. - env));
     ebRotX(p, n, pv, (-lean*.75 - flinch*.8 - .5*dead)*bp + breath*.02 + bob*.9);
@@ -311,6 +332,7 @@ uniform float uOcc;
 uniform float uOccR;
 uniform vec3 uRim;
 uniform float uCloud;
+uniform float uFar;
 uniform float uTime;
 uniform vec4 uEra;
 uniform vec3 uSun;
@@ -342,6 +364,9 @@ vec2 eCut(vec3 s){
 }
 `
 
+/* quem já é enorme, como os chefes, não cresce mais */
+const BIG = '#if defined(EB_ANIM) && !defined(EB_STATIC) && defined(USE_INSTANCING)\ntransformed *= mix(uBig, 1., smoothstep(1.5, 2.4, length(instanceMatrix[0].xyz)));\n#endif\n'
+
 interface PatchOpts { soft?: boolean; anim?: boolean; occlude?: boolean; depth?: boolean; fixed?: boolean; detail?: boolean }
 
 function patch(m: THREE.Material, { anim = false, occlude = false, depth = false, fixed = false, detail = false, soft = false }: PatchOpts) {
@@ -361,8 +386,8 @@ function patch(m: THREE.Material, { anim = false, occlude = false, depth = false
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
       .replace('#include <begin_vertex>', depth
-        ? '#include <begin_vertex>\nvec3 ebN = vec3(0.,1.,0.);\nebPose(transformed, ebN);\nvMat = aMat;\nvSurf = aSurf;\n#ifdef EB_ANIM\nvFx = iFx;\n#endif\n'
-        : '#include <begin_vertex>\ntransformed = ebP;\n')
+        ? '#include <begin_vertex>\nvec3 ebN = vec3(0.,1.,0.);\nebPose(transformed, ebN);\nvMat = aMat;\nvSurf = aSurf;\n#ifdef EB_ANIM\nvFx = iFx;\n#endif\n' + BIG
+        : '#include <begin_vertex>\ntransformed = ebP;\n' + BIG)
     if (!depth) {
       s.vertexShader = s.vertexShader
         .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
@@ -444,7 +469,14 @@ normal = eBump(normal, -vViewPosition, ebH, eRelief());
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 /* brilho forte é comprimido: fogo e cristal mantêm a cor em vez de estourar em branco */
 { float gl = vMat.y < 1. ? vMat.y * (1. + uNight * .8) : 1. + (vMat.y - 1.) * .22 + uNight * .15; totalEmissiveRadiance += diffuseColor.rgb * gl; if (vMat.y >= 1.) diffuseColor.rgb *= .25; }
-{ float rim = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.); totalEmissiveRadiance += (diffuseColor.rgb * .8 + .06) * uRim * rim * rim * rim * (vSurf.z > 13.5 ? .3 : 1.) * (.55 + .45 * step(0., normal.y)); }
+#if defined(EB_ANIM) && !defined(EB_STATIC)
+/* gente se destaca do chão por um contorno de luz mais forte */
+#define EB_RIM 2.5
+totalEmissiveRadiance += diffuseColor.rgb * (.11 + .17 * uFar) * (1. - .6 * vMat.x);
+#else
+#define EB_RIM 1.
+#endif
+{ float rim = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.); totalEmissiveRadiance += (diffuseColor.rgb * .8 + .06) * uRim * EB_RIM * rim * rim * rim * (vSurf.z > 13.5 ? .3 : 1.) * (.55 + .45 * step(0., normal.y)); }
 /* contra a luz, a folha acende por dentro */
 if (vSurf.z > 12.5 && vSurf.z < 15.5) { vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float back = max(0., .45 - dot(normal, sv)) * (.35 + .65 * pow(max(0., dot(-sv, normalize(vViewPosition))) , 2.)); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.15, 1.1, .55) * uSunC * back * .16; }
 #ifdef EB_ANIM

@@ -49,7 +49,13 @@ export function createPreview(canvas: HTMLCanvasElement) {
     const y = 1.12 + (far - 1) * 0.9 + (v.zoom - 1) * 0.3
     cam.position.set(0, y + 0.12 * d, d)
     cam.lookAt(0, y, 0)
+    const { uFar, uBig } = SHARED
+    const was = [uFar.value, uBig.value]
+    uFar.value = 0
+    uBig.value = 1
     r.render(s, cam)
+    uFar.value = was[0]!
+    uBig.value = was[1]!
     SHARED.uTime.value = t
     SHARED.uOcc.value = occ
   }

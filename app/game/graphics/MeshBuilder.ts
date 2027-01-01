@@ -4,7 +4,7 @@ import { SURF } from './materials'
 /** Identificadores de "osso" interpretados no vertex shader (ver materials.ts). */
 export const BONE = {
   corpo: 0, cabeca: 1, bracoE: 2, bracoD: 3, pernaE: 4, pernaD: 5, capa: 6, asaE: 7, asaD: 8, roda: 9, catapulta: 10, tronco: 11,
-  cauda: 12, canelaE: 14, canelaD: 15, anteE: 16, anteD: 17, escudo: 18, arma: 19,
+  cauda: 12, saia: 13, canelaE: 14, canelaD: 15, anteE: 16, anteD: 17, escudo: 18, arma: 19,
   bandeira: 20, folha: 21, giro: 22, chama: 23, torreta: 24, flutua: 25, fogo: 26,
 } as const
 

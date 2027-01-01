@@ -636,7 +636,8 @@ export class GameEngine {
     } else {
       this.slow = Math.max(-6, this.slow - 1)
       const top = this.settings.battery ? 1 : Math.min(this.top, sharpness(this.quality, this.canvas.clientWidth, this.canvas.clientHeight, window.devicePixelRatio).peak)
-      if (this.slow <= -6 && this.scale < top && fps > Math.min(goal + 8, (this.cap || 60) * 0.94) && this.diag.p95 < 1500 / (this.cap || 60)) {
+      // de longe a nitidez faz mais falta: tenta subir na metade do tempo
+      if (this.slow <= ((this.scene?.camera.zoom ?? 0) > 50 ? -3 : -6) && this.scale < top && fps > Math.min(goal + 8, (this.cap || 60) * 0.94) && this.diag.p95 < 1500 / (this.cap || 60)) {
         this.slow = 0
         this.scale = Math.min(this.scale < 1 ? Math.min(1, top) : top, this.scale + STEP)
         this.resize()
