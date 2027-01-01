@@ -20,8 +20,8 @@ const g = useGameStore()
           <div class="mx-auto my-2 h-[.1rem] w-[min(34rem,70vw)] animate-[abre_1.4s_.5s_both]" :style="{ background: `linear-gradient(90deg, transparent, ${g.boss.color}, #ffe9b8, ${g.boss.color}, transparent)` }" />
           <div class="titulo dourado text-[1.5rem]">{{ g.boss.title }}</div>
           <div v-if="g.boss.bars > 1 || g.boss.mods.length" class="mt-1.5 flex flex-wrap justify-center gap-2 text-[1rem] font-bold" data-teste="tracos">
-            <span v-if="g.boss.bars > 1" class="flex items-center gap-1 rounded bg-[#0b0704d0] px-2 text-[#ffb9a8]"><GIcon name="broken-heart" size="1rem" />{{ g.boss.bars }} barras de vida</span>
-            <span v-for="m in g.boss.mods" :key="m" class="flex items-center gap-1 rounded bg-[#0b0704d0] px-2" :style="{ color: BOSS_MODS[m].color }"><GIcon :name="BOSS_MODS[m].icon" size="1rem" />{{ BOSS_MODS[m].name }}</span>
+            <span v-if="g.boss.bars > 1" class="flex items-center gap-1 rounded bg-[#0e0918d0] px-2 text-[#ffb9a8]"><GIcon name="broken-heart" size="1rem" />{{ g.boss.bars }} barras de vida</span>
+            <span v-for="m in g.boss.mods" :key="m" class="flex items-center gap-1 rounded bg-[#0e0918d0] px-2" :style="{ color: BOSS_MODS[m].color }"><GIcon :name="BOSS_MODS[m].icon" size="1rem" />{{ BOSS_MODS[m].name }}</span>
           </div>
           <div class="mt-1 text-[.95rem] text-areia">{{ g.ui.touch ? 'Toque para pular' : 'Clique ou aperte uma tecla para pular' }}</div>
         </div>

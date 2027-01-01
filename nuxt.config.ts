@@ -17,9 +17,9 @@ export default defineNuxtConfig({
   future: { compatibilityVersion: 4 },
   modules: ['@pinia/nuxt', '@vite-pwa/nuxt'],
   css: [
-    '@fontsource/cinzel/latin-700.css', '@fontsource/cinzel/latin-900.css',
+    '@fontsource/jacquard-24/latin-400.css',
     '@fontsource/alegreya-sans/latin-400.css', '@fontsource/alegreya-sans/latin-500.css', '@fontsource/alegreya-sans/latin-700.css', '@fontsource/alegreya-sans/latin-800.css',
-    '~/assets/css/main.css',
+    '~/assets/css/main.css', '~/assets/css/pixel.css',
   ],
   components: [{ path: '~/components', pathPrefix: false }],
   experimental: { appManifest: false },
@@ -35,7 +35,7 @@ export default defineNuxtConfig({
       viewport: 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover',
       meta: [
         { name: 'description', content: 'Defenda seu reino contra ondas infinitas.' },
-        { name: 'theme-color', content: '#101512' },
+        { name: 'theme-color', content: '#120c1e' },
         { name: 'color-scheme', content: 'dark' },
         { name: 'mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
@@ -74,8 +74,8 @@ export default defineNuxtConfig({
       scope: '/',
       display: 'standalone',
       orientation: 'landscape',
-      background_color: '#101512',
-      theme_color: '#101512',
+      background_color: '#120c1e',
+      theme_color: '#120c1e',
       lang: 'pt-BR',
       categories: ['games'],
       icons: [

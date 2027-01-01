@@ -16,10 +16,10 @@ const side = computed(() => [
 const open = (p: MenuPage) => { g.page = p; g.click() }
 </script>
 <template>
-  <div class="pointer-events-none absolute inset-0 pb-[max(1rem,var(--sb))] pl-[max(1.6rem,var(--sl))] pr-[max(1.6rem,var(--sr))] pt-[max(1.2rem,var(--st))]" style="background: linear-gradient(90deg, #070b09e0, #070b0966 34%, transparent 58%)">
+  <div class="pointer-events-none absolute inset-0 pb-[max(1rem,var(--sb))] pl-[max(1.6rem,var(--sl))] pr-[max(1.6rem,var(--sr))] pt-[max(1.2rem,var(--st))]" style="background: linear-gradient(90deg, #0a0712e0, #0a071266 34%, transparent 58%)">
     <div class="flex h-full flex-col justify-between portrait:items-center">
       <header class="portrait:text-center">
-        <h1 class="dourado text-[4.6rem] leading-[.86] portrait:text-[3.7rem] baixo:text-[3.1rem]">Eternal<br class="baixo:hidden"> Bastion</h1>
+        <h1 class="logo text-[5.6rem] leading-[.86] portrait:text-[4.5rem] baixo:text-[3.7rem]"><span class="dourado inline-block">Eternal</span><br class="baixo:hidden"> <span class="dourado inline-block">Bastion</span></h1>
         <p class="m-0 mt-2 text-[1.2rem] baixo:mt-0.5 baixo:text-[1rem] text-osso [text-shadow:0_.1rem_.3rem_#000]">Defenda seu reino contra ondas infinitas.</p>
       </header>
       <div class="pointer-events-auto flex w-[21rem] flex-col gap-4 px-1 baixo:w-[36rem] baixo:gap-3 portrait:mb-3 portrait:mt-auto portrait:w-full portrait:max-w-[26rem]">
@@ -29,7 +29,7 @@ const open = (p: MenuPage) => { g.page = p; g.click() }
           <button v-for="b in side" :key="b.id!" class="btn btn-peq !min-h-[2.9rem] !justify-start !gap-1.5 !px-2 text-[.84rem] leading-[1.05]" :data-teste="`menu-${b.id}`" @click="open(b.id)"><GIcon :name="b.icon" size="1.6rem" class="text-ouro" /><span class="min-w-0 text-left [overflow-wrap:anywhere]" :class="[b.name.length > 12 && !b.name.includes(' ') && 'text-[.72rem]', b.id === 'conta' && c.meta?.token && '!truncate']" :title="b.id === 'conta' ? b.name : undefined">{{ b.name }}</span><b v-if="b.n" class="num absolute -right-1.5 -top-2 rounded-md bg-[#41692a] px-1.5 text-[.84rem] text-white shadow-[0_0_0_.09rem_#c79a45]" :aria-label="`${b.n} prontas`">{{ b.n }}</b></button>
         </nav>
       </div>
-      <footer class="pointer-events-auto flex w-fit items-center gap-4 rounded-lg text-[.95rem] text-osso [text-shadow:0_.1rem_.2rem_#000] portrait:bg-[#120d09b8] portrait:px-3"><span class="num flex items-center gap-1.5"><GIcon name="laurels" class="text-ouro" />{{ fmt(a.account.points) }} de legado</span><span v-if="a.account.stats.bestWave" class="num">Recorde: wave {{ a.account.stats.bestWave }}</span><button class="min-h-[2.6rem] border-0 bg-transparent underline" @click="open('ajuda')">Como jogar</button><button class="min-h-[2.6rem] border-0 bg-transparent underline" data-teste="menu-cartas" @click="open('cartas')">Cartas</button><button class="min-h-[2.6rem] border-0 bg-transparent underline" data-teste="menu-novidades" @click="open('novidades')">O que mudou</button></footer>
+      <footer class="pointer-events-auto flex w-fit items-center gap-4 rounded-lg text-[.95rem] text-osso [text-shadow:0_.1rem_.2rem_#000] portrait:bg-[#0a0712b8] portrait:px-3"><span class="num flex items-center gap-1.5"><GIcon name="laurels" class="text-ouro" />{{ fmt(a.account.points) }} de legado</span><span v-if="a.account.stats.bestWave" class="num">Recorde: wave {{ a.account.stats.bestWave }}</span><button class="min-h-[2.6rem] border-0 bg-transparent underline" @click="open('ajuda')">Como jogar</button><button class="min-h-[2.6rem] border-0 bg-transparent underline" data-teste="menu-cartas" @click="open('cartas')">Cartas</button><button class="min-h-[2.6rem] border-0 bg-transparent underline" data-teste="menu-novidades" @click="open('novidades')">O que mudou</button></footer>
     </div>
     <MenuLook />
   </div>

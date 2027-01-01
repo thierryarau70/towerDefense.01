@@ -1,0 +1,91 @@
+/* Peças da interface em pixel art: sem curva nem degradê, moldura de degraus retos e luz vindo de cima.
+   Fica na mesma camada das peças de main.css, para as classes utilitárias dos componentes continuarem valendo. */
+/* a letra é estreita: ampliada aqui, entra nos tamanhos que a interface já usa */
+@font-face { font-family: 'Jersey 20'; font-weight: 400 900; font-display: swap; size-adjust: 122%; ascent-override: 82%; descent-override: 20%; src: url('@fontsource/jersey-20/files/jersey-20-latin-400-normal.woff2') format('woff2'); }
+:root { --p: max(2px, .17rem); --tinta: #0a0712; }
+html { image-rendering: pixelated; }
+svg { shape-rendering: crispEdges; }
+.logo { font-family: 'Jacquard 24', var(--font-titulo); font-weight: 400; letter-spacing: 0; }
+html.letra-simples .logo { font-family: var(--font-texto); font-weight: 800; }
+
+@layer base {
+  h1, h2, h3, .titulo { font-weight: 700; letter-spacing: .01em; }
+}
+
+@layer components {
+/* moldura de degraus: o canto some porque cada lado é uma sombra deslocada, sem curva */
+.placa, .placa-ferro {
+  --m: #b38a56; --i: #2f2050cc;
+  border: var(--p) solid var(--m); border-radius: 0;
+  background: linear-gradient(var(--i), #140d22e6) padding-box, var(--madeira) padding-box;
+  box-shadow: 0 calc(var(--p) * -1) 0 var(--tinta), 0 var(--p) 0 var(--tinta), calc(var(--p) * -1) 0 0 var(--tinta), var(--p) 0 0 var(--tinta),
+    0 calc(var(--p) * 3) 0 #0a071288, inset 0 0 0 var(--p) #0a0712aa, inset 0 calc(var(--p) * 2) 0 #ffffff12;
+}
+.placa-ferro { --m: #5b576a; background: linear-gradient(#1b1826b0, #140d22e0) padding-box, var(--metal) padding-box; }
+/* cantoneiras quadradas, com um ponto de luz */
+.placa::before {
+  inset: calc(var(--p) * -2); border-radius: 0;
+  --r: linear-gradient(#ffe690, #ffe690) calc(var(--p) * 1) calc(var(--p) * 1) / var(--p) var(--p) no-repeat;
+  --q: conic-gradient(#8f643e 0 0);
+  background: var(--q) 0 0, var(--q) 100% 0, var(--q) 0 100%, var(--q) 100% 100%; background-size: calc(var(--p) * 4) calc(var(--p) * 4); background-repeat: no-repeat;
+  -webkit-mask: none; filter: drop-shadow(0 var(--p) 0 var(--tinta));
+}
+.papel { background: var(--papel); border-radius: 0; box-shadow: inset 0 0 0 var(--p) #8f643e, inset 0 0 0 calc(var(--p) * 2) #e6cf9e, 0 var(--p) 0 #0a071299; }
+.campo { border: var(--p) solid #5b576a; border-radius: 0; }
+.cova { background: #0a0712b8; border-radius: 0; box-shadow: inset 0 var(--p) 0 #0a0712, 0 var(--p) 0 #ffffff12; }
+.fita {
+  font-weight: 700; text-shadow: 0 var(--p) 0 #3e0f1e; filter: none;
+  background: linear-gradient(#a02832 0 40%, #861f2d 40% 75%, #6c1828 75%);
+  clip-path: polygon(0 0, 100% 0, 100% 22%, calc(100% - var(--p) * 3) 22%, calc(100% - var(--p) * 3) 78%, 100% 78%, 100% 100%, 0 100%, 0 78%, calc(var(--p) * 3) 78%, calc(var(--p) * 3) 22%, 0 22%);
+}
+.dourado { background: linear-gradient(#fff6da 0 30%, #ffe690 30% 46%, #ffbe4a 46% 62%, #b38a56 62% 78%, #d6b47c 78%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 var(--p) 0 #33201f) drop-shadow(0 var(--p) 0 var(--tinta)); }
+
+.btn {
+  --a: #63408e; --b: #452c6e; --c: #1f1538; --m: #b38a56;
+  font-weight: 700; border-radius: 0; text-shadow: 0 max(1px, .1rem) 0 #0a0712cc;
+  background: linear-gradient(var(--a) 0 55%, var(--b) 55%);
+  box-shadow:
+    inset 0 var(--p) 0 #ffffff40, inset 0 calc(var(--p) * -1) 0 #0a071255,
+    0 calc(var(--p) * -1) 0 var(--m), 0 var(--p) 0 var(--m), calc(var(--p) * -1) 0 0 var(--m), var(--p) 0 0 var(--m),
+    0 calc(var(--p) * 2.4) 0 var(--c),
+    0 calc(var(--p) * -2) 0 var(--tinta), calc(var(--p) * -2) 0 0 var(--tinta), calc(var(--p) * 2) 0 0 var(--tinta),
+    calc(var(--p) * -1) calc(var(--p) * -1) 0 var(--tinta), var(--p) calc(var(--p) * -1) 0 var(--tinta),
+    calc(var(--p) * -1) calc(var(--p) * 2) 0 var(--tinta), var(--p) calc(var(--p) * 2) 0 var(--tinta), 0 calc(var(--p) * 3.4) 0 var(--tinta);
+  transition: filter .1s;
+}
+.btn:active:not(:disabled), .btn.ligado {
+  transform: translateY(var(--p));
+  box-shadow:
+    inset 0 var(--p) 0 #0a071255,
+    0 calc(var(--p) * -1) 0 #ffe690, 0 var(--p) 0 #ffe690, calc(var(--p) * -1) 0 0 #ffe690, var(--p) 0 0 #ffe690,
+    0 calc(var(--p) * -2) 0 var(--tinta), calc(var(--p) * -2) 0 0 var(--tinta), calc(var(--p) * 2) 0 0 var(--tinta), 0 calc(var(--p) * 2) 0 var(--tinta),
+    calc(var(--p) * -1) calc(var(--p) * -1) 0 var(--tinta), var(--p) calc(var(--p) * -1) 0 var(--tinta), calc(var(--p) * -1) var(--p) 0 var(--tinta), var(--p) var(--p) 0 var(--tinta);
+}
+.btn-ouro { --a: #cf7a24; --b: #a8501f; --c: #5c1814; --m: #ffe690; }
+.btn-azul { --a: #3c6692; --b: #24406c; --c: #0d1228; }
+.btn-verde { --a: #456632; --b: #2d4e2b; --c: #0c1719; }
+.btn-rubro { --a: #a02832; --b: #6c1828; --c: #3e0f1e; }
+.btn-ferro { --a: #5b576a; --b: #413d50; --c: #1b1826; --m: #a09a9f; }
+
+.selo {
+  border: var(--p) solid #b38a56; background: linear-gradient(#ffffff1f 0 45%, transparent 45%), var(--k, #413d50);
+  box-shadow: 0 0 0 var(--p) var(--tinta), 0 calc(var(--p) * 2) 0 var(--p) #0a0712aa, inset 0 0 0 var(--p) #0a071288;
+}
+.selo.quadrado { border-radius: 0; }
+.selo.ligado { border-color: #ffe690; box-shadow: 0 0 0 var(--p) var(--tinta), 0 0 0 calc(var(--p) * 2) #ffbe4a, inset 0 0 0 var(--p) #0a071288; }
+.selo svg { filter: drop-shadow(0 var(--p) 0 #0a0712cc); }
+.tecla { background: #d6b47c; border-radius: 0; box-shadow: 0 0 0 max(1px, .08rem) var(--tinta), 0 .12rem 0 max(1px, .08rem) var(--tinta); }
+
+.barra, .barra-carga, .barra-chefe { border-radius: 0; background: var(--tinta); box-shadow: 0 0 0 max(1px, .1rem) #8f643e, 0 0 0 max(2px, .2rem) var(--tinta); }
+.barra > i { background: linear-gradient(#ffffff55 0 28%, transparent 28% 72%, #0a071266 72%), var(--k, var(--color-vida)); }
+.barra > i.eco { background: #ffe690; }
+.barra-carga i { background: linear-gradient(#ffe690 0 30%, #ffbe4a 30% 70%, #cf541f 70%); }
+.moldura { border: var(--p) solid #b38a56; border-radius: 0; background: linear-gradient(#452c6e, #1f1538); box-shadow: 0 0 0 var(--p) var(--tinta), inset 0 0 0 var(--p) #0a071288; }
+.aba { border-radius: 0; font-weight: 700; }
+.brasa { border-radius: 0; box-shadow: none; }
+}
+.barra-chefe > i { background: linear-gradient(#ffffff3a 0 34%, transparent 34% 68%, #0a071277 68%), var(--k); }
+/* cantos retos em toda a interface; só o que é círculo de verdade continua redondo */
+[class*='rounded']:not([class*='rounded-full']) { border-radius: 0; }
+html.contraste .placa, html.contraste .placa-ferro { background: #0a0712; }
+html.contraste .papel { background: #f7edd6; }

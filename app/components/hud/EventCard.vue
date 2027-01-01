@@ -29,7 +29,7 @@ onMounted(() => window.addEventListener('keydown', key))
 onBeforeUnmount(() => window.removeEventListener('keydown', key))
 </script>
 <template>
-  <button v-if="!open" class="pointer-events-auto absolute flex items-center gap-2 overflow-hidden rounded-md bg-[#120b06f2] px-3 py-1.5 font-bold shadow-[0_0_0_.13rem_#c79a45,0_.2rem_.6rem_#000a]" :class="g.ui.touch ? 'left-1/2 top-[calc(max(.5rem,var(--st))+8.4rem)] -translate-x-1/2 portrait:left-[max(.8rem,var(--sl))] portrait:top-[calc(max(.7rem,var(--st))+15rem)] portrait:translate-x-0' : 'right-[max(.8rem,var(--sr))] top-[17rem]'" :style="{ color: TONE[e.tone] }" data-teste="decidir" @click="open = true">
+  <button v-if="!open" class="pointer-events-auto absolute flex items-center gap-2 overflow-hidden rounded-md bg-[#150e22f2] px-3 py-1.5 font-bold shadow-[0_0_0_.13rem_#c79a45,0_.2rem_.6rem_#000a]" :class="g.ui.touch ? 'left-1/2 top-[calc(max(.5rem,var(--st))+8.4rem)] -translate-x-1/2 portrait:left-[max(.8rem,var(--sl))] portrait:top-[calc(max(.7rem,var(--st))+15rem)] portrait:translate-x-0' : 'right-[max(.8rem,var(--sr))] top-[17rem]'" :style="{ color: TONE[e.tone] }" data-teste="decidir" @click="open = true">
     <span class="absolute inset-y-0 left-0 bg-current opacity-20" :style="{ width: `${(e.t / e.dur) * 100}%` }" />
     <GIcon :name="e.icon" size="1.5rem" class="relative" /><span class="relative">{{ e.name }}</span><span class="num relative rounded bg-ouro px-1.5 text-[.85rem] text-[#2a1a08]">Decidir {{ Math.ceil(e.t) }}s</span>
   </button>
@@ -40,7 +40,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key))
       <button class="selo quadrado shrink-0" style="--d: 2.2rem" aria-label="Recolher" @click="open = false"><GIcon name="cancel" size="58%" /></button>
     </header>
     <div class="mt-2 grid gap-1.5" :class="wide ? (g.ui.touch ? 'landscape:grid-cols-2' : 'grid-cols-2') : g.ui.touch && (e.list.length === 2 ? 'landscape:grid-cols-2' : 'landscape:grid-cols-3')">
-      <button v-for="(c, i) in e.list" :key="c.id" class="rounded-md bg-[#fff6dc99] px-2.5 py-1.5 text-left shadow-[0_0_0_.1rem_#8a6424] transition-transform enabled:hover:translate-x-0.5 enabled:hover:bg-[#fffaea] disabled:opacity-60" :disabled="!!c.off || c.poor" :data-teste="`escolha-${c.id}`" @click="pick(c.id)">
+      <button v-for="(c, i) in e.list" :key="c.id" class="rounded-md bg-[#fff6dc99] px-2.5 py-1.5 text-left shadow-[0_0_0_.1rem_#5d4a78] transition-transform enabled:hover:translate-x-0.5 enabled:hover:bg-[#fffaea] disabled:opacity-60" :disabled="!!c.off || c.poor" :data-teste="`escolha-${c.id}`" @click="pick(c.id)">
         <span class="flex items-center gap-x-2"><GIcon v-if="c.icon" :name="c.icon" size="1.5rem" class="shrink-0 text-[#8a4a14]" /><span class="min-w-0 flex-1 leading-tight"><span v-if="c.tag" class="block text-[.78rem] font-bold text-[#7a5526]">{{ c.tag }}</span><b class="text-[1.02rem]">{{ c.label }}</b></span><CostTag v-if="c.cost" :cost="c.cost" :have="h.res" dark /><span v-if="!g.ui.touch" class="tecla">Alt {{ i + 1 }}</span></span>
         <span class="num mt-0.5 block text-[.9rem] leading-snug">{{ c.text }}</span>
         <span v-if="c.bad" class="num block text-[.9rem] font-bold leading-snug text-ruim-papel">{{ c.bad }}</span>

@@ -1,11 +1,8 @@
 import * as THREE from 'three'
 import type { MapDef } from '../data/maps'
 
-/**
- * Prova de estilo "fantasia sombria em pixel art". Só liga com `?arte=pixel` no endereço;
- * sem isso nada deste arquivo entra no desenho.
- */
-export const PIXEL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('arte') === 'pixel'
+/** Fantasia sombria em pixel art, o visual do jogo. `?arte=classica` no endereço mostra o desenho anterior, para comparar. */
+export const PIXEL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('arte') !== 'classica'
 
 /** Linhas que a cena tem por dentro, antes de ampliar. O tamanho do pixel é sempre um número inteiro de pontos da tela. */
 export const LINES = 380
@@ -28,35 +25,42 @@ export const RAMPS = [
   ['#28407e', '#4468b8', '#7ea4e8'],
 ]
 
-/** sRGB (0 a 1) para OKLab: nele, distância entre cores se parece com a diferença que o olho vê. */
-function lab(r: number, g: number, b: number): [number, number, number] {
+/**
+ * Procura na paleta a cor mais próxima. A conta é feita em OKLab, onde distância entre cores se parece com a diferença que o olho vê.
+ * Sem nada de fora dentro dela: `scripts/build-pixel.mjs` leva esta mesma função para o navegador que converte os retratos.
+ */
+export function nearest(hex: string[]) {
   const f = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
-  const [R, G, B] = [f(r), f(g), f(b)]
-  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B)
-  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B)
-  const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B)
-  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]
-}
-
-/** Tabela 32 × 32 × 32 com a cor da paleta mais próxima: no desenho, trocar a cor custa uma leitura. */
-export function paletteTable() {
-  const N = 32
-  const cols = RAMPS.flat().map((h) => {
+  const lab = (r: number, g: number, b: number) => {
+    const [R, G, B] = [f(r), f(g), f(b)] as [number, number, number]
+    const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B)
+    const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B)
+    const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B)
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s] as [number, number, number]
+  }
+  const cols = hex.map((h) => {
     const v = parseInt(h.slice(1), 16)
-    const c = [v >> 16, (v >> 8) & 255, v & 255] as const
+    const c: [number, number, number] = [v >> 16, (v >> 8) & 255, v & 255]
     return { c, l: lab(c[0] / 255, c[1] / 255, c[2] / 255) }
   })
-  const d = new Uint8Array(N * N * N * 4)
-  for (let b = 0; b < N; b++) for (let g = 0; g < N; g++) for (let r = 0; r < N; r++) {
-    const q = lab(r / 31, g / 31, b / 31)
+  return (r: number, g: number, b: number): [number, number, number] => {
+    const q = lab(r, g, b)
     let best = cols[0]!
     let bd = 9
     for (const o of cols) {
       const e = (o.l[0] - q[0]) ** 2 * 1.3 + (o.l[1] - q[1]) ** 2 * 2 + (o.l[2] - q[2]) ** 2 * 2
       if (e < bd) { bd = e; best = o }
     }
-    d.set([...best.c, 255], (g * N * N + b * N + r) * 4)
+    return best.c
   }
+}
+
+/** Tabela 32 × 32 × 32 com a cor da paleta mais próxima: no desenho, trocar a cor custa uma leitura. */
+export function paletteTable() {
+  const N = 32
+  const pick = nearest(RAMPS.flat())
+  const d = new Uint8Array(N * N * N * 4)
+  for (let b = 0; b < N; b++) for (let g = 0; g < N; g++) for (let r = 0; r < N; r++) d.set([...pick(r / 31, g / 31, b / 31), 255], (g * N * N + b * N + r) * 4)
   const t = new THREE.DataTexture(d, N * N, N)
   t.needsUpdate = true
   return t

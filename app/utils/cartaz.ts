@@ -18,7 +18,7 @@ export async function poster(r: RunResult, account: Account): Promise<Blob | nul
   c.height = H
   const x = c.getContext('2d')
   if (!x) return null
-  await Promise.all([document.fonts.load('900 90px Cinzel'), document.fonts.load('700 40px "Alegreya Sans"')]).catch(() => {})
+  await Promise.all([document.fonts.load('400 90px "Jersey 20"'), document.fonts.load('700 40px "Alegreya Sans"')]).catch(() => {})
   const [art, wood, cap] = await Promise.all([load(`/img/retratos/heroi-${r.cls}-${r.wave >= 40 ? 4 : 2}.webp`), load('/img/texturas/madeira.webp'), r.sum.captain ? load(`/img/retratos/${r.sum.captain.def}.webp`) : null])
   const crest = crestOf(account)
   const won = r.sum.won
@@ -46,7 +46,7 @@ export async function poster(r: RunResult, account: Account): Promise<Blob | nul
     while (o.max && x.measureText(s).width > o.max && size > 18) { size -= 2; x.font = f.replace('@', String(size)) }
     x.fillText(s, px, py)
   }
-  const T = '900 @px Cinzel'
+  const T = '400 @px "Jersey 20"'
   text('ETERNAL BASTION', W / 2, 118, 52, '#c9a45c', { font: T })
   if (art) { const k = Math.min(620 / art.width, 520 / art.height); x.drawImage(art, W / 2 - art.width * k / 2, 150 + 520 - art.height * k, art.width * k, art.height * k) }
   x.save()

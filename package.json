@@ -19,11 +19,13 @@
     "assets:icons": "node scripts/build-icons.mjs",
     "assets:audio": "node scripts/build-audio.mjs",
     "gallery": "vite --config tests/visual/vite.config.ts",
-    "assets:images": "node scripts/build-images.mjs"
+    "assets:images": "node scripts/build-images.mjs",
+    "assets:pixel": "node scripts/build-pixel.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya-sans": "^6.0.2",
-    "@fontsource/cinzel": "^6.0.1",
+    "@fontsource/jacquard-24": "^6.0.1",
+    "@fontsource/jersey-20": "^6.0.1",
     "@pinia/nuxt": "^1.0.4",
     "howler": "^2.2.4",
     "idb": "^8.0.4",

@@ -13,7 +13,7 @@ const hint = computed(() => { const b = p.h.build!; return b.line ? (b.from ? 'E
 </script>
 <template>
   <div class="pointer-events-auto absolute bottom-[max(1rem,var(--sb))] left-1/2 flex -translate-x-1/2 flex-col items-center gap-2.5">
-    <div class="rounded-lg bg-[#0b0704d0] px-3 py-1 text-center text-[1rem] font-bold" :class="h.build!.err ? 'text-ruim' : 'text-bom'">{{ h.build!.line && h.build!.from ? hint : h.build!.err ?? hint }}</div>
+    <div class="rounded-lg bg-[#0e0918d0] px-3 py-1 text-center text-[1rem] font-bold" :class="h.build!.err ? 'text-ruim' : 'text-bom'">{{ h.build!.line && h.build!.from ? hint : h.build!.err ?? hint }}</div>
     <div class="placa flex items-center gap-4 px-4 py-2.5">
       <img :src="`/img/retratos/${h.build!.type}.webp`" alt="" class="size-12 object-contain">
       <div class="max-[700px]:hidden"><div class="titulo text-[1.05rem]">{{ d.name }}<span v-if="h.build!.level > 1" class="text-ouro"> nível {{ h.build!.level }}</span></div><CostTag :cost="cost" :have="h.res" /></div>

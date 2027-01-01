@@ -29,5 +29,5 @@ const go = (f: () => void) => { open.value = false; f() }
 </template>
 <style scoped>
 .opcao { display: flex; align-items: center; gap: .6rem; min-width: 14.5rem; min-height: 2.9rem; padding: .2rem .8rem; border: 0; border-radius: .4rem; background: #0007; font-weight: 800; text-align: left; }
-.opcao:active { background: #0b0704; }
+.opcao:active { background: #0e0918; }
 </style>

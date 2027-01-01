@@ -445,9 +445,9 @@ vec2 eCut(vec3 s){
 /* quem já é enorme, como os chefes, não cresce mais */
 const BIG = '#if defined(EB_ANIM) && !defined(EB_STATIC) && defined(USE_INSTANCING)\ntransformed *= mix(uBig, 1., smoothstep(1.5, 2.4, length(instanceMatrix[0].xyz)));\n#endif\n'
 
-interface PatchOpts { soft?: boolean; anim?: boolean; occlude?: boolean; depth?: boolean; fixed?: boolean; detail?: boolean }
+interface PatchOpts { soft?: boolean; anim?: boolean; occlude?: boolean; depth?: boolean; fixed?: boolean; detail?: boolean; mark?: boolean }
 
-function patch(m: THREE.Material, { anim = false, occlude = false, depth = false, fixed = false, detail = false, soft = false }: PatchOpts) {
+function patch(m: THREE.Material, { anim = false, occlude = false, depth = false, fixed = false, detail = false, soft = false, mark = false }: PatchOpts) {
   m.defines = { ...(m.defines ?? {}) }
   // transparência pela cobertura das amostras: bordas e sumiços lisos, sem ordenar nada
   if (soft) {
@@ -510,7 +510,7 @@ if (uOcc > .5) {
   float t = dot(ap, ab) / dot(ab, ab);
   /* a folhagem some até encostar no herói; gente e construção param antes, para não apagar quem luta ao lado */
   bool lf = abs(vSurf.z - 6.) < .5 || (vSurf.z > 13.5 && vSurf.z < 15.5);
-  if (lf ? (1. - t) * length(ab) > .25 : t < .95) { float d = length(ap - ab * t); float k = 1. - smoothstep(1.6 * uOccR, 3.4 * uOccR, d); if (vWorldP.y > uHero.y - .4) ebA *= 1. - k * (uOccR > 1.5 || lf ? 1. : .86); }
+  if (lf ? (1. - t) * length(ab) > .25 : t < .95) { float d = length(ap - ab * t); float k = 1. - smoothstep(1.6 * uOccR, 3.4 * uOccR, d); ${PIXEL ? 'if (lf && uOccR > .05) k = max(k, 1. - smoothstep(.42, .55, t));' : ''} if (vWorldP.y > uHero.y - .4) ebA *= 1. - k * (uOccR > 1.5 || lf ? 1. : .86); }
 }
 #endif
 ${done}`)
@@ -551,7 +551,7 @@ normal = eBump(normal, -vViewPosition, ebH, eRelief());
 #if defined(EB_ANIM) && !defined(EB_STATIC)
 /* gente se destaca do chão por um contorno de luz mais forte */
 #define EB_RIM 2.5
-totalEmissiveRadiance += diffuseColor.rgb * (${PIXEL ? .42 : .11} + .17 * uFar) * (1. - .6 * vMat.x);
+totalEmissiveRadiance += diffuseColor.rgb * (${PIXEL ? '.2 + .6 * uNight' : '.11'} + .17 * uFar) * (1. - .6 * vMat.x);
 #else
 #define EB_RIM 1.
 #endif
@@ -563,7 +563,7 @@ totalEmissiveRadiance += vec3(1., .55, .4) * vFx.x * .75;
 if (vFx.w > 0.) totalEmissiveRadiance += (vFx.w > 2.5 ? vec3(.12,.3,.7) : vFx.w > 1.5 ? vec3(.7,.05,.03) : vec3(.05,.5,.12)) * .7;
 #endif`)
   }
-  if (PIXEL && anim && !fixed && !depth) {
+  if (mark && anim && !fixed && !depth) {
     const before = m.onBeforeCompile
     m.onBeforeCompile = (s, r) => {
       before.call(m, s, r)
@@ -571,7 +571,7 @@ if (vFx.w > 0.) totalEmissiveRadiance += (vFx.w > 2.5 ? vec3(.12,.3,.7) : vFx.w 
       s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a = .5;')
     }
   }
-  m.customProgramCacheKey = () => `eb-${anim}-${occlude}-${depth}-${fixed}-${detail}-${soft}`
+  m.customProgramCacheKey = () => `eb-${anim}-${occlude}-${depth}-${fixed}-${detail}-${soft}-${mark}`
 }
 
 export interface MaterialSet {
@@ -583,13 +583,14 @@ export interface MaterialSet {
 
 /**
  * `detail` liga as texturas procedurais e o relevo (desligado na qualidade baixa).
+ * `mark` assinala quem é gente na transparência da imagem, para o contorno do DepthPass; só serve com acabamento de tela.
  * `soft` exige um alvo com várias amostras por pixel; sem ele, a transparência é pontilhada.
  */
-export function createMaterials(detail: boolean, soft = false): MaterialSet {
+export function createMaterials(detail: boolean, soft = false, mark = false): MaterialSet {
   SHARED.uLeaf.value = foliageAtlas()
   const std = (o: PatchOpts) => {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 })
-    patch(m, { ...o, detail, soft })
+    patch(m, { ...o, detail, soft, mark })
     return m
   }
   const depth = (o: PatchOpts) => {

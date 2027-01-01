@@ -73,7 +73,7 @@ k = mix(k, vec3(.85,.93,1.), max(sh, step(vU.x, vD.z)*.35)); gl_FragColor = vec4
     cv.width = 64 * GLYPHS.length
     cv.height = 80
     const g = cv.getContext('2d')!
-    g.font = '900 62px Cinzel, Georgia, serif'
+    g.font = '400 78px "Jersey 20", Georgia, serif'
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     g.lineJoin = 'round'

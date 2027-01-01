@@ -56,7 +56,7 @@ r.toneMapping = THREE.ACESFilmicToneMapping
 r.toneMappingExposure = 1.16
 r.info.autoReset = false
 
-/** Filtro de Kuwahara: cada ponto recebe a média do quadrante mais uniforme. O resultado parece pincelada. */
+/** Filtro de Kuwahara, desligado desde a arte em pixels (`brush` 0): cada ponto recebe a média do quadrante mais uniforme. O resultado parece pincelada. */
 function paint(src: ImageData, rad: number) {
   const { width: w, height: h, data: d } = src
   const n = (w + 1) * (h + 1)
@@ -91,7 +91,7 @@ function paint(src: ImageData, rad: number) {
   return out
 }
 
-async function art(cls: ClassId, id: string, slot: SkillSlot | null, brush = 4) {
+async function art(cls: ClassId, id: string, slot: SkillSlot | null, brush = 0) {
   const o = SHOTS[id]!
   const w = new World({ cls, map: 'esmeralda', seed: 5, legacy: {}, maxActive: 60 } as never)
   w.castle.level = 4
@@ -107,7 +107,7 @@ async function art(cls: ClassId, id: string, slot: SkillSlot | null, brush = 4) 
   h.rot = h.aimRot = Math.PI / 2
   h.hp = h.maxHp
   h.mana = 999
-  w.time = ((o.hour ?? 0.47) - DAY.start) * DAY.length
+  w.time = ((o.hour ?? 0.57) - DAY.start) * DAY.length
   w.wave.timer = 999
   // palco limpo: sem árvores nem tocos na frente da câmera, mas com a grama
   const out = (x: number, z: number) => Math.hypot(x - X - 3, z - Z) > 17 && !(z > Z && Math.abs(x - X) < 30)

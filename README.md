@@ -83,6 +83,6 @@ O jogo é um SPA estático, sem rotas de servidor. Para empacotar, aponte o `web
 
 - Ícones da interface: [game-icons.net](https://game-icons.net), por Lorc, Delapouite e outros autores, sob [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 - Falas: escritas para o jogo e geradas por computador com [HeyGen](https://www.heygen.com). Veja `docs/FALAS.md`.
-- Fontes Cinzel e Alegreya Sans, sob SIL Open Font License.
+- Fontes Jersey 20, Jacquard 24 e Alegreya Sans, sob SIL Open Font License.
 - Sons de arco, besta, espada, maça, escudo, magia e impacto: gravações reais em domínio público (CC0). Autores em `docs/SONS.md`.
 - Modelos 3D, texturas, músicas, ambientes e os demais efeitos são gerados por código deste repositório.

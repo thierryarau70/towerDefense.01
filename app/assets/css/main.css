@@ -4,17 +4,17 @@
 @custom-variant baixo (@media (max-height: 460px) and (orientation: landscape));
 
 @theme {
-  --font-titulo: 'Cinzel', Georgia, serif;
+  --font-titulo: 'Jersey 20', 'Trebuchet MS', sans-serif;
   --font-texto: 'Alegreya Sans', 'Trebuchet MS', sans-serif;
   /* matérias do reino (ver docs/ARTE.md) */
   --color-ouro: #c9a45c;
   --color-ouro-velho: #8f7038;
   --color-ouro-fundo: #5c4524;
-  --color-noite: #171a20;
-  --color-ferro-claro: #353b47;
-  --color-madeira: #39271d;
-  --color-madeira-clara: #5d4231;
-  --color-carvao: #20160f;
+  --color-noite: #120c1e;
+  --color-ferro-claro: #413d50;
+  --color-madeira: #2f2030;
+  --color-madeira-clara: #553a3c;
+  --color-carvao: #181020;
   --color-tinta: #2f2016;
   --color-osso: #e8dfc9;
   --color-areia: #c4b590;

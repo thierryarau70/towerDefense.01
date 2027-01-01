@@ -33,7 +33,7 @@ watch(() => g.radialEnd, end)
 <template>
   <div class="pointer-events-none absolute inset-0 z-30 bg-[#05080744]" role="menu" aria-label="Ordens do exército" data-teste="radial">
     <div class="absolute" :style="{ left: `${c.x}px`, top: `${c.y}px` }">
-      <span class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-[color-mix(in_srgb,var(--color-ouro)_33%,transparent)] bg-[radial-gradient(circle,#0b0704cc_30%,#0b070466)]" :style="{ width: `${R * 2.5}px`, height: `${R * 2.5}px` }" />
+      <span class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-[color-mix(in_srgb,var(--color-ouro)_33%,transparent)] bg-[radial-gradient(circle,#0e0918cc_30%,#0e091866)]" :style="{ width: `${R * 2.5}px`, height: `${R * 2.5}px` }" />
       <div v-for="(q, i) in COMMANDS" :key="q.id" class="absolute -translate-x-1/2 -translate-y-1/2" :style="{ left: `${Math.cos(at(i)) * R}px`, top: `${Math.sin(at(i)) * R}px` }" role="menuitem">
         <span class="selo quadrado transition-transform duration-75" :class="on === i && 'ligado scale-125'" :style="{ '--d': '3.5rem', '--k': on === i ? '#a8741f' : g.hud?.command === q.id ? 'var(--color-mana)' : 'var(--color-ferro-claro)' }" :data-teste="`radial-${q.id}`"><GIcon :name="q.icon" size="64%" /></span>
       </div>

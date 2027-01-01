@@ -24,7 +24,7 @@ const R = { ataque: 'Ataque', defesa: 'Defesa', mobilidade: 'Mobilidade', suport
   <Janela title="Heróis" wide @close="g.page = null">
     <template #top><div class="flex flex-wrap justify-center gap-3 pb-3"><button v-for="id in ids" :key="id" class="btn btn-peq" :class="cls === id && 'btn-ouro ligado'" @click="cls = id"><GIcon v-if="!a.classes.includes(id)" name="padlock" size="1rem" />{{ HEROES[id].name }}</button></div></template>
     <div class="grid gap-4 landscape:grid-cols-[20rem_1fr]">
-      <div class="cova flex h-[clamp(19rem,62vh,32rem)] flex-col self-start overflow-hidden p-2 landscape:sticky landscape:top-0" :style="{ background: `radial-gradient(circle at 50% 40%, ${h.color}88, #0b0704b3 70%)` }" data-teste="heroi-3d">
+      <div class="cova flex h-[clamp(19rem,62vh,32rem)] flex-col self-start overflow-hidden p-2 landscape:sticky landscape:top-0" :style="{ background: `radial-gradient(circle at 50% 40%, ${h.color}88, #0e0918b3 70%)` }" data-teste="heroi-3d">
         <HeroPreview :cls="cls" :level="LOOKS[look]!.level" :spec="path" :evos="worn" :equipped="a.account.loadout" :art="`/img/retratos/heroi-${cls}-${LOOKS[look]!.art}.webp`" class="!min-h-0" />
         <div class="flex shrink-0 justify-center gap-2 pt-2"><button v-for="(l, i) in LOOKS" :key="l.level" class="btn btn-peq !px-2.5" :class="look === i && 'btn-ouro ligado'" :aria-pressed="look === i" @click="look = i">{{ l.name }}</button></div>
       </div>

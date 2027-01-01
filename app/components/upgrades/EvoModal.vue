@@ -21,7 +21,7 @@ onBeforeUnmount(() => clearTimeout(t))
   <div class="vinheta pointer-events-auto absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-hidden p-3 portrait:gap-2" role="dialog" :aria-label="EVO_NAMES[tier]" data-teste="evolucao">
     <div class="text-center"><h2 class="dourado text-[2.1rem] leading-none">{{ EVO_NAMES[tier] }}</h2><p class="m-0 text-[1.05rem] text-areia">{{ now }} evolui. {{ ahead }}</p></div>
     <div class="flex min-h-0 w-full max-w-[64rem] flex-1 justify-center gap-4 landscape:max-h-[34rem] portrait:flex-col">
-      <div class="cova flex min-h-0 w-[20rem] shrink-0 flex-col p-2 portrait:h-[34vh] portrait:w-full" :style="{ background: `radial-gradient(circle at 50% 45%, ${d.look.cape ?? from.color}99, #0b0704b3 72%)` }">
+      <div class="cova flex min-h-0 w-[20rem] shrink-0 flex-col p-2 portrait:h-[34vh] portrait:w-full" :style="{ background: `radial-gradient(circle at 50% 45%, ${d.look.cape ?? from.color}99, #0e0918b3 72%)` }">
         <HeroPreview :cls="w.hero.cls" :level="w.hero.level" :spec="w.spec" :evos="[...w.evos, on]" :equipped="w.equipped" :art="`/img/retratos/caminho-${w.spec}.webp`" class="!min-h-0" />
       </div>
       <div class="flex min-h-0 flex-1 flex-col gap-3">

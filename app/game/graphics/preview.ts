@@ -3,11 +3,12 @@ import { MAPS } from '../data/maps'
 import { InstancedBatch } from './InstancedBatch'
 import { metalEnv } from './LightingManager'
 import { createMaterials, SHARED } from './materials'
+import { PIXEL } from './pixel'
 import { buildUnit, heroModel, type HeroLook } from './models/units'
 
 /** Herói em 3D numa tela pequena, com contexto próprio que é liberado ao fechar. Só desenha enquanto algo se move. */
 export function createPreview(canvas: HTMLCanvasElement) {
-  const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' })
+  const r = new THREE.WebGLRenderer({ canvas, antialias: !PIXEL, alpha: true, powerPreference: 'low-power' })
   r.toneMapping = THREE.ACESFilmicToneMapping
   r.toneMappingExposure = 1.15
   r.setClearColor(0, 0)
@@ -72,7 +73,8 @@ export function createPreview(canvas: HTMLCanvasElement) {
     size(nw: number, nh: number) {
       w = Math.max(1, nw)
       h = Math.max(1, nh)
-      r.setPixelRatio(Math.min(2, devicePixelRatio || 1))
+      // em pixel art o herói é desenhado pequeno e o CSS amplia sem borrar
+      r.setPixelRatio(PIXEL ? Math.min(1, 210 / h) : Math.min(2, devicePixelRatio || 1))
       r.setSize(w, h, false)
       cam.aspect = w / h
       cam.updateProjectionMatrix()

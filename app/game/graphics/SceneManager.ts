@@ -110,7 +110,7 @@ export class GameScene {
     this.pools = new LightPools(this.scene)
     // sem alvo de ponto flutuante não há acabamento de tela nem várias amostras por pixel
     const post = (PIXEL || q.post !== 'nao') && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'))
-    this.mats = createMaterials(quality !== 'baixa', post && !PIXEL)
+    this.mats = createMaterials(quality !== 'baixa', post && !PIXEL, post && PIXEL)
     this.light = new LightingManager(this.scene, map.def, q)
     const env = metalEnv(renderer, map.def)
     this.scene.environment = env.texture
