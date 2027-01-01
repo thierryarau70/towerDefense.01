@@ -61,7 +61,8 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--color-ouro); outline-offset: 2px; }
 .rolagem { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: #7b6033 #0004; }
-.rolagem-x { overflow-x: auto; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; }
+.rolagem-x { overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; }
+@media (hover: hover) and (pointer: fine) { .rolagem-x { scrollbar-width: thin; scrollbar-color: #c79a45 #0006; } }
 h1, h2, h3, .titulo { font-family: var(--font-titulo); font-weight: 900; letter-spacing: .02em; margin: 0; }
 .num { font-weight: 800; font-variant-numeric: lining-nums tabular-nums; }
 }

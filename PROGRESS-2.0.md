@@ -307,3 +307,7 @@ Só a camada gráfica mudou (`materials.ts`, `MeshBuilder.ts`, `models/humanoid.
 ## Novidade 28: comércio em quantidade (em produção, `fe2c890`)
 
 - No mercado, 1x, 10x, 100x ou Máx. antes de comprar ou vender. Mesmo preço por lote. Teste: `tests/unit/comercio.test.ts`.
+
+## Novidade 29: listas de lado no mouse (aguardando autorização para publicar)
+
+- Roda, arraste e barra visível em todas as listas horizontais (`app/plugins/rolagem.client.ts`). Coberto no cenário "partida no computador".

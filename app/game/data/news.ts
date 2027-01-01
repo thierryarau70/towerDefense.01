@@ -2,6 +2,11 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 29, title: 'Listas que andam no mouse', items: [
+      ['hammer-nails', 'Todas as torres ao alcance', 'No computador, a lista de construções agora anda para o lado com a roda do mouse, arrastando ou pela barra dourada embaixo dela.'],
+    ],
+  },
+  {
     id: 28, title: 'Comércio em quantidade', items: [
       ['trade', 'Compre e venda de monte', 'No mercado, escolha 1x, 10x, 100x ou Máx. antes de comprar ou vender madeira, pedra e cristais. O botão mostra a quantidade e o ouro total.'],
     ],
