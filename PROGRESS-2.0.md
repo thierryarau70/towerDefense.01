@@ -268,3 +268,12 @@ Perigo dos chefes por barra de vida (`BALANCE.boss.peril`, `docs/CHEFES.md`) e b
 - Fendas: `RiftSystem.ts`. Defeito antigo corrigido: todas as manchas do chão dividiam o mesmo círculo e só a última aparecia.
 - Falta: teste em aparelho físico.
 - Próximo comando: `npm run typecheck && npm test`. Próximo teste: `npm run test:e2e`. Depois, pacote 3 (personagens).
+
+## Novidade 24: pacote 3 e cartas Aprimoradas (local, aguardando autorização)
+
+- Cartas Aprimoradas (10 cópias): `docs/BALANCEAMENTO.md`. Não há campo novo no salvamento: tudo sai da contagem de cópias.
+- Heróis, tropas, inimigos, chefes, dragões, golem e máquinas: `docs/ARTE.md`, seção "Personagens". Esta parte não muda regras.
+- Câmera afastada: `docs/ARTE.md`, seção "Câmera afastada".
+- Intermitente: o cenário "perda de contexto" falhou 1 vez em 6 com `object does not belong to this context` no console; a partida voltou. Causa não encontrada.
+- Falta: teste em aparelho físico e opinião de quem joga.
+- Próximo comando: `npm run typecheck && npm test`. Próximo teste: `npm run test:e2e`.

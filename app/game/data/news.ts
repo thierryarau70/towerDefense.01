@@ -2,6 +2,16 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 24, title: 'Cartas Aprimoradas e monstros de cara nova', items: [
+      ['card-random', 'Dez iguais, uma melhor', 'Junte 10 cópias da mesma carta e ela vira Aprimorada: efeito 50% mais forte, +5% de dano e +5% de vida. Todas as cartas que acumulam chegam a 10, e a que você mais tem aparece mais.'],
+      ['spyglass', 'Nítido de longe', 'Com a câmera afastada, heróis, soldados e inimigos aparecem maiores e mais claros, com contorno e sombra mais definidos.'],
+      ['battle-gear', 'Dá para saber quem é quem', 'O azul é seu e o vermelho é do inimigo, agora com cores mais vivas e um contorno de luz em todos os mapas. O camponês usa chapéu de palha, o orc luta de peito nu com pintura de guerra e o assassino veste roxo.'],
+      ['dragon-head', 'Dragões de verdade', 'Pescoço em curva, asas com dedos e pele esticada, mandíbula aberta e cauda com ferrão. Golem, aríete e catapulta também foram refeitos.'],
+      ['crowned-skull', 'Chefes com identidade', 'Estandartes de guerra em Brakk e Darius, manto de penas em Corvo, capa em Ossário, almas presas em volta de Valthor e um halo em chamas em Aetherion.'],
+      ['cape', 'Roupas com movimento', 'Capas ondulam, saias e túnicas acompanham as pernas, e penachos, chapéus e barbas balançam. Os rostos também ficaram mais expressivos.'],
+    ],
+  },
+  {
     id: 23, title: 'Chão, pedra e fendas', items: [
       ['portal', 'Fendas que importam', 'A fenda virou um rasgo em pé, com barra de fechamento. Aberta, solta criaturas e cura a horda. Fechada, implode: fere os inimigos em volta, cura você e dá 25% de dano por 12 segundos.'],
       ['watchtower', 'Cada torre com sua forma', 'Arqueiros na torre alta, canhão no bastião, fornalha de fogo, gelo em lâminas, pilão elétrico, tonel de veneno e agulha de mago. Dá para reconhecer de longe.'],
