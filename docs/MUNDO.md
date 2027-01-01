@@ -22,11 +22,22 @@ Dados em `maps.ts`, regras em `TerritorySystem.ts` e `PoiSystem.ts`.
 
 ## Terreno de cada partida
 
-`WorldOptions.land` é a semente do terreno. `landOf` (`data/biomes.ts`) troca a semente, a posição do rio e a densidade da mata; o resto da ficha do mapa não muda, e a regra, a renda e o tipo de rio continuam os mesmos.
+`WorldOptions.land` é a semente do terreno. `landOf` (`data/biomes.ts`) sorteia um traçado (`LandShape`, em `data/maps.ts`) e a densidade da mata; regra, renda e tipo de rio do mapa continuam os mesmos.
+
+| Traçado | Como é |
+| --- | --- |
+| vale | um rio com curva larga, em qualquer direção |
+| serpente | um rio cheio de voltas |
+| abraço | um rio que contorna o castelo |
+| dois rios | dois leitos que se cruzam ou correm lado a lado |
+| lagos | rio pequeno, com mais lagos |
+
+Cada um também sorteia saídas da horda, curva das estradas, estradas de ligação, lagos, morros e o tamanho dos bosques. As pontes nascem onde as estradas cruzam a água, na direção da estrada.
 
 - Partida nova: semente tirada da semente da partida. No desafio do dia ela é igual para todos.
-- Campanha e partidas antigas: sem `land`, com o desenho original. Um salvamento antigo abre no mapa em que foi feito.
-- Conferido em 360 terrenos (45 sementes nos 8 mapas): sempre 2 pontes e todos os pontos de interesse. Construir um leva cerca de 0,16 s neste ambiente. Em 19 entradas da horda o ponto exato cai em chão fechado; `nearestFree` leva o inimigo ao chão livre mais próximo, como já fazia.
+- Campanha e partidas antigas: sem `land`, com o desenho original. Os 8 mapas originais ficaram idênticos byte a byte depois da mudança.
+- Um sorteio só vale se as estradas e as entradas não caem na água (`WorldMap.sound`). Entrada fechada ou local cercado ganham uma passagem (`openWays`).
+- Conferido em 288 terrenos (36 sementes nos 8 mapas): de 2 a 5 pontes, todos os pontos de interesse e nenhuma entrada fechada. Construir um leva cerca de 0,2 s neste ambiente.
 
 ## Cenários
 

@@ -47,7 +47,7 @@ const L = EQUIP_SLOTS.slice(0, 5)
 const R = EQUIP_SLOTS.slice(5)
 </script>
 <template>
-  <div class="grid gap-3 md:grid-cols-[19rem_1fr_17rem] landscape:grid-cols-[17rem_1fr_16rem]">
+  <div class="grid gap-3 md:grid-cols-[19rem_1fr_17rem] landscape:grid-cols-[17rem_1fr_16rem] landscape:xl:grid-cols-[23rem_1fr_16rem]">
     <div class="cova flex gap-2 self-start p-2.5">
       <div class="flex w-[3.7rem] flex-col gap-2.5"><ItemTile v-for="s in L" :key="s.id" :it="equipped[s.id]" :empty="s.icon" :label="s.name" :on="!!equipped[s.id] && sel === equipped[s.id]!.uid" @click="sel = equipped[s.id]?.uid ?? null" /></div>
       <HeroPreview :cls="cls" :level="level" :spec="spec" :equipped="equipped" :art="`/img/retratos/heroi-${cls}-${level >= 30 ? 4 : level >= 12 ? 2 : 0}.webp`" @helm="emit('helm')" />

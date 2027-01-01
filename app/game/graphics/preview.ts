@@ -43,7 +43,7 @@ export function createPreview(canvas: HTMLCanvasElement) {
     batch.begin()
     batch.push(mat.makeRotationY(v.rot), 0.9, 0.25, 0, style)
     batch.end()
-    const d = 7.4 / v.zoom * Math.max(1, 0.5 / cam.aspect)
+    const d = 7.4 / v.zoom * Math.max(1, 0.42 / cam.aspect)
     const y = 1.12 + (v.zoom - 1) * 0.3
     cam.position.set(0, y + 0.12 * d, d)
     cam.lookAt(0, y, 0)

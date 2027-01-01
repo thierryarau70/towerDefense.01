@@ -53,20 +53,26 @@ Um herói no modo solo da wave 52 (1.965 de dano, 4,3 ataques/s, 90% de crítico
 - **Mordida** (`bite`): com fúria, um golpe comum do chefe tira ao menos 13% da vida do herói (fúria 40; menos, em proporção, abaixo disso), e os especiais conforme o multiplicador deles. A armadura não reduz esse mínimo.
 - **Roubo de vida** contra chefe: até 12% da vida por segundo (`steal`).
 
-Duração simulada, em segundos, jogador automático que desvia:
+- **Teto** (`endure.most`): a perda de vida nunca passa de 1,7 vez o ritmo sem resistência, por mais dano que venha.
 
-| Chefe (wave 52, fúria 37, arqueiro) | Antes | Depois | Depois, com 5× o dano |
-|---|---:|---:|---:|
-| Brakk | 2,5 | 11,2 | 8,8 |
-| Sir Corvo | 2,7 | 12,0 | 9,4 |
-| Ossário | 2,8 | 11,6 | 9,1 |
-| Mordrak | 7,7 | 14,7 | 10,7 |
-| Galdor | 12,3 | 17,2 | 12,3 |
-| Darius | 13,5 | 17,6 | 12,2 |
-| Valthor | 9,8 | 15,4 | 11,4 |
-| Ignarys | 24,5 | 32,4 | 15,1 |
+## Barras de vida
 
-Com equipamento comum (guerreiro, `scripts/chefes.mjs`): wave 10, 29,8 → 30,3 s; wave 20, 30,2 → 33,2 s; wave 30, 31,2 → 32,7 s; wave 50, 28,2 → 36,5 s. São medianas de 2 ou 3 sementes, não partidas de pessoas. Repetir: `node scripts/chefe-forte.mjs arqueiro 52 37 5`.
+Motivo: na wave 104, com cerca de 224 mil de dano por segundo, um jogador derrubou o chefe em três golpes.
+
+- **Quantas:** `bossSeconds` calcula em quantos segundos o dano do herói derrubaria um chefe grande comum da mesma wave. Cada marca de `BALANCE.boss.bars.under` alcançada (20, 10, 5, 2,5 e 1,2 s) soma uma barra: até 3 nos mini-chefes e 6 nos demais. Vale nos modos com fúria.
+- **Cada barra é uma vida inteira**, e nenhum golpe atravessa para a seguinte.
+- **Traços:** um com 2 barras, dois com 4.
+- **Postura:** com mais de uma barra, cada quebra exige mais e a queda dura menos (`firm`).
+- **Espólio:** ao cair, o chefe abre três cartas raras ou melhores, sem gastar nível.
+
+Duração simulada com arqueiro que desvia, sem cartas (não são partidas de pessoas):
+
+| Situação | Mini-chefes | Chefes grandes | Ignarys |
+| --- | --- | --- | --- |
+| wave 52, fúria 37 | 3 barras, 40 a 47 s | 3 barras, 51 a 62 s | 116 s |
+| wave 105, cerca de 224 mil de dano por segundo | 33 a 35 s | 5 barras, 69 a 72 s | 94 s |
+
+Repetir: `node scripts/chefe-forte.mjs arqueiro 52 37`.
 
 ## Partes do corpo
 

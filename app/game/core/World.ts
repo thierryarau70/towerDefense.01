@@ -2,7 +2,7 @@ import { BALANCE } from '../data/balance'
 import { BUILDINGS } from '../data/buildings'
 import type { EquipSlot, Item } from '../data/equipment'
 import { SETS, type SetId } from '../data/equipment'
-import { LEGACY } from '../data/legacy'
+import { LEGACY, legacyWorks } from '../data/legacy'
 import { SPECS, type SpecId } from '../data/specs'
 import type { RuneId } from '../data/runes'
 import { eachGear } from '../systems/ForgeSystem'
@@ -410,7 +410,12 @@ export class World {
     const eff = (e: EffectKey | undefined, n = 1) => {
       if (e) this.effects[e] = (this.effects[e] ?? 0) + n
     }
-    for (const n of LEGACY) add(n.mods, this.opts.legacy[n.id] ?? 0)
+    for (const n of LEGACY) {
+      const l = this.opts.legacy[n.id] ?? 0
+      if (!l || !legacyWorks(n, this.hero.cls)) continue
+      add(n.mods, l)
+      eff(n.effect, l)
+    }
     add(this.hero.def.passiveMods)
     for (const id in this.cards) {
       const c = UPGRADE_MAP[id]

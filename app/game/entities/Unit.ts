@@ -106,6 +106,9 @@ export class Unit extends Actor {
   lostT = 0
   /** raridade do item que carrega, no lugar do sorteio */
   prize: Rarity | null = null
+  /** horda à altura do herói: quanto a vida cresceu (tropas e torres causam isso a mais) e quanto o golpe no herói cresceu */
+  tough = 1
+  sting = 1
   /** foge do jogador em vez de lutar */
   flee = false
   /** aliado de passagem */

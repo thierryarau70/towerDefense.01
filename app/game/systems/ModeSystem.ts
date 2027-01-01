@@ -11,7 +11,7 @@ import { foeHp } from '../data/maps'
 import { makeBoss } from '../entities/Boss'
 import { makeEnemy } from '../entities/Enemy'
 import { hpOf } from './FortressSystem'
-import { furyMul } from './FurySystem'
+import { foeMatch, furyMul } from './FurySystem'
 import { waveContext } from './EraSystem'
 import { sandboxFill } from './SandboxSystem'
 
@@ -68,6 +68,14 @@ export function newFoe(w: World, id: EnemyId | BossId, lvl: number, boss = false
   u.dmg *= w.rules.dmg * fury.dmg
   u.xpValue *= fury.gain
   u.goldValue *= fury.gain
+  if (!boss) {
+    const m = foeMatch(w, lvl)
+    u.hp = u.maxHp = Math.round(u.maxHp * m.hp)
+    u.tough = m.hp
+    u.sting = m.hit
+    u.xpValue *= m.hp ** BALANCE.match.gain
+    u.goldValue *= m.hp ** BALANCE.match.gain
+  }
   return u
 }
 export const newMods = (w: World, lvl: number, extra = 0) => pickMods(lvl, w.rng, w.rules.mods + extra)

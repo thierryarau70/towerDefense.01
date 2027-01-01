@@ -61,9 +61,17 @@ function paintGround(map: WorldMap, size: number): THREE.CanvasTexture {
     g.strokeStyle = c
     g.lineWidth = w * S
     g.lineJoin = g.lineCap = 'round'
-    g.beginPath()
-    for (let x = -EXT; x <= EXT; x += 2) g[x === -EXT ? 'moveTo' : 'lineTo'](X(x), X(map.riverZ(x)))
-    g.stroke()
+    map.rivers.forEach((_, i) => {
+      g.beginPath()
+      for (let u = -REACH; u <= REACH; u += 2) { const q = map.riverPoint(i, u); g[u === -REACH ? 'moveTo' : 'lineTo'](X(q.x), X(q.z)) }
+      g.stroke()
+    })
+    for (const l of map.lakes) {
+      g.fillStyle = c
+      g.beginPath()
+      g.arc(X(l.x), X(l.z), (l.r - 3.6 + w / 2) * S, 0, 6.3)
+      g.fill()
+    }
     g.globalAlpha = 1
   }
   river(17, p.sand, 0.28)
@@ -194,25 +202,47 @@ normal = eBump(normal, -vViewPosition, gH, eRelief());
   return mesh
 }
 
+/** os rios podem cruzar o mapa na diagonal */
+const REACH = EXT * 1.45
 /** Faixa de água (ou gelo, ou lava) acompanhando o leito do rio. */
 export function createRiver(map: WorldMap) {
-  const seg = 164
+  const reach = map.def.shape ? REACH : EXT
+  const seg = Math.round(reach * 0.804)
   const w = 7
   const pos: number[] = []
   const uv: number[] = []
   const idx: number[] = []
-  for (let i = 0; i <= seg; i++) {
-    const x = -EXT + (i / seg) * EXT * 2
-    const z = map.riverZ(x)
-    const s = (map.riverZ(x + 1) - map.riverZ(x - 1)) / 2
-    const l = Math.hypot(1, s)
-    for (const k of [-1, 1]) {
-      pos.push(x + (-s / l) * w * k, RIVER_Y, z + (1 / l) * w * k)
-      uv.push(x, k)
+  map.rivers.forEach((_, n) => {
+    const at = pos.length / 3
+    for (let i = 0; i <= seg; i++) {
+      const u = -reach + (i / seg) * reach * 2
+      const q = map.riverPoint(n, u)
+      for (const k of [-1, 1]) {
+        pos.push(q.x + q.nx * w * k, RIVER_Y, q.z + q.nz * w * k)
+        uv.push(u, k)
+      }
+      if (i < seg) {
+        const a = at + i * 2
+        idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3)
+      }
     }
-    if (i < seg) {
-      const a = i * 2
-      idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3)
+  })
+  // lagos: discos em anéis, com a borda no mesmo lugar do desenho da água do rio
+  for (const l of map.lakes) {
+    const at = pos.length / 3
+    const N = 40
+    const rings = [0, 0.5, 0.8, 1]
+    for (const k of rings) for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2
+      const r = k * (l.r + 3.4)
+      pos.push(l.x + Math.cos(a) * r, RIVER_Y, l.z + Math.sin(a) * r)
+      // acima de 1,5 o desenho da água usa a posição no chão, e não o comprimento do rio
+      uv.push(0, k + 2)
+    }
+    for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < N; i++) {
+      const a = at + k * (N + 1) + i
+      const b = a + N + 1
+      idx.push(a, a + 1, b, b, a + 1, b + 1)
     }
   }
   const geo = new THREE.BufferGeometry()
@@ -237,11 +267,13 @@ void main(){ vUv = uv; vP = position; vec4 mvPosition = modelViewMatrix * vec4(p
 float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
 float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x), mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x), f.y); }
 void main(){
-  float edge = abs(vUv.y);
-  float sp = uKind < .5 ? 1. : uKind < 1.5 ? 0. : uKind < 3.5 ? .25 : uKind < 4.5 ? .12 : .5;
-  vec2 q = vec2(vUv.x*.35 - uTime*sp*.9, vUv.y*1.7);
+  bool lake = vUv.y > 1.5;
+  float edge = lake ? vUv.y - 2. : abs(vUv.y);
+  vec2 w = lake ? vec2(vP.x, vP.z/7.) : vUv;
+  float sp = (lake ? .25 : 1.) * (uKind < .5 ? 1. : uKind < 1.5 ? 0. : uKind < 3.5 ? .25 : uKind < 4.5 ? .12 : .5);
+  vec2 q = vec2(w.x*.35 - uTime*sp*.9, w.y*1.7);
   float a = n2(q*1.6 + n2(q*2.3 + uTime*.2*sp)*1.5);
-  float b = n2(vec2(vUv.x*1.4 - uTime*sp*1.9, vUv.y*5.));
+  float b = n2(vec2(w.x*1.4 - uTime*sp*1.9, w.y*5.));
   vec3 c; float al = 1.;
   if (uKind < .5) {
     c = mix(uCol*.55, uCol*1.35, a);
@@ -256,7 +288,7 @@ void main(){
     c = mix(uCol, vec3(.92,.98,1.), a*.6 + cr*.6) * uLight; al = .95 * smoothstep(1., .9, edge);
   } else if (uKind > 2.5 && uKind < 3.5) {
     // areia movediça: ondas finas que se fecham em redemoinho
-    float rip = sin((vP.x + n2(vP.xz*.25)*7.)*1.9 + vUv.y*3. - uTime*.5)*.5 + .5;
+    float rip = sin((vP.x + n2(vP.xz*.25)*7.)*1.9 + w.y*3. - uTime*.5)*.5 + .5;
     c = mix(uCol*.72, uCol*1.18, rip*.55 + a*.45) * uLight; al = .92 * smoothstep(1., .72, edge);
   } else if (uKind > 3.5 && uKind < 4.5) {
     // lodo: manchas de alga e bolhas

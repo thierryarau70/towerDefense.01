@@ -89,6 +89,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
       perfectDodge(w, src)
       return 0
     }
+    if (src.from?.kind === 'enemy') v *= (src.from as Unit).sting
     v *= guardHit(w, v, src)
     if (v <= 0) return 0
     h.lastHitT = 0
@@ -133,6 +134,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
         w.sfx('escudo', u.x, u.z)
       }
     }
+    if (u.tough > 1 && (src.tower || src.from?.kind === 'soldier')) v *= u.tough
     v *= react(w, u, v, src) * (u.markT > 0 ? 1.2 : 1) * eraTaken(u)
     if (!u.alive) return 0
     if (src.crit && src.hero && u.slowT > 0 && w.synergies.has('estilhaco')) v *= 1.5
@@ -457,8 +459,8 @@ export function heroHit(w: World, a: Actor, mul: number, opts: { type?: DamageTy
   }
   if (s.lifesteal > 0 && dealt > 0) {
     let got = dealt * s.lifesteal * (low > 0.5 && w.synergies.has('sangria') ? 2 : 1)
-    if (u.boss) {
-      const cap = h.maxHp * BALANCE.boss.steal
+    if (u.boss || u.tough > 1) {
+      const cap = h.maxHp * (u.boss ? BALANCE.boss.steal : BALANCE.match.steal)
       h.sipped = Math.max(0, h.sipped - (w.time - h.sipT) * cap)
       h.sipT = w.time
       got = Math.min(got, cap - h.sipped)

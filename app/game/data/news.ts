@@ -3,11 +3,14 @@ export interface News { id: number; title: string; items: [icon: string, name: s
 export const NEWS: News[] = [
   {
     id: 18, title: 'Terra nova, chefes de verdade', items: [
-      ['forest', 'Um mapa diferente a cada partida', 'Relevo, rio, estradas, mata e pontos de interesse mudam em toda partida nova. Cada mapa mantém a regra dele. A campanha continua com os mapas desenhados para ela.'],
+      ['forest', 'Um mapa diferente a cada partida', 'Cada partida nova sorteia rios, pontes, estradas, lagos, morros, mata e a posição dos locais. Às vezes são dois rios, ou um que abraça o castelo. A partida em andamento e a campanha mantêm o mapa que tinham.'],
       ['falling-leaf', 'O cenário muda no caminho', 'A cada dez waves a terra ao redor vira outra: outono, cerejeiras, deserto, pântano, gelo, vulcão e mais. Só a aparência muda.'],
-      ['broken-heart', 'Chefes com várias barras de vida', 'Quanto maior a fúria da horda, mais barras: até duas nos menores, cinco nas lendas e seis nos grandes. Nenhum golpe atravessa uma barra.'],
+      ['broken-heart', 'Chefes com várias barras de vida', 'O chefe mede a sua força: quanto mais dano você causa, mais barras ele tem. Até três nos menores e seis nos grandes. Nenhum golpe atravessa uma barra.'],
+      ['crossed-swords', 'A horda à sua altura', 'Com equipamento muito forte, os inimigos comuns também crescem: mais vida, golpes que machucam e um limite para o roubo de vida. Ao lado da fúria aparece quantas vezes. Com equipamento comum, nada muda.'],
+      ['spell-book', 'Árvore de habilidades gigante', 'São 131 habilidades em dez galhos, com um só para cada herói, e dá para arrastar e aproximar. O que você já comprou continua valendo.'],
+      ['visored-helm', 'Seu herói em 3D', 'A página Heróis mostra o personagem em 3D com o seu equipamento. Gire, aproxime e veja como ele fica nos níveis 1, 12 e 30.'],
       ['crowned-skull', 'Entrada, música e queda de chefe', 'Cada chefe tem a própria música, que cresce durante a luta. O mundo escurece na cor dele, e o golpe final vem em câmera lenta.'],
-      ['daemon-skull', 'Traços sorteados', 'Com fúria a partir de 12, o chefe vem com um traço, como Vampírico ou Glacial. A partir de 34, com dois.'],
+      ['daemon-skull', 'Traços sorteados', 'Com duas barras o chefe vem com um traço, como Vampírico ou Glacial. Com quatro, vem com dois.'],
       ['card-random', 'Espólio do chefe', 'Vencer um chefe abre três cartas raras ou melhores. A escolha não gasta nível.'],
       ['spinning-blades', '28 cartas e 10 combinações novas', 'Lâminas que giram ao seu redor, vórtice que junta inimigos, golpes em sequência, postura, retaliação e três cartas só de cada herói.'],
     ],

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { deserialize, serialize } from '../../app/game/core/Serializer'
 import { BALANCE } from '../../app/game/data/balance'
-import { furyEnd, furyHud, furyMul, furyStart, furyStep, furyWatch, heroPower } from '../../app/game/systems/FurySystem'
+import { damage } from '../../app/game/systems/CombatSystem'
+import { foeMatch, furyEnd, furyHud, furyMul, furyStart, furyStep, furyWatch, heroPower } from '../../app/game/systems/FurySystem'
 import { newFoe } from '../../app/game/systems/ModeSystem'
 import type { World, WorldOptions } from '../../app/game/core/World'
 import { makeWorld } from '../helpers/bot'
@@ -49,13 +50,38 @@ describe('fúria da horda', () => {
     expect(w.fury.n).toBe(BALANCE.fury.max - 4)
   })
   it('deixa o inimigo mais forte e mais valioso', () => {
-    const a = newFoe(at(20), 'recruta_ini', 20)
-    const w = at(20)
+    const a = newFoe(at(20, {}, false), 'recruta_ini', 20)
+    const w = at(20, {}, false)
     w.fury.n = 10
     const b = newFoe(w, 'recruta_ini', 20)
     expect(b.maxHp / a.maxHp).toBeCloseTo(1 + BALANCE.fury.hp * 10, 1)
     expect(b.dmg / a.dmg).toBeCloseTo(1 + BALANCE.fury.dmg * 10, 2)
     expect(b.goldValue).toBeGreaterThan(a.goldValue)
+  })
+  it('mede o equipamento: herói forte demais encara vida e golpe maiores, o comum não', () => {
+    expect(foeMatch(at(20, {}, false)).hp).toBe(1)
+    const w = at(20)
+    const m = foeMatch(w)
+    expect(m.hp).toBeGreaterThan(3)
+    const a = newFoe(at(20, {}, false), 'recruta_ini', 20)
+    const b = newFoe(w, 'recruta_ini', 20)
+    expect(b.maxHp / a.maxHp).toBeCloseTo(m.hp, 0)
+    expect(furyHud(w)!.match).toBeGreaterThan(1)
+    // a torre derruba no mesmo número de tiros
+    w.enemies.push(b)
+    expect(damage(w, b, 10, { type: 'fisico', tower: true, pure: true }) / 10).toBeCloseTo(m.hp, 0)
+    // mais dano do herói nunca deixa a luta mais demorada
+    w.hero.stats.dmg *= 2
+    expect(foeMatch(w).hp).toBeLessThanOrEqual(m.hp * 2)
+    w.wave.n = 7
+    expect(foeMatch(w).hp).toBe(1)
+  })
+  it('a horda à altura vai e volta no salvamento', () => {
+    const w = at(20)
+    const b = newFoe(w, 'orc', 20)
+    w.enemies.push(b)
+    const q = deserialize(JSON.parse(JSON.stringify(serialize(w)))).enemies.find(e => e.def === 'orc')!
+    expect([q.maxHp, q.tough, q.sting]).toEqual([b.maxHp, expect.closeTo(b.tough, 1), expect.closeTo(b.sting, 1)])
   })
   it('fica fora do Aventureiro, do desafio diário, da campanha e do campo de testes', () => {
     for (const o of [{ diff: 'aventureiro' }, { mode: 'diario' }, { mode: 'campanha', chapter: 1 }, { mode: 'sandbox' }] as Partial<WorldOptions>[]) {

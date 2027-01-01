@@ -7,6 +7,9 @@ const g = useGameStore()
 const a = useAccountStore()
 const ids = Object.keys(HEROES) as ClassId[]
 const cls = ref<ClassId>(a.account.lastClass)
+/* o visual muda com o nível da partida; o equipamento é o do arsenal da conta */
+const LOOKS = [{ name: 'Nível 1', level: 1, art: 0 }, { name: 'Nível 12', level: 12, art: 2 }, { name: 'Nível 30', level: 30, art: 4 }]
+const look = ref(0)
 const h = computed(() => HEROES[cls.value])
 const R = { ataque: 'Ataque', defesa: 'Defesa', mobilidade: 'Mobilidade', suporte: 'Suporte' } as const
 </script>
@@ -14,7 +17,10 @@ const R = { ataque: 'Ataque', defesa: 'Defesa', mobilidade: 'Mobilidade', suport
   <Janela title="Heróis" wide @close="g.page = null">
     <template #top><div class="flex flex-wrap justify-center gap-3 pb-3"><button v-for="id in ids" :key="id" class="btn btn-peq" :class="cls === id && 'btn-ouro ligado'" @click="cls = id"><GIcon v-if="!a.classes.includes(id)" name="padlock" size="1rem" />{{ HEROES[id].name }}</button></div></template>
     <div class="grid gap-4 landscape:grid-cols-[20rem_1fr]">
-      <div class="cova flex items-end justify-center overflow-hidden p-2" :style="{ background: `radial-gradient(circle at 50% 40%, ${h.color}88, #0b0704b3 70%)` }"><img :src="`/img/retratos/heroi-${cls}-0.webp`" alt="Aparência inicial" class="-mx-[1.6rem] h-[10rem] w-auto max-w-none"><img :src="`/img/retratos/heroi-${cls}-2.webp`" alt="Aparência no nível 12" class="-mx-[1.6rem] h-[12rem] w-auto max-w-none"><img :src="`/img/retratos/heroi-${cls}-4.webp`" alt="Aparência lendária" class="-mx-[1.6rem] h-[14rem] w-auto max-w-none"></div>
+      <div class="cova flex h-[clamp(19rem,62vh,32rem)] flex-col self-start overflow-hidden p-2 landscape:sticky landscape:top-0" :style="{ background: `radial-gradient(circle at 50% 40%, ${h.color}88, #0b0704b3 70%)` }" data-teste="heroi-3d">
+        <HeroPreview :cls="cls" :level="LOOKS[look]!.level" :equipped="a.account.loadout" :art="`/img/retratos/heroi-${cls}-${LOOKS[look]!.art}.webp`" class="!min-h-0" />
+        <div class="flex shrink-0 justify-center gap-2 pt-2"><button v-for="(l, i) in LOOKS" :key="l.level" class="btn btn-peq !px-2.5" :class="look === i && 'btn-ouro ligado'" :aria-pressed="look === i" @click="look = i">{{ l.name }}</button></div>
+      </div>
       <div>
         <h3 class="text-[1.5rem] text-ouro">{{ h.name }}, {{ h.title }}</h3><p class="my-1.5 text-[1.05rem]">{{ h.desc }}</p>
         <div class="grid grid-cols-2 gap-x-6 gap-y-1"><div v-for="(n, k) in R" :key="k" class="flex items-center gap-2"><span class="w-[6rem] text-areia">{{ n }}</span><span class="flex gap-1"><i v-for="i in 5" :key="i" class="h-3 w-5 rounded-sm" :class="i <= h.ratings[k] ? 'bg-ouro' : 'bg-[#0008]'" /></span></div></div>

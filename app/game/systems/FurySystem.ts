@@ -1,5 +1,7 @@
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
+import { ENEMIES } from '../data/enemies'
+import { foeHp } from '../data/maps'
 
 /** Fúria da horda: sobe quando as waves são vencidas sem aperto e desce quando a defesa sofre. */
 export interface Fury {
@@ -61,11 +63,34 @@ export function furyMul(w: World) {
   return { hp: 1 + F.hp * n, dmg: 1 + F.dmg * n, gain: 1 + F.gain * n, elite: F.elite * n }
 }
 
+/**
+ * Horda à altura do herói: quanto a vida e o golpe de um inimigo comum crescem para acompanhar quem está forte demais para a wave.
+ * 1 e 1 com equipamento comum. Vale na hora, sem esperar a fúria subir.
+ */
+export function foeMatch(w: World, lvl = Math.max(1, w.level)) {
+  if (!hasFury(w) || w.wave.n < BALANCE.fury.from) return { hp: 1, hit: 1 }
+  const M = BALANCE.match
+  const f = furyMul(w)
+  const s = w.hero.stats
+  const d = ENEMIES.espadachim_ini
+  const secs = (d.hp * BALANCE.waves.hpScale(lvl) * foeHp(w.map.def, lvl) * w.rules.hp * f.hp) / Math.max(1, (s.dmg / s.interval) * (1 + Math.min(1, s.crit) * (s.critDmg - 1)))
+  const hit = (d.dmg * BALANCE.waves.dmgScale(lvl) * w.rules.dmg * f.dmg * BALANCE.combat.armorK) / (BALANCE.combat.armorK + Math.max(0, s.armor)) / w.hero.maxHp
+  const hp = Math.min(M.max, Math.max(1, (M.secs / secs) ** M.pow))
+  // herói resistente, mas sem força acima do comum, não é tratado como forte demais
+  return { hp, hit: Math.min(M.maxHit, hp ** 1.5, Math.max(1, (M.hit / hit) ** M.pow)) }
+}
+
 /** Fúria de 0 a 1. */
 export const furyShare = (w: World) => hasFury(w) ? w.fury.n / BALANCE.fury.max : 0
 
 export function furyHud(w: World) {
   const k = furyMul(w)
+  const m = foeMatch(w)
   const p = (v: number) => `${Math.round((v - 1) * 100)}%`
-  return hasFury(w) && w.fury.n ? { n: w.fury.n, text: `Você vem vencendo com folga. Inimigos com +${p(k.hp)} de vida e +${p(k.dmg)} de dano, que rendem +${p(k.gain)} de ouro e experiência. Golpes de chefe ferem mesmo com muita armadura. A fúria diminui se o castelo sofrer ou o herói cair.` } : null
+  const x = (v: number) => `${v.toFixed(1).replace('.', ',')} vezes`
+  const text = [
+    w.fury.n && hasFury(w) ? `Você vem vencendo com folga. Inimigos com +${p(k.hp)} de vida e +${p(k.dmg)} de dano, que rendem +${p(k.gain)} de ouro e experiência. Golpes de chefe ferem mesmo com muita armadura. A fúria diminui se o castelo sofrer ou o herói cair.` : '',
+    m.hp >= 1.05 ? `A horda mede o seu equipamento: a vida dos inimigos é ${x(m.hp)} a comum e os golpes deles em você, ${x(m.hit)}. Tropas e torres causam mais dano na mesma medida.` : '',
+  ].filter(Boolean).join(' ')
+  return text ? { n: hasFury(w) ? w.fury.n : 0, match: m.hp >= 1.05 ? Math.round(m.hp * 10) / 10 : 0, text } : null
 }

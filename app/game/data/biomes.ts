@@ -1,11 +1,46 @@
 import { Rng } from '../core/math'
-import { MAPS, type MapDef } from './maps'
+import { WorldMap } from '../core/WorldMap'
+import { MAPS, type LandShape, type MapDef } from './maps'
 
-/** Terreno próprio de uma partida: outro relevo, rio, estradas e mata. Sem semente, o desenho original do mapa. */
+const KINDS = ['vale', 'serpente', 'abraco', 'dois_rios', 'lagos'] as const
+/** Traçado sorteado: por onde passam os rios e as estradas, quantos lagos e morros, e como a mata se junta. */
+function shapeOf(r: Rng): LandShape {
+  const id = KINDS[r.int(0, KINDS.length - 1)]!
+  const turn = r.range(0, Math.PI * 2)
+  const river = (o: Partial<LandShape['rivers'][0]> = {}) => ({ turn, off: r.range(40, 58), bend: 0, amp: r.range(5, 12), freq: r.range(0.022, 0.04), ...o })
+  const rivers = {
+    vale: () => [river()],
+    serpente: () => [river({ off: r.range(62, 74), amp: r.range(18, 26), freq: r.range(0.03, 0.042) })],
+    abraco: () => [river({ off: r.range(42, 54), bend: r.range(0.0035, 0.0065), amp: r.range(3, 7) })],
+    dois_rios: () => [river(), river({ turn: turn + Math.PI + r.range(-0.35, 0.35), off: r.range(62, 88) })],
+    lagos: () => [river({ off: r.range(72, 98) })],
+  }[id]()
+  const first = r.int(0, 3)
+  const loops = Array.from({ length: r.int(2, 4) }, (_, k) => [(first + k) % 4, r.range(64, 108)] as [number, number])
+  return {
+    id, rivers, loops, exits: [0, 1, 2, 3].map(() => r.range(-62, 62)), sway: r.range(5, 13),
+    lakes: id === 'lagos' ? r.int(3, 6) : r.int(0, 2), hills: r.int(1, 6),
+    wood: { size: r.range(0.02, 0.055), cut: r.range(0.5, 0.62), thick: r.range(0.24, 0.42) },
+  }
+}
+
+const lands = new Map<string, MapDef>()
+/** Terreno próprio de uma partida: outros rios, pontes, estradas, lagos, morros, mata e locais. Sem semente, o desenho original do mapa. */
 export function landOf(def: MapDef, land?: number): MapDef {
   if (!land) return def
-  const r = new Rng(land)
-  return { ...def, seed: r.int(1, 99999), riverOffset: (r.chance(0.5) ? 1 : -1) * r.int(38, 50), forest: def.forest * r.range(0.8, 1.2) }
+  const key = `${def.id}:${land}`
+  let m = lands.get(key)
+  if (!m) {
+    const r = new Rng(land)
+    // um traçado em que a estrada cairia na água é descartado e o próximo da mesma semente é tentado
+    for (let i = 0; i < 400; i++) {
+      m = { ...def, seed: r.int(1, 99999), forest: def.forest * r.range(0.85, 1.15), shape: shapeOf(r) }
+      if (new WorldMap(m, true).sound()) break
+    }
+    if (lands.size > 8) lands.clear()
+    lands.set(key, m!)
+  }
+  return m!
 }
 
 /** Cenário: só a aparência. As regras, a renda e o leito do rio continuam sendo os do mapa escolhido. */
@@ -62,7 +97,7 @@ const made = new Map<string, MapDef>()
 export function dressed(def: MapDef, biome: string): MapDef {
   const b = BIOMES[biome]
   if (!b || biome === def.id) return def
-  const key = `${def.id}:${def.seed}:${def.riverOffset}:${biome}`
+  const key = `${def.id}:${def.seed}:${def.shape?.rivers[0]!.turn ?? 0}:${biome}`
   let m = made.get(key)
   if (!m) {
     // só rios fundos trocam de aparência: gelo, areia, lodo e nuvens têm regra própria e precisam ser reconhecidos

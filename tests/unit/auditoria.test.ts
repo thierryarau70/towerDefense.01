@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ACHIEVEMENTS, EMPTY_STATS, SUM_STATS } from '../../app/game/data/achievements'
 import { BOSSES, ENEMIES } from '../../app/game/data/enemies'
 import { AFFIXES, SETS, STAT_LABELS, type Item, type SetId } from '../../app/game/data/equipment'
-import { LEGACY } from '../../app/game/data/legacy'
+import { BRANCHES, LEGACY } from '../../app/game/data/legacy'
 import { TROOP_IDS } from '../../app/game/data/troops'
 import type { BuildingId, EffectKey, StatKey, StatMods } from '../../app/game/data/types'
 import { SYNERGIES, UPGRADES } from '../../app/game/data/upgrades'
@@ -113,15 +113,18 @@ describe('tudo o que o jogo promete existe de verdade', () => {
   })
 
   it('cada melhoria do Legado muda o começo da partida ou libera algo', () => {
-    const start = (legacy: Record<string, number>) => { const w = makeWorld({ legacy }); return JSON.stringify(w.res) + w.soldiers.length + snapshot(w) }
-    const none = start({})
+    const start = (legacy: Record<string, number>, o = {}) => { const w = makeWorld({ legacy, ...o }); return JSON.stringify(w.res) + w.soldiers.length + (w.mods.towerDmgPct ?? 0) + snapshot(w) }
     for (const l of LEGACY) {
       if (l.unlockClass || l.unlockMap) continue
       if (l.id === 'golem') {
         expect(troopLock(makeWorld(), 'golem')).not.toBe(troopLock(makeWorld({ legacy: { golem: 1 } }), 'golem'))
         continue
       }
-      expect(start({ [l.id]: 1 }), l.id).not.toBe(none)
+      const o = { cls: BRANCHES.find(b => b.id === l.branch)!.cls ?? 'guerreiro' as const }
+      if (l.effect) {
+        expect(rules.includes(`effect('${l.effect}')`), l.id).toBe(true)
+        expect(makeWorld({ ...o, legacy: { [l.id]: 1 } }).effect(l.effect), l.id).toBe(makeWorld(o).effect(l.effect) + 1)
+      } else expect(start({ [l.id]: 1 }, o), l.id).not.toBe(start({}, o))
     }
   })
 
@@ -158,6 +161,6 @@ describe('tudo o que o jogo promete existe de verdade', () => {
 
   it('os totais anunciados na documentação batem com os dados', () => {
     expect([TROOP_IDS.length, Object.keys(ENEMIES).length, Object.keys(BOSSES).length, UPGRADES.length, SYNERGIES.length, ACHIEVEMENTS.length, LEGACY.length, WORLD_EVENT_LIST.length])
-      .toEqual([12, 18, 9, 113, 31, 33, 23, 18])
+      .toEqual([12, 18, 9, 113, 31, 33, 131, 18])
   })
 })

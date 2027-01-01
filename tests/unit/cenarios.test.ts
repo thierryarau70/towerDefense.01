@@ -25,12 +25,23 @@ describe('terreno de cada partida', () => {
     expect(sign(b.map)).toBe(sign(w.map))
     expect(sign(w.map)).not.toBe(sign(makeWorld({ seed: 4 }).map))
   })
-  it('todo terreno mantém duas pontes e os pontos do mapa', () => {
-    for (const d of Object.values(MAPS)) {
+  it('o traçado muda de verdade: rios, pontes, estradas, lagos e morros', () => {
+    const l = Array.from({ length: 24 }, (_, i) => landOf(MAPS.esmeralda!, 500 + i * 31).shape!)
+    expect(new Set(l.map(s => s.id)).size).toBeGreaterThanOrEqual(4)
+    const maps = l.slice(0, 10).map((_, i) => new WorldMap(landOf(MAPS.esmeralda!, 500 + i * 31)))
+    expect(new Set(maps.map(m => m.bridges.map(b => `${Math.round(b.x)},${Math.round(b.z)}`).join())).size).toBe(10)
+    expect(maps.some(m => m.lakes.length)).toBe(true)
+    expect(new Set(maps.map(m => Math.round(m.spawns[0]!.x / 10))).size).toBeGreaterThan(3)
+  })
+  it('todo terreno tem pontes, os pontos do mapa e caminho das entradas e dos pontos até o castelo', () => {
+    for (const d of Object.values(MAPS)) for (const seed of [1234, 88]) {
       const a = new WorldMap(d)
-      const b = new WorldMap(landOf(d, 1234))
+      const b = new WorldMap(landOf(d, seed))
       expect(b.pois.map(p => p.kind).sort(), d.id).toEqual(a.pois.map(p => p.kind).sort())
-      expect(b.bridges.length, d.id).toBe(2)
+      expect(b.bridges.length, d.id).toBeGreaterThanOrEqual(2)
+      expect(b.linked(), d.id).toBe(true)
+      expect(b.isTerrainSolid(0, 12)).toBe(false)
+      for (const q of b.spawns) expect(b.isTerrainSolid(q.x, q.z), `${d.id} ${q.x} ${q.z}`).toBe(false)
     }
   })
 })

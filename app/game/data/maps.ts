@@ -21,12 +21,29 @@ export interface LandDef {
   /** fração do dia em que escurece (padrão 0,56) */
   night?: number
 }
+/** Traçado próprio de uma partida. Sem ele, o mapa tem o desenho original. */
+export interface LandShape {
+  id: 'vale' | 'serpente' | 'abraco' | 'dois_rios' | 'lagos'
+  /** rios: giro em radianos, afastamento do castelo, curva geral, e altura e frequência das voltas */
+  rivers: { turn: number; off: number; bend: number; amp: number; freq: number }[]
+  /** quanto cada estrada (norte, leste, sul, oeste) foge para o lado até a borda */
+  exits: number[]
+  /** balanço das estradas */
+  sway: number
+  /** atalhos em arco: da estrada `i` à seguinte, a esta distância do castelo */
+  loops: [i: number, r: number][]
+  lakes: number
+  hills: number
+  /** mata: tamanho das manchas, corte do ruído e densidade dentro delas */
+  wood: { size: number; cut: number; thick: number }
+}
 export interface MapDef {
   id: string
   name: string
   desc: string
   seed: number
   riverOffset: number
+  shape?: LandShape
   riverKind: RiverKind
   forest: number
   weather: Weather[]

@@ -24,6 +24,6 @@ O jogador é um herói que defende um castelo de hordas sem fim. Cada partida é
 | Eras, tipos de horda, eventos | 9, 25 e 18 | `eras.ts`, `waves.ts`, `worldEvents.ts` | `ERAS.md` |
 | Modos e dificuldades | 9 e 4 | `modes.ts` | `MODOS.md` |
 | Falas | 106 | `falas.json` | `FALAS.md` |
-| Conquistas e melhorias permanentes | 33 e 23 | `achievements.ts`, `legacy.ts` | |
+| Conquistas e melhorias permanentes | 33 e 131 | `achievements.ts`, `legacy.ts` | |
 
 Outros documentos: `ARTE.md`, `INTERFACE.md`, `BALANCEAMENTO.md`, `DESEMPENHO.md`, `TESTES.md`, `MIGRACOES.md`, `RANKING.md` e `COOP.md`.

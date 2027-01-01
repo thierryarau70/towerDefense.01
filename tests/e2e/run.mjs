@@ -916,6 +916,7 @@ const scenarios = {
     const pts = async () => parseInt((await p.textContent('[data-teste=pontos]')).replace(/\D/g, ''))
     const a = await pts()
     await p.click('[data-teste=legado-vida]')
+    await p.click('[data-teste=aprender]')
     ok(await pts() === a - 4, 'a compra na árvore não descontou os pontos')
     await p.click('[aria-label=Fechar]')
     await p.click('[data-teste=menu-ajustes]')

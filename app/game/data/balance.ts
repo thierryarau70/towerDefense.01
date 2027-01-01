@@ -102,6 +102,14 @@ export const BALANCE = {
     tense: { castle: 0.1, hero: 0.15 }, hard: { castle: 0.2 },
   },
 
+  /**
+   * horda à altura (FurySystem): mede em quantos segundos o herói derruba um espadachim inimigo desta wave, e quanto da vida um golpe dele tira.
+   * Abaixo de `secs` e de `hit` o inimigo ganha vida e fere mais o herói, na proporção elevada a `pow`. Com equipamento comum dá de 0,5 a 1,4 s.
+   * O golpe nunca cresce mais que a vida elevada a 1,5; `steal` é o teto do roubo de vida por segundo contra esses inimigos.
+   * Tropas e torres causam mais dano na mesma medida, para não perderem força por causa do herói.
+   */
+  match: { secs: 0.6, hit: 0.012, pow: 0.95, max: 40, maxHit: 25, steal: 0.08, gain: 0.25 },
+
   /** chefes: multiplicam a ficha de `enemies.ts` e o crescimento por wave */
   boss: {
     hp: { mini: 3, chefe: 3.6, lenda: 6 },

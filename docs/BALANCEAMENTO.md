@@ -136,3 +136,26 @@ Jogador automático, estratégia híbrida, uma semente por linha (amostra pequen
 | arqueiro, dez itens lendários ou míticos +8 | 34 | 29 | 29 |
 
 Falta a avaliação de quem joga: se a wave 30 com itens fortes ficou no ponto.
+
+## Horda à altura
+
+Motivo: na wave 104, no Inferno e no mapa mais difícil, com 9.120 de dano, 5,1 ataques por segundo e 721 de armadura, um espadachim inimigo caía em 0,07 s e um golpe dele tirava 0,06% da vida. A fúria estava em 4 e sobe devagar demais para isso.
+
+`foeMatch` (`FurySystem.ts`, constantes em `BALANCE.match`) mede o herói contra um espadachim da wave, na hora em que cada inimigo nasce:
+
+- **Vida:** se ele cairia em menos de 0,6 s, a vida dos inimigos comuns cresce na proporção elevada a 0,95, até 40 vezes. Mais dano nunca deixa a luta mais longa.
+- **Golpe no herói:** se tiraria menos de 1,2% da vida, cresce do mesmo jeito, até 25 vezes e nunca mais que a vida elevada a 1,5.
+- **Roubo de vida** contra esses inimigos: até 8% da vida por segundo.
+- **Tropas e torres** causam mais dano na mesma medida, para não perderem força por causa do herói. O castelo e o exército não sofrem mais por golpe.
+- **Ouro e experiência** sobem com a raiz quarta da vida extra.
+- Vale nos mesmos modos da fúria, da wave 8 em diante. Aparece ao lado dela (×7,3, por exemplo). Chefes usam as barras de vida, não isto.
+
+Simulado com o equipamento acima (arqueiro automático, modo solo, Inferno, Abismo, wave 104, 2 sementes):
+
+| | Sem medida | À altura |
+| --- | --- | --- |
+| Vida e golpe dos inimigos | 1 e 1 | 7,3 e 16,6 vezes |
+| Acertos por inimigo | 11 a 14 | 27 a 30 |
+| Menor vida do herói na wave | 91 e 100% | 66 e 48% |
+
+Repetir: `node scripts/horda-forte.mjs 104 9120 5.1 28577 721 4`. Falta a avaliação de quem joga.
