@@ -376,13 +376,15 @@ export class GameEngine {
           // construir desacelera o tempo; assim dá para posicionar com calma no celular
           this.acc += dt * this.speed * (this.build ? 0.35 : this.ordering && this.settings.slowOrders ? 0.3 : 1)
           let n = 0
-          while (this.acc >= TICK && n < 6) {
+          // teto de passos por quadro: em 3x precisa de mais para não atrasar em aparelho lento
+          const most = this.speed > 2 ? 9 : 6
+          while (this.acc >= TICK && n < most) {
             this.world.step(TICK)
             this.acc -= TICK
             n++
             if (this.world.over) break
           }
-          if (n === 6) this.acc = 0
+          if (n === most) this.acc = 0
           if (this.world.pendingLevels > 0 && !this.world.cardChoices && !this.scene.camera.inCinematic) {
             openCards(this.world)
             this.pause('cartas')

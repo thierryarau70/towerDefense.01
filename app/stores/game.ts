@@ -541,7 +541,7 @@ export const useGameStore = defineStore('jogo', () => {
 
   function toggleSpeed() {
     const e = engine.value!
-    e.speed = e.speed === 1 ? 1.5 : e.speed === 1.5 ? 2 : 1
+    e.speed = e.speed === 1 ? 1.5 : e.speed === 1.5 ? 2 : e.speed === 2 ? 3 : 1
     refresh()
   }
 

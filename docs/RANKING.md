@@ -6,7 +6,7 @@
 
 1. Ao começar, o aparelho pede um **bilhete**. O servidor anota a hora e a configuração (modo, dificuldade, herói, mapa, semente).
 2. Ao terminar, envia o resultado com o histórico por wave. O bilhete vale uma vez.
-3. O servidor recusa o que nenhuma partida honesta alcança: mais tempo de jogo do que o relógio permite em 2x, waves rápidas demais, abates acima da maior horda possível, histórico incoerente, vitória sem cumprir o modo, desafio de outro dia (`supabase/functions/eternal-bastion/score.ts`).
+3. O servidor recusa o que nenhuma partida honesta alcança: mais tempo de jogo do que o relógio permite em 3x, waves rápidas demais, abates acima da maior horda possível, histórico incoerente, vitória sem cumprir o modo, desafio de outro dia (`supabase/functions/eternal-bastion/score.ts`).
 4. Sem bilhete (partida começada sem internet), o resultado vai para uma **lista separada**, "Sem confirmação".
 
 **Limite honesto:** isto barra resultado inventado, não barra um jogo adulterado que jogue devagar. A defesa completa seria reproduzir a partida no servidor a partir dos comandos gravados, possível porque a simulação é determinística, mas fora desta etapa.

@@ -59,7 +59,7 @@ describe('conferência do ranking', () => {
   }, 40000)
   it('recusa o impossível', () => {
     const q = result(12)
-    expect(S.doubt(run(), q, q.secs / 2)).toBe('')
+    expect(S.doubt(run(), q, q.secs / 3)).toBe('')
     expect(S.doubt(run(), q, 60)).toBe('tempo')
     expect(S.doubt(run(), { ...q, secs: 20 }, 999)).toBe('ritmo')
     expect(S.doubt(run(), { ...q, kills: 90_000 }, 999)).toBe('abates')

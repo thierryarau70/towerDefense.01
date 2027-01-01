@@ -3,6 +3,7 @@ export interface News { id: number; title: string; items: [icon: string, name: s
 export const NEWS: News[] = [
   {
     id: 13, title: 'Um reino mais vivo', items: [
+      ['hourglass', 'Velocidade 3x', 'O botão de velocidade agora vai de 1x a 3x, para as waves que você já domina.'],
       ['castle', 'O menu é o seu reino', 'Seu maior castelo, seu herói, patrulhas, ferreiro e mercado. Em Aparência você troca o mapa, o herói e o céu, ou deixa a câmera parada.'],
       ['film-strip', 'Pule as cenas', 'Quem prefere ir direto à batalha pode desligar cenas e transições.'],
       ['deer', 'Bichos em cada mapa', 'Cervos, lebres, raposas, sapos, borboletas e bandos de aves. Eles fogem quando a guerra chega perto.'],

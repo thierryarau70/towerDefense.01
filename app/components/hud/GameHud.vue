@@ -28,7 +28,7 @@ const clean = computed(() => g.ui.touch && a.settings.cleanHud)
         <div class="pointer-events-auto flex flex-col gap-2 max-[700px]:flex-row">
           <button v-dica="{ title: 'Pausar', text: 'Congela a batalha e abre o menu.', rows: [['Tecla', tecla('pausa')]] }" class="selo quadrado" :style="{ '--d': clean ? '2.9rem' : '2.7rem' }" aria-label="Pausar" data-teste="pausa" @click="g.openPanel('pausa')"><GIcon name="pause-button" size="58%" /></button>
           <MoreMenu v-if="clean" :h="h" />
-          <template v-else><button v-dica="{ title: 'Velocidade', text: 'Alterna entre 1x, 1,5x e 2x.', rows: [['Tecla', tecla('velocidade')]] }" class="selo quadrado" style="--d: 2.7rem" :class="h.speed > 1 && 'ligado'" aria-label="Velocidade do jogo" @click="g.toggleSpeed()"><span class="num text-[1rem]">{{ dec(h.speed) }}x</span></button>
+          <template v-else><button v-dica="{ title: 'Velocidade', text: 'Alterna entre 1x, 1,5x, 2x e 3x.', rows: [['Tecla', tecla('velocidade')]] }" class="selo quadrado" style="--d: 2.7rem" :class="h.speed > 1 && 'ligado'" aria-label="Velocidade do jogo" @click="g.toggleSpeed()"><span class="num text-[1rem]">{{ dec(h.speed) }}x</span></button>
           <button class="selo quadrado" style="--d: 2.7rem" :class="a.settings.autoAttack && 'ligado'" aria-label="Ataque automático" :aria-pressed="a.settings.autoAttack" v-dica="{ title: 'Ataque automático', text: 'O herói ataca sozinho o inimigo mais próximo.', rows: [['Tecla', tecla('auto')]] }" @click="g.toggleAuto()"><span class="titulo text-[.78rem]">Auto</span></button></template>
         </div>
         <MiniMap v-if="a.settings.minimap || !g.ui.touch" :slim="clean" />

@@ -10,8 +10,8 @@ export const MAPS = ['esmeralda', 'gelida', 'cinzas', 'deserto', 'pantano', 'lua
 /** waves de cada capítulo */
 export const CHAPTER_WAVES = [7, 9, 10, 11, 12]
 export const BLITZ_SECS = 720
-/** o jogo corre no máximo a 2x; a folga cobre relógio e rede */
-const SPEED = 2
+/** o jogo corre no máximo a 3x; a folga cobre relógio e rede */
+const SPEED = 3
 const MIN_WAVE_SECS = 5
 
 export interface Run { mode: keyof typeof RANKED; diff: string; hero: string; map: string; seed: number; chapter: number; rules: number }

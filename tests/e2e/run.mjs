@@ -60,9 +60,9 @@ const menu = p => p.waitForFunction(() => window.__EB?.store.screen.value === 'm
 const world = (p, f, a) => p.evaluate(`((w, e, s, a) => (${f})(w, e, s, a))(__EB.engine.world, __EB.engine, __EB.store, ${JSON.stringify(a ?? null)})`)
 /** retrato do jogo para explicar uma falha */
 const state = p => world(p, (w, e, s) => JSON.stringify({ tela: s.screen.value, painel: s.panel.value, pausas: [...e.pauses], wave: [w.wave.n, w.wave.phase, w.wave.timer | 0], heroi: [w.hero.x | 0, w.hero.z | 0, w.hero.hp | 0], mira: w.input.aim, ataca: [e.input.attack, w.input.attack], inimigos: w.enemies.filter(x => !x.camp).slice(0, 3).map(x => [x.def, x.x | 0, x.z | 0, x.hp | 0]), mortes: w.stats.kills }))
-const until = async (p, f, what, ms = 12000) => {
+const until = async (p, f, what, ms = 12000, arg) => {
   const t = Date.now()
-  while (!(await world(p, f))) { if (Date.now() - t > ms) throw new Error(`não aconteceu: ${what} ${await state(p)}`); await p.waitForTimeout(80) }
+  while (!(await world(p, f, arg))) { if (Date.now() - t > ms) throw new Error(`não aconteceu: ${what} ${await state(p)}`); await p.waitForTimeout(80) }
 }
 /** adianta a simulação sem desenhar */
 const skip = (p, s, o = {}) => world(p, (w, _e, _s, { s, o }) => {
@@ -359,11 +359,13 @@ const scenarios = {
     await world(p, (w) => { w.hero.energy = 100 })
     await p.keyboard.press('j')
     await until(p, w => w.hero.energy < 99, 'a tecla nova esquiva')
-    // velocidades: o mundo acompanha 1x, 1,5x e 2x do relógio de parede
-    for (const k of [1, 1.5, 2]) {
+    // velocidades: o mundo acompanha 1x, 1,5x, 2x e 3x do relógio de parede
+    for (const k of [1, 1.5, 2, 3]) {
       const r = await world(p, async (w, e, _s, k) => { e.speed = k; const t = w.time; const n = performance.now(); await new Promise(f => setTimeout(f, 2500)); return (w.time - t) / ((performance.now() - n) / 1000) }, k)
       ok(Math.abs(r - k) < k * 0.15, `a ${k}x o mundo correu a ${r.toFixed(2)}x`)
     }
+    await world(p, (_w, e) => { e.speed = 1 })
+    for (const k of [1.5, 2, 3, 1]) { await p.keyboard.press('g'); await until(p, (_w, e, _s, k) => e.speed === k, `o botão de velocidade foi a ${k}x`, 12000, k) }
     // as escolhas continuam depois de recarregar
     await p.waitForTimeout(400)
     await p.reload()
