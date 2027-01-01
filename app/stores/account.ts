@@ -55,6 +55,7 @@ export const useAccountStore = defineStore('conta', {
       d.style.setProperty('--hud', String(this.settings.hudScale))
       d.classList.toggle('letra-simples', this.settings.plainFont)
       d.classList.toggle('calma', this.settings.calm)
+      d.classList.toggle('contraste', this.settings.contrast)
     },
     saveSettings() {
       this.applyLook()

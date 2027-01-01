@@ -2,6 +2,13 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 31, title: 'Barras do seu jeito', items: [
+      ['all-seeing-eye', 'Barras de vida ajustáveis', 'Em Configurações, escolha o tamanho das barras e quem mostra: herói, tropas, inimigos e construções, cada um em automático, sempre ou nunca.'],
+      ['palette', 'Sem depender da cor', 'Um corte a cada quarto de vida e listras na barra dos inimigos ajudam quem confunde as cores.'],
+      ['open-book', 'Leitura fácil', 'Alto contraste e números de dano maiores. Um botão liga tudo de uma vez.'],
+    ],
+  },
+  {
     id: 30, title: 'Movimentos mais naturais', items: [
       ['run', 'Corrida no ritmo certo', 'Passadas mais longas e menos passos por segundo. Os braços balançam menos, e o da arma menos ainda. A velocidade não mudou.'],
       ['knight-banner', 'Parado, mas firme', 'A espera não treme mais quando o personagem para ou arranca. Cabeça, mãos e quadril se mexem pouco e devagar.'],

@@ -312,6 +312,7 @@ export class GameEngine {
       sc.camera.shakeScale = s.shake && !s.calm ? s.shakeK : 0
       sc.overlay.showNumbers = s.numbers
       sc.overlay.setPalette(s.palette)
+      sc.overlay.setBars(s)
       sc.effects.danger = PALETTES[s.palette].danger
       sc.heroMark = s.heroMark
       sc.setCalm(s.calm)

@@ -1,11 +1,12 @@
 import * as THREE from 'three'
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
+import type { BarShow, Settings } from '../core/SaveManager'
 import { PALETTES, type PaletteId } from '../data/controls'
 import { lerp } from '../core/math'
 import { SHARED } from './materials'
 
-const BAR_CAP = 320
+const BAR_CAP = 640
 const GLYPHS = '0123456789+-!kM'
 const GLYPH_CAP = 420
 
@@ -21,6 +22,15 @@ export class OverlayRenderer {
   private gi = 0
   private tex: THREE.CanvasTexture
   showNumbers = true
+  private show: Record<'hero' | 'allies' | 'foes' | 'works', BarShow> = { hero: 'auto', allies: 'auto', foes: 'auto', works: 'auto' }
+  private look = { uSize: { value: 1 }, uMarks: { value: 0 } }
+  private numSize = 1
+  setBars(s: Pick<Settings, 'barSize' | 'barMarks' | 'barHero' | 'barAllies' | 'barFoes' | 'barWorks' | 'numSize'>) {
+    this.look.uSize.value = s.barSize
+    this.look.uMarks.value = s.barMarks ? 1 : 0
+    this.numSize = s.numSize
+    Object.assign(this.show, { hero: s.barHero, allies: s.barAllies, foes: s.barFoes, works: s.barWorks })
+  }
   /** cores das barras: aliado, inimigo, elite e herói */
   private cols = ['normal'].map(() => [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()])[0]!
   setPalette(p: PaletteId) {
@@ -36,16 +46,19 @@ export class OverlayRenderer {
     bg.setAttribute('aP', this.bPos)
     bg.setAttribute('aD', this.bDat)
     this.bars = new THREE.InstancedMesh(bg, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, depthTest: false, uniforms: { uCol: { value: this.cols } },
-      vertexShader: `attribute vec4 aP; attribute vec4 aD; varying vec2 vU; varying vec4 vD; varying float vW; varying float vH;
+      transparent: true, depthWrite: false, depthTest: false, uniforms: { uCol: { value: this.cols }, ...this.look },
+      vertexShader: `attribute vec4 aP; attribute vec4 aD; uniform float uSize; varying vec2 vU; varying vec4 vD; varying float vW; varying float vH;
 /* aD.w: altura própria, para torre e muralha. Com a câmera longe todas crescem, senão viram um risco; tropa e inimigo crescem menos, para a onda cheia não virar só barra */
-void main(){ vU = uv; vD = aD; vec4 mv = viewMatrix * vec4(aP.xyz, 1.); float s = clamp(-mv.z / 40., 1., aD.w > 0. || aD.y > 2.5 ? 1.9 : 1.55); vH = (aD.w > 0. ? aD.w : aD.y > 2.5 ? .4 : .27) * s; vW = aP.w * s; mv.xy += position.xy * vec2(vW, vH); gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `varying vec2 vU; varying vec4 vD; varying float vW; varying float vH; uniform vec3 uCol[4];
+void main(){ vU = uv; vD = aD; vec4 mv = viewMatrix * vec4(aP.xyz, 1.); float s = clamp(-mv.z / 40., 1., aD.w > 0. || aD.y > 2.5 ? 1.9 : 1.55) * uSize; vH = (aD.w > 0. ? aD.w : aD.y > 2.5 ? .4 : .27) * s; vW = aP.w * s; mv.xy += position.xy * vec2(vW, vH); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `varying vec2 vU; varying vec4 vD; varying float vW; varying float vH; uniform vec3 uCol[4]; uniform float uMarks;
 void main(){ float h = vH; vec2 px = vec2(vU.x*vW, vU.y*h); float b = h * .16; float m = min(min(px.x, px.y), min(vW - px.x, h - px.y));
 vec3 c = vD.y < .5 ? uCol[0] : vD.y < 1.5 ? uCol[1] : vD.y < 2.5 ? uCol[2] : uCol[3];
 /* moldura escura com um fio claro por dentro: a barra se destaca na neve e na mata */
 if (m < b) { gl_FragColor = vec4(m < b * .62 ? vec3(.02,.014,.01) : vec3(.72,.62,.42), .96); }
-else { float f = step(vU.x, vD.x); float sh = step(vU.x, vD.z) * (1.-f); vec3 k = mix(vec3(.07,.045,.04), c*(.72+.5*vU.y) + .22*smoothstep(.55,.9,vU.y), f); k = mix(k, vec3(.85,.93,1.), max(sh, step(vU.x, vD.z)*.35)); gl_FragColor = vec4(k, .98); }
+else { float f = step(vU.x, vD.x); float sh = step(vU.x, vD.z) * (1.-f); vec3 k = mix(vec3(.07,.045,.04), c*(.72+.5*vU.y) + .22*smoothstep(.55,.9,vU.y), f); 
+/* marcas: um corte a cada quarto de vida em todas, e listras na barra de quem é inimigo */
+if (uMarks > .5) { if (vD.y > .5 && vD.y < 2.5) k *= mix(1., .45, f * step(.5, fract((px.x + px.y) / h * .8))); float q = abs(fract(vU.x * 4. + .5) - .5) * vW * .25; if (vU.x > .1 && vU.x < .9 && q < h * .07) k = vec3(.02,.014,.01); }
+k = mix(k, vec3(.85,.93,1.), max(sh, step(vU.x, vD.z)*.35)); gl_FragColor = vec4(k, .98); }
 #include <colorspace_fragment>
 }`,
     }), BAR_CAP)
@@ -120,7 +133,7 @@ vU = vec2((aB.w + uv.x) / ${GLYPHS.length}., uv.y); vC = vec4(aC.rgb, 1. - smoot
       A[k + 3] = i - (s.length - 1) / 2
       B[k] = SHARED.uTime.value
       B[k + 1] = 0.85
-      B[k + 2] = size * 1.35
+      B[k + 2] = size * 1.35 * this.numSize
       B[k + 3] = GLYPHS.indexOf(s[i]!)
       C[k] = ((color >> 16) & 255) / 255
       C[k + 1] = ((color >> 8) & 255) / 255
@@ -148,10 +161,13 @@ vU = vec2((aB.w + uv.x) / ${GLYPHS.length}., uv.y); vC = vec4(aC.rgb, 1. - smoot
     }
     const v2 = view * view
     const h = w.hero
-    if (h.alive) put(lerp(h.px, h.x, a), w.map.height(h.x, h.z) + 3.2 * SHARED.uBig.value, lerp(h.pz, h.z, a), 2.5, h.hp / h.maxHp, 3, Math.min(1, h.shield / h.maxHp))
+    const show = this.show
+    if (h.alive && show.hero !== 'nunca') put(lerp(h.px, h.x, a), w.map.height(h.x, h.z) + 3.2 * SHARED.uBig.value, lerp(h.pz, h.z, a), 2.5, h.hp / h.maxHp, 3, Math.min(1, h.shield / h.maxHp))
     for (const list of [w.enemies, w.soldiers]) {
+      const when = list === w.enemies ? show.foes : show.allies
+      if (when === 'nunca') continue
       for (const u of list) {
-        if (!u.alive || u.boss || (u.hp >= u.maxHp * 0.999 && !u.elite && !u.mark && u.shield <= 0) || u.hid) continue
+        if (!u.alive || u.boss || (when === 'auto' && u.hp >= u.maxHp * 0.999 && !u.elite && !u.mark && u.shield <= 0) || u.hid) continue
         const x = lerp(u.px, u.x, a)
         const z = lerp(u.pz, u.z, a)
         if ((x - tx) ** 2 + (z - tz) ** 2 > v2) continue
@@ -163,9 +179,9 @@ vU = vec2((aB.w + uv.x) / ${GLYPHS.length}., uv.y); vC = vec4(aC.rgb, 1. - smoot
     // fenda sendo fechada: barra dourada que enche
     for (const r of w.era.rifts) if (r.seal > 0) put(r.x, w.map.height(r.x, r.z) + 5.4, r.z, 3.4, r.seal / BALANCE.era.rift.seal, 2, 0, 0.5)
     for (const q of w.land.spots) if (q.kind === 'fenda' && q.seal > 0) put(q.x, w.map.height(q.x, q.z) + 5.4, q.z, 3.4, q.seal / BALANCE.land.rift.seal, 2, 0, 0.5)
-    for (const b of w.buildings) {
+    if (show.works !== 'nunca') for (const b of w.buildings) {
       // torre mostra a vida sempre; o resto, só quando ferido. O castelo tem a barra dele no alto da tela
-      if ((b.hp >= b.maxHp * 0.995 && !b.def.attack) || b === w.castle || (b.x - tx) ** 2 + (b.z - tz) ** 2 > v2) continue
+      if ((show.works === 'auto' && b.hp >= b.maxHp * 0.995 && !b.def.attack) || b === w.castle || (b.x - tx) ** 2 + (b.z - tz) ** 2 > v2) continue
       put(b.x, w.map.groundHeight(b.x, b.z) + b.def.height + (b.def.attack ? 1.5 : 0.7), b.z, b.def.attack ? 3.4 : Math.min(3.6, b.hw * 1.8), b.hp / b.maxHp, b.hp < b.maxHp * 0.35 ? 1 : 0, 0, b.def.attack ? 0.52 : 0.38)
     }
     this.bars.count = n

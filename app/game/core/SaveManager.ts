@@ -48,6 +48,8 @@ export interface Account {
   lastRun: RunOptions
 }
 export interface BattlePlan { command: string; formation: string; squads: { command: string | null; formation: string | null }[] }
+/** quando a barra aparece: `auto` é só quem está ferido, mais herói, elites e torres */
+export type BarShow = 'auto' | 'sempre' | 'nunca'
 export interface Settings {
   quality: 'auto' | 'baixa' | 'media' | 'alta'
   music: number
@@ -105,6 +107,17 @@ export interface Settings {
   palette: PaletteId
   /** letra simples no lugar da medieval */
   plainFont: boolean
+  /** barras de vida no campo: tamanho, quem mostra e marcas que dispensam a cor */
+  barSize: number
+  barHero: BarShow
+  barAllies: BarShow
+  barFoes: BarShow
+  barWorks: BarShow
+  barMarks: boolean
+  /** tamanho dos números de dano */
+  numSize: number
+  /** fundos lisos e letras mais claras */
+  contrast: boolean
   /** anel sob o herói */
   heroMark: boolean
   /** setas na borda para o que acontece fora da tela */
@@ -119,7 +132,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   quality: 'auto', music: 0.6, sfx: 0.8, ambient: 0.8, voice: 0.9, captions: true, shake: true, shakeK: 1, numbers: true, autoAttack: false, autoSkills: false, autoCard: true, dayNight: true, weather: true, fps: 0, battery: false, hideHelm: false, autoSell: 0, plans: [null, null, null], leftHanded: false, hudScale: 1,
   joystick: 'fixo', cleanHud: true, minimap: true, landscape: true, news: 0, favBuild: [],
-  keys: {}, padSize: 1, padAlpha: 1, joySens: 1, padPos: {}, slowOrders: true, calm: false, palette: 'normal', plainFont: false, heroMark: true, edgeAlerts: true, menuMap: '', menuClock: 'auto', menuStill: false, skipScenes: false,
+  keys: {}, padSize: 1, padAlpha: 1, joySens: 1, padPos: {}, slowOrders: true, calm: false, palette: 'normal', plainFont: false, barSize: 1, barHero: 'auto', barAllies: 'auto', barFoes: 'auto', barWorks: 'auto', barMarks: false, numSize: 1, contrast: false, heroMark: true, edgeAlerts: true, menuMap: '', menuClock: 'auto', menuStill: false, skipScenes: false,
 }
 export const newAccount = (): Account => ({
   v: 1, points: 0, legacy: {}, stats: { ...EMPTY_STATS }, achievements: [], stash: [], loadout: {}, ranking: [], lastClass: 'guerreiro', lastMap: 'esmeralda', tutorial: false,

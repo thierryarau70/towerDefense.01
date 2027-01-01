@@ -391,6 +391,11 @@ const scenarios = {
     await p.click('[data-teste=calma]')
     await p.click('[data-teste=letra]')
     await p.click('[data-teste=cores-verde]')
+    await p.click('[data-teste=leitura-facil]')
+    await p.click('[data-teste=barFoes-sempre]')
+    await p.click('[data-teste=barWorks-nunca]')
+    ok(await p.evaluate(() => document.documentElement.classList.contains('contraste')), 'o alto contraste não valeu')
+    ok(await world(p, (_w, e) => { const o = e.scene.overlay; return o.look.uSize.value === 1.5 && o.look.uMarks.value === 1 && o.numSize === 1.3 && o.show.foes === 'sempre' && o.show.works === 'nunca' }), 'as barras de vida não mudaram na cena')
     if (shots) await p.screenshot({ path: join(shots, 'conforto.png') })
     ok(await p.evaluate(() => document.documentElement.className.includes('calma') && document.documentElement.className.includes('letra-simples')), 'conforto não valeu na página')
     ok(await world(p, (_w, e) => e.scene.calm && e.scene.camera.shakeScale === 0 && e.scene.effects.danger === '#ffd400'), 'conforto não valeu na cena')
@@ -436,7 +441,7 @@ const scenarios = {
     await p.reload()
     await menu(p)
     await light(p)
-    ok(await p.evaluate(() => document.documentElement.classList.contains('calma') && __EB.engine.settings.keys.esquiva === 'KeyJ'), 'as configurações não foram guardadas')
+    ok(await p.evaluate(() => document.documentElement.classList.contains('calma') && __EB.engine.settings.keys.esquiva === 'KeyJ' && __EB.engine.settings.barSize === 1.5 && __EB.engine.settings.barFoes === 'sempre'), 'as configurações não foram guardadas')
     return t
   },
 

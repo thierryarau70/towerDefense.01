@@ -172,6 +172,18 @@ h1, h2, h3, .titulo { font-family: var(--font-titulo); font-weight: 900; letter-
 @keyframes passa { from { transform: translateX(-110%); } to { transform: translateX(460%); } }
 html.letra-simples { --font-titulo: var(--font-texto); --font-texto: 'Alegreya Sans', 'Trebuchet MS', sans-serif; }
 html.letra-simples :is(h1, h2, h3, .titulo, .btn, .fita, .aba) { letter-spacing: 0; }
+/* alto contraste: sem textura por baixo do texto e com os tons fracos mais fortes */
+html.contraste { --color-osso: #fffaf0; --color-areia: #f0e4c4; --color-tinta: #120a04; --color-bom-papel: #0b4029; --color-ruim-papel: #6b0f0f; --color-roxo-papel: #41207a; }
+html.contraste .papel { background: #f7edd6; box-shadow: inset 0 0 0 .12rem #2f2016; }
+html.contraste .placa { background: linear-gradient(#150d08, #150d08) padding-box, var(--aro) border-box; }
+html.contraste .placa-ferro { background: linear-gradient(#0c0e12, #0c0e12) padding-box, var(--ferro) border-box; }
+html.contraste .cova { background: #000; }
+html.contraste :focus-visible { outline: 3px solid #fff; box-shadow: 0 0 0 5px #000; }
+/* amostra da barra de vida nas configurações */
+.amostra { position: relative; margin: .15rem auto 0; overflow: hidden; border: .12rem solid #060402; outline: .08rem solid #b89e6b; background: #120b0a; }
+.amostra i { display: block; height: 100%; }
+.amostra .listrada { background-image: repeating-linear-gradient(135deg, #0000 0 .3rem, #0009 .3rem .6rem); }
+.amostra.marcada::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0000 calc(25% - 1px), #060402 0 calc(25% + 1px), #0000 0 calc(50% - 1px), #060402 0 calc(50% + 1px), #0000 0 calc(75% - 1px), #060402 0 calc(75% + 1px), #0000 0); }
 .calma *, .calma ::before, .calma ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 /* par de habilidades disponível: o botão pede para ser emendado */

@@ -37,6 +37,10 @@ Todas em `Settings` (`SaveManager.ts`), com valor padrão. Configuração antiga
 | `voice`, `captions` | 0,9 e sim | volume e legendas das falas (`docs/FALAS.md`) |
 | `menuMap`, `menuClock`, `menuStill`, `skipScenes` | vazio, `auto`, não, não | aparência do menu e pular cenas (`docs/ARTE.md`) |
 | `plainFont` | não | letra simples nos títulos |
+| `barSize`, `numSize` | 1 | tamanho das barras de vida e dos números de dano, de 70% a 200% |
+| `barHero`, `barAllies`, `barFoes`, `barWorks` | `auto` | quando a barra aparece: `auto`, `sempre` ou `nunca`. Chefe e castelo usam a barra do alto da tela |
+| `barMarks` | não | corte a cada quarto de vida e listras na barra do inimigo |
+| `contrast` | não | fundos lisos e tons de texto mais fortes (`html.contraste`) |
 | `heroMark`, `edgeAlerts` | sim | anel sob o herói e setas |
 
 Trocar por uma tecla em uso inverte as duas ações, então nenhuma fica sem tecla. Esc, números, setas, F1 a F12, Ctrl, Alt e Meta são recusados.
