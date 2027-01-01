@@ -108,6 +108,15 @@ export const BALANCE = {
     dmg: { mini: 1.15, chefe: 1.25, lenda: 1.3 },
     /** dano recebido com a guarda alta, exposto após um golpe, com a postura quebrada e mudando de fase */
     guard: 0.55,
+    /**
+     * fôlego: fração da vida que o chefe perde por segundo sem resistir. Acima disso o dano rende cada vez menos
+     * (ritmo = rate × (excesso)^(1/curve)), contado numa janela de `window` segundos
+     */
+    endure: { rate: { mini: 0.055, chefe: 0.055, lenda: 0.05 }, window: 2.5, curve: 8 },
+    /** com a fúria no teto, um golpe comum do chefe tira ao menos esta fração da vida do herói; especiais, na proporção deles */
+    bite: 0.13,
+    /** roubo de vida do herói contra chefe: teto por segundo, em fração da vida */
+    steal: 0.12,
     /** vida de cada chefe quando vêm dois */
     duo: 0.65,
     /** no ar, golpes acertam as asas: a postura sofre mais */

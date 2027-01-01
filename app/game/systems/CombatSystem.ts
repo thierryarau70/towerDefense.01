@@ -8,8 +8,9 @@ import type { Building } from '../entities/Building'
 import type { DamageType, Projectile } from '../entities/Projectile'
 import { applySoldierStats } from '../entities/Soldier'
 import type { Unit } from '../entities/Unit'
-import { bossTaken, hitPart, hitPoise } from '../entities/Boss'
+import { bossTaken, endure, hitPart, hitPoise } from '../entities/Boss'
 import { breakPart } from './BossSystem'
+import { furyShare } from './FurySystem'
 import { modDealt, modTaken } from './BossModSystem'
 import { wrapAngle } from '../core/math'
 import { pointToActor } from './CollisionSystem'
@@ -136,7 +137,11 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
     if (src.crit && src.hero && u.slowT > 0 && w.synergies.has('estilhaco')) v *= 1.5
   }
 
+  const foeBoss = a.kind === 'hero' && !src.dot && src.from?.kind === 'enemy' && (src.from as Unit).boss ? src.from as Unit : null
+  // chefe enfurecido fere de verdade mesmo quem tem muita armadura
+  const bite = foeBoss ? a.maxHp * BALANCE.boss.bite * furyShare(w) * (v / foeBoss.dmg) : 0
   if (!src.pure) v = (v * BALANCE.combat.armorK) / (BALANCE.combat.armorK + Math.max(0, a.armor))
+  v = Math.max(v, bite)
   if (a.shield > 0) {
     const s = Math.min(a.shield, v)
     a.shield -= s
@@ -149,6 +154,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
       return 0
     }
   }
+  if (a.kind === 'enemy' && (a as Unit).boss && (v = endure(a as Unit, v)) <= 0) return 0
   if (v >= a.hp && spared(w, a)) v = Math.max(0, a.hp - 1)
   w.probe?.(a, Math.min(v, a.hp), src)
   tally(w, a, Math.min(v, a.hp), src)
@@ -437,7 +443,17 @@ export function heroHit(w: World, a: Actor, mul: number, opts: { type?: DamageTy
     w.emit({ t: 'shake', v: 0.06 })
     if ((opts.type ?? 'fisico') === 'fisico' && u.alive) bleed(u, v)
   }
-  if (s.lifesteal > 0 && dealt > 0) heal(w, h, dealt * s.lifesteal * (low > 0.5 && w.synergies.has('sangria') ? 2 : 1), false)
+  if (s.lifesteal > 0 && dealt > 0) {
+    let got = dealt * s.lifesteal * (low > 0.5 && w.synergies.has('sangria') ? 2 : 1)
+    if (u.boss) {
+      const cap = h.maxHp * BALANCE.boss.steal
+      h.sipped = Math.max(0, h.sipped - (w.time - h.sipT) * cap)
+      h.sipT = w.time
+      got = Math.min(got, cap - h.sipped)
+      h.sipped += got
+    }
+    heal(w, h, got, false)
+  }
   specHit(w, u, opts.type ?? 'fisico', !!opts.skill)
   const proc = opts.proc ?? 1
   cardHit(w, u, crit, proc)

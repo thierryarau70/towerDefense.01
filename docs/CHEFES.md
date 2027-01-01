@@ -44,6 +44,30 @@ Campos de um golpe: `windup` (aviso), `lock` (quanto antes do golpe a mira trava
 | Ignarys | voa; pousa depois do mergulho ou com a postura quebrada. Asas e cauda quebram | 25% |
 | Aetherion | três estilos: espada, magia e fúria | 60% |
 
+## Fôlego contra herói muito forte
+
+Um herói no modo solo da wave 52 (1.965 de dano, 4,3 ataques/s, 90% de crítico a 577%) derrubava mini-chefe em 2,4 a 5,1 s, sem contar cartas, e o chefe inteiro tirava cerca de 5% da vida dele. Mais vida não resolveria: puniria quem usa equipamento comum.
+
+- **Fases:** nenhum golpe passa do limite da próxima fase (`endure` em `Boss.ts`).
+- **Fôlego** (`BALANCE.boss.endure`): até 5,5% da vida por segundo (5% nas lendas), numa janela de 2,5 s, o dano entra inteiro. Acima disso o ritmo cresce com a raiz oitava do excesso. Vale para todas as fontes de dano, e a barra mostra "Resistindo".
+- **Mordida** (`bite`): com fúria, um golpe comum do chefe tira ao menos 13% da vida do herói (fúria 40; menos, em proporção, abaixo disso), e os especiais conforme o multiplicador deles. A armadura não reduz esse mínimo.
+- **Roubo de vida** contra chefe: até 12% da vida por segundo (`steal`).
+
+Duração simulada, em segundos, jogador automático que desvia:
+
+| Chefe (wave 52, fúria 37, arqueiro) | Antes | Depois | Depois, com 5× o dano |
+|---|---:|---:|---:|
+| Brakk | 2,5 | 11,2 | 8,8 |
+| Sir Corvo | 2,7 | 12,0 | 9,4 |
+| Ossário | 2,8 | 11,6 | 9,1 |
+| Mordrak | 7,7 | 14,7 | 10,7 |
+| Galdor | 12,3 | 17,2 | 12,3 |
+| Darius | 13,5 | 17,6 | 12,2 |
+| Valthor | 9,8 | 15,4 | 11,4 |
+| Ignarys | 24,5 | 32,4 | 15,1 |
+
+Com equipamento comum (guerreiro, `scripts/chefes.mjs`): wave 10, 29,8 → 30,3 s; wave 20, 30,2 → 33,2 s; wave 30, 31,2 → 32,7 s; wave 50, 28,2 → 36,5 s. São medianas de 2 ou 3 sementes, não partidas de pessoas. Repetir: `node scripts/chefe-forte.mjs arqueiro 52 37 5`.
+
 ## Partes do corpo
 
 Um chefe pode ter `parts` na ficha. Ignarys tem duas: asas (22% da vida dele) e cauda (10%). O dano numa parte também conta na vida do chefe.

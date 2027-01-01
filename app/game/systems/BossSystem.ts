@@ -4,7 +4,7 @@ import { BALANCE } from '../data/balance'
 import { BOSS_PHASES, type BossAbility, type BossDef, type BossPartId } from '../data/enemies'
 import { ALLY, FOE, type Actor } from '../entities/Actor'
 import type { DamageType } from '../entities/Projectile'
-import { grounded, poiseFor, setMode } from '../entities/Boss'
+import { coolDown, grounded, poiseFor, setMode } from '../entities/Boss'
 import type { Unit } from '../entities/Unit'
 import { wrapAngle } from '../core/math'
 import { act, followField } from './AISystem'
@@ -170,6 +170,7 @@ export function updateBosses(w: World, dt: number) {
       u.flying = !down
     }
     s.calm += dt
+    coolDown(s, dt)
     s.ctrlT -= dt
     if (s.ctrlT <= 0) s.ctrl = 0
     if (s.calm > B.poiseCalm && s.mode !== 'quebrado') s.poise = Math.min(s.poiseMax, s.poise + s.poiseMax * B.poiseRegen * dt)

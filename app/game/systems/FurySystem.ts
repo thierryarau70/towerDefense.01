@@ -61,8 +61,11 @@ export function furyMul(w: World) {
   return { hp: 1 + F.hp * n, dmg: 1 + F.dmg * n, gain: 1 + F.gain * n, elite: F.elite * n }
 }
 
+/** Fúria de 0 a 1. */
+export const furyShare = (w: World) => hasFury(w) ? w.fury.n / BALANCE.fury.max : 0
+
 export function furyHud(w: World) {
   const k = furyMul(w)
   const p = (v: number) => `${Math.round((v - 1) * 100)}%`
-  return hasFury(w) && w.fury.n ? { n: w.fury.n, text: `Você vem vencendo com folga. Inimigos com +${p(k.hp)} de vida e +${p(k.dmg)} de dano, que rendem +${p(k.gain)} de ouro e experiência. A fúria diminui se o castelo sofrer ou o herói cair.` } : null
+  return hasFury(w) && w.fury.n ? { n: w.fury.n, text: `Você vem vencendo com folga. Inimigos com +${p(k.hp)} de vida e +${p(k.dmg)} de dano, que rendem +${p(k.gain)} de ouro e experiência. Golpes de chefe ferem mesmo com muita armadura. A fúria diminui se o castelo sofrer ou o herói cair.` } : null
 }

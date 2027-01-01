@@ -9,7 +9,7 @@ import { GameScene } from '../graphics/SceneManager'
 import { guessQuality, QUALITY, type QualityId } from '../graphics/quality'
 import { Building } from '../entities/Building'
 import type { Unit } from '../entities/Unit'
-import { channeling, grounded } from '../entities/Boss'
+import { channeling, grounded, enduring } from '../entities/Boss'
 import { veiled } from '../systems/BossModSystem'
 import { bossPhases } from '../systems/BossSystem'
 import { buildCost, createCastleRing, maxBuildLevel, placeBuilding, snap, validatePlacement } from '../systems/ConstructionSystem'
@@ -976,7 +976,7 @@ export class GameEngine {
       pair: pair ? { name: BOSSES[pair.def as BossId].name, k: pair.hp / pair.maxHp } : null,
       id: best.def as BossId, hp: best.hp, max: best.maxHp, phase: s.phase, marks: bossPhases(s.def).map(p => p.at), mode: s.mode,
       cast: s.cast ? s.def.abilities[s.cast.i]!.name : '', left: s.total > 0 ? Math.max(0, s.t / s.total) : 0, poise: Math.max(0, s.poise / s.poiseMax),
-      mods: s.mods, veil: veiled(best), weak: channeling(s), ward: s.mode === 'livre' && s.wardT > 0, grounded: !!s.def.flying && grounded(s),
+      mods: s.mods, veil: veiled(best), weak: channeling(s), ward: s.mode === 'livre' && s.wardT > 0, tough: enduring(s), grounded: !!s.def.flying && grounded(s),
       parts: Object.entries(s.def.parts ?? {}).map(([id, p]) => ({ id, name: p.name, k: Math.max(0, (s.parts[id as 'asas'] ?? 0) / (best.maxHp * p.hp)) })),
     }
   }

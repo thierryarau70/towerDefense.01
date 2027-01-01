@@ -4,9 +4,10 @@ import type { World } from '../../app/game/core/World'
 import { BALANCE } from '../../app/game/data/balance'
 import { BOSSES } from '../../app/game/data/enemies'
 import type { BossId } from '../../app/game/data/types'
+import { endure, makeBoss } from '../../app/game/entities/Boss'
 import type { Unit } from '../../app/game/entities/Unit'
 import { insideTelegraph, phaseAt } from '../../app/game/systems/BossSystem'
-import { control, damage } from '../../app/game/systems/CombatSystem'
+import { control, damage, kill } from '../../app/game/systems/CombatSystem'
 import { spawnFoe } from '../../app/game/systems/WaveSystem'
 import { makeWorld } from '../helpers/bot'
 import { before, fight } from '../helpers/chefe'
@@ -106,12 +107,38 @@ describe('golpes com aviso', () => {
     until(w, () => !!s.cast?.locked)
     let hurt = 0
     w.probe = (a, v) => { if (a === h) hurt += v }
-    damage(w, b, 1e9, { type: 'fisico' })
+    kill(w, b, { type: 'fisico' })
     expect(b.alive).toBe(false)
     step(w)
     expect(w.telegraphs).toHaveLength(0)
     step(w, 90)
     expect(hurt).toBe(0)
+  })
+})
+
+describe('fôlego do chefe', () => {
+  const arena = (n = 50) => { const w = makeWorld({ mode: 'solo' }); w.wave.n = n; w.fury.n = BALANCE.fury.max; const b = makeBoss('mordrak', n, 1); b.armor = 0; w.enemies.push(b); return { w, b } }
+  const hit = (w: World, b: Unit, v: number) => damage(w, b, v, { type: 'fisico', pure: true, hero: true })
+  it('nenhum golpe derruba um chefe inteiro nem pula uma fase', () => {
+    const { w, b } = arena()
+    for (let i = 0; i < 5; i++) hit(w, b, b.maxHp * 1000)
+    expect(b.alive).toBe(true)
+    expect(b.hp / b.maxHp).toBeCloseTo(0.7, 3)
+    expect(phaseAt(b.boss!.def, b.hp / b.maxHp)).toBe(2)
+  })
+  it('dano comum entra inteiro; o excesso rende menos, mas mais dano ainda é melhor', () => {
+    const lost = (k: number, parts = 1) => { const { b } = arena(); b.boss!.phase = 3; let v = 0; for (let i = 0; i < parts; i++) v += endure(b, b.maxHp * k / parts); return v / b.maxHp }
+    expect(lost(0.1)).toBeCloseTo(0.1, 6)
+    expect(lost(1)).toBeLessThan(0.25)
+    expect(lost(2)).toBeGreaterThan(lost(1))
+    // dividir o dano em muitos golpes não muda a conta
+    expect(lost(1, 200)).toBeCloseTo(lost(1), 6)
+  })
+  it('enfurecido fere quem tem muita armadura; sem fúria, a armadura vale toda', () => {
+    const bite = (fury: number) => { const { w, b } = arena(); w.fury.n = fury; const h = w.hero; h.armor = 5000; h.maxHp = h.hp = 1e5; damage(w, h, b.dmg, { type: 'fisico', from: b }); return 1 - h.hp / h.maxHp }
+    expect(bite(0)).toBeLessThan(0.01)
+    expect(bite(BALANCE.fury.max)).toBeGreaterThan(BALANCE.boss.bite * 0.6)
+    expect(bite(BALANCE.fury.max)).toBeLessThan(BALANCE.boss.bite * 1.5)
   })
 })
 

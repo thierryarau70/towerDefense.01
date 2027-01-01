@@ -2,6 +2,12 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 16, title: 'Chefes à altura', items: [
+      ['crowned-skull', 'Nenhum chefe cai num golpe', 'Cada fase acontece, e dano muito alto em poucos segundos rende menos contra chefes. Com equipamento comum, a luta é quase a mesma de antes.'],
+      ['flame', 'Chefe enfurecido machuca', 'Com a fúria alta, o golpe do chefe fere mesmo quem tem muita armadura, e o roubo de vida contra ele tem limite. Desvie das marcas no chão.'],
+    ],
+  },
+  {
     id: 15, title: 'A batalha não espera', items: [
       ['hourglass', 'Sair da janela não pausa', 'No computador, a partida continua quando você troca de janela ou de aba. Para parar, use Esc.'],
     ],

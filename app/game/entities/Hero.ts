@@ -69,6 +69,9 @@ export class Hero extends Actor {
   respawnTotal = 1
   deaths = 0
   lastHitT = 99
+  /** vida roubada de chefes no último segundo e quando foi contada */
+  sipped = 0
+  sipT = 0
   walk = 0
   move = 0
   attackAnim = 0

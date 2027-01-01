@@ -8,14 +8,14 @@ import type { BossId } from '../../app/game/data/types'
 import { planWave } from '../../app/game/data/waves'
 import { makeBoss } from '../../app/game/entities/Boss'
 import { makeWorld } from '../helpers/bot'
-import { damage } from '../../app/game/systems/CombatSystem'
+import { damage, kill } from '../../app/game/systems/CombatSystem'
 
 const world = () => makeWorld({ seed: 7 })
 const slay = (w: World, id: BossId) => {
   const u = makeBoss(id, 50, 1)
   u.setPos(20, 20)
   w.enemies.push(u)
-  damage(w, u, 1e9, { type: 'fisico', hero: true, pure: true })
+  kill(w, u, { type: 'fisico', hero: true, pure: true })
   expect(u.alive).toBe(false)
 }
 

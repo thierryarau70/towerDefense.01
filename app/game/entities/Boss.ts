@@ -1,5 +1,5 @@
 import { wrapAngle } from '../core/math'
-import { BOSSES, type BossDef, type BossPartId } from '../data/enemies'
+import { BOSS_PHASES, BOSSES, type BossDef, type BossPartId } from '../data/enemies'
 import type { BossId } from '../data/types'
 import type { BossModId } from '../data/bossMods'
 import { BALANCE } from '../data/balance'
@@ -54,6 +54,8 @@ export interface BossState {
   mods: BossModId[]
   modT: number
   sip: number
+  /** dano sofrido há pouco, em fração da vida: acima do fôlego ele resiste */
+  heat: number
   /** vida que resta em cada parte do corpo; 0 é quebrada */
   parts: Partial<Record<BossPartId, number>>
 }
@@ -75,6 +77,28 @@ export const grounded = (s: BossState) => s.parts.asas === 0 || s.mode === 'queb
 export function bossTaken(s: BossState): number {
   const B = BALANCE.boss
   return s.mode === 'quebrado' ? B.broken : s.mode === 'recuperacao' ? B.exposed : s.mode === 'transicao' ? B.shift : B.guard
+}
+
+const endureAt = (s: BossState) => BALANCE.boss.endure.rate[s.def.tier] * BALANCE.boss.endure.window
+/** O chefe está resistindo: o dano recente passou bem do fôlego dele. */
+export const enduring = (s: BossState) => s.heat > endureAt(s) * 1.5
+export const coolDown = (s: BossState, dt: number) => { s.heat *= Math.exp(-dt / BALANCE.boss.endure.window) }
+
+/** Quanto de um golpe entra de fato: dano muito acima do fôlego rende menos, e nenhum golpe pula uma fase. */
+export function endure(u: Unit, v: number): number {
+  const s = u.boss!
+  const c = BALANCE.boss.endure.curve
+  const k = endureAt(s)
+  const raw = v / u.maxHp
+  const free = Math.min(raw, Math.max(0, k - s.heat))
+  const from = s.heat + free
+  // acima de k cada ponto vale (k / calor)^(c-1); a conta fechada evita depender do tamanho de cada golpe
+  const heat = raw > free ? (from ** c + c * k ** (c - 1) * (raw - free)) ** (1 / c) : from
+  let real = (heat - s.heat) * u.maxHp
+  const next = (s.def.phases ?? BOSS_PHASES)[s.phase - 1]
+  if (next) real = Math.min(real, Math.max(0, u.hp - next.at * u.maxHp + u.maxHp * 1e-6))
+  s.heat += real / u.maxHp
+  return real
 }
 
 /** Dano que também abala a postura: o herói pesa mais que tropas e torres, e o chefe exposto sofre em dobro. */
@@ -109,7 +133,7 @@ export function makeBoss(id: BossId, wave: number, hpMul: number): Unit {
   const poise = poiseFor(u, 0)
   u.boss = {
     def, phase: 1, cds: def.abilities.map((_, i) => 0.6 + i * 2.2), mode: 'livre', t: 0, total: 0, cast: null, last: -1, force: -1, gap: 0,
-    poise, poiseMax: poise, calm: 0, breaks: 0, ctrl: 0, ctrlT: 0, dash: null, rageT: 0, wardT: 0, mods: [], modT: 0, sip: 0,
+    poise, poiseMax: poise, calm: 0, breaks: 0, ctrl: 0, ctrlT: 0, dash: null, rageT: 0, wardT: 0, mods: [], modT: 0, sip: 0, heat: 0,
     parts: Object.fromEntries(Object.entries(def.parts ?? {}).map(([k, p]) => [k, Math.round(u.maxHp * p.hp)])),
   }
   return u

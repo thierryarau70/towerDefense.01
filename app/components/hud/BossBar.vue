@@ -11,7 +11,7 @@ const state = computed(() => {
     case 'recuperacao': return { text: p.b.grounded ? 'No chão: ataque!' : 'Exposto: ataque!', icon: 'broadsword', cls: 'bg-[#22603a] text-[#e6ffe6]', bar: '#7be08c' }
     case 'quebrado': return { text: 'Postura quebrada: dano maior!', icon: 'broken-shield', cls: 'bg-[#8a6412] text-[#fff3cf]', bar: '#ffd76a' }
     case 'transicao': return { text: `Fase ${p.b.phase}`, icon: 'crowned-skull', cls: 'bg-[#4a1550] text-[#ffe0ff]', bar: '#e08cff' }
-    default: return p.b.veil ? { text: 'Espectral: espere ele voltar', icon: 'ghost', cls: 'bg-[#1d4650] text-[#e0fbff]', bar: '#b9f3ff' } : p.b.ward ? { text: 'Guarda erguida: ataque por trás', icon: 'shield', cls: 'bg-[#1f3c66] text-[#e2efff]', bar: '#8fc1ff' } : null
+    default: return p.b.veil ? { text: 'Espectral: espere ele voltar', icon: 'ghost', cls: 'bg-[#1d4650] text-[#e0fbff]', bar: '#b9f3ff' } : p.b.ward ? { text: 'Guarda erguida: ataque por trás', icon: 'shield', cls: 'bg-[#1f3c66] text-[#e2efff]', bar: '#8fc1ff' } : p.b.tough ? { text: 'Resistindo: seu dano rende menos', icon: 'shield', cls: 'bg-[#4a3a2a] text-[#ffe9c9]', bar: 'transparent' } : null
   }
 })
 </script>
