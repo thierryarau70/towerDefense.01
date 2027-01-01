@@ -6,9 +6,10 @@ import { COMBOS } from '../data/combos'
 import { EVO_MAP } from '../data/evolutions'
 import { SPECS, SPEC_ULT_LEVEL } from '../data/specs'
 import { ultEvolved } from '../systems/SpecSystem'
-import { BOONS, eraAt, eraName, RULES } from '../data/eras'
+import { eraAt, eraName, RULES } from '../data/eras'
 import { themeTip } from '../data/waves'
 import { choicesOf, critical } from '../systems/ChoiceSystem'
+import { journeyAsk, journeyHud } from '../systems/JourneySystem'
 import { modeHud } from '../systems/ModeSystem'
 import { furyHud } from '../systems/FurySystem'
 import { activeRules, eraWave, waveGoal } from '../systems/EraSystem'
@@ -34,6 +35,14 @@ function eraHud(w: World) {
   const e = eraAt(n)
   const rules = activeRules(w).map(r => RULES[r])
   return { id: e.id, name: eraName(e, w.map.def.land.id, n), icon: e.icon, text: rules.map(r => `${r.name}: ${r.text}`).join(' '), rules }
+}
+
+/** Decisão de um evento do mundo, no mesmo formato das da jornada. */
+function eventAsk(w: World) {
+  const e = w.event
+  if (!e?.ask) return null
+  const d = WORLD_EVENTS[e.id]
+  return { name: d.name, desc: d.desc, icon: d.icon, tone: d.tone, id: e.id as string, kind: 'evento' as const, t: e.t, dur: e.dur, bad: critical(w), open: false, last: 'Vale se você não responder a tempo', list: choicesOf(w, e.id).map(c => ({ ...c, poor: !!c.cost && !w.canAfford(c.cost) })) }
 }
 
 /** Fotografia pequena e imutável do que a interface mostra, tirada ~10 vezes por segundo. */
@@ -78,8 +87,8 @@ export function buildHud(e: GameEngine) {
     era: eraHud(w),
     mode: modeHud(w),
     fury: furyHud(w),
-    boons: w.era.boons.map(b => ({ ...BOONS[b.id], left: Math.max(1, b.until - w.wave.n) })),
-    ask: w.event?.ask ? { id: w.event.id, bad: critical(w), list: choicesOf(w, w.event.id).map(c => ({ ...c, poor: !!c.cost && !w.canAfford(c.cost) })) } : null,
+    journey: journeyHud(w),
+    ask: eventAsk(w) ?? journeyAsk(w),
     event: w.event ? { ...WORLD_EVENTS[w.event.id], t: w.event.t, dur: w.event.dur } : null,
     land: w.land.on ? { ...w.map.def.land.phase, t: w.land.t } : null,
     builders: w.builders.length,

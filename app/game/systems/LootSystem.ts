@@ -1,3 +1,4 @@
+import { journeyBoss } from './JourneySystem'
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
 import { AFFIXES, ITEM_BASES, RARITY_AFFIXES, SETS, type EquipSlot, EQUIP_SLOTS, type Item, type SetId, type SlotKind } from '../data/equipment'
@@ -190,12 +191,14 @@ export function dropLoot(w: World, u: Unit) {
       reward(heartItem(`coracao-${w.opts.seed}-${w.wave.n}`, w.level))
     }
     w.spoils.push(u.def as BossId)
+    journeyBoss(w, u.def as BossId)
     w.emit({ t: 'bossdown', id: u.def as BossId, items: names, mats })
     w.emit({ t: 'shake', v: 1 })
     w.notice(`${u.boss.def.name} foi derrotado!`, 'epico', 'crown')
     w.sfx('abatido')
     return
   }
+  if (u.elite) w.journey.elites++
   if (u.prize) giveItem(w, makeItem(rng, w.level + 2, rollRarity(rng, luck + 2, u.prize)), enemyName(u))
   const chance = BALANCE.economy.itemDropChance * (1 + luck * 0.1) * (u.elite ? 5 : 1)
   if (rng.chance(chance)) giveItem(w, makeItem(rng, w.level, rollRarity(rng, luck + (u.elite ? 1.5 : 0))), u.elite ? `${enemyName(u)} de elite` : enemyName(u))

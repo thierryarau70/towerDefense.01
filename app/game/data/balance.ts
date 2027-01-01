@@ -233,6 +233,79 @@ export const BALANCE = {
   /** eventos com decisão (ChoiceSystem): waves de efeito, segundos de cada busca e prazo para responder */
   choices: { ask: 45, sword: 5, pact: 3, village: 80, relic: 95, eclipse: 50, allies: 8, alliesTime: 100, log: 60, darkDmg: 1.1, darkGold: 1.5 },
 
+  /**
+   * jornada da partida (JourneySystem): relíquias, destinos entre waves, desafios, butim, banca, objetivos e efeitos que duram até o fim.
+   * Pares [base, por nível da horda] são preços e prêmios.
+   */
+  journey: {
+    /** relíquias carregadas ao mesmo tempo, waves entre destinos, recompensas guardadas sem resposta */
+    carry: 4, every: 3, stored: 3,
+    /** segundos mínimos de preparação com uma escolha na mesa; o tempo a mais não rende bônus por antecipar */
+    pause: 30, pauseMin: 20,
+    start: { gold: 120, wood: 90, stone: 60, dmg: 6, troops: 2 },
+    /** `base` vale sempre; `bonus`, só na condição `when`; `grow` soma a cada ocorrência, até `max` vezes */
+    relics: {
+      presa: { base: { dmgPct: -5 }, when: 'noite', bonus: { dmgPct: 25 } },
+      ampulheta: { base: { cdr: 12, manaRegen: -1 } },
+      manopla: { base: { dmgPct: 18, armyDmgPct: -10 } },
+      olho: { base: { crit: 8, hpPct: -6 } },
+      calice: { when: 'ferido', bonus: { dmgPct: 22, lifesteal: 4 } },
+      estandarte: { when: 'tropa', bonus: { armyDmgPct: 15, armyHpPct: 15 } },
+      trombeta: { base: { armyDmgPct: 18, armyHpPct: -10 } },
+      juramento: { base: { leadership: 4, dmgPct: -6 } },
+      caldeirao: { base: { armyRegen: 3, goldPct: -8 } },
+      lente: { when: 'perto', bonus: { towerDmgPct: 18 } },
+      brasa: { base: { towerDmgPct: 15, armyDmgPct: -8 } },
+      angular: { base: { castleHpPct: 15, movePct: -6 } },
+      moeda: { base: { goldPct: 20, hpPct: -6 } },
+      livro: { grow: { goldPct: 2 }, by: 'intacta', max: 10 },
+      selo: { base: { luck: 1 } },
+      casca: { base: { hpPct: 18, dmgPct: -8 } },
+      raiz: { when: 'prep', bonus: { regen: 12, armyRegen: 5 } },
+      elmo: { base: { armor: 12, movePct: -4 } },
+      coroa: { grow: { dmgPct: 3, armyDmgPct: 3 }, by: 'chefe', max: 5 },
+      sino: { when: 'cerco', bonus: { dmgPct: 25, armyDmgPct: 25, towerDmgPct: 25 } },
+      martelo: { base: { towerDmgPct: 22, atkSpeedPct: -8 } },
+    },
+    /** soldados para o estandarte e vida do castelo para o sino; desconto do selo na banca */
+    tropa: 12, cerco: 0.6, selo: 0.25,
+    bonds: {
+      lua: { need: 1, mods: { dmgPct: 8 } },
+      ambar: { need: 3, mods: { critDmg: 25 } },
+      tempo: { need: 3, mods: { skillPct: 10 } },
+      rubro: { need: 1, mods: { lifesteal: 3, regen: 4 } },
+      legiao: { need: 1, mods: { armyDmgPct: 8 } },
+      fornalha: { need: 3, mods: { towerDmgPct: 10 } },
+      vigilia: { need: 1, mods: { towerDmgPct: 8, castleHpPct: 5 } },
+      tesouro: { need: 2, mods: { goldPct: 8, luck: 1 } },
+      aco: { need: 3, mods: { armyHpPct: 10 } },
+      casca: { need: 3, mods: { regen: 5, armor: 6 } },
+      linhagem: { need: 1, mods: { dmgPct: 5, hpPct: 5 } },
+    },
+    /** desafios: um por vez. A parte que fortalece inimigos comuns perde até `fury` dela com a fúria no teto. Chefes nunca mudam */
+    curse: {
+      fury: 0.5,
+      sede: { waves: 2, dmg: 0.25 }, casco: { waves: 2, hp: 0.3 }, enxame: { waves: 2, size: 0.25 },
+      penuria: { waves: 3, mods: { goldPct: -40 } }, jejum: { waves: 2, mods: { hpPct: -20 } }, desarme: { waves: 2, mods: { dmgPct: -15, armyDmgPct: -15 } },
+      crystals: [3, 0.1],
+    },
+    elite: { base: 2, per: 12, max: 6 },
+    shrine: { waves: 3, pct: 15, gold: [90, 18] },
+    rest: { castle: 0.2, morale: 10 },
+    stall: { relic: [120, 24], heal: [40, 8], troops: [90, 16], goods: [60, 10], amount: [90, 12], castle: 0.3, count: 2 },
+    boss: { waves: 4, tower: 15, hero: 8, gold: [120, 25], crystals: 2, castle: 0.5, troops: 2 },
+    /** ouro de quem recusa uma recompensa */
+    pass: [30, 6],
+    goal: { first: 2, rest: 2, gold: [50, 10], crystals: 1, per: 15 },
+    lasting: {
+      runes: { gold: [140, 22], hero: 6, wall: 8, tower: 6 },
+      mask: { xp: 20, luck: 2, army: -12, tower: -12, crystals: 3 },
+      captain: { army: 8, morale: 6, xp: [60, 8] },
+      lender: { gold: [250, 30], pct: -12, cost: [150, 20], back: 12 },
+      seer: { stake: [80, 12], mul: 2.5 },
+    },
+  },
+
   /** regras dos territórios (TerritorySystem) */
   land: {
     /** metros em que o castelo e o fogo aquecem e iluminam */

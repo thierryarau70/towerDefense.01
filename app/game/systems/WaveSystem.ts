@@ -12,6 +12,7 @@ import { barsFor, bossSeconds, setBars } from '../entities/Boss'
 import { furyEnd, furyStart, furyWatch, hasFury } from './FurySystem'
 import { waveSurvived } from './VeteranSystem'
 import { landCleared, landWave } from './TerritorySystem'
+import { journeyPrep, journeyWaveEnd, journeyWaveStart, settleBet } from './JourneySystem'
 import { checkCamps, poiWave, refreshCamps } from './PoiSystem'
 
 export interface WaveState {
@@ -41,7 +42,7 @@ export function waveEnemies(w: World) {
 export const remaining = (w: World) => queued(w) + waveEnemies(w)
 
 export function earlyBonus(w: World) {
-  return w.wave.phase === 'prep' ? Math.floor(w.wave.timer * BALANCE.waves.earlyBonusPerSecond(w.level + 1)) : 0
+  return w.wave.phase === 'prep' ? Math.floor(Math.max(0, w.wave.timer - w.journey.grace) * BALANCE.waves.earlyBonusPerSecond(w.level + 1)) : 0
 }
 
 export function startWave(w: World, early = false) {
@@ -55,6 +56,8 @@ export function startWave(w: World, early = false) {
       w.notice(`+${g} de ouro pela coragem`, 'bom', 'coins')
     }
   }
+  // o que ainda estava na mesa fecha antes de a horda sair
+  journeyWaveStart(w)
   s.n = s.plan.wave
   s.phase = 'combate'
   s.cursor = 0
@@ -85,8 +88,11 @@ function endWave(w: World) {
   waveSurvived(w)
   eraWaveEnd(w)
   furyEnd(w)
+  settleBet(w)
+  journeyWaveEnd(w)
   s.plan = planNext(w, s.n + 1)
   s.cursor = 0
+  journeyPrep(w)
   logWave(w)
   w.emit({ t: 'waveclear', wave: s.n, gold })
   w.emit({ t: 'checkpoint' })

@@ -72,9 +72,25 @@ export function rulesAt(wave: number, seed: number): EraRule[] {
   return [LATE[a]!, LATE[b]!]
 }
 
-/** Efeito de uma decisão que dura algumas waves. */
-export interface Boon { id: 'espada' | 'pacto'; until: number; mods?: StatMods }
-export const BOONS: Record<Boon['id'], { name: string; icon: string; text: string }> = {
+/** Efeitos sem prazo: valem até a partida acabar. */
+export const FOREVER = 1e6
+export type BoonId = 'espada' | 'pacto' | 'foco' | 'bencao_heroi' | 'bencao_tropas' | 'bencao_torres' | 'impeto' | 'engenhos' | 'runas_heroi' | 'runas_pedra' | 'mascara' | 'capitao' | 'divida' | 'sociedade'
+/** Efeito de uma decisão que dura algumas waves, ou até o fim com `FOREVER`. */
+export interface Boon { id: BoonId; until: number; mods?: StatMods }
+/** Sem `text`, a descrição sai dos próprios números. */
+export const BOONS: Record<BoonId, { name: string; icon: string; text?: string }> = {
   espada: { name: 'Espada amaldiçoada', icon: 'dripping-blade', text: '+25% de dano, −15% de vida máxima' },
   pacto: { name: 'Pacto do dragão', icon: 'dragon-spiral', text: 'Fogo cai sobre a horda, −30% de ouro' },
+  foco: { name: 'Foco de combate', icon: 'crossed-swords' },
+  bencao_heroi: { name: 'Bênção da lâmina', icon: 'prayer' },
+  bencao_tropas: { name: 'Bênção do estandarte', icon: 'prayer' },
+  bencao_torres: { name: 'Bênção da pedra', icon: 'prayer' },
+  impeto: { name: 'Ímpeto da vitória', icon: 'sword-brandish' },
+  engenhos: { name: 'Engenhos capturados', icon: 'watchtower' },
+  runas_heroi: { name: 'Runas de guerra', icon: 'rune-stone' },
+  runas_pedra: { name: 'Runas de pedra', icon: 'rune-stone' },
+  mascara: { name: 'Máscara do rei morto', icon: 'carnival-mask' },
+  capitao: { name: 'Lembrança da ponte', icon: 'captain-hat-profile' },
+  divida: { name: 'Dívida com o credor', icon: 'receive-money' },
+  sociedade: { name: 'Sócio do credor', icon: 'receive-money' },
 }

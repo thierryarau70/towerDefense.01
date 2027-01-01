@@ -50,6 +50,7 @@ import { rulesOf, type DiffId, type ModeId, type Rules } from '../data/modes'
 import { modeBuildings, modeTroops, setupMode, updateMode, type EndCause } from '../systems/ModeSystem'
 import { newFury, type Fury } from '../systems/FurySystem'
 import { newReport, type Report, type SpendKey } from '../systems/ReportSystem'
+import { journeyMods, newJourney, updateJourney, type BondState, type JourneyState } from '../systems/JourneySystem'
 import { Rng } from './math'
 import { SpatialHash } from './SpatialHash'
 import { GRID, WorldMap } from './WorldMap'
@@ -176,6 +177,12 @@ export class World {
   wave: WaveState
   land: LandState
   era: EraState = initEra()
+  /** relíquias, destinos, desafio e objetivo desta partida */
+  journey: JourneyState = newJourney()
+  /** sinergias das relíquias carregadas, recontadas a cada recálculo; condições em vigor e relógio (não são salvos) */
+  bonds: BondState[] = []
+  journeySig = ''
+  journeyT = 0
   pois: PoiState[]
 
   res: Resources = { gold: 0, wood: 0, stone: 0, crystals: 0 }
@@ -454,6 +461,7 @@ export class World {
     fortMods(this, add)
     for (const b of this.era.boons) add(b.mods)
     for (const b of this.rules.bonus) add(b)
+    journeyMods(this, add)
     if (this.blessing?.id === 'furia') add({ dmgPct: 30, armyDmgPct: 30 })
     if (this.blessing?.id === 'vida') add({ regen: 8, armyRegen: 5 })
     if (this.blessing?.id === 'vento') add({ movePct: 20, atkSpeedPct: 20, armySpeedPct: 20 })
@@ -570,6 +578,7 @@ export class World {
     this.brokeT -= dt
     updateDay(this, dt)
     updateWaves(this, dt)
+    updateJourney(this, dt)
     updateWorldEvents(this, dt)
     updateLand(this, dt)
     updateEra(this, dt)

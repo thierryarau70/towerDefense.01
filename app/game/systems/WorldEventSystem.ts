@@ -16,8 +16,20 @@ export interface WorldEventState { id: WorldEventId; t: number; dur: number; x: 
 
 export const merchantPrice = (w: World) => Math.round((70 + w.level * 16) * (1 + (w.event?.n ?? 0) * 0.6))
 
+const has = (w: World, ...ids: string[]) => w.era.boons.some(b => ids.includes(b.id))
+/** Decisões que valem até o fim acontecem uma vez só: os efeitos não se acumulam. */
+const ONCE = {
+  runas: (w: World) => !has(w, 'runas_heroi', 'runas_pedra'),
+  mascara: (w: World) => !has(w, 'mascara') && !(w.rules.mode.noArmy && w.rules.mode.noBuild),
+  capitao: (w: World) => !has(w, 'capitao') && w.soldiers.filter(s => s.alive && !s.summoned).length >= 5,
+  credor: (w: World) => !has(w, 'divida', 'sociedade'),
+  vidente: (w: World) => !w.journey.bet,
+}
+/** Decisões que poderiam acontecer agora: a encruzilhada escolhe uma delas. */
+export const askPool = (w: World) => WORLD_EVENT_LIST.filter(d => d.ask && w.level >= d.minWave && d.id !== w.lastEvent && (!d.when || (d.when === 'noite') === w.night) && fits(w, d.id))
+
 /** Eventos que só fazem sentido em certas condições. */
-const fits = (w: World, id: WorldEventId) => (id !== 'rebeliao' || w.soldiers.filter(s => !s.summoned).length >= 6) && (id !== 'pacto' || !w.era.boons.some(b => b.id === 'pacto')) && (id !== 'espada' || !w.era.boons.some(b => b.id === 'espada')) && (id !== 'eclipse' || w.dayCycle)
+const fits = (w: World, id: WorldEventId) => (id !== 'rebeliao' || w.soldiers.filter(s => !s.summoned).length >= 6) && (id !== 'pacto' || !w.era.boons.some(b => b.id === 'pacto')) && (id !== 'espada' || !w.era.boons.some(b => b.id === 'espada')) && (id !== 'eclipse' || w.dayCycle) && (!(id in ONCE) || ONCE[id as keyof typeof ONCE](w))
 
 /** Acontecimentos aleatórios do mundo, um por vez, com intervalo para respirar. */
 export function updateWorldEvents(w: World, dt: number) {
@@ -28,8 +40,10 @@ export function updateWorldEvents(w: World, dt: number) {
     if (w.eventT > 0) return
     // nada de decisões no pior momento da batalha
     const bad = critical(w)
+    // com uma escolha da jornada na mesa, outra decisão espera
+    const busy = !!w.journey.ask
     const pool = WORLD_EVENT_LIST.filter(d => w.level >= d.minWave && d.id !== w.lastEvent
-      && (!d.when || (d.when === 'noite') === w.night) && !(bad && (d.ask || d.tone === 'ruim')) && fits(w, d.id))
+      && (!d.when || (d.when === 'noite') === w.night) && !(bad && (d.ask || d.tone === 'ruim')) && !(busy && d.ask) && fits(w, d.id))
     const d = w.rng.weighted(pool, x => x.weight * (x.id === 'rebeliao' && w.morale < 45 ? 5 : 1))
     if (d) startWorldEvent(w, d.id)
     else w.eventT = 15
@@ -155,7 +169,7 @@ export function goblinLoot(w: World, u: Unit) {
 
 export function merchantAction(w: World): string | null {
   if (w.event?.id !== 'mercador' || w.event.n >= 3) return null
-  return `Comprar relíquia (${merchantPrice(w)} de ouro)`
+  return `Comprar equipamento (${merchantPrice(w)} de ouro)`
 }
 
 export function buyFromMerchant(w: World): string | null {

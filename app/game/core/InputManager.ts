@@ -114,6 +114,8 @@ export class InputManager {
     if (k === 'r' && this.placing) return this.onAction({ a: 'rotate' })
     if (k === 'q' || k === 'e' || k === 'r' || k === 'c') return this.onAction({ a: 'skill', slot: k satisfies SkillSlot })
     const n = /^Digit(\d)$/.exec(c)
+    // Alt e um número respondem ao cartão de decisão
+    if (n && e.altKey) return
     if (n) {
       const i = Number(n[1]) - 1
       if (e.shiftKey) {

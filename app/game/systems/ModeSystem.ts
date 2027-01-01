@@ -12,6 +12,7 @@ import { makeBoss } from '../entities/Boss'
 import { makeEnemy } from '../entities/Enemy'
 import { hpOf } from './FortressSystem'
 import { foeMatch, furyMul } from './FurySystem'
+import { curseFoe, curseSize } from './JourneySystem'
 import { waveContext } from './EraSystem'
 import { sandboxFill } from './SandboxSystem'
 
@@ -70,7 +71,10 @@ export function newFoe(w: World, id: EnemyId | BossId, lvl: number, boss = false
   u.goldValue *= fury.gain
   if (!boss) {
     const m = foeMatch(w, lvl)
-    u.hp = u.maxHp = Math.round(u.maxHp * m.hp)
+    // o desafio aceito pesa nos inimigos comuns; chefes ficam como são
+    const c = curseFoe(w)
+    u.dmg *= c.dmg
+    u.hp = u.maxHp = Math.round(u.maxHp * m.hp * c.hp)
     u.tough = m.hp
     u.sting = m.hit
     u.xpValue *= m.hp ** BALANCE.match.gain
@@ -87,7 +91,7 @@ export function planNext(w: World, n: number, first = false): WavePlan {
   const ctx = first ? { kinds: [], sides: [], rules: R.rules, alert: 1 } : waveContext(w, n)
   const ch = R.chapter
   const boss = R.mode.hunt ? HUNT[n - 1] ?? null : ch ? (n === ch.waves ? ch.boss : ch.mid?.[0] === n ? ch.mid[1] : null) : undefined
-  const p = planWave(lvl, w.rng, { ...ctx, tweak: { budget: R.budget * (R.mode.hunt ? 0.7 : 1), elite: R.elite + furyMul(w).elite, sides: R.sides, boss } })
+  const p = planWave(lvl, w.rng, { ...ctx, tweak: { budget: R.budget * (R.mode.hunt ? 0.7 : 1) * curseSize(w, n), elite: R.elite + furyMul(w).elite, sides: R.sides, boss } })
   p.wave = n
   return p
 }

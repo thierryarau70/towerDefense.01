@@ -2,6 +2,16 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 26, title: 'Cada partida, uma jornada', items: [
+      ['crossroad', 'Encruzilhadas', 'A cada 3 waves você escolhe um caminho: combate de elite, mercador, santuário, descanso, encontro ou desafio. Dá para ver o custo e o ganho antes, e seguir em frente é sempre possível.'],
+      ['amber-mosquito', '21 relíquias', 'Passivas que valem até o fim da partida, cada uma com um custo ou uma condição. Você carrega até 4, e algumas combinam entre si ou com as suas cartas.'],
+      ['crowned-skull', 'Butim do chefe', 'Além das cartas, cada chefe deixa uma escolha de relíquia ou apoio que acompanha o rumo da sua partida.'],
+      ['skull-crossed-bones', 'Desafios opcionais', 'Aceite uma dificuldade por algumas waves em troca de um prêmio. Os chefes não mudam.'],
+      ['scroll-unfurled', 'Começo diferente', 'Toda partida nova abre com uma vantagem à sua escolha, e cinco decisões novas valem até o fim.'],
+      ['treasure-map', 'Objetivos sorteados', 'Cumpra e ganhe um prêmio. Ignorar não custa nada. A pausa mostra tudo o que está valendo.'],
+    ],
+  },
+  {
     id: 25, title: 'Alta mais fluida no celular', items: [
       ['run', 'Menos travadas na Alta', 'No celular, a grama e as sombras pesam menos. Se o aparelho não acompanhar, a nitidez cai um pouco sozinha e volta quando houver folga.'],
     ],

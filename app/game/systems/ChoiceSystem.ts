@@ -5,15 +5,22 @@ import { WORLD_EVENTS, type WorldEventId } from '../data/worldEvents'
 import type { Cost } from '../data/types'
 import type { Unit } from '../entities/Unit'
 import { gainSoldierXp } from './CombatSystem'
+import { FOREVER } from '../data/eras'
+import { addBoon } from './JourneySystem'
 import { giveItem, makeItem, rollRarity } from './LootSystem'
 import { addMorale, displayName } from './VeteranSystem'
 import { spawnFoe } from './WaveSystem'
 
 /** Uma resposta possível a um evento, com preço e consequência à vista. */
-export interface Choice { id: string; label: string; text: string; cost?: Cost; /** por que não dá agora */ off?: string }
+export interface Choice { id: string; label: string; text: string; cost?: Cost; /** por que não dá agora */ off?: string
+  /** símbolo, categoria, preço em consequência, duração e sinergia: usados onde há mais a dizer */
+  icon?: string; tag?: string; bad?: string; dur?: string; hint?: string }
 
 const C = BALANCE.choices
+const K = BALANCE.journey.lasting
 const at = (base: number, per: number, w: World) => Math.round(base + per * w.level)
+/** O soldado mais experiente que não está marcado como favorito. */
+const bridgeman = (w: World) => roster(w).filter(s => !s.fav).sort((a, b) => b.rank - a.rank || b.level - a.level || a.sid - b.sid)[0]
 const roster = (w: World) => w.soldiers.filter(s => s.alive && !s.summoned)
 
 /** Alternativas do evento em curso. A última é a que vale se ninguém responder. */
@@ -46,7 +53,7 @@ export function choicesOf(w: World, id: WorldEventId): Choice[] {
       { id: 'ignorar', label: 'Não intervir', text: 'A moral cai 8' },
     ]
     case 'mistico': return [
-      { id: 'reliquia', label: 'Comprar a relíquia', text: 'Um item lendário aleatório', cost: { crystals: 6 + Math.floor(w.level / 6) } },
+      { id: 'reliquia', label: 'Comprar o item', text: 'Um item lendário aleatório', cost: { crystals: 6 + Math.floor(w.level / 6) } },
       { id: 'carta', label: 'Trocar pó por saber', text: 'Uma carta extra por 12 de pó de forja', off: (w.mats.po ?? 0) < 12 ? `Você tem ${w.mats.po ?? 0} de pó` : undefined },
       { id: 'recusar', label: 'Não comprar', text: 'Ele segue viagem' },
     ]
@@ -61,7 +68,7 @@ export function choicesOf(w: World, id: WorldEventId): Choice[] {
       { id: 'ignorar', label: 'Ignorar', text: 'A moral cai 15' },
     ]
     case 'reliquia': return [
-      { id: 'buscar', label: 'Partir em busca', text: `Vença os guardas e toque a relíquia em ${C.relic} s: um item épico ou melhor` },
+      { id: 'buscar', label: 'Partir em busca', text: `Vença os guardas e toque o baú em ${C.relic} s: um item épico ou melhor` },
       { id: 'batedores', label: 'Mandar batedores', text: 'Seis em dez vezes eles trazem um item raro ou melhor', cost: { gold: at(100, 15, w) } },
       { id: 'ignorar', label: 'Esquecer', text: 'Nada acontece' },
     ]
@@ -70,6 +77,37 @@ export function choicesOf(w: World, id: WorldEventId): Choice[] {
       { id: 'treino', label: 'Pedir treinamento', text: 'Cada soldado seu ganha experiência' },
       { id: 'suprimentos', label: 'Pedir suprimentos', text: `+${at(150, 18, w)} de madeira e pedra` },
     ]
+    case 'runas': return [
+      { id: 'guerra', label: 'Runa de guerra', text: `+${K.runes.hero}% de dano do herói${w.rules.mode.noArmy ? '' : ' e das tropas'}`, dur: 'Até o fim da partida', cost: { gold: at(...K.runes.gold, w) } },
+      { id: 'pedra', label: 'Runa de pedra', text: `+${K.runes.wall}% de vida do castelo${w.rules.mode.noBuild ? '' : ` e +${K.runes.tower}% de dano das torres`}`, dur: 'Até o fim da partida', cost: { gold: at(...K.runes.gold, w) } },
+      { id: 'recusar', label: 'Dispensar o artesão', text: 'Nada acontece' },
+    ]
+    case 'mascara': return [
+      { id: 'vestir', label: 'Vestir a máscara', text: `+${K.mask.xp}% de experiência e +${K.mask.luck} de sorte`, bad: `${K.mask.army}% de dano das tropas e das torres`.replace('-', '−'), dur: 'Até o fim da partida, sem volta' },
+      { id: 'quebrar', label: 'Quebrar a máscara', text: `+${K.mask.crystals} cristais` },
+      { id: 'enterrar', label: 'Enterrar de novo', text: 'Nada acontece' },
+    ]
+    case 'capitao': {
+      const u = bridgeman(w)
+      const who = u ? `${displayName(w, u)}, nível ${u.level}` : 'O soldado'
+      return [
+        { id: 'deixar', label: 'Deixá-lo ficar', text: `+${K.captain.army}% de dano das tropas`, bad: `${who}, sai do exército para sempre`, dur: 'Até o fim da partida', off: u ? undefined : 'Ele já não está entre nós' },
+        { id: 'proteger', label: 'Trazê-lo de volta', text: `${who}, ganha experiência e a moral sobe ${K.captain.morale}`, off: u ? undefined : 'Ele já não está entre nós' },
+        { id: 'recusar', label: 'Mudar de assunto', text: 'Nada acontece' },
+      ]
+    }
+    case 'credor': return [
+      { id: 'pegar', label: 'Ouro hoje', text: `+${at(...K.lender.gold, w)} de ouro agora`, bad: `${K.lender.pct}% de ouro recebido`.replace('-', '−'), dur: 'Até o fim da partida, sem volta' },
+      { id: 'investir', label: 'Ouro amanhã', text: `+${K.lender.back}% de ouro recebido`, dur: 'Até o fim da partida', cost: { gold: at(...K.lender.cost, w) } },
+      { id: 'recusar', label: 'Fechar o livro', text: 'Nada acontece' },
+    ]
+    case 'vidente': {
+      const s = at(...K.seer.stake, w)
+      return [
+        { id: 'apostar', label: 'Apostar', text: `Se o castelo não perder vida na próxima wave, você recebe ${Math.round(s * K.seer.mul)} de ouro`, bad: 'Se perder vida, a aposta se vai', dur: 'Só a próxima wave', cost: { gold: s } },
+        { id: 'recusar', label: 'Não apostar', text: 'Nada acontece' },
+      ]
+    }
     default: return []
   }
 }
@@ -184,7 +222,7 @@ function act(w: World, ev: WorldEventId, o: string) {
       const k = Math.min(9, 3 + Math.floor(n / 8))
       for (let i = 0; i < k; i++) raider(w, i ? 'esqueleto' : n >= 14 ? 'necromante' : 'barbaro', q, i)
       stay(w, C.relic)
-      say('A relíquia brilha ao longe. Siga o facho de luz', 'epico')
+      say('O tesouro brilha ao longe. Siga o facho de luz', 'epico')
       break
     }
     case 'reliquia:batedores':
@@ -201,12 +239,29 @@ function act(w: World, ev: WorldEventId, o: string) {
       w.sfx('reforco')
       break
     case 'aliado:treino': for (const s of roster(w)) gainSoldierXp(w, s, 30 + n * 4); say('Uma tarde de treino com veteranos'); w.sfx('promocao'); break
+    case 'runas:guerra': addBoon(w, 'runas_heroi', { dmgPct: K.runes.hero, ...(w.rules.mode.noArmy ? {} : { armyDmgPct: K.runes.hero }) }, FOREVER); say('A runa de guerra foi gravada', 'epico'); w.sfx('martelo'); break
+    case 'runas:pedra': addBoon(w, 'runas_pedra', { castleHpPct: K.runes.wall, ...(w.rules.mode.noBuild ? {} : { towerDmgPct: K.runes.tower }) }, FOREVER); say('A runa de pedra foi gravada', 'epico'); w.sfx('martelo'); break
+    case 'mascara:vestir': addBoon(w, 'mascara', { xpPct: K.mask.xp, luck: K.mask.luck, armyDmgPct: K.mask.army, towerDmgPct: K.mask.tower }, FOREVER); say('A máscara não sai mais do rosto', 'epico'); w.sfx('mau_agouro'); break
+    case 'mascara:quebrar': w.gain({ crystals: K.mask.crystals }); say('Os cacos brilham como cristal'); break
+    case 'capitao:deixar': {
+      const u = bridgeman(w)!
+      const who = displayName(w, u)
+      u.alive = false
+      w.emit({ t: 'dust', x: u.x, z: u.z, n: 8 })
+      addBoon(w, 'capitao', { armyDmgPct: K.captain.army }, FOREVER)
+      say(`O exército vai lembrar de ${who}`, 'epico')
+      break
+    }
+    case 'capitao:proteger': { const u = bridgeman(w)!; gainSoldierXp(w, u, at(...K.captain.xp, w)); addMorale(w, K.captain.morale); say(`${displayName(w, u)} voltou para a fileira`); break }
+    case 'credor:pegar': w.res.gold += at(...K.lender.gold, w); addBoon(w, 'divida', { goldPct: K.lender.pct }, FOREVER); say('O ouro é seu. A dívida também', 'ruim'); w.sfx('moeda'); break
+    case 'credor:investir': addBoon(w, 'sociedade', { goldPct: K.lender.back }, FOREVER); say('Vocês agora são sócios'); w.sfx('moeda'); break
+    case 'vidente:apostar': w.journey.bet = { w: now + 1, gold: at(...K.seer.stake, w) }; say('Aposta feita: vale para a próxima wave', 'info'); break
     case 'aliado:suprimentos': w.gain({ wood: at(150, 18, w), stone: at(150, 18, w) }); say('Carroças de suprimentos descarregadas'); break
   }
 }
 
 /** A próxima horda muda de tamanho. */
-function retune(w: World, k: number) {
+export function retune(w: World, k: number) {
   if (w.wave.phase === 'combate') { w.era.alert *= k; return }
   // na preparação o plano já está na tela: só a quantidade muda, o tipo fica
   const p = w.wave.plan
@@ -241,7 +296,7 @@ function place(w: World, r: number) {
   return { x: p.x, z: p.z }
 }
 
-/** Vila cercada e relíquia perdida: acompanha até o fim. */
+/** Vila cercada e tesouro enterrado: acompanha até o fim. */
 export function questPulse(w: World) {
   const e = w.event!
   w.emit({ t: 'pillar', x: e.x, z: e.z, r: 2, color: e.id === 'vila' ? 0xff9a5a : 0xffd76a })
@@ -259,7 +314,7 @@ export function questPulse(w: World) {
   } else if (w.hero.alive && Math.hypot(w.hero.x - e.x, w.hero.z - e.z) < 4) {
     e.n = 1
     e.t = 0
-    giveItem(w, makeItem(w.rng, n + 3, rollRarity(w.rng, (w.mods.luck ?? 0) + 3, 'epico')), 'Relíquia perdida')
+    giveItem(w, makeItem(w.rng, n + 3, rollRarity(w.rng, (w.mods.luck ?? 0) + 3, 'epico')), 'Tesouro enterrado')
     w.sfx('item')
   }
 }
@@ -269,7 +324,7 @@ export function questEnd(w: World, id: WorldEventId, won: boolean) {
   for (const u of w.enemies) if (u.camp === QUEST && u.alive) { u.alive = false; w.emit({ t: 'dust', x: u.x, z: u.z, n: 5 }) }
   if (won) return
   if (id === 'vila') { addMorale(w, -10); w.notice('A vila caiu', 'ruim', 'village') }
-  else w.notice('A relíquia se perdeu de novo', 'ruim', 'gem-pendant')
+  else w.notice('O tesouro se perdeu de novo', 'ruim', 'gem-pendant')
 }
 
 /** Momento ruim para interromper: chefe em campo, castelo caindo ou herói no chão. */

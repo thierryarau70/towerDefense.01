@@ -255,13 +255,13 @@ describe('regras em campo', () => {
 
 describe('eventos com decisão', () => {
   const ASK = WORLD_EVENT_LIST.filter(e => e.ask)
-  it('são dez, com alternativas explicadas e a última sempre possível', () => {
-    expect(ASK.length).toBe(10)
-    expect(WORLD_EVENT_LIST.length).toBe(18)
+  it('são quinze, com alternativas explicadas e a última sempre possível', () => {
+    expect(ASK.length).toBe(15)
+    expect(WORLD_EVENT_LIST.length).toBe(23)
     for (const e of ASK) {
       const list = choicesOf(ready(), e.id)
-      expect(list.length).toBe(3)
-      expect(new Set(list.map(c => c.id)).size).toBe(3)
+      expect(list.length).toBe(e.id === 'vidente' ? 2 : 3)
+      expect(new Set(list.map(c => c.id)).size).toBe(list.length)
       for (const c of list) expect(c.text.length).toBeGreaterThan(8)
       const last = list.at(-1)!
       expect([last.cost, last.off]).toEqual([undefined, undefined])

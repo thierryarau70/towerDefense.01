@@ -21,6 +21,7 @@ import { newFury } from '../systems/FurySystem'
 import { packReport, readReport } from '../systems/ReportSystem'
 import { hpOf } from '../systems/FortressSystem'
 import { restoreMark } from '../systems/EraSystem'
+import { restoreJourney } from '../systems/JourneySystem'
 import { restoreLand } from '../systems/TerritorySystem'
 import { SQUADS } from '../systems/SquadSystem'
 import { packSoldier, unpackSoldier } from '../systems/VeteranSystem'
@@ -87,6 +88,8 @@ export interface RunSnapshot {
   land?: World['land']
   fort?: World['fort']
   era?: Partial<World['era']>
+  /** relíquias, escolhas e objetivo da partida; ausente antes da novidade 26 */
+  journey?: World['journey']
   queue?: World['queue']
   auto?: World['auto']
   repairFirst?: World['repairFirst']
@@ -202,7 +205,7 @@ export function serialize(w: World): RunSnapshot {
     command: w.command, formation: w.formation, rally: { ...w.rally }, stats: { ...w.stats },
     ring: 2, grid: GRID, event: w.event ? { ...w.event } : null, eventT: w.eventT, lastEvent: w.lastEvent, builders: w.builders.length, autoRepair: w.autoRepair, earned: [...w.earned],
     downed: copy(w.downed), ward: copy(w.ward), fallen: copy(w.fallen), memorial: copy(w.memorial), nextSid: w.nextSid, morale: r2(w.morale), fury: { ...w.fury, low: r2(w.fury.low), castle: r2(w.fury.castle) }, squads: copy(w.squads),
-    spec: w.spec, specWait: w.specWait, ...(w.evos.length ? { evos: [...w.evos] } : {}), land: copy(w.land), era: copy(w.era),
+    spec: w.spec, specWait: w.specWait, ...(w.evos.length ? { evos: [...w.evos] } : {}), land: copy(w.land), era: copy(w.era), journey: copy(w.journey),
     fort: w.fort, queue: copy(w.queue), auto: { ...w.auto }, repairFirst: w.repairFirst,
     ...(w.goals.length ? { goals: Array.from(w.goals, g => !!g) } : {}), ...(w.sealed ? { sealed: w.sealed } : {}), slain: { ...w.slain }, report: packReport(w.report),
     runes: { ...w.runes }, autoSell: w.autoSell, mats: { ...w.mats }, uniques: [...w.uniques],
@@ -258,6 +261,7 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   w.night = isNight(w.clock)
   w.fort = s.fort && FORTS[s.fort] ? s.fort : null
   w.era = { ...w.era, ...s.era }
+  w.journey = restoreJourney(s.journey)
   w.auto = { ...w.auto, ...s.auto }
   if (s.repairFirst && REPAIR[s.repairFirst]) w.repairFirst = s.repairFirst
   const h = w.hero
