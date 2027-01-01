@@ -126,7 +126,7 @@ export function modeHud(w: World) {
     : R.mode.hunt ? `${Math.min(R.winWave, w.wave.phase === 'prep' ? w.wave.n : w.wave.n - 1)} de ${R.winWave}`
       : goals.length ? `${goals.filter(g => g.done).length} de ${goals.length}` : ''
   return {
-    id: R.mode.id, icon: R.mode.icon, name: c ? `Capítulo ${c.n}` : R.mode.name, diff: R.diff.id, diffName: R.diff.name, diffIcon: R.diff.icon, diffColor: R.diff.color, line, goals,
+    id: R.mode.id, army: !R.mode.noArmy, build: !R.mode.noBuild, icon: R.mode.icon, name: c ? `Capítulo ${c.n}` : R.mode.name, diff: R.diff.id, diffName: R.diff.name, diffIcon: R.diff.icon, diffColor: R.diff.color, line, goals,
     falls: R.falls ? Math.max(0, R.falls - w.hero.deaths) : null, twists: R.twists.map(t => ({ name: t.name, text: t.text, icon: t.icon })), show: R.mode.id !== 'sobrevivencia' || R.diff.id !== 'veterano',
   }
 }

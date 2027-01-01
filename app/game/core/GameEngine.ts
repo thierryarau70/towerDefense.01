@@ -467,8 +467,8 @@ export class GameEngine {
       switch (e.t) {
         case 'sfx': this.audio.play(e.id, e.x, e.z); break
         case 'boss': {
-          if (this.settings.skipScenes) break
           const d = BOSSES[e.id]
+          if (this.settings.skipScenes) { this.audio.play(d.voice, e.x, e.z); break }
           // de frente e de baixo para cima, afastando o bastante para o modelo inteiro caber
           const f = s.units.frame(e.unit.def, d.scale)
           const y = s.units.unitY(w, e.unit, e.x, e.z) + f.mid
@@ -943,6 +943,7 @@ export class GameEngine {
       id: best.def as BossId, hp: best.hp, max: best.maxHp, phase: s.phase, marks: bossPhases(s.def).map(p => p.at), mode: s.mode,
       cast: s.cast ? s.def.abilities[s.cast.i]!.name : '', left: s.total > 0 ? Math.max(0, s.t / s.total) : 0, poise: Math.max(0, s.poise / s.poiseMax),
       mods: s.mods, veil: veiled(best), weak: channeling(s), ward: s.mode === 'livre' && s.wardT > 0, grounded: !!s.def.flying && grounded(s),
+      parts: Object.entries(s.def.parts ?? {}).map(([id, p]) => ({ id, name: p.name, k: Math.max(0, (s.parts[id as 'asas'] ?? 0) / (best.maxHp * p.hp)) })),
     }
   }
 }

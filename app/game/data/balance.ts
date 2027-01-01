@@ -99,6 +99,8 @@ export const BALANCE = {
     duo: 0.65,
     /** no ar, golpes acertam as asas: a postura sofre mais */
     wings: 1.6,
+    /** partes do corpo: a partir deste ângulo (radianos, 0 é a frente) o golpe pega na asa e na cauda; tropas e torres pesam menos */
+    parts: { side: 0.9, back: 2.2, others: 0.4 },
     /** dano das tropas no chefe: o exército ajuda, mas quem decide é o herói */
     troops: 0.6,
     exposed: 1.1,

@@ -192,7 +192,9 @@ export const useGameStore = defineStore('jogo', () => {
         announce('Vitória', `Wave ${e.wave} vencida, +${e.gold} de ouro`, 'bom', 2200); break
       case 'boss': {
         const b = BOSSES[e.id]
-        boss.value = { id: e.id, name: b.name, title: b.title, color: b.color }
+        // sem cenas, o chefe chega com um aviso e a batalha segue
+        if (account.settings.skipScenes) announce(b.name, b.title, 'ruim', 3200)
+        else boss.value = { id: e.id, name: b.name, title: b.title, color: b.color }
         break
       }
       case 'bossdown': {
@@ -513,13 +515,13 @@ export const useGameStore = defineStore('jogo', () => {
     switch (a.a) {
       case 'pause': return openPanel(panel.value === 'pausa' ? null : 'pausa')
       case 'escape': return panel.value ? closePanel() : openPanel('pausa')
-      case 'build': return openPanel('construir')
+      case 'build': return hud.value?.mode.build === false ? undefined : openPanel('construir')
       case 'inventory': return openPanel('inventario')
-      case 'troops': return openPanel('exercito')
+      case 'troops': return hud.value?.mode.army === false ? undefined : openPanel('exercito')
       case 'auto': return toggleAuto()
       case 'speed': return toggleSpeed()
       case 'map': return openPanel('mapa')
-      case 'radial': return a.on ? openRadial(-1) : void radialEnd.value++
+      case 'radial': return a.on ? hud.value?.mode.army !== false && openRadial(-1) : void radialEnd.value++
       case 'debug': debug.value = !debug.value
     }
   }

@@ -9,6 +9,7 @@ export const NEWS: News[] = [
       ['stone-wall', 'A batalha deixa marcas', 'Crateras, queimaduras, pegadas, flechas fincadas e entulho. Muralhas feridas racham até serem reparadas.'],
       ['shouting', 'O vale fala', 'Arauto, heróis, tropas e os nove chefes agora têm voz em português, com legenda. Volume próprio nas configurações.'],
       ['target-poster', 'Avisos de ataque mais claros', 'Ganharam contorno escuro e aparecem bem na neve, na areia, no rio e à noite.'],
+      ['feathered-wing', 'Derrube o dragão do céu', 'As asas e a cauda de Ignarys agora quebram. Sem asas ele nunca mais voa; sem cauda, as costas dele ficam livres.'],
       ['palette', 'Novas cores', 'Ouro envelhecido, ferro e madeira em toda a interface. O brilho fica para ameaças, comandos e recompensas.'],
     ],
   },

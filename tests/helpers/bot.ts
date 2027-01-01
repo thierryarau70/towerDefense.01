@@ -72,12 +72,12 @@ export class Bot {
     }
   }
 
-  place(id: BuildingId): boolean {
+  place(id: BuildingId, level = 1, near = 10, far = 30): boolean {
     for (let i = 0; i < 60; i++) {
       const a = this.w.rng.range(0, 6.283)
-      const r = this.w.rng.range(10, 30)
+      const r = this.w.rng.range(near, far)
       const s = snap(id, 0, Math.cos(a) * r, Math.sin(a) * r)
-      if (!placeBuilding(this.w, id, s.cx, s.cz, 0)) return true
+      if (!placeBuilding(this.w, id, s.cx, s.cz, 0, level)) return true
     }
     return false
   }

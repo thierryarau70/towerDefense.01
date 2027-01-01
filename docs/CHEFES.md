@@ -41,8 +41,19 @@ Campos de um golpe: `windup` (aviso), `lock` (quanto antes do golpe a mira trava
 | Galdor | se bater numa construção, perde o equilíbrio | 55% |
 | Darius | guarda erguida: ataque pelas costas | 30% |
 | Valthor | ilusões e cura interrompível; mantém distância | 50% |
-| Ignarys | voa; pousa depois do mergulho ou com a postura quebrada | 25% |
+| Ignarys | voa; pousa depois do mergulho ou com a postura quebrada. Asas e cauda quebram | 25% |
 | Aetherion | três estilos: espada, magia e fúria | 60% |
+
+## Partes do corpo
+
+Um chefe pode ter `parts` na ficha. Ignarys tem duas: asas (22% da vida dele) e cauda (10%). O dano numa parte também conta na vida do chefe.
+
+- No ar, todo golpe pega nas asas. No chão vale o lado: a frente fere só o corpo, os lados ferem as asas e as costas ferem a cauda. Veneno e queimadura não contam.
+- Tropas e torres causam 40% do dano em partes (`BALANCE.boss.parts`).
+- Asas rasgadas derrubam o dragão para sempre, e Queda do Dragão e Rasante somem. Cauda quebrada acaba com a Rabada.
+- O que resta de cada parte vai em `bs.pt`, opcional: partidas antigas abrem com todas inteiras.
+
+Medido na wave 50 com o guerreiro, sementes 1 e 2: a luta passou de 31 s para 33 s (ativo) e seguiu em 37 s (passivo). A dificuldade não mudou.
 
 ## Acima da wave 100
 

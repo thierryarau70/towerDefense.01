@@ -8,7 +8,8 @@ import type { Building } from '../entities/Building'
 import type { DamageType, Projectile } from '../entities/Projectile'
 import { applySoldierStats } from '../entities/Soldier'
 import type { Unit } from '../entities/Unit'
-import { bossTaken, hitPoise } from '../entities/Boss'
+import { bossTaken, hitPart, hitPoise } from '../entities/Boss'
+import { breakPart } from './BossSystem'
 import { modDealt, modTaken } from './BossModSystem'
 import { wrapAngle } from '../core/math'
 import { pointToActor } from './CollisionSystem'
@@ -177,6 +178,12 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
   const by = a.kind === 'enemy' ? null : src.from as Unit | null | undefined
   if (by?.boss && by.alive && !src.dot) modDealt(w, by, v)
   if (foe && a.hp > 0) hitPoise(foe, v * (u0.flying && !src.dot ? BALANCE.boss.wings : 1), !!src.hero)
+  if (foe?.def.parts && a.hp > 0 && !src.dot) {
+    const ox = src.ox ?? src.from?.x
+    const oz = src.oz ?? src.from?.z
+    const broke = ox !== undefined && oz !== undefined && hitPart(u0, v, ox, oz, !!src.hero)
+    if (broke) breakPart(w, u0, broke)
+  }
 
   if (src.melee && src.from?.alive && a.kind !== 'enemy') {
     const thorns = a.kind === 'hero' ? w.effect('thorns') * 0.25 : a.kind === 'building' && (a as Building).type === 'barricada' ? 0.35 : 0

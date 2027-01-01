@@ -47,6 +47,10 @@ export function evolutions(w: World): UpgradeDef[] | null {
   return c ? EVO_CARDS.filter(e => e.evo === c.evo) : null
 }
 
+/** Cartas que não fazem nada sem exército ou sem obras: ficam fora dos modos que os proíbem. */
+const ARMY_ONLY = new Set(['recrutas', 'comitiva', 'ordem', 'colosso', 'marcha', 'broqueis', 'lideranca', 'tropa_dano', 'tropa_vida', 'estandarte', 'irmandade', 'exercito_mortos'])
+const BUILD_ONLY = new Set(['pedreiros', 'engenho', 'remendo', 'torres', 'mestre_engenheiro', 'muralhas', 'ultimo_bastiao'])
+
 /** Sorteia três cartas distintas respeitando raridade, classe e limite de acúmulo. */
 export function rollCards(w: World): UpgradeDef[] {
   const luck = w.mods.luck ?? 0
@@ -56,7 +60,8 @@ export function rollCards(w: World): UpgradeDef[] {
   }
   // as cartas do caminho só entram depois da escolha; a da suprema, depois que ela evolui
   const own = SPEC_CARDS.filter(u => u.spec === w.spec && (u.id !== specCard(w.spec!, 2) || ultEvolved(w)))
-  const pool = [...UPGRADES, ...own].filter(u => (w.cards[u.id] ?? 0) < u.max && (!u.classes || u.classes.includes(w.hero.cls))
+  const { noArmy, noBuild } = w.rules.mode
+  const pool = [...UPGRADES, ...own].filter(u => (w.cards[u.id] ?? 0) < u.max && !(noArmy && ARMY_ONLY.has(u.id)) && !(noBuild && BUILD_ONLY.has(u.id)) && (!u.classes || u.classes.includes(w.hero.cls))
     && (u.effect !== 'lonely' || w.soldiers.filter(s => s.alive && !s.summoned).length < 10)
     && (u.instant !== 'golem' && u.instant !== 'soldado' && u.instant !== 'soldados3' && u.instant !== 'cavaleiros' || w.soldiers.length < BALANCE.army.hardCap))
   const fit = affinity(w)

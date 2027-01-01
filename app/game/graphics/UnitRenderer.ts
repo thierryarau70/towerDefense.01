@@ -66,6 +66,8 @@ export function heroLook(cls: ClassId, level: number, eq: Partial<Record<EquipSl
 function bossPose(u: Unit, time: number) {
   const s = u.boss!
   const k = s.total > 0 ? 1 - s.t / s.total : 0
+  // asas rasgadas: o corpo não sai mais do chão
+  if (s.parts.asas === 0) return { y: -2.5 * (s.mode === 'quebrado' ? Math.min(1, k * 7) : 1), tilt: s.mode === 'quebrado' ? 0.5 * Math.min(1, k * 7, (1 - k) * 7) : s.mode === 'preparo' ? -0.16 * Math.min(1, k * 4) : 0, sway: 0 }
   if (leaping(u)) {
     const lock = s.def.abilities[s.cast!.i]!.lock ?? s.total
     // mergulho do dragão: desce do voo até o chão

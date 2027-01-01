@@ -2,7 +2,7 @@ import type { EnemyId, BossId, TroopId } from '../data/types'
 import { Building } from '../entities/Building'
 import { ALLY, FOE } from '../entities/Actor'
 import { GRID } from './WorldMap'
-import { type BossCast, type BossMode, grounded, poiseFor } from '../entities/Boss'
+import { type BossCast, type BossMode, type BossState, grounded, poiseFor } from '../entities/Boss'
 import type { Unit } from '../entities/Unit'
 import { addTelegraph, phaseAt, type Telegraph } from '../systems/BossSystem'
 import { BOSS_MODS, type BossModId } from '../data/bossMods'
@@ -111,6 +111,8 @@ interface BossSave {
   w?: number
   md?: BossModId[]
   mt?: number
+  /** partes do corpo: vida que resta */
+  pt?: BossState['parts']
   st: number
   fz: number
   /** investida em andamento; `h` guarda quem já foi atingido: h (herói), s0 (soldado 0), b3 (construção 3) */
@@ -130,7 +132,7 @@ function saveBoss(w: World, u: Unit): BossSave {
   const d = s.dash
   return {
     ph: s.phase, cd: s.cds.map(r2), m: s.mode, t: s.t, tt: s.total, c: s.cast ? { ...s.cast } : null, l: s.last, f: s.force, g: r2(s.gap), p: r2(s.poise), pm: r2(s.poiseMax),
-    ca: r2(s.calm), br: s.breaks, ct: s.ctrl, cT: r2(s.ctrlT), r: r2(s.rageT), w: Math.max(0, r2(s.wardT)), md: s.mods.length ? [...s.mods] : undefined, mt: s.mods.length ? r2(s.modT) : undefined, st: Math.max(0, r2(u.stunT)), fz: Math.max(0, r2(u.freezeT)),
+    ca: r2(s.calm), br: s.breaks, ct: s.ctrl, cT: r2(s.ctrlT), r: r2(s.rageT), w: Math.max(0, r2(s.wardT)), md: s.mods.length ? [...s.mods] : undefined, mt: s.mods.length ? r2(s.modT) : undefined, pt: s.def.parts ? { ...s.parts } : undefined, st: Math.max(0, r2(u.stunT)), fz: Math.max(0, r2(u.freezeT)),
     d: d && { t: d.t, vx: d.vx, vz: d.vz, dmg: d.dmg, r: d.radius, h: [...d.hit].map(i => ref.get(i)).filter(x => !!x) as string[] },
   }
 }
@@ -157,6 +159,7 @@ function loadBoss(w: World, u: Unit, b: BossSave | undefined) {
   s.wardT = b.w ?? 0
   s.mods = (b.md ?? []).filter(m => m in BOSS_MODS)
   s.modT = b.mt ?? 0
+  Object.assign(s.parts, b.pt)
   u.stunT = b.st
   u.freezeT = b.fz
   if (b.c && !s.def.abilities[b.c.i]) return

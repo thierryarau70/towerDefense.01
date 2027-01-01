@@ -209,6 +209,49 @@ describe('mecânicas próprias', () => {
     step(w, 2)
     expect([s.mode, b.flying]).toEqual(['quebrado', false])
   })
+  it('Ignarys: asas e cauda quebram, tiram golpes, ficam no salvamento e não voltam', () => {
+    const { w, b, s } = arena('ignarys', 8)
+    const P = s.def.parts!
+    expect(s.parts).toEqual({ asas: Math.round(b.maxHp * P.asas!.hp), cauda: Math.round(b.maxHp * P.cauda!.hp) })
+    const at = (rel: number, v: number) => damage(w, b, v / BALANCE.boss.guard, { type: 'fisico', pure: true, hero: true, ox: b.x + Math.sin(b.rot + rel) * 4, oz: b.z + Math.cos(b.rot + rel) * 4 })
+    // no ar, até o golpe de frente pega nas asas
+    const wing = s.parts.asas!
+    at(0, 20)
+    expect(s.parts.asas).toBeCloseTo(wing - 20, 0)
+    // tropas pesam menos
+    damage(w, b, 50 / BALANCE.boss.guard, { type: 'fisico', pure: true, ox: b.x, oz: b.z + 3 })
+    expect(s.parts.asas).toBeGreaterThan(wing - 20 - 50 * 0.45)
+    s.poise = s.poiseMax = 1e9
+    s.parts.asas = 5
+    at(0, 20)
+    step(w, 2)
+    expect([s.parts.asas, s.mode, b.flying]).toEqual([0, 'quebrado', false])
+    until(w, () => s.mode === 'livre')
+    step(w, 30)
+    expect(b.flying).toBe(false)
+    // no chão: frente não conta, costas pegam na cauda
+    const tail = s.parts.cauda!
+    at(0.2, 20)
+    expect(s.parts.cauda).toBe(tail)
+    s.parts.cauda = 5
+    at(Math.PI, 20)
+    expect(s.parts.cauda).toBe(0)
+    const n = deserialize(JSON.parse(JSON.stringify(serialize(w)))).enemies.find(e => e.boss)!
+    expect(n.boss!.parts).toEqual({ asas: 0, cauda: 0 })
+    step(w, 2)
+    // sem asas e sem cauda sobram só os golpes que não dependem delas
+    const used = new Set<string>()
+    s.phase = 3
+    for (let i = 0; i < 30 * 60 && b.alive; i++) { b.hp = b.maxHp * 0.3; w.hero.hp = w.hero.maxHp; step(w); if (s.cast) used.add(s.def.abilities[s.cast.i]!.name) }
+    expect(used.size).toBeGreaterThan(1)
+    for (const a of s.def.abilities) if (a.part) expect(used.has(a.name), a.name).toBe(false)
+  })
+  it('partida salva antes das partes do corpo abre com todas inteiras', () => {
+    const { w, s } = arena('ignarys', 8)
+    const save = JSON.parse(JSON.stringify(serialize(w)))
+    for (const e of save.enemies) if (e.bs) delete e.bs.pt
+    expect(deserialize(save).enemies.find(e => e.boss)!.boss!.parts).toEqual(s.parts)
+  })
   it('Valthor: as ilusões têm o rosto dele, caem com um golpe e sobrevivem ao salvamento', () => {
     const { w, b } = arena('valthor', 9)
     b.boss!.phase = 2

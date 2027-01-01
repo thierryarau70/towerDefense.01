@@ -11,6 +11,8 @@ import { CRESTS, crestOf } from '../../app/game/data/crests'
 import { EMPTY_STATS } from '../../app/game/data/achievements'
 import { BOSSES, ENEMY_IDS } from '../../app/game/data/enemies'
 import { kill, damage } from '../../app/game/systems/CombatSystem'
+import { rollCards } from '../../app/game/systems/ProgressionSystem'
+import { UPGRADE_MAP } from '../../app/game/data/upgrades'
 import { placeBuilding, lockedReason, upgradeBuilding, validatePlacement } from '../../app/game/systems/ConstructionSystem'
 import { goalList, updateMode } from '../../app/game/systems/ModeSystem'
 import { recruit } from '../../app/game/systems/RecruitSystem'
@@ -81,6 +83,15 @@ describe('modos', () => {
     expect(upgradeBuilding(w, w.castle.id)).toBeNull()
     kill(w, w.hero, { type: 'fisico' })
     expect([w.over, w.won, w.cause]).toEqual([true, false, 'heroi'])
+  })
+
+  it('no solo não aparece carta de exército nem de obra', () => {
+    const w = makeWorld({ mode: 'solo', seed: 3 })
+    const seen = new Set<string>()
+    for (let i = 0; i < 400; i++) for (const c of rollCards(w)) seen.add(c.id)
+    expect(seen.size).toBeGreaterThan(30)
+    for (const id of ['recrutas', 'comitiva', 'tropa_dano', 'lideranca', 'torres', 'engenho', 'pedreiros']) expect(seen.has(id), id).toBe(false)
+    for (const id of ['recrutas', 'torres']) expect(UPGRADE_MAP[id], id).toBeTruthy()
   })
 
   it('hardcore tem uma vida; na sobrevivência o herói volta', () => {

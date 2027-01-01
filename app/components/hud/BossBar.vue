@@ -24,6 +24,9 @@ const state = computed(() => {
       <b v-for="m in b.marks" :key="m" class="absolute inset-y-0 w-[.16rem] -translate-x-1/2" :class="b.hp / b.max > m ? 'bg-ouro-claro' : 'bg-[#0009]'" :style="{ left: `${m * 100}%` }" />
     </Barra>
     <Barra class="mt-[.32rem] h-[.42rem] w-[72%]" :v="b.poise" :max="1" color="linear-gradient(90deg,var(--color-ouro-velho),var(--color-ouro-claro))" :aria-label="`Postura de ${b.name}`" />
+    <div v-if="b.parts.length" class="mt-1 flex gap-2" data-teste="partes">
+      <span v-for="q in b.parts" :key="q.id" class="flex items-center gap-1 rounded bg-[#0b0704d0] px-1.5 text-[.8rem] font-bold" :class="q.k ? 'text-osso' : 'text-bom line-through'" :aria-label="q.k ? `${q.name}: ${Math.ceil(q.k * 100)}%` : `${q.name}: quebrada`"><GIcon :name="q.id === 'asas' ? 'feathered-wing' : 'spiked-tail'" size=".95rem" />{{ q.name }}<span v-if="q.k" class="num text-areia">{{ Math.ceil(q.k * 100) }}%</span></span>
+    </div>
     <!-- altura fixa: a barra não pula quando o estado muda -->
     <div class="mt-1 h-[1.45rem]">
       <div v-if="state" class="relative flex h-full items-center gap-1.5 overflow-hidden rounded px-2.5 text-[.9rem] font-extrabold leading-none shadow-[0_0_0_.08rem_#150c05]" :class="state.cls" role="status">

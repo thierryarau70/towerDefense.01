@@ -1,4 +1,5 @@
-import { BOSSES, type BossDef } from '../data/enemies'
+import { wrapAngle } from '../core/math'
+import { BOSSES, type BossDef, type BossPartId } from '../data/enemies'
 import type { BossId } from '../data/types'
 import type { BossModId } from '../data/bossMods'
 import { BALANCE } from '../data/balance'
@@ -53,6 +54,8 @@ export interface BossState {
   mods: BossModId[]
   modT: number
   sip: number
+  /** vida que resta em cada parte do corpo; 0 é quebrada */
+  parts: Partial<Record<BossPartId, number>>
 }
 
 export const poiseFor = (u: { maxHp: number }, breaks: number) => u.maxHp * BALANCE.boss.poise * Math.min(2, 1 + breaks * 0.25)
@@ -65,8 +68,8 @@ export function setMode(s: BossState, mode: BossMode, t: number) {
 /** Canalizando um golpe que pode ser interrompido. */
 export const channeling = (s: BossState) => s.mode === 'preparo' && !!s.cast && !!s.def.abilities[s.cast.i]!.weak
 
-/** Chefe voador no chão: depois de mergulhar ou com a postura quebrada. */
-export const grounded = (s: BossState) => s.mode === 'quebrado' || (s.mode === 'recuperacao' && s.def.abilities[s.last]?.kind === 'pouso')
+/** Chefe voador no chão: depois de mergulhar, com a postura quebrada ou com as asas rasgadas. */
+export const grounded = (s: BossState) => s.parts.asas === 0 || s.mode === 'quebrado' || (s.mode === 'recuperacao' && s.def.abilities[s.last]?.kind === 'pouso')
 
 /** Quanto do dano o chefe recebe no estado em que está. */
 export function bossTaken(s: BossState): number {
@@ -80,6 +83,17 @@ export function hitPoise(s: BossState, v: number, hero: boolean) {
   s.calm = 0
   const B = BALANCE.boss
   s.poise -= v * (hero ? 1 : B.poiseOthers) * (s.mode === 'recuperacao' ? 2 : channeling(s) ? B.poiseWeak : 1)
+}
+
+/** Dano na parte do corpo que o golpe alcançou. Devolve a parte que acabou de quebrar. */
+export function hitPart(u: Unit, v: number, ox: number, oz: number, hero: boolean): BossPartId | null {
+  const s = u.boss!
+  const P = BALANCE.boss.parts
+  const a = Math.abs(wrapAngle(Math.atan2(ox - u.x, oz - u.z) - u.rot))
+  const id: BossPartId | null = u.flying ? 'asas' : a > P.back ? 'cauda' : a > P.side ? 'asas' : null
+  if (!id || !s.parts[id]) return null
+  s.parts[id] = Math.max(0, s.parts[id]! - v * (hero ? 1 : P.others))
+  return s.parts[id] ? null : id
 }
 
 export function makeBoss(id: BossId, wave: number, hpMul: number): Unit {
@@ -96,6 +110,7 @@ export function makeBoss(id: BossId, wave: number, hpMul: number): Unit {
   u.boss = {
     def, phase: 1, cds: def.abilities.map((_, i) => 0.6 + i * 2.2), mode: 'livre', t: 0, total: 0, cast: null, last: -1, force: -1, gap: 0,
     poise, poiseMax: poise, calm: 0, breaks: 0, ctrl: 0, ctrlT: 0, dash: null, rageT: 0, wardT: 0, mods: [], modT: 0, sip: 0,
+    parts: Object.fromEntries(Object.entries(def.parts ?? {}).map(([k, p]) => [k, Math.round(u.maxHp * p.hp)])),
   }
   return u
 }

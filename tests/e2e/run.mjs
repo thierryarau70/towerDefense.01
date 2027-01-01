@@ -285,6 +285,12 @@ const scenarios = {
     await menu(p)
     const again = await look()
     ok(again.map === 'gelida' && again.cls === 'arqueiro' && again.clock > 0.6 && again.still && again.cut, `a aparência ficou salva: ${JSON.stringify(again)}`)
+    // sem cenas, o chefe chega e a batalha segue, sem cartão por cima
+    await begin(p)
+    await world(p, (w) => { w.eventT = 1e9; const f = w.wave.plan.spawns[0]; w.wave.plan.spawns = [{ ...f, id: 'ignarys', boss: true, delay: 0 }]; w.wave.plan.boss = 'ignarys'; w.wave.timer = 0.1; w.hero.invulnT = 1e9 })
+    await p.waitForSelector('[data-teste=partes]')
+    ok(await p.evaluate(() => !/para pular/.test(document.body.innerText) && !__EB.engine.pauses.has('cena')), 'pular cenas: chefe sem interrupção')
+    ok(/Asas\s*100%/.test(await p.textContent('[data-teste=partes]')), 'partes do dragão na barra do chefe')
     return { browser, page: p, errors }
   },
   async 'interface: mapa, alertas, ordens, teclas e conforto'(url) {

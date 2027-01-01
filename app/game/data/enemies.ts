@@ -70,7 +70,11 @@ export interface BossAbility {
   mirror?: boolean
   /** golpe para trás: castiga quem fica nas costas */
   back?: boolean
+  /** some quando esta parte do corpo é quebrada */
+  part?: BossPartId
 }
+/** Parte do corpo com vida própria: cada uma, quebrada, tira golpes do chefe. */
+export type BossPartId = 'asas' | 'cauda'
 export interface BossPhase {
   /** fração da vida em que começa */
   at: number
@@ -90,6 +94,8 @@ export interface BossDef extends UnitDef {
   crystals: number
   color: string
   abilities: BossAbility[]
+  /** partes que quebram: fração da vida máxima do chefe e o que se lê quando cedem */
+  parts?: Partial<Record<BossPartId, { hp: number; name: string; broke: string }>>
   /** fases depois da primeira; sem isso valem 70% e 35% */
   phases?: BossPhase[]
   /** em que altura da fila da wave ele entra (0 a 1) */
@@ -152,13 +158,16 @@ export const BOSSES: Record<BossId, BossDef> = {
   ], phases: [{ at: 0.7, name: 'se esconde entre ilusões', opens: 2 }, { at: 0.35, name: 'abre o círculo profano', opens: 4 }], enter: 0.5, keep: 7, tip: 'As ilusões caem com um golpe e não têm barra de chefe. Interrompa Drenar Almas quebrando a postura.' }),
   ignarys: b({ id: 'ignarys', name: 'Ignarys', title: 'o Dragão Ancestral', voice: 'rugido_dragao', tier: 'lenda', hp: 4600, dmg: 70, armor: 26, speed: 6, range: 12, interval: 2, radius: 2.4, scale: 2.3, ai: 'boss', projectile: 'fogo', splash: 3.4, siege: 1.6, flying: true, xp: 520, gold: 620, crystals: 14, color: '#ff7a2e', abilities: [
     { kind: 'cone', name: 'Sopro Ancestral', cd: 7, windup: 1.4, lock: 0.65, recover: 1.6, phase: 1, dmg: 2, radius: 15, angle: 1.1, effect: 'fogo' },
-    { kind: 'pouso', name: 'Queda do Dragão', cd: 14, windup: 1.8, lock: 0.8, recover: 5, phase: 1, dmg: 2.2, radius: 6, length: 20, stun: 1, effect: 'fogo' },
+    { kind: 'pouso', name: 'Queda do Dragão', cd: 14, windup: 1.8, lock: 0.8, recover: 5, phase: 1, dmg: 2.2, radius: 6, length: 20, stun: 1, effect: 'fogo', part: 'asas' },
     { kind: 'chuva', name: 'Céu em Chamas', cd: 11, windup: 1.5, recover: 1.5, phase: 1, dmg: 1.4, radius: 3.6, count: 10, effect: 'fogo' },
-    { kind: 'investida', name: 'Rasante', cd: 13, windup: 1.3, lock: 0.6, recover: 1.5, phase: 2, dmg: 2, length: 30, radius: 3, effect: 'fogo' },
+    { kind: 'investida', name: 'Rasante', cd: 13, windup: 1.3, lock: 0.6, recover: 1.5, phase: 2, dmg: 2, length: 30, radius: 3, effect: 'fogo', part: 'asas' },
     { kind: 'invocar', name: 'Ninhada', cd: 26, windup: 1.2, recover: 1, phase: 2, dmg: 0, count: 2, summon: 'dragao' },
     { kind: 'aneis', name: 'Coração de Brasa', cd: 18, windup: 3.2, recover: 2, phase: 3, dmg: 2.2, radius: 16, effect: 'fogo', weak: true },
-    { kind: 'cone', name: 'Rabada', cd: 9, windup: 1, recover: 1.1, phase: 1, dmg: 1.6, radius: 9, angle: 1.7, stun: 0.8, effect: 'terra', back: true },
-  ], phases: [{ at: 0.7, name: 'chama a ninhada', opens: 4 }, { at: 0.35, name: 'acende o coração de brasa', opens: 5 }], enter: 0.25, tip: 'No ar, cada golpe nas asas abala mais a postura e o derruba. No chão, não fique atrás dele: a cauda varre as costas.' }),
+    { kind: 'cone', name: 'Rabada', cd: 9, windup: 1, recover: 1.1, phase: 1, dmg: 1.6, radius: 9, angle: 1.7, stun: 0.8, effect: 'terra', back: true, part: 'cauda' },
+  ], parts: {
+    asas: { hp: 0.22, name: 'Asas', broke: 'As asas de Ignarys rasgaram: ele não voa mais' },
+    cauda: { hp: 0.1, name: 'Cauda', broke: 'A cauda de Ignarys quebrou: as costas dele estão livres' },
+  }, phases: [{ at: 0.7, name: 'chama a ninhada', opens: 4 }, { at: 0.35, name: 'acende o coração de brasa', opens: 5 }], enter: 0.25, tip: 'No ar, todo golpe pega nas asas: rasgadas, ele nunca mais voa. No chão, bata pelos lados nas asas e por trás na cauda, mas fuja quando ela varrer.' }),
   aetherion: b({ id: 'aetherion', name: 'Aetherion', title: 'o Imperador das Cinzas', voice: 'brado', tier: 'lenda', hp: 7200, dmg: 90, armor: 34, speed: 5, range: 4, interval: 1.2, radius: 1.5, scale: 2.5, ai: 'boss', siege: 2, xp: 900, gold: 1200, crystals: 30, color: '#e2455f', abilities: [
     { kind: 'cone', name: 'Lâmina das Cinzas', cd: 6, windup: 1, lock: 0.5, recover: 1.3, chain: 1, phase: 1, dmg: 1.6, radius: 11, angle: 1.9, effect: 'fogo' },
     { kind: 'salto', name: 'Descida do Imperador', cd: 11, windup: 1.5, lock: 0.7, recover: 1.7, phase: 1, dmg: 2.2, radius: 6, length: 22, stun: 1, effect: 'fogo' },

@@ -1,7 +1,7 @@
 import type { World } from '../core/World'
 import type { SfxId } from '../core/events'
 import { BALANCE } from '../data/balance'
-import { BOSS_PHASES, type BossAbility, type BossDef } from '../data/enemies'
+import { BOSS_PHASES, type BossAbility, type BossDef, type BossPartId } from '../data/enemies'
 import { ALLY, FOE, type Actor } from '../entities/Actor'
 import type { DamageType } from '../entities/Projectile'
 import { grounded, poiseFor, setMode } from '../entities/Boss'
@@ -265,6 +265,18 @@ function enterPhase(w: World, u: Unit, phase: number) {
   }
 }
 
+/** Uma parte do corpo cedeu: o golpe que dependia dela acaba ali, e sem asas o chefe despenca. */
+export function breakPart(w: World, u: Unit, id: BossPartId) {
+  const s = u.boss!
+  const cast = s.def.abilities[s.cast?.i ?? -1]
+  if (id === 'asas' && s.mode !== 'quebrado' && s.mode !== 'transicao') s.poise = 0
+  else if (cast?.part === id) finish(w, u, 0.5)
+  w.notice(s.def.parts![id]!.broke, 'epico', 'broken-bone')
+  w.emit({ t: 'ring', x: u.x, z: u.z, r: 7, color: 0xffb060 })
+  w.emit({ t: 'shake', v: 0.4 })
+  w.sfx('quebra', u.x, u.z)
+}
+
 function breakPoise(w: World, u: Unit) {
   const s = u.boss!
   cancelCast(w, u)
@@ -309,6 +321,7 @@ function chooseAbility(w: World, u: Unit, t: Actor): number {
     const a = s.def.abilities[i]!
     if (s.cds[i]! > 0 || s.phase + w.rules.early < a.phase || s.phase > (a.until ?? 9) || !inReach(u, a, aimFor(w, u, a, t))) continue
     if (a.crowd && crowd < a.crowd && t.kind !== 'building') continue
+    if (a.part && s.parts[a.part] === 0) continue
     if (a.back && !behind(u, a)) continue
     ready.push(i)
   }
