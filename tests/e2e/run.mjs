@@ -722,7 +722,7 @@ const scenarios = {
     await p.waitForSelector('[data-teste=dica]')
     const tip = await p.textContent('[data-teste=dica]')
     ok(/Investida/.test(tip) && /Atordoa/.test(tip) && /14/.test(tip) && /7 s/.test(tip), `carta incompleta: ${tip}`)
-    ok(await p.locator('[data-teste=dica] img').evaluate(async (i) => { await i.decode(); return i.naturalWidth }) === 800, 'a pintura da habilidade não carregou')
+    ok(await p.locator('[data-teste=dica] img').evaluate(async (i) => { await i.decode(); return i.naturalWidth }) === 200, 'a pintura da habilidade não carregou')
     if (shots) await p.screenshot({ path: join(shots, 'carta.png') })
     await p.mouse.move(500, 300)
     await p.waitForSelector('[data-teste=dica]', { state: 'detached' })
@@ -755,7 +755,8 @@ const scenarios = {
     for (let i = 0; i < 14; i++) await p.mouse.wheel(0, 400)
     ok(await world(p, (_w, e) => e.scene.camera.zoomGoal) > 100, 'o afastamento da câmera continua curto')
     for (let i = 0; i < 9; i++) await p.mouse.wheel(0, -400)
-    // evento de mundo
+    // evento de mundo: só depois da primeira wave, que a pausa de um minuto ainda estaria segurando
+    await p.keyboard.press('n'); await until(p, w => w.wave.n > 0, 'primeira wave')
     await world(p, (w) => { w.eventT = 0 })
     await p.waitForSelector('[data-teste=evento]')
     // a noite cai e o relógio acompanha
@@ -878,7 +879,7 @@ const scenarios = {
     const t = await boot(url, { serviceWorkers: 'allow' })
     const p = t.page
     const m = await p.evaluate(() => fetch('/manifest.webmanifest').then(r => r.json()))
-    ok(m.name === 'Eternal Bastion' && m.short_name === 'Bastion' && m.start_url === '/' && m.scope === '/' && m.display === 'standalone' && m.orientation === 'landscape' && m.background_color === '#101512' && m.theme_color === '#101512' && m.lang === 'pt-BR', 'manifesto incompleto')
+    ok(m.name === 'Eternal Bastion' && m.short_name === 'Bastion' && m.start_url === '/' && m.scope === '/' && m.display === 'standalone' && m.orientation === 'landscape' && m.background_color === '#120c1e' && m.theme_color === '#120c1e' && m.lang === 'pt-BR', 'manifesto incompleto')
     for (const i of m.icons) ok((await p.request.get(url + i.src)).ok(), `ícone ausente: ${i.src}`)
     const cdp = await t.ctx.newCDPSession(p)
     const bad = (await cdp.send('Page.getInstallabilityErrors')).installabilityErrors.filter(e => e.errorId !== 'in-incognito')

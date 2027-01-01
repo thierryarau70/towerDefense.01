@@ -295,11 +295,11 @@ describe('waves em simulação acelerada', () => {
   })
   it('percorre 120 waves completas com todos os chefes, sem travar nem gerar valores inválidos', () => {
     const w = makeWorld({ seed: 77, cls: 'arqueiro' })
+    // o castelo deste teste é de nível 1: um golpe de chefe da wave 100 em diante o derrubaria
+    w.godMode = true
     const bosses = new Set<string>()
     let guard = 0
     while (w.wave.n < 120 && guard++ < 200000) {
-      // o castelo deste teste é de nível 1: um golpe de chefe da wave 110 o derrubaria
-      w.castle.hp = w.castle.maxHp = 1e9
       if (w.wave.phase === 'prep') startWave(w)
       w.step()
       for (const e of w.events) if (e.t === 'boss') bosses.add(e.id)
