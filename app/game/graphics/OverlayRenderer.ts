@@ -38,13 +38,14 @@ export class OverlayRenderer {
     this.bars = new THREE.InstancedMesh(bg, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, depthTest: false, uniforms: { uCol: { value: this.cols } },
       vertexShader: `attribute vec4 aP; attribute vec4 aD; varying vec2 vU; varying vec4 vD; varying float vW; varying float vH;
-/* aD.w: altura própria, para torre e muralha; com a câmera longe essas crescem, senão viram um risco */
-void main(){ vU = uv; vD = aD; vec4 mv = viewMatrix * vec4(aP.xyz, 1.); float s = aD.w > 0. ? clamp(-mv.z / 42., 1., 1.7) : 1.; vH = (aD.w > 0. ? aD.w : aD.y > 2.5 ? .26 : .17) * s; vW = aP.w * s; mv.xy += position.xy * vec2(vW, vH); gl_Position = projectionMatrix * mv; }`,
+/* aD.w: altura própria, para torre e muralha. Com a câmera longe todas crescem, senão viram um risco; tropa e inimigo crescem menos, para a onda cheia não virar só barra */
+void main(){ vU = uv; vD = aD; vec4 mv = viewMatrix * vec4(aP.xyz, 1.); float s = clamp(-mv.z / 40., 1., aD.w > 0. || aD.y > 2.5 ? 1.9 : 1.55); vH = (aD.w > 0. ? aD.w : aD.y > 2.5 ? .4 : .27) * s; vW = aP.w * s; mv.xy += position.xy * vec2(vW, vH); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `varying vec2 vU; varying vec4 vD; varying float vW; varying float vH; uniform vec3 uCol[4];
-void main(){ float h = vH; vec2 px = vec2(vU.x*vW, vU.y*h); float b = max(.035, h * .14); bool e = px.x < b || px.y < b || px.x > vW-b || px.y > h-b;
+void main(){ float h = vH; vec2 px = vec2(vU.x*vW, vU.y*h); float b = h * .16; float m = min(min(px.x, px.y), min(vW - px.x, h - px.y));
 vec3 c = vD.y < .5 ? uCol[0] : vD.y < 1.5 ? uCol[1] : vD.y < 2.5 ? uCol[2] : uCol[3];
-if (e) { gl_FragColor = vec4(vec3(.05,.035,.02), .85); }
-else { float f = step(vU.x, vD.x); float sh = step(vU.x, vD.z) * (1.-f); vec3 k = mix(vec3(.1,.08,.07), c*(.75+.45*vU.y), f); k = mix(k, vec3(.85,.93,1.), max(sh, step(vU.x, vD.z)*.35)); gl_FragColor = vec4(k, .92); }
+/* moldura escura com um fio claro por dentro: a barra se destaca na neve e na mata */
+if (m < b) { gl_FragColor = vec4(m < b * .62 ? vec3(.02,.014,.01) : vec3(.72,.62,.42), .96); }
+else { float f = step(vU.x, vD.x); float sh = step(vU.x, vD.z) * (1.-f); vec3 k = mix(vec3(.07,.045,.04), c*(.72+.5*vU.y) + .22*smoothstep(.55,.9,vU.y), f); k = mix(k, vec3(.85,.93,1.), max(sh, step(vU.x, vD.z)*.35)); gl_FragColor = vec4(k, .98); }
 #include <colorspace_fragment>
 }`,
     }), BAR_CAP)
@@ -147,14 +148,14 @@ vU = vec2((aB.w + uv.x) / ${GLYPHS.length}., uv.y); vC = vec4(aC.rgb, 1. - smoot
     }
     const v2 = view * view
     const h = w.hero
-    if (h.alive) put(lerp(h.px, h.x, a), w.map.height(h.x, h.z) + 3.1, lerp(h.pz, h.z, a), 1.9, h.hp / h.maxHp, 3, Math.min(1, h.shield / h.maxHp))
+    if (h.alive) put(lerp(h.px, h.x, a), w.map.height(h.x, h.z) + 3.2, lerp(h.pz, h.z, a), 2.5, h.hp / h.maxHp, 3, Math.min(1, h.shield / h.maxHp))
     for (const list of [w.enemies, w.soldiers]) {
       for (const u of list) {
         if (!u.alive || u.boss || (u.hp >= u.maxHp * 0.999 && !u.elite && !u.mark && u.shield <= 0) || u.hid) continue
         const x = lerp(u.px, u.x, a)
         const z = lerp(u.pz, u.z, a)
         if ((x - tx) ** 2 + (z - tz) ** 2 > v2) continue
-        put(x, w.map.height(x, z) + (u.flying ? 5 : 2.55 * u.scale), z, Math.min(2.4, 0.85 + u.radius * 0.7), u.hp / u.maxHp, u.team === 0 ? 0 : u.elite || u.mark ? 2 : 1, Math.min(1, u.shield / u.maxHp))
+        put(x, w.map.height(x, z) + (u.flying ? 5 : 2.55 * u.scale), z, Math.min(3, 1.15 + u.radius * 0.8), u.hp / u.maxHp, u.team === 0 ? 0 : u.elite || u.mark ? 2 : 1, Math.min(1, u.shield / u.maxHp))
       }
     }
     // ferido: barra amarela do tempo que resta, com o resgate em branco por cima
@@ -162,7 +163,7 @@ vU = vec2((aB.w + uv.x) / ${GLYPHS.length}., uv.y); vC = vec4(aC.rgb, 1. - smoot
     for (const b of w.buildings) {
       // torre mostra a vida sempre; o resto, só quando ferido. O castelo tem a barra dele no alto da tela
       if ((b.hp >= b.maxHp * 0.995 && !b.def.attack) || b === w.castle || (b.x - tx) ** 2 + (b.z - tz) ** 2 > v2) continue
-      put(b.x, w.map.groundHeight(b.x, b.z) + b.def.height + (b.def.attack ? 1.5 : 0.7), b.z, b.def.attack ? 2.7 : Math.min(3, b.hw * 1.5), b.hp / b.maxHp, b.hp < b.maxHp * 0.35 ? 1 : 0, 0, b.def.attack ? 0.36 : 0.24)
+      put(b.x, w.map.groundHeight(b.x, b.z) + b.def.height + (b.def.attack ? 1.5 : 0.7), b.z, b.def.attack ? 3.4 : Math.min(3.6, b.hw * 1.8), b.hp / b.maxHp, b.hp < b.maxHp * 0.35 ? 1 : 0, 0, b.def.attack ? 0.52 : 0.38)
     }
     this.bars.count = n
     this.bars.visible = n > 0
