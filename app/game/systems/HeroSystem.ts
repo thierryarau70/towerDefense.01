@@ -46,7 +46,7 @@ export function updateHero(w: World, dt: number) {
   updateGuard(w, dt)
   h.mana = Math.min(st.mana, h.mana + st.manaRegen * dt)
   const aura = w.effect('aura')
-  const regen = st.regen + (aura ? aura * (1 + h.level * 0.1) : 0) + (w.wave.phase === 'prep' ? h.maxHp * 0.02 : 0)
+  const regen = st.regen + (aura ? aura * (1 + h.level * 0.1) : 0) + (w.wave.phase === 'prep' && !h.cold ? h.maxHp * 0.02 : 0)
   h.hp = Math.min(h.maxHp, h.hp + regen * dt)
   const inside = Math.hypot(h.x, h.z) < 11
   if (inside) h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.03 * dt)

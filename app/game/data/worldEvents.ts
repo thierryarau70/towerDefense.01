@@ -1,9 +1,12 @@
 export type WorldEventId = 'mercador' | 'estrelas' | 'lua' | 'goblin' | 'reforcos' | 'tempestade' | 'nevoeiro' | 'colheita'
+  | 'refugiados' | 'espada' | 'pacto' | 'desertor' | 'vila' | 'mistico' | 'eclipse' | 'rebeliao' | 'reliquia' | 'aliado'
 export interface WorldEventDef {
   id: WorldEventId; name: string; desc: string; icon: string; dur: number; weight: number; minWave: number
   tone: 'bom' | 'ruim' | 'epico'
   /** só acontece de noite / só de dia */
   when?: 'noite' | 'dia'
+  /** pede uma decisão; as alternativas ficam em ChoiceSystem */
+  ask?: boolean
 }
 const e = (d: WorldEventDef) => d
 export const WORLD_EVENTS: Record<WorldEventId, WorldEventDef> = {
@@ -15,5 +18,15 @@ export const WORLD_EVENTS: Record<WorldEventId, WorldEventDef> = {
   tempestade: e({ id: 'tempestade', name: 'Tempestade', desc: 'Raios atingem inimigos e, às vezes, construções. Torres Elétricas causam 50% a mais de dano.', icon: 'lightning-arc', dur: 45, weight: 2.2, minWave: 4, tone: 'ruim' }),
   nevoeiro: e({ id: 'nevoeiro', name: 'Nevoeiro', desc: 'Torres e atiradores inimigos enxergam 20% menos. Seus soldados emboscam com 25% a mais de dano.', icon: 'sands-of-time', dur: 50, weight: 1.8, minWave: 5, tone: 'ruim' }),
   colheita: e({ id: 'colheita', name: 'Colheita farta', desc: 'Minas, fazendas e postos produzem o triplo.', icon: 'wheat', dur: 45, weight: 2.4, minWave: 1, tone: 'bom', when: 'dia' }),
+  refugiados: e({ id: 'refugiados', name: 'Refugiados no portão', desc: 'Famílias fugindo da guerra pedem abrigo atrás das suas muralhas.', icon: 'person', dur: 45, weight: 2.2, minWave: 3, tone: 'bom', ask: true }),
+  vila: e({ id: 'vila', name: 'Vila cercada', desc: 'Um mensageiro chega ferido: saqueadores cercaram uma vila do vale.', icon: 'village', dur: 45, weight: 2, minWave: 5, tone: 'ruim', ask: true }),
+  espada: e({ id: 'espada', name: 'Espada amaldiçoada', desc: 'Uma lâmina negra foi achada cravada no campo de batalha. Ela sussurra o seu nome.', icon: 'dripping-blade', dur: 45, weight: 1.6, minWave: 6, tone: 'epico', ask: true }),
+  reliquia: e({ id: 'reliquia', name: 'Relíquia perdida', desc: 'Um mapa antigo aponta para algo enterrado longe das muralhas.', icon: 'gem-pendant', dur: 45, weight: 1.8, minWave: 6, tone: 'epico', ask: true }),
+  mistico: e({ id: 'mistico', name: 'Mercador misterioso', desc: 'Um vulto encapuzado só aceita cristais e segredos.', icon: 'cultist', dur: 45, weight: 1.6, minWave: 7, tone: 'epico', ask: true, when: 'noite' }),
+  desertor: e({ id: 'desertor', name: 'Desertor inimigo', desc: 'Um cavaleiro carmesim largou o escudo e pede para falar com você.', icon: 'hooded-figure', dur: 45, weight: 1.8, minWave: 8, tone: 'bom', ask: true }),
+  rebeliao: e({ id: 'rebeliao', name: 'Rebelião no acampamento', desc: 'Parte do exército se recusa a marchar sem uma resposta sua.', icon: 'angry-eyes', dur: 45, weight: 1, minWave: 8, tone: 'ruim', ask: true }),
+  eclipse: e({ id: 'eclipse', name: 'Eclipse', desc: 'A lua cobre o sol e a noite cai no meio do dia.', icon: 'eclipse', dur: 20, weight: 1.6, minWave: 10, tone: 'ruim', ask: true, when: 'dia' }),
+  aliado: e({ id: 'aliado', name: 'Exército aliado', desc: 'Estandartes amigos no horizonte. O comandante quer saber como ajudar.', icon: 'flying-flag', dur: 45, weight: 1.6, minWave: 12, tone: 'bom', ask: true }),
+  pacto: e({ id: 'pacto', name: 'Pacto do dragão', desc: 'Um dragão antigo pousa na colina e propõe um acordo.', icon: 'dragon-head', dur: 45, weight: 1.4, minWave: 15, tone: 'epico', ask: true }),
 }
 export const WORLD_EVENT_LIST = Object.values(WORLD_EVENTS)

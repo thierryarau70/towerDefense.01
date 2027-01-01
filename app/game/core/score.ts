@@ -1,5 +1,6 @@
 import { BOSSES } from '../data/enemies'
 import type { BossId } from '../data/types'
+import { hasRule } from '../systems/EraSystem'
 import { waveEnemies } from '../systems/WaveSystem'
 import type { World } from './World'
 
@@ -36,6 +37,7 @@ export function ambientFor(w: World): AmbientId[] {
   const land = w.map.def.land
   const list: AmbientId[] = [land.id === 'mata' ? (w.night ? 'ambiente_noite' : 'ambiente') : LAND_AMB[land.id]]
   if (w.land.on && (land.phase.weather === 'neve' || land.phase.weather === 'areia' || land.id === 'ceu')) list.push('vendaval')
+  else if (land.id !== 'lava' && hasRule(w, 'inverno')) list.push('vendaval')
   if (w.event?.id === 'tempestade') list.push('chuva')
   return list
 }

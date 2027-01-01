@@ -17,6 +17,7 @@ import { SPECS } from '../data/specs'
 import { FORTS, REPAIR } from '../data/fortress'
 import { BUILDINGS } from '../data/buildings'
 import type { SoldierData } from '../data/army'
+import { restoreMark } from '../systems/EraSystem'
 import { restoreLand } from '../systems/TerritorySystem'
 import { SQUADS } from '../systems/SquadSystem'
 import { packSoldier, unpackSoldier } from '../systems/VeteranSystem'
@@ -36,7 +37,7 @@ export interface RunSnapshot {
   res: World['res']
   hero: { x: number; z: number; hp: number; alive: boolean; level: number; xp: number; mana: number; energy: number; cds: World['hero']['cds']; respawnT: number; respawnTotal: number; deaths: number; secondCd: number }
   soldiers: ({ d: TroopId; x: number; z: number; hp: number; l: number; xp: number } & Partial<SoldierData>)[]
-  enemies: { d: string; b: boolean; x: number; z: number; hp: number; mx: number; e: boolean; c: number; hx: number; hz: number; w: number; sm: boolean; st?: boolean; lk?: string | null; fl?: boolean; bs?: BossSave }[]
+  enemies: { d: string; b: boolean; x: number; z: number; hp: number; mx: number; e: boolean; c: number; hx: number; hz: number; w: number; sm: boolean; st?: boolean; lk?: string | null; fl?: boolean; mk?: Unit['mark']; sd?: number; sp?: number; pz?: Unit['prize']; bs?: BossSave }[]
   buildings: { t: Building['type']; cx: number; cz: number; r: number; l: number; hp: number; b: number; g: boolean; p?: Building['paid'] }[]
   wave: { n: number; phase: 'prep' | 'combate'; timer: number; plan: WavePlan; cursor: number; castleHpStart: number }
   pois: World['pois']
@@ -77,6 +78,7 @@ export interface RunSnapshot {
   uniques?: string[]
   land?: World['land']
   fort?: World['fort']
+  era?: Partial<World['era']>
   queue?: World['queue']
   auto?: World['auto']
   repairFirst?: World['repairFirst']
@@ -172,7 +174,7 @@ export function serialize(w: World): RunSnapshot {
     v: SAVE_VERSION, savedAt: Date.now(), opts: { ...w.opts, loadout: undefined }, rng: w.rng.state, time: w.time, res: { ...w.res },
     hero: { x: r2(h.x), z: r2(h.z), hp: h.hp, alive: h.alive, level: h.level, xp: h.xp, mana: h.mana, energy: h.energy, cds: { ...h.cds }, respawnT: h.respawnT, respawnTotal: h.respawnTotal, deaths: h.deaths, secondCd: h.secondCd },
     soldiers: savedSoldiers(w).map(s => ({ ...packSoldier(s), x: r2(s.x), z: r2(s.z), hp: r2(s.hp) })),
-    enemies: foes.map(e => ({ d: e.def, b: !!e.boss, x: r2(e.x), z: r2(e.z), hp: r2(e.hp), mx: e.maxHp, e: e.elite, c: e.camp, hx: e.homeX, hz: e.homeZ, w: e.level, sm: e.summoned, st: e.stray, lk: e.look, fl: e.flee, bs: e.boss ? saveBoss(w, e) : undefined })),
+    enemies: foes.map(e => ({ d: e.def, b: !!e.boss, x: r2(e.x), z: r2(e.z), hp: r2(e.hp), mx: e.maxHp, e: e.elite, c: e.camp, hx: e.homeX, hz: e.homeZ, w: e.level, sm: e.summoned, st: e.stray, lk: e.look, fl: e.flee, ...(e.prize ? { pz: e.prize } : {}), ...(e.mark ? { mk: e.mark, sd: e.side, sp: r2(e.castCd) } : {}), bs: e.boss ? saveBoss(w, e) : undefined })),
     buildings: w.buildings.filter(b => b.alive).map(b => ({ t: b.type, cx: b.cx, cz: b.cz, r: b.turn, l: b.level, hp: r2(b.hp), b: r2(b.buildT), g: b.ring, ...(b.buildT > 0 && b.paid ? { p: copy(b.paid) } : {}) })),
     wave: { n: w.wave.n, phase: w.wave.phase, timer: w.wave.timer, plan: w.wave.plan, cursor: w.wave.cursor, castleHpStart: w.wave.castleHpStart },
     pois: w.pois.map(p => ({ ...p })), cards: { ...w.cards }, synergies: [...w.synergies], equipped: JSON.parse(JSON.stringify(w.equipped)), bag: JSON.parse(JSON.stringify(w.bag)),
@@ -180,7 +182,7 @@ export function serialize(w: World): RunSnapshot {
     command: w.command, formation: w.formation, rally: { ...w.rally }, stats: { ...w.stats },
     ring: 2, grid: GRID, event: w.event ? { ...w.event } : null, eventT: w.eventT, lastEvent: w.lastEvent, builders: w.builders.length, autoRepair: w.autoRepair, earned: [...w.earned],
     downed: copy(w.downed), ward: copy(w.ward), fallen: copy(w.fallen), memorial: copy(w.memorial), nextSid: w.nextSid, morale: r2(w.morale), squads: copy(w.squads),
-    spec: w.spec, specWait: w.specWait, land: copy(w.land),
+    spec: w.spec, specWait: w.specWait, land: copy(w.land), era: copy(w.era),
     fort: w.fort, queue: copy(w.queue), auto: { ...w.auto }, repairFirst: w.repairFirst,
     runes: { ...w.runes }, autoSell: w.autoSell, mats: { ...w.mats }, uniques: [...w.uniques],
     tele: w.telegraphs.filter(t => t.owner?.alive).map(({ id: _i, rev: _r, owner, ...t }) => ({ ...t, x: r2(t.x), z: r2(t.z), dmg: r2(t.dmg), o: foes.indexOf(owner!) })),
@@ -227,6 +229,7 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   if (s.squads?.length === SQUADS) w.squads = s.squads
   w.night = isNight(w.clock)
   w.fort = s.fort && FORTS[s.fort] ? s.fort : null
+  w.era = { ...w.era, ...s.era }
   w.auto = { ...w.auto, ...s.auto }
   if (s.repairFirst && REPAIR[s.repairFirst]) w.repairFirst = s.repairFirst
   const h = w.hero
@@ -283,6 +286,8 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
     u.stray = !!q.st
     u.flee = !!q.fl
     u.look = q.lk ?? null
+    u.prize = q.pz ?? null
+    if (q.mk) restoreMark(u, q.mk, q.sd ?? -1, q.sp ?? 0)
     if (u.look && u.look in BOSSES) u.scale = BOSSES[u.look as BossId].scale
     if (u.flee) {
       u.speed = 6.2

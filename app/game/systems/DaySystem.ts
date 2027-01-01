@@ -1,11 +1,12 @@
 import type { World } from '../core/World'
-import { isNight, NIGHT } from '../data/daynight'
+import { NIGHT } from '../data/daynight'
 import type { EnemyId } from '../data/types'
 import { FOE, type Actor } from '../entities/Actor'
 import type { Building } from '../entities/Building'
 import type { Unit } from '../entities/Unit'
 import { damage, heal } from './CombatSystem'
 import { landRange } from './TerritorySystem'
+import { darkened, naturalNight } from './EraSystem'
 import { scoutRange } from './PoiSystem'
 import { watchRange } from './FortressSystem'
 import { BALANCE } from '../data/balance'
@@ -15,7 +16,7 @@ const list: Actor[] = []
 
 /** Torre enxerga normalmente à noite se produz luz ou está perto de uma. */
 export function isLit(w: World, b: Building) {
-  if (b === w.castle || b.type === 'torre_fogo' || b.type === 'torre_magica' || b.type === 'torre_draconica' || b.type === 'braseiro') return true
+  if (b === w.castle || w.era.lit || b.type === 'torre_fogo' || b.type === 'torre_magica' || b.type === 'torre_draconica' || b.type === 'braseiro') return true
   if (Math.hypot(b.x - w.castle.x, b.z - w.castle.z) < NIGHT.castleLight) return true
   return w.buildings.some(o => o.ready && (o.type === 'braseiro' || o.type === 'posto') && Math.hypot(o.x - b.x, o.z - b.z) < (o.type === 'posto' ? BALANCE.fortress.outpostLight : NIGHT.brazier(o.level)))
 }
@@ -29,11 +30,17 @@ export function towerRange(w: World, b: Building) {
 
 /** Dia e noite: anuncia a virada, solta criaturas noturnas e queima as que sobrarem ao amanhecer. */
 export function updateDay(w: World, dt: number) {
-  const night = w.dayCycle && isNight(w.clock)
+  const natural = naturalNight(w)
+  const night = natural || darkened(w)
   if (night !== w.night) {
     w.night = night
-    w.emit({ t: 'night', on: night })
-    if (night) {
+    const real = night ? natural : !w.era.forced
+    if (real) w.emit({ t: 'night', on: night })
+    w.era.forced = night && !natural
+    if (!real) {
+      w.strayT = 10
+      w.sfx(night ? 'noite' : 'amanhecer')
+    } else if (night) {
       w.strayT = 6
       w.sfx('noite')
     } else {
@@ -44,6 +51,8 @@ export function updateDay(w: World, dt: number) {
       w.sfx('amanhecer')
     }
   }
+  // anoiteceu de verdade durante a escuridão forçada: o amanhecer volta a valer
+  if (night && natural) w.era.forced = false
   w.dayT -= dt
   const tick = w.dayT <= 0
   if (tick) w.dayT = 0.5

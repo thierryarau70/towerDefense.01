@@ -140,11 +140,11 @@ vU = vec2((aB.w + uv.x) / ${GLYPHS.length}., uv.y); vC = vec4(aC.rgb, 1. - smoot
     if (h.alive) put(lerp(h.px, h.x, a), w.map.height(h.x, h.z) + 3.1, lerp(h.pz, h.z, a), 1.9, h.hp / h.maxHp, 3, Math.min(1, h.shield / h.maxHp))
     for (const list of [w.enemies, w.soldiers]) {
       for (const u of list) {
-        if (!u.alive || u.boss || (u.hp >= u.maxHp * 0.999 && !u.elite && u.shield <= 0)) continue
+        if (!u.alive || u.boss || (u.hp >= u.maxHp * 0.999 && !u.elite && !u.mark && u.shield <= 0) || u.hid) continue
         const x = lerp(u.px, u.x, a)
         const z = lerp(u.pz, u.z, a)
         if ((x - tx) ** 2 + (z - tz) ** 2 > v2) continue
-        put(x, w.map.height(x, z) + (u.flying ? 5 : 2.55 * u.scale), z, Math.min(2.4, 0.85 + u.radius * 0.7), u.hp / u.maxHp, u.team === 0 ? 0 : u.elite ? 2 : 1, Math.min(1, u.shield / u.maxHp))
+        put(x, w.map.height(x, z) + (u.flying ? 5 : 2.55 * u.scale), z, Math.min(2.4, 0.85 + u.radius * 0.7), u.hp / u.maxHp, u.team === 0 ? 0 : u.elite || u.mark ? 2 : 1, Math.min(1, u.shield / u.maxHp))
       }
     }
     // ferido: barra amarela do tempo que resta, com o resgate em branco por cima

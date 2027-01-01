@@ -10,6 +10,7 @@ import { resolveUnitAttack } from './CombatSystem'
 import { edgeDist } from './CollisionSystem'
 import { canAct } from './MovementSystem'
 import type { FlowField } from './PathfindingSystem'
+import { scout } from './EraSystem'
 import { orderOf } from './SquadSystem'
 import { spawnFoe } from './WaveSystem'
 
@@ -387,6 +388,8 @@ function thinkEnemy(w: World, u: Unit) {
     }
     return
   }
+
+  if (scout(w, u)) return
 
   if (u.tauntT > 0 && h.alive) {
     u.target = h

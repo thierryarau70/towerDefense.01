@@ -35,6 +35,8 @@ export class Actor {
   armor = 0
   shield = 0
   alive = true
+  /** longe do fogo durante o Grande Inverno */
+  cold = false
   /** 1 → 0 depois de receber dano (brilho visual) */
   flash = 0
   /** só para o desenho: direção e tempo da reação ao golpe, e pausa da animação no impacto */

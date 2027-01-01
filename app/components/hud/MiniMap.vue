@@ -70,13 +70,18 @@ function draw() {
     dot(q.x, q.z, (q.r / (HALF * 2)) * S, q.kind === 'fogo' ? '#ff7a2e' : '#a64dff')
     x.globalAlpha = 1
   }
+  for (const r of w.era.rifts) dot(r.x, r.z, 5, '#ff2f5e')
+  if (w.event?.on && (w.event.id === 'vila' || w.event.id === 'reliquia')) {
+    dot(w.event.x, w.event.z, 7 + Math.sin(performance.now() / 180) * 1.5, '#2a1408')
+    dot(w.event.x, w.event.z, 5, w.event.id === 'vila' ? '#ff9a5a' : '#ffd76a')
+  }
   for (const s of w.soldiers) dot(s.x, s.z, 1.7, '#6fb4ff')
   for (const s of w.builders) dot(s.x, s.z, 1.7, '#ffb45a')
   if (w.event?.id === 'mercador') {
     dot(w.event.x, w.event.z, 6, '#2a1408')
     dot(w.event.x, w.event.z, 4.4, '#ffd23a')
   }
-  for (const s of w.enemies) if (!s.hid && (!s.camp || s.target)) dot(s.x, s.z, s.boss ? 6 : s.look === 'goblin' ? 5 : 2, s.boss ? '#ff2a2a' : s.look === 'goblin' ? '#ffd23a' : s.stray ? '#c98aff' : '#ff5346')
+  for (const s of w.enemies) if (!s.hid && (!s.camp || s.target)) dot(s.x, s.z, s.boss ? 6 : s.mark && s.mark !== 'furtivo' ? 4 : s.look === 'goblin' ? 5 : 2, s.boss ? '#ff2a2a' : s.look === 'goblin' ? '#ffd23a' : s.stray ? '#c98aff' : '#ff5346')
   // de onde vem a próxima horda
   if (w.wave.phase === 'prep' || w.wave.cursor < w.wave.plan.spawns.length) {
     const r = 5 + Math.sin(performance.now() / 180) * 2

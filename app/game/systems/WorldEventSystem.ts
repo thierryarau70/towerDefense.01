@@ -2,14 +2,22 @@ import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
 import { WORLD_EVENT_LIST, WORLD_EVENTS, type WorldEventId } from '../data/worldEvents'
 import type { Unit } from '../entities/Unit'
+import { answer, choicesOf, critical, questEnd, questPulse } from './ChoiceSystem'
 import { addZone, damage } from './CombatSystem'
 import { spawnPickup } from './EconomySystem'
 import { giveItem, makeItem, rollRarity } from './LootSystem'
 import { spawnFoe } from './WaveSystem'
 
-export interface WorldEventState { id: WorldEventId; t: number; dur: number; x: number; z: number; tick: number; n: number }
+export interface WorldEventState { id: WorldEventId; t: number; dur: number; x: number; z: number; tick: number; n: number
+  /** esperando a decisão do jogador */
+  ask?: boolean
+  /** fase ativa depois da decisão */
+  on?: boolean }
 
 export const merchantPrice = (w: World) => Math.round((70 + w.wave.n * 16) * (1 + (w.event?.n ?? 0) * 0.6))
+
+/** Eventos que só fazem sentido em certas condições. */
+const fits = (w: World, id: WorldEventId) => (id !== 'rebeliao' || w.soldiers.filter(s => !s.summoned).length >= 6) && (id !== 'pacto' || !w.era.boons.some(b => b.id === 'pacto')) && (id !== 'espada' || !w.era.boons.some(b => b.id === 'espada')) && (id !== 'eclipse' || w.dayCycle)
 
 /** Acontecimentos aleatórios do mundo, um por vez, com intervalo para respirar. */
 export function updateWorldEvents(w: World, dt: number) {
@@ -18,10 +26,11 @@ export function updateWorldEvents(w: World, dt: number) {
     if (w.hold) return
     w.eventT -= dt
     if (w.eventT > 0) return
-    const boss = w.enemies.some(u => u.boss)
+    // nada de decisões no pior momento da batalha
+    const bad = critical(w)
     const pool = WORLD_EVENT_LIST.filter(d => w.wave.n >= d.minWave && d.id !== w.lastEvent
-      && (!d.when || (d.when === 'noite') === w.night) && !(boss && d.tone === 'ruim'))
-    const d = w.rng.weighted(pool, x => x.weight)
+      && (!d.when || (d.when === 'noite') === w.night) && !(bad && (d.ask || d.tone === 'ruim')) && fits(w, d.id))
+    const d = w.rng.weighted(pool, x => x.weight * (x.id === 'rebeliao' && w.morale < 45 ? 5 : 1))
     if (d) startWorldEvent(w, d.id)
     else w.eventT = 15
     return
@@ -29,12 +38,17 @@ export function updateWorldEvents(w: World, dt: number) {
   e.t -= dt
   e.tick -= dt
   if (e.tick <= 0) pulse(w, e)
+  if (e.t <= 0 && e.ask) {
+    // sem resposta vale a última alternativa
+    answer(w, choicesOf(w, e.id).at(-1)!.id)
+    if (w.event?.on) return
+  }
   if (e.t <= 0 || (e.id === 'lua' && !w.night)) endWorldEvent(w)
 }
 
 export function startWorldEvent(w: World, id: WorldEventId) {
   const d = WORLD_EVENTS[id]
-  const e: WorldEventState = w.event = { id, t: d.dur, dur: d.dur, x: 0, z: 0, tick: 0.5, n: 0 }
+  const e: WorldEventState = w.event = { id, t: d.dur, dur: d.dur, x: 0, z: 0, tick: 0.5, n: 0, ...(d.ask ? { ask: true, t: d.dur || BALANCE.choices.ask } : {}) }
   w.lastEvent = id
   w.stats.events++
   if (id === 'mercador') {
@@ -70,6 +84,7 @@ export function startWorldEvent(w: World, id: WorldEventId) {
 function pulse(w: World, e: WorldEventState) {
   e.tick = 1
   const foes = w.enemies.filter(u => u.alive && !u.camp)
+  if (e.on && (e.id === 'vila' || e.id === 'reliquia')) return questPulse(w)
   if (e.id === 'estrelas') {
     e.tick = 0.85
     const f = foes.length && w.rng.chance(0.75) ? w.rng.pick(foes) : null
@@ -125,6 +140,8 @@ export function endWorldEvent(w: World) {
       w.notice('O goblin fugiu com o tesouro', 'ruim', 'coins')
     }
   } else if (e.id === 'colheita') w.recalc()
+  else if (e.on && (e.id === 'vila' || e.id === 'reliquia')) questEnd(w, e.id, e.n > 0)
+  else if (e.id === 'eclipse') w.era.lit = false
   w.emit({ t: 'world', id: e.id, on: false })
 }
 

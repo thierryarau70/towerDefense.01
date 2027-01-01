@@ -158,6 +158,6 @@ describe('tudo o que o jogo promete existe de verdade', () => {
 
   it('os totais anunciados na documentação batem com os dados', () => {
     expect([TROOP_IDS.length, Object.keys(ENEMIES).length, Object.keys(BOSSES).length, UPGRADES.length, SYNERGIES.length, ACHIEVEMENTS.length, LEGACY.length, WORLD_EVENT_LIST.length])
-      .toEqual([12, 18, 9, 85, 21, 33, 23, 8])
+      .toEqual([12, 18, 9, 85, 21, 33, 23, 18])
   })
 })

@@ -1,6 +1,7 @@
-import type { AiKind, BossId, EnemyId, ProjectileKind, TroopId } from '../data/types'
+import type { AiKind, Rarity, BossId, EnemyId, ProjectileKind, TroopId } from '../data/types'
 import type { DutyId, TraitId } from '../data/army'
 import { Actor } from './Actor'
+import type { Mark } from '../data/waves'
 import type { BossState } from './Boss'
 
 /** Unidade móvel controlada por IA: soldados, inimigos e chefes. */
@@ -95,6 +96,16 @@ export class Unit extends Actor {
   stray = false
   /** some no escuro durante a lua cheia */
   hid = false
+  /** papel na wave (ver data/waves.ts) e lado por onde entrou */
+  mark: Mark | null = null
+  side = -1
+  /** protegido por um general próximo */
+  ward = false
+  /** menor distância ao castelo já alcançada e segundos sem melhorar */
+  bestD = 1e9
+  lostT = 0
+  /** raridade do item que carrega, no lugar do sorteio */
+  prize: Rarity | null = null
   /** foge do jogador em vez de lutar */
   flee = false
   /** aliado de passagem */

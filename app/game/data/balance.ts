@@ -148,6 +148,31 @@ export const BALANCE = {
     breath: { r: 3.6, t: 2.4, every: 0.6, dmg: 0.1 },
   },
 
+  /** regras das eras e dos tipos de wave (EraSystem) */
+  era: {
+    works: 1.3,
+    rift: { r: 4.5, seal: 3.5, gap: 26 },
+    blight: { chance: 0.16, r: 3, t: 11, hurt: 0.009, max: 12 },
+    general: { r: 15, taken: 0.75, hp: 2 },
+    champion: { hp: 3.2, dmg: 1.3, stun: 4 },
+    captainHp: 1.8,
+    convoy: { hp: 2.4, speed: 0.8, gold: 9 },
+    /** metros além da muralha de onde o batedor observa, segundos até ele sumir, aumento por batedor e teto */
+    scout: { dist: 16, time: 11, each: 0.05, max: 1.3 },
+    sneak: 11,
+    dig: 1.2, fall: 1.6,
+    coldSpeed: 0.88,
+    pass: { every: 34, warn: 2.3, len: 46, r: 3.2, dmg: 30 },
+    spirits: 10, spiritTime: 240,
+    /** segundos sem avançar nem lutar até voltar para a estrada */
+    lost: 16,
+    /** segundos entre os fogos do pacto */
+    pact: 9,
+  },
+
+  /** eventos com decisão (ChoiceSystem): waves de efeito, segundos de cada busca e prazo para responder */
+  choices: { ask: 45, sword: 5, pact: 3, village: 80, relic: 95, eclipse: 50, allies: 8, alliesTime: 100, log: 60, darkDmg: 1.1, darkGold: 1.5 },
+
   /** regras dos territórios (TerritorySystem) */
   land: {
     /** metros em que o castelo e o fogo aquecem e iluminam */

@@ -95,6 +95,8 @@ export function grassGeo(p: MapDef['palette']): BufferGeometry {
     b.add([x - cx, 0, z - cz, x + cx, 0, z + cz, tx, h, tz, x + cx, 0, z + cz, x - cx, 0, z - cz, tx, h, tz], { c: p.grassB, c2: p.leafC, ao: 0.25 })
   }
   const g = b.build()
+  const s = g.getAttribute('aSurf')
+  for (let i = 0; i < s.count; i++) s.setZ(i, SURF.erva)
   // normais para cima: a grama recebe a mesma luz do chão
   const n = g.getAttribute('normal')
   for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0)

@@ -2,6 +2,16 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 10, title: 'Nove eras', items: [
+      ['hourglass', 'O mundo muda com as waves', 'Da Fundação à Ascensão Infinita, cada era tem regra, clima e luz próprios. Toque na placa da era para ver a regra.'],
+      ['crossed-swords', 'Vinte e cinco tipos de horda', 'Pinça, emboscada, túneis, comboio, duelo, capitães, portais, batedores e mais. A dica de como vencer aparece antes de cada wave.'],
+      ['hooded-figure', 'Dez eventos com decisão', 'Refugiados, espada amaldiçoada, eclipse, pacto do dragão e outros. Cada escolha mostra o preço e a consequência.'],
+      ['portal', 'Feche as fendas', 'Parte da horda sai de dentro do vale. Fique sobre a fenda para fechá-la.'],
+      ['rally-the-troops', 'Menos repetição', 'Tipos e lados não se repetem em waves seguidas, e depois de um chefe a horda alivia.'],
+      ['scroll-unfurled', 'Suas decisões ficam escritas', 'Veja no Memorial o que você escolheu em cada evento.'],
+    ],
+  },
+  {
     id: 9, title: 'Cinco fortalezas', items: [
       ['crown', 'Escolha a fortaleza', 'Com o castelo no nível 10, siga como Imperial, Arcana, de Ferro, Mercantil ou Sombria. Cada uma tem visual, bônus e um limite.'],
       ['dragon-spiral', 'Torre Dracônica', 'O coração de Ignarys vira uma torre que cospe fogo e deixa o chão em brasa.'],

@@ -7,6 +7,7 @@ import { ALLY, FOE, type Actor } from '../entities/Actor'
 import type { Building } from '../entities/Building'
 import type { Unit } from '../entities/Unit'
 import { addTelegraph } from './BossSystem'
+import { eraSpeed } from './EraSystem'
 import { addZone, damage, heal, kill } from './CombatSystem'
 import { spawnPickup } from './EconomySystem'
 import { giveItem } from './LootSystem'
@@ -72,7 +73,7 @@ export function landRange(w: World, b: Building | null) {
 /** Multiplicador da velocidade de quem anda no chão (ou voa, no caso do vento). */
 export function landSpeed(w: World, a: Actor) {
   const d = w.map.def.land
-  let k = 1
+  let k = eraSpeed(a)
   if (w.map.shallow && !(a as Unit).flying && w.map.bed[cellIndex(toCell(a.x), toCell(a.z))]) k = a.team === FOE ? L.mudFoe : L.mud
   if (!w.land.on) return k
   if (d.id === 'gelo') return k * L.snowSpeed

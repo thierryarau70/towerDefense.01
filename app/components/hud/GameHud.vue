@@ -37,6 +37,8 @@ const clean = computed(() => g.ui.touch && a.settings.cleanHud)
 
     <Transition name="some"><div v-if="g.word" :key="g.word.id" class="palavra titulo" @animationend="g.word = null">{{ g.word.text }}</div></Transition>
 
+    <EventCard v-if="h.ask && h.event" :h="h" />
+
     <!-- herói caído -->
     <div v-if="!h.hero.alive" class="absolute inset-x-0 top-[40%] text-center">
       <div class="titulo text-[2rem] text-[#ffb0a0] [text-shadow:0_.15rem_.4rem_#000]">Você tombou</div>

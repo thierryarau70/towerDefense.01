@@ -31,6 +31,17 @@ export class LightingManager {
   /** 0..1 durante a Lua de Sangue */
   blood = 0
   bloodGoal = 0
+  /** cor da era e quanto ela pesa (0 a 1); muda devagar */
+  readonly eraGoal = new THREE.Color('#ffffff')
+  eraK = 0
+  private era = new THREE.Color('#ffffff')
+  private ek = 0
+  /** cobertura do chão pedida pela era */
+  readonly groundGoal = new THREE.Color('#ffffff')
+  groundK = 0
+  /** escuridão forçada por eclipse ou ataque noturno */
+  darkGoal = 0
+  private dark = 0
   readonly sky: SkyDome
   night = 0
   private flashT = 0
@@ -66,22 +77,33 @@ export class LightingManager {
   /** `t` é a hora do dia de 0 a 1. */
   update(dt: number, t: number, time: number, hero: { x: number; y: number; z: number }, focus: THREE.Vector3, zoom: number, haze: number) {
     if (!this.cycle) t = 0.3
+    this.dark += (this.darkGoal - this.dark) * Math.min(1, dt * 0.9)
+    if (this.dark > 0.004 && t < 0.75) t = lerp(t, 0.75, this.dark)
+    const e = Math.min(1, dt * 0.35)
+    this.ek += (this.eraK - this.ek) * e
+    this.era.lerp(this.eraGoal, e)
+    const u = SHARED.uEra.value
+    if (u.w < 0.02) u.set(this.groundGoal.r, this.groundGoal.g, this.groundGoal.b, u.w)
+    u.x += (this.groundGoal.r - u.x) * e
+    u.y += (this.groundGoal.g - u.y) * e
+    u.z += (this.groundGoal.b - u.z) * e
+    u.w += (this.groundK - u.w) * e
     this.blood += (this.bloodGoal - this.blood) * Math.min(1, dt * 0.8)
     const night = smoothstep(0.52, 0.62, t) * (1 - smoothstep(0.9, 0.985, t))
     const dusk = Math.max(smoothstep(0.42, 0.52, t) * (1 - smoothstep(0.55, 0.63, t)), smoothstep(0.88, 0.95, t) * (1 - smoothstep(0.97, 1, t)) + (1 - smoothstep(0, 0.09, t)) * 0.6)
     this.night = night
     SHARED.uNight.value = night
     const b = this.base
-    this.sun.color.copy(b.sun).lerp(DUSK, dusk * 0.75).lerp(NIGHT_SUN, night).lerp(BLOOD, this.blood * 0.75)
+    this.sun.color.copy(b.sun).lerp(DUSK, dusk * 0.75).lerp(NIGHT_SUN, night).lerp(this.era, this.ek * 0.55 * (1 - night * 0.5)).lerp(BLOOD, this.blood * 0.75)
     this.sun.intensity = lerp(3.9, 0.85, night) * (1 - haze * 0.45)
-    this.hemi.color.copy(b.sky).lerp(DUSK, dusk * 0.25).lerp(NIGHT_SKY, night * 0.85)
+    this.hemi.color.copy(b.sky).lerp(DUSK, dusk * 0.25).lerp(NIGHT_SKY, night * 0.85).lerp(this.era, this.ek * 0.5 * (1 - night * 0.6))
     this.hemi.groundColor.copy(b.ground).lerp(NIGHT_GROUND, night * 0.8)
     this.hemi.intensity = lerp(0.98, 0.72, night) + haze * 0.3
     if (this.flashT > 0) {
       this.flashT -= dt
       this.hemi.intensity += Math.max(0, Math.sin(this.flashT * 40)) * 3
     }
-    this.fog.color.copy(b.fog).lerp(DUSK_FOG, dusk * 0.5).lerp(NIGHT_FOG, night * 0.94).lerp(BLOOD_FOG, this.blood * 0.8)
+    this.fog.color.copy(b.fog).lerp(DUSK_FOG, dusk * 0.5).lerp(NIGHT_FOG, night * 0.94).lerp(this.era, this.ek * 0.6 * (1 - night * 0.8)).lerp(BLOOD_FOG, this.blood * 0.8)
     this.bg.copy(this.fog.color)
     this.fog.near = zoom + lerp(34, 10, haze)
     this.fog.far = zoom + lerp(135, 62, haze)

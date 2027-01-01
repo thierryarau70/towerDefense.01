@@ -4,6 +4,8 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import type { World } from '../core/World'
+import { eraAt, eraGround, eraWeather } from '../data/eras'
+import { activeRules, eraWave } from '../systems/EraSystem'
 import { clockAt, NIGHT } from '../data/daynight'
 import { towerRange } from '../systems/DaySystem'
 import { DepthPass } from './DepthPass'
@@ -327,6 +329,14 @@ export class GameScene {
     const ev = this.menu ? null : w.event
     this.light.bloodGoal = ev?.id === 'lua' ? 1 : 0
     this.weather.force = ev?.id === 'tempestade' ? 'chuva' : ev?.id === 'nevoeiro' ? 'neblina' : (!this.menu && w.land.on && w.map.def.land.phase.weather) || null
+    const era = eraAt(eraWave(w))
+    this.light.eraGoal.set(era.tint)
+    this.light.eraK = this.menu ? 0 : era.k
+    this.light.darkGoal = !this.menu && w.era.forced ? 1 : 0
+    const gr = eraGround(era, activeRules(w), w.map.def.land.id)
+    this.light.groundGoal.set(gr[0])
+    this.light.groundK = this.menu ? 0 : gr[1]
+    this.weather.era = this.menu ? null : eraWeather(activeRules(w), w.map.def.land.id)
     this.showCaravan(ev?.id === 'mercador' ? ev : null)
     this.light.update(dt, this.menu ? 0.47 : clockAt(w.time, w.map.def.land.night), SHARED.uTime.value, this.units.heroPos, tg, this.camera.dist, this.weather.haze)
     this.pools.update(w, ev?.id === 'mercador' ? { x: ev.x, z: ev.z, r: 6 } : null)

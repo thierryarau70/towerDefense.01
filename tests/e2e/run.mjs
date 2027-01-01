@@ -476,7 +476,7 @@ const scenarios = {
     // a placa espera as cartas: quem subiu de nível enquanto anoitecia escolhe antes
     await until(p, (w, e, s) => { if (w.cardChoices) s.pick(w.cardChoices[0].id); return !w.cardChoices && !e.paused }, 'cartas escolhidas')
     await world(p, (w) => { w.stats.kills = Math.max(w.stats.kills, 120) })
-    await p.waitForSelector('[data-teste=conquista]')
+    await p.waitForSelector('[data-teste=conquista]').catch(async (x) => { throw new Error(x.message.split('\n')[0] + JSON.stringify(await world(p, (w, e, s) => ({ kills: w.stats.kills, earned: w.earned, wave: w.wave.n, over: w.over, boss: !!s.hud.value.boss, panel: s.panel.value, pauses: [...e.pauses], ask: w.event?.id, cards: !!w.cardChoices })))) })
     ok(await world(p, w => new Set(w.earned).size === w.earned.length && w.earned.length > 0), 'conquista repetida')
     // chefe: a interface some e o chefe fica dentro do quadro
     await world(p, (w, e) => {

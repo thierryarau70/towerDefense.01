@@ -171,7 +171,7 @@ export function dropLoot(w: World, u: Unit) {
   if (u.look === 'goblin') return goblinLoot(w, u)
   const rng = w.rng
   const luck = w.mods.luck ?? 0
-  let gold = u.goldValue * (w.night ? NIGHT.loot : 1) * (w.event?.id === 'lua' ? 2 : 1)
+  let gold = u.goldValue * (w.night ? NIGHT.loot : 1) * (w.event?.id === 'lua' ? 2 : w.event?.id === 'eclipse' && w.event.n ? BALANCE.choices.darkGold : 1)
   const bounty = w.effect('bounty')
   if (bounty && rng.chance(0.08 * bounty)) gold *= 3
   if (gold > 0) spawnPickup(w, 'gold', u.x, u.z, gold)
@@ -195,6 +195,7 @@ export function dropLoot(w: World, u: Unit) {
     w.sfx('vitoria')
     return
   }
+  if (u.prize) giveItem(w, makeItem(rng, w.wave.n + 2, rollRarity(rng, luck + 2, u.prize)), enemyName(u))
   const chance = BALANCE.economy.itemDropChance * (1 + luck * 0.1) * (u.elite ? 5 : 1)
   if (rng.chance(chance)) giveItem(w, makeItem(rng, w.wave.n, rollRarity(rng, luck + (u.elite ? 1.5 : 0))), u.elite ? `${enemyName(u)} de elite` : enemyName(u))
   if (u.elite && rng.chance(0.12)) spawnPickup(w, 'crystals', u.x, u.z, 1)

@@ -21,6 +21,7 @@ import { auraCut, cometFreeze, pierceGain, rained, spared, specArmy, specDeals, 
 import { orderOf } from './SquadSystem'
 import { academyXp, onBuildingLost } from './FortressSystem'
 import { addMorale, soldierDeals, soldierDown, soldierTakes } from './VeteranSystem'
+import { eraTaken, markDown } from './EraSystem'
 import { bleed, react, steam } from './ReactionSystem'
 
 export interface DamageSource {
@@ -70,7 +71,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
   // quem fere a base de longe fica marcado: o exército faz uma investida contra ele
   if (a.team === ALLY && src.from?.kind === 'enemy' && (src.from as Unit).projectile) (src.from as Unit).hotAt = w.time
   if (w.night) {
-    if (src.from?.kind === 'enemy') v *= NIGHT.foeDmg * (w.event?.id === 'lua' ? 1.2 : 1)
+    if (src.from?.kind === 'enemy') v *= NIGHT.foeDmg * (w.event?.id === 'lua' ? 1.2 : w.event?.id === 'eclipse' && w.event.n ? BALANCE.choices.darkDmg : 1)
     else if (a.team === FOE && (src.type === 'fogo' || src.type === 'sagrado')) v *= NIGHT.holyFire
   }
   if (src.from?.kind === 'soldier') v *= soldierDeals(w, src.from as Unit, !!(a as Unit).boss) * specArmy(w, src.from as Unit)
@@ -126,7 +127,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
         w.sfx('escudo', u.x, u.z)
       }
     }
-    v *= react(w, u, v, src) * (u.markT > 0 ? 1.2 : 1)
+    v *= react(w, u, v, src) * (u.markT > 0 ? 1.2 : 1) * eraTaken(u)
     if (!u.alive) return 0
     if (src.crit && src.hero && u.slowT > 0 && w.synergies.has('estilhaco')) v *= 1.5
   }
@@ -252,6 +253,7 @@ function onEnemyKilled(w: World, u: Unit, src: DamageSource) {
   w.emit({ t: 'death', unit: u })
   w.sfx('morte', u.x, u.z)
   landDeath(w, u, src.type)
+  markDown(w, u, src.type)
   const k = src.tower && !src.hero ? BALANCE.economy.towerXpRatio : 1
   gainXp(w, u.xpValue * k * (w.night ? NIGHT.loot : 1))
   dropLoot(w, u)
@@ -737,7 +739,7 @@ export function updateStatus(w: World, dt: number) {
     const near = dx * dx + dz * dz < 144
     if (aura && h.alive && (legion || near)) r += auraRegen
     if (pal && near) r += 1.2 + h.level * 0.12
-    if (w.wave.phase === 'prep') r += u.maxHp * BALANCE.army.restRegen
+    if (w.wave.phase === 'prep' && !u.cold) r += u.maxHp * BALANCE.army.restRegen
     if (r > 0) u.hp = Math.min(u.maxHp, u.hp + r * dt)
     u.shield = Math.max(0, u.shield - dt * 4)
   }

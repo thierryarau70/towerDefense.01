@@ -16,10 +16,13 @@ import { LATEST_NEWS } from '~/game/data/news'
 import { TIPS } from '~/game/data/tips'
 import type { World } from '~/game/core/World'
 import { WORLD_EVENTS } from '~/game/data/worldEvents'
+import { eraAt, eraName, RULES } from '~/game/data/eras'
+import { activeRules } from '~/game/systems/EraSystem'
 import { BOSSES } from '~/game/data/enemies'
 import type { BossId, BuildingId, ClassId } from '~/game/data/types'
 import type { UpgradeDef } from '~/game/data/upgrades'
 import { damage } from '~/game/systems/CombatSystem'
+import { startWorldEvent } from '~/game/systems/WorldEventSystem'
 import { chooseCard, rerollCards } from '~/game/systems/ProgressionSystem'
 import { startWave } from '~/game/systems/WaveSystem'
 
@@ -88,7 +91,7 @@ export const useGameStore = defineStore('jogo', () => {
     debug.value = new URLSearchParams(location.search).has('debug')
     const unlock = () => engine.value?.audio.unlock()
     for (const t of ['pointerup', 'keydown', 'touchend']) window.addEventListener(t, unlock, { once: true })
-    if (import.meta.dev || debug.value) Object.assign(window, { __EB: { damage, engine: engine.value, store: { screen, page, panel, hud, start, resume, toMenu, openPanel, openBuilding, pick, pickSpec } } })
+    if (import.meta.dev || debug.value) Object.assign(window, { __EB: { damage, startWorldEvent, engine: engine.value, store: { screen, page, panel, hud, start, resume, toMenu, openPanel, openBuilding, pick, pickSpec } } })
     toMenu()
   }
 
@@ -168,7 +171,16 @@ export const useGameStore = defineStore('jogo', () => {
       }
       case 'world': {
         const d = WORLD_EVENTS[e.id]
-        if (e.on) announce(d.name, d.desc, d.tone === 'bom' ? 'bom' : d.tone, 4200)
+        // o cartão de decisão já diz tudo
+        if (e.on && !d.ask) announce(d.name, d.desc, d.tone === 'bom' ? 'bom' : d.tone, 4200)
+        break
+      }
+      case 'era': {
+        const q = engine.value!.world!
+        const d = eraAt(q.wave.n)
+        const r = activeRules(q).map(k => RULES[k])
+        // espera o anúncio da wave sair
+        setTimeout(() => { if (engine.value?.world === q && !boss.value) announce(eraName(d, q.map.def.land.id, q.wave.n), r.map(k => k.text).join(' '), 'epico', 5600) }, 2700)
         break
       }
       case 'land': {

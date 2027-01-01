@@ -23,6 +23,8 @@ export class WeatherManager {
   haze = 0
   /** clima imposto por um evento de mundo */
   force: Weather | null = null
+  /** clima da era: vale quando o clima está ligado e nada mais o impõe */
+  era: Weather | null = null
   private k = 0
   private px = 1
   private shown: Weather | null = null
@@ -81,7 +83,7 @@ export class WeatherManager {
       this.current = this.map.weather[Math.floor(Math.random() * this.map.weather.length)]!
       this.k = 0
     }
-    const w = this.force ?? (this.enabled ? this.current : 'limpo')
+    const w = this.force ?? (this.enabled ? this.era ?? this.current : 'limpo')
     this.k = Math.min(1, this.k + dt * 0.25)
     const goal = w === 'neblina' ? 0.9 : w === 'chuva' ? 0.5 : FLAKES[w]?.haze ?? 0
     this.haze += (goal - this.haze) * Math.min(1, dt * 0.5)

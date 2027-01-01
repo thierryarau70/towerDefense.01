@@ -9,6 +9,7 @@ import { planWave, type WavePlan } from '../data/waves'
 import { makeBoss } from '../entities/Boss'
 import { makeEnemy } from '../entities/Enemy'
 import type { Unit } from '../entities/Unit'
+import { arrive, entryPoint, eraWaveEnd, eraWaveStart, waveContext } from './EraSystem'
 import { waveSurvived } from './VeteranSystem'
 import { landCleared, landWave } from './TerritorySystem'
 import { checkCamps, poiWave, refreshCamps } from './PoiSystem'
@@ -63,6 +64,7 @@ export function startWave(w: World, early = false) {
   // o treinamento do exército avança junto com a wave
   w.recalc()
   landWave(w)
+  eraWaveStart(w)
   poiWave(w)
   w.emit({ t: 'wave', wave: s.n, title: s.plan.title, event: s.plan.event })
   w.sfx('wave')
@@ -79,7 +81,8 @@ function endWave(w: World) {
   landCleared(w, s.n)
   fortWaveCleared(w, s.n)
   waveSurvived(w)
-  s.plan = planWave(s.n + 1, w.rng)
+  eraWaveEnd(w)
+  s.plan = planWave(s.n + 1, w.rng, waveContext(w, s.n + 1))
   s.cursor = 0
   w.emit({ t: 'waveclear', wave: s.n, gold })
   w.emit({ t: 'checkpoint' })
@@ -117,10 +120,11 @@ export function updateWaves(w: World, dt: number) {
   s.spawnT -= dt
   while (s.cursor < s.plan.spawns.length && s.spawnT <= 0 && active < max) {
     const e = s.plan.spawns[s.cursor++]!
-    const sp = w.map.spawns[e.side]!
-    const spread = e.boss ? 0 : 3.5
+    const sp = entryPoint(w, e.side, e.from)
+    const spread = e.boss ? 0 : sp.spread
     const pair = e.boss && !!s.plan.boss && e.id !== s.plan.boss
     const u = spawnFoe(w, e.id, sp.x + w.rng.range(-spread, spread), sp.z + w.rng.range(-spread, spread), e.boss, e.elite)
+    arrive(w, u, e.from, e.mark, e.side)
     active++
     // em dupla cada um tem menos vida: a luta é contra os dois juntos
     if (pair || (e.boss && duoFor(s.n, e.id as BossId))) u.hp = u.maxHp = Math.round(u.maxHp * BALANCE.boss.duo)

@@ -33,6 +33,7 @@ import type { FortId, QueueItem, RepairPriority } from '../data/fortress'
 import { FORTS } from '../data/fortress'
 import { fortMods, hpOf, updateQueue } from '../systems/FortressSystem'
 import { clockAt } from '../data/daynight'
+import { initEra, updateEra, type EraState } from '../systems/EraSystem'
 import { initLand, updateLand, type LandState } from '../systems/TerritorySystem'
 import { moveUnits } from '../systems/MovementSystem'
 import { Navigation } from '../systems/PathfindingSystem'
@@ -75,6 +76,8 @@ export interface RunStats {
   kills: number; bosses: number; gold: number; built: number; recruited: number; cards: number; items: number; legendaryItems: number
   skills: number; camps: number; chests: number; perfectWaves: number; earlyWaves: number; damage: number; time: number; synergies: number
   nights: number; events: number; goblins: number; repaired: number; perfects: number; combos: number; promotions: number; losses: number; rescued: number
+  /** inimigos presos devolvidos à estrada */
+  unstuck?: number
 }
 
 const EMPTY_INPUT = (): SimInput => ({ mx: 0, mz: 0, aim: null, attack: false, autoAttack: false, dodge: false, block: false, skills: [] })
@@ -141,6 +144,7 @@ export class World {
   auraT = 0
   wave: WaveState
   land: LandState
+  era: EraState = initEra()
   pois: PoiState[]
 
   res: Resources = { gold: 0, wood: 0, stone: 0, crystals: 0 }
@@ -375,6 +379,7 @@ export class World {
     add({ goldPct: this.bestLevel('mercado') * 8 })
     add({ manaRegen: this.bestLevel('templo') * 1.5 })
     fortMods(this, add)
+    for (const b of this.era.boons) add(b.mods)
     if (this.blessing?.id === 'furia') add({ dmgPct: 30, armyDmgPct: 30 })
     if (this.blessing?.id === 'vida') add({ regen: 8, armyRegen: 5 })
     if (this.blessing?.id === 'vento') add({ movePct: 20, atkSpeedPct: 20, armySpeedPct: 20 })
@@ -493,6 +498,7 @@ export class World {
     updateWaves(this, dt)
     updateWorldEvents(this, dt)
     updateLand(this, dt)
+    updateEra(this, dt)
     updateHero(this, dt)
     this.nav.updateHero(h.x, h.z, dt)
     updateFormation(this, dt)

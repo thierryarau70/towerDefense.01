@@ -4,6 +4,7 @@ import { CELL, cellIndex, GRID, HALF, T_FREE } from '../core/WorldMap'
 import { clamp } from '../core/math'
 import { BALANCE } from '../data/balance'
 import { BUILDINGS } from '../data/buildings'
+import { workSpeed } from './EraSystem'
 import { FORT_LEVEL } from '../data/fortress'
 import { MATERIALS } from '../data/materials'
 import type { BuildingId, Cost } from '../data/types'
@@ -286,7 +287,7 @@ export function updateBuildings(w: World, dt: number) {
     b.flash = Math.max(0, b.flash - dt * 5)
     b.attackAnim = Math.max(0, b.attackAnim - dt * 3)
     if (b.buildT > 0) {
-      b.buildT -= dt
+      b.buildT -= dt * workSpeed(w)
       b.hp = Math.min(b.maxHp, b.hp + (b.maxHp * 0.7 * dt) / b.buildTotal)
       if (b.buildT <= 0) {
         b.buildT = 0

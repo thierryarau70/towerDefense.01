@@ -14,10 +14,12 @@ export const SHARED = {
   uCloud: { value: 0.16 },
   /** alcance do calçamento de pedra em volta do castelo, em metros */
   uYard: { value: 11 },
+  /** cobertura da era sobre chão e folhagem: cor e quanto cobre */
+  uEra: { value: new THREE.Vector4(1, 1, 1, 0) },
 }
 
 /** Superfícies com textura procedural (o terceiro componente de `aSurf`). */
-export const SURF = { liso: 0, pedra: 1, madeira: 2, pano: 3, telha: 4, palha: 5, folha: 6, rocha: 7, couro: 8, metal: 9, malha: 10, casca: 11, pele: 12 } as const
+export const SURF = { liso: 0, pedra: 1, madeira: 2, pano: 3, telha: 4, palha: 5, folha: 6, rocha: 7, couro: 8, metal: 9, malha: 10, casca: 11, pele: 12, erva: 13 } as const
 
 /** Ruídos e superfícies usados por modelos e pelo terreno. */
 export const NOISE = /* glsl */`
@@ -291,6 +293,7 @@ uniform float uOccR;
 uniform vec3 uRim;
 uniform float uCloud;
 uniform float uTime;
+uniform vec4 uEra;
 varying vec3 vSurf;
 #ifdef EB_ANIM
 varying vec4 vFx;
@@ -359,6 +362,7 @@ ePx = max(length(dFdx(vSurf.xy)), length(dFdy(vSurf.xy)));
 if (vMat.y < .3) ebH = eSurf(floor(vSurf.z + .5), vSurf.xy, ebTone);
 #endif
 diffuseColor.rgb *= ebTone * (1. - uCloud * eCloud(vWorldP.xz, uTime));
+if (uEra.a > .01 && (abs(vSurf.z - 6.) < .5 || vSurf.z > 12.5)) { float l = dot(diffuseColor.rgb, vec3(.3,.6,.1)); diffuseColor.rgb = mix(diffuseColor.rgb, uEra.rgb * (.45 + l * 2.2), uEra.a * (.55 + .45 * eN(vWorldP.xz * .35 + vWorldP.y))); }
 #ifdef EB_ANIM
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.55,.82,.95), clamp(vFx.y, 0., 1.) * .7);
 if (vFx.w > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vFx.w > 2.5 ? vec3(.35,.6,1.) : vFx.w > 1.5 ? vec3(1.,.16,.1) : vec3(.25,1.,.4), .62);

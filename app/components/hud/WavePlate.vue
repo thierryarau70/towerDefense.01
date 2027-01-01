@@ -19,11 +19,15 @@ const pct = computed(() => p.h.castle.hp / p.h.castle.max)
       <button v-if="prep" class="btn btn-rubro btn-peq pointer-events-auto" data-teste="chamar-wave" @click="g.callWave()">Chamar<span class="num inline-flex items-center text-[.8rem]"><GIcon name="coins" size="1rem" class="text-ouro" />+{{ h.wave.bonus }}</span><span class="tecla">N</span></button>
     </div>
    </div>
-    <div v-if="prep && (!slim || h.wave.boss)" class="mt-1 rounded bg-[#0b0704b0] px-2 text-[.82rem]"><b class="text-ouro">Wave {{ h.wave.next }}:</b> {{ h.wave.boss ? `${h.wave.boss} se aproxima` : h.wave.title }}</div>
+    <div v-if="prep && (!slim || h.wave.boss)" class="mt-1 rounded bg-[#0b0704b0] px-2 text-[.82rem]"><b class="text-ouro">Wave {{ h.wave.next }}:</b> {{ h.wave.boss ? `${h.wave.boss} se aproxima` : h.wave.title }}<span v-if="!slim && h.wave.tip" class="text-areia">. {{ h.wave.tip }}</span></div>
+    <div v-else-if="h.wave.goal" class="mt-1 rounded bg-[#0b0704b0] px-2 text-[.85rem] font-bold text-[#ffcf8a]" data-teste="objetivo">{{ h.wave.goal }}</div>
     <div class="mt-1.5 flex items-center gap-1.5" :key="g.hurt" :class="!!g.hurt && 'animate-[pulsa_.3s]'">
       <GIcon name="castle" size="1.5rem" class="text-ouro drop-shadow-[0_0_.2rem_#000]" />
       <Barra class="h-[1.05rem] text-[.76rem] max-[700px]:w-[10rem]" :class="slim ? 'w-[11rem]' : 'w-[15rem]'" :v="h.castle.hp" :max="h.castle.max" :color="pct > .5 ? '#4f8f3c' : pct > .25 ? '#d08b28' : '#c4342e'" echo :label="`${h.castle.name} ${fmt(h.castle.hp)}`" />
     </div>
-    <div class="mt-1.5 flex flex-wrap justify-center gap-1.5"><EventPill v-if="h.event" :e="h.event" /><EventPill v-if="h.land" :e="h.land" /></div>
+    <div class="mt-1.5 flex flex-wrap justify-center gap-1.5">
+      <div v-dica="{ title: h.era.name, text: h.era.text }" class="pointer-events-auto flex items-center gap-1.5 rounded-md bg-[#120b06e6] px-2 py-0.5 text-[.88rem] font-bold text-ouro shadow-[0_0_0_.1rem_#8a6424]" data-teste="era" :aria-label="`${h.era.name}. ${h.era.text}`"><GIcon :name="h.era.icon" size="1.15rem" /><span v-if="!slim">{{ h.era.name }}</span></div>
+      <div v-for="b in h.boons" :key="b.name" v-dica="{ title: b.name, text: b.text }" class="pointer-events-auto flex items-center gap-1 rounded-md bg-[#120b06e6] px-2 py-0.5 text-[.88rem] font-bold text-[#f0a0ff] shadow-[0_0_0_.1rem_#8a6424]"><GIcon :name="b.icon" size="1.15rem" /><span class="num">{{ b.left }} {{ b.left === 1 ? 'wave' : 'waves' }}</span></div>
+      <EventPill v-if="h.event && !h.ask" :e="h.event" /><EventPill v-if="h.land" :e="h.land" /></div>
   </div>
 </template>

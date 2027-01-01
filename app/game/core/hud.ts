@@ -5,6 +5,10 @@ import type { SkillSlot } from '../data/types'
 import { COMBOS } from '../data/combos'
 import { SPECS, SPEC_ULT_LEVEL } from '../data/specs'
 import { ultEvolved } from '../systems/SpecSystem'
+import { BOONS, eraAt, eraName, RULES } from '../data/eras'
+import { themeTip } from '../data/waves'
+import { choicesOf, critical } from '../systems/ChoiceSystem'
+import { activeRules, eraWave, waveGoal } from '../systems/EraSystem'
 import type { World } from './World'
 import { canBlock } from '../systems/GuardSystem'
 import { squadCount } from '../systems/SquadSystem'
@@ -20,6 +24,13 @@ function pathLine(w: World, id: string) {
   if (!d) return ''
   if (d.skill.id === id) return `${d.name}: ${d.skill.text}`
   return d.ult.id === id ? `${d.name}${ultEvolved(w) ? '' : `, no nível ${SPEC_ULT_LEVEL}`}: ${d.ult.text}` : ''
+}
+
+function eraHud(w: World) {
+  const n = eraWave(w)
+  const e = eraAt(n)
+  const rules = activeRules(w).map(r => RULES[r])
+  return { id: e.id, name: eraName(e, w.map.def.land.id, n), icon: e.icon, text: rules.map(r => `${r.name}: ${r.text}`).join(' '), rules }
 }
 
 /** Fotografia pequena e imutável do que a interface mostra, tirada ~10 vezes por segundo. */
@@ -42,7 +53,7 @@ export function buildHud(e: GameEngine) {
     castle: { hp: w.castle.hp, max: w.castle.maxHp, level: w.castle.level, name: w.buildingName(w.castle) },
     wave: {
       n: w.wave.n, phase: w.wave.phase, timer: Math.max(0, w.wave.timer), left: remaining(w), queued: queued(w), total: p.total, next: p.wave, title: p.title, event: p.event, boss: p.boss ? BOSSES[p.boss].name : '',
-      counts: p.counts, sides: p.sides, bonus: earlyBonus(w),
+      tip: p.kind ? themeTip(p.kind) : '', pace: p.pace ?? 'normal', goal: waveGoal(w), counts: p.counts, sides: p.sides, bonus: earlyBonus(w),
     },
     res: { ...w.res },
     inc: income(w),
@@ -59,6 +70,9 @@ export function buildHud(e: GameEngine) {
     time: w.time,
     clock: w.clock,
     night: w.night,
+    era: eraHud(w),
+    boons: w.era.boons.map(b => ({ ...BOONS[b.id], left: Math.max(1, b.until - w.wave.n) })),
+    ask: w.event?.ask ? { id: w.event.id, bad: critical(w), list: choicesOf(w, w.event.id).map(c => ({ ...c, poor: !!c.cost && !w.canAfford(c.cost) })) } : null,
     event: w.event ? { ...WORLD_EVENTS[w.event.id], t: w.event.t, dur: w.event.dur } : null,
     land: w.land.on ? { ...w.map.def.land.phase, t: w.land.t } : null,
     builders: w.builders.length,

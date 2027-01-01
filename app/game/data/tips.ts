@@ -1,5 +1,10 @@
 /** Dicas das telas de carregamento. Só o que vale no jogo atual. */
 export const TIPS = [
+  'Toque na placa da era, no topo, para ver a regra que está valendo.',
+  'Batedores levam o que viram: abata-os antes que escapem, ou a próxima horda vem maior.',
+  'Derrube o capitão de um lado e os reforços daquele lado voltam para casa.',
+  'Fique sobre uma fenda até fechá-la. O resto da horda terá de vir pela estrada.',
+  'Losangos sobre a cabeça marcam quem decide a wave: campeões, generais, capitães e comboios.',
   'Segure o dedo ou pare o mouse em uma habilidade para ver a carta dela.',
   'O Quartel vai até o nível 15 e cada nível abre três vagas no exército.',
   'Fazendas também alimentam soldados: duas vagas a mais por nível.',

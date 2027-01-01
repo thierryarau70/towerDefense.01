@@ -95,6 +95,8 @@ A separação entre `World` e o resto é a regra mais importante do projeto. Ela
 - **Exército:** limite absoluto de 120 soldados. Castelo, quartel (até o nível 15, três vagas por nível) e fazendas aumentam as vagas.
 - **Noite:** o ciclo dura cinco minutos. No escuro as torres longe de luz perdem alcance, e os inimigos batem mais forte e pagam mais.
 
+**Eras, hordas e decisões:** ver `docs/ERAS.md`.
+
 ## 5. Tarefas comuns
 
 | Quero… | Onde mexer | Depois |

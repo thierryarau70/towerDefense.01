@@ -3,6 +3,7 @@ import type { Unit } from '../entities/Unit'
 import type { BossId } from '../data/types'
 import type { Mats } from '../data/materials'
 import type { WorldEventId } from '../data/worldEvents'
+import type { EraId } from '../data/eras'
 import type { Building } from '../entities/Building'
 
 export type SfxId =
@@ -44,5 +45,6 @@ export type GameEvent =
   | { t: 'night'; on: boolean }
   | { t: 'world'; id: WorldEventId; on: boolean }
   | { t: 'land'; on: boolean }
+  | { t: 'era'; id: EraId }
   | { t: 'gameover' }
   | { t: 'checkpoint' }

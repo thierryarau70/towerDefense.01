@@ -1,11 +1,11 @@
 # Eternal Bastion 2.0 • Registro de execução
 
-**Estado** — Etapas 01 e 03 a 09 implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário (só prévia). Produção segue em `2b5cd8e`.
+**Estado** — Etapas 01 e 03 a 10 implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário (só prévia). Produção segue em `2b5cd8e`.
 
-**Próxima ação** — Etapa 10 (Eras e hordas): `app/game/data/eras.ts`, tipos de wave e dez eventos.
+**Próxima ação** — Etapa 11 (Interface, mobile e som): mapa expandido, alertas fora da tela, menu radial, analógico configurável e acessibilidade.
 
-- Próximo comando: `npm run typecheck` e `npx vitest run tests/unit/fortaleza.test.ts`.
-- Próximo teste a escrever: eras determinísticas, histórico de waves e eventos com escolha.
+- Próximo comando: `npm run typecheck` e `npx vitest run tests/unit/eras.test.ts`.
+- Próximo teste a escrever: teclas remapeadas, tamanho e posição dos controles salvos, e andar, atacar e usar habilidade ao mesmo tempo no toque.
 
 ## Etapas
 
@@ -18,7 +18,7 @@
 - [x] 07 • Equipamento, forja e cartas
 - [x] 08 • Exploração — oito territórios
 - [x] 09 • Fortaleza — cinco rumos
-- [ ] 10 • Eras e hordas
+- [x] 10 • Eras e hordas — nove eras, 25 tipos de wave, dez eventos com decisão
 - [ ] 11 • Interface, mobile e som — **parcial**: som pronto; falas em português dependem de baixar uma voz
 - [ ] 12 • Modos e progressão
 
@@ -45,6 +45,21 @@
 - Retratos de um modelo só: `node scripts/build-images.mjs retratos <filtro>`.
 
 ## Sessões
+
+### 01/01/2027 • etapa 10
+
+- **Nove eras** (`data/eras.ts`, `EraSystem`): cada uma muda uma regra, a luz, o clima e a cobertura do chão. A Ascensão combina duas regras por dezena, pela semente.
+- **25 tipos de wave** com dica de como vencer, histórico para não repetir tipo nem lado, alívio depois do chefe, teto de 200 na fila e objetivo na tela. Alvos especiais levam um losango sobre a cabeça.
+- **Dez eventos com decisão** (`ChoiceSystem`, `EventCard.vue`): preço e consequência à vista, sem pausar, recolhidos em momento crítico, gravados no Memorial.
+- **Presos:** quem fica 16 s sem avançar nem lutar volta para a estrada.
+- **Salvamento:** `era` opcional; `mk`, `sd`, `sp` e `pz` opcionais nos inimigos. Partida antiga testada.
+- Detalhes, números e como medir em `docs/ERAS.md`.
+
+**Testes automatizados:** tipos sem erro; 382 testes de unidade (30 novos em `tests/unit/eras.test.ts`). Save da wave 150 com mais de 220 inimigos nos oito mapas: de 56 a 59 KB, ida e volta igual. Passo da simulação nesse cenário: 0,36 a 1,10 ms no contêiner.
+
+Navegador: 9 dos 11 cenários passaram de primeira. "conta" e "novidades" estouraram o tempo enquanto outros testes pesados rodavam; repetidos depois, passaram (uma vez e três vezes). "novidades" agora mostra o estado da partida se falhar.
+
+**Testes humanos pendentes:** sensação de cada era em partida longa; cartão de decisão no celular em pé.
 
 ### 01/01/2027 • etapa 09
 

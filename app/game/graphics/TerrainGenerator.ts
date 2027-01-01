@@ -138,14 +138,14 @@ export function createTerrain(map: WorldMap, texSize: number, step: number) {
   const rockA = new THREE.Color(map.def.palette.rock)
   const rockB = new THREE.Color(map.def.palette.rockTop)
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uTime: SHARED.uTime, uCloud: SHARED.uCloud, uYard: SHARED.uYard, uDirt: { value: dirt }, uSand: { value: sand } })
+    Object.assign(s.uniforms, { uTime: SHARED.uTime, uCloud: SHARED.uCloud, uYard: SHARED.uYard, uEra: SHARED.uEra, uDirt: { value: dirt }, uSand: { value: sand } })
     s.uniforms.uRockA = { value: rockA }
     s.uniforms.uRockB = { value: rockB }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTp; varying float vSl;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTp = position; vSl = normal.y;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vTp; varying float vSl; uniform vec3 uRockA; uniform vec3 uRockB;
-uniform float uTime; uniform float uCloud; uniform float uYard; uniform vec3 uDirt; uniform vec3 uSand;
+uniform float uTime; uniform float uCloud; uniform float uYard; uniform vec4 uEra; uniform vec3 uDirt; uniform vec3 uSand;
 ${NOISE}
 /* pedras irregulares: x = distância à borda, y = identidade da pedra */
 vec2 cobble(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 8., b = 8., id = 0.;
@@ -179,6 +179,7 @@ rk = max(rk, smoothstep(13., 19., vTp.y + dt*4.));
 float cr = eN(vTp.xz*.9 + vTp.y*.6)*.6 + eF(vTp.xz*2.7 + vTp.y*1.9, 2.7)*.4;
 diffuseColor.rgb = mix(diffuseColor.rgb, mix(uRockA, uRockB, smoothstep(7., 20., vTp.y + dt*5.)) * (.6 + cr*.75), rk);
 gH = mix(gH, cr*.7, rk);
+if (uEra.a > .01) { float en = eN(vTp.xz*.16)*.6 + eF(vTp.xz*.9, .9)*.4; float ec = uEra.a * smoothstep(.12, .72, en + uEra.a*.35) * (1. - dk*.35); diffuseColor.rgb = mix(diffuseColor.rgb, uEra.rgb * (.72 + dt*.5), ec); }
 diffuseColor.rgb *= 1. - uCloud * eCloud(vTp.xz, uTime);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 #ifdef EB_DETAIL
