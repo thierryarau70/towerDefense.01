@@ -25,7 +25,7 @@ export function chooseFort(w: World, id: FortId): string | null {
   for (const b of w.buildings) {
     if (b === w.castle) continue
     const k = b.hp / b.maxHp
-    b.maxHp = hpOf(w, b.type, b.level)
+    b.maxHp = hpFor(w, b)
     b.hp = b.maxHp * k
   }
   w.castle.hp = w.castle.maxHp
@@ -55,6 +55,9 @@ export function hpOf(w: World, type: BuildingId, level: number) {
   const pct = WALLS.has(type) ? d.wallHp : BUILDINGS[type].attack ? d.towerHp : 0
   return Math.round(base * (1 + (pct ?? 0) / 100))
 }
+
+/** Vida de uma construção em pé. Do nível 10 do castelo em diante, cada um soma resistência à muralha que ele ergueu. */
+export const hpFor = (w: World, b: Building) => Math.round(hpOf(w, b.type, b.level) * (b.ring && WALLS.has(b.type) ? 1 + BALANCE.castle.ringHp * Math.max(0, w.castle.level - 10) : 1))
 
 const ARCANE = new Set<BuildingId>(['torre_fogo', 'torre_gelo', 'torre_eletrica', 'torre_veneno', 'torre_magica', 'torre_draconica'])
 export function fortTowerDmg(w: World, type: BuildingId) {
@@ -242,7 +245,7 @@ export function cancelWork(w: World, id: number): string | null {
   }
   else {
     b.level--
-    b.maxHp = hpOf(w, b.type, b.level)
+    b.maxHp = hpFor(w, b)
     // a obra dava um pouco de vida: sem isso, evoluir e cancelar seria reparo grátis
     b.hp = Math.min(b.hp, b.paid.hp, b.maxHp)
     b.armor = b.def.armor + (b.level - 1) * 4

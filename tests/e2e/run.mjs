@@ -304,6 +304,7 @@ const scenarios = {
     await p.waitForTimeout(600)
     await p.reload()
     await menu(p)
+    await light(p)
     const again = await look()
     ok(again.map === 'gelida' && again.cls === 'arqueiro' && again.clock > 0.6 && again.still && again.cut, `a aparência ficou salva: ${JSON.stringify(again)}`)
     // sem cenas, o chefe chega e a batalha segue, sem cartão por cima
@@ -416,6 +417,7 @@ const scenarios = {
     await p.waitForTimeout(400)
     await p.reload()
     await menu(p)
+    await light(p)
     ok(await p.evaluate(() => document.documentElement.classList.contains('calma') && __EB.engine.settings.keys.esquiva === 'KeyJ'), 'as configurações não foram guardadas')
     return t
   },
@@ -497,6 +499,7 @@ const scenarios = {
     // mudar de lugar e de tamanho
     await p.tap('[data-teste=pausa]')
     await p.tap('[data-teste=ajustes]')
+    await p.waitForSelector('[data-teste=editar-controles]').catch(async () => { throw new Error('configurações não abriram: ' + await state(p) + await p.evaluate(() => document.body.innerText.slice(-400))) })
     await p.tap('[data-teste=editar-controles]')
     const a0 = await mid('[data-teste=mover-acoes]')
     await send('touchStart', [a0])
@@ -831,6 +834,7 @@ const scenarios = {
     }))
     await p.reload()
     await menu(p)
+    await light(p)
     await p.waitForSelector('[data-teste=novidade-2] >> text=Novo')
     ok(!(await p.locator('[data-teste=novidade-1] >> text=Novo').count()), 'novidade já vista marcada como nova')
     await p.waitForSelector('#abertura', { state: 'detached' })
@@ -839,6 +843,7 @@ const scenarios = {
     await p.waitForTimeout(400)
     await p.reload()
     await menu(p)
+    await light(p)
     await p.waitForSelector('#abertura', { state: 'detached' })
     ok(!(await p.locator('[data-teste=fechar-novidades]').count()), 'as novidades abriram de novo')
     await p.click('[data-teste=menu-novidades]')

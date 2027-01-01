@@ -5,7 +5,7 @@ import { PALETTES, type PaletteId } from '../data/controls'
 import { lerp } from '../core/math'
 import { SHARED } from './materials'
 
-const BAR_CAP = 220
+const BAR_CAP = 320
 const GLYPHS = '0123456789+-!kM'
 const GLYPH_CAP = 420
 
@@ -25,7 +25,7 @@ export class OverlayRenderer {
   private cols = ['normal'].map(() => [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()])[0]!
   setPalette(p: PaletteId) {
     const q = PALETTES[p]
-    ;[q.ally, q.foe, q.elite, q.hero].forEach((c, i) => this.cols[i]!.set(c).convertLinearToSRGB())
+    ;[q.ally, q.foe, q.elite, q.hero].forEach((c, i) => this.cols[i]!.set(c).multiplyScalar(1.35))
   }
 
   constructor(private parent: THREE.Object3D) {
@@ -37,10 +37,11 @@ export class OverlayRenderer {
     bg.setAttribute('aD', this.bDat)
     this.bars = new THREE.InstancedMesh(bg, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, depthTest: false, uniforms: { uCol: { value: this.cols } },
-      vertexShader: `attribute vec4 aP; attribute vec4 aD; varying vec2 vU; varying vec4 vD; varying float vW;
-void main(){ vU = uv; vD = aD; vW = aP.w; vec4 mv = viewMatrix * vec4(aP.xyz, 1.); float h = aD.y > 2.5 ? .26 : .17; mv.xy += position.xy * vec2(aP.w, h); gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `varying vec2 vU; varying vec4 vD; varying float vW; uniform vec3 uCol[4];
-void main(){ float h = vD.y > 2.5 ? .26 : .17; vec2 px = vec2(vU.x*vW, vU.y*h); float b = .035; bool e = px.x < b || px.y < b || px.x > vW-b || px.y > h-b;
+      vertexShader: `attribute vec4 aP; attribute vec4 aD; varying vec2 vU; varying vec4 vD; varying float vW; varying float vH;
+/* aD.w: altura própria, para torre e muralha; com a câmera longe essas crescem, senão viram um risco */
+void main(){ vU = uv; vD = aD; vec4 mv = viewMatrix * vec4(aP.xyz, 1.); float s = aD.w > 0. ? clamp(-mv.z / 42., 1., 1.7) : 1.; vH = (aD.w > 0. ? aD.w : aD.y > 2.5 ? .26 : .17) * s; vW = aP.w * s; mv.xy += position.xy * vec2(vW, vH); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `varying vec2 vU; varying vec4 vD; varying float vW; varying float vH; uniform vec3 uCol[4];
+void main(){ float h = vH; vec2 px = vec2(vU.x*vW, vU.y*h); float b = max(.035, h * .14); bool e = px.x < b || px.y < b || px.x > vW-b || px.y > h-b;
 vec3 c = vD.y < .5 ? uCol[0] : vD.y < 1.5 ? uCol[1] : vD.y < 2.5 ? uCol[2] : uCol[3];
 if (e) { gl_FragColor = vec4(vec3(.05,.035,.02), .85); }
 else { float f = step(vU.x, vD.x); float sh = step(vU.x, vD.z) * (1.-f); vec3 k = mix(vec3(.1,.08,.07), c*(.75+.45*vU.y), f); k = mix(k, vec3(.85,.93,1.), max(sh, step(vU.x, vD.z)*.35)); gl_FragColor = vec4(k, .92); }
@@ -132,7 +133,7 @@ vU = vec2((aB.w + uv.x) / ${GLYPHS.length}., uv.y); vC = vec4(aC.rgb, 1. - smoot
     let n = 0
     const P = this.bPos.array as Float32Array
     const D = this.bDat.array as Float32Array
-    const put = (x: number, y: number, z: number, width: number, r: number, kind: number, shield: number) => {
+    const put = (x: number, y: number, z: number, width: number, r: number, kind: number, shield: number, tall = 0) => {
       if (n >= BAR_CAP) return
       const k = n++ * 4
       P[k] = x
@@ -142,6 +143,7 @@ vU = vec2((aB.w + uv.x) / ${GLYPHS.length}., uv.y); vC = vec4(aC.rgb, 1. - smoot
       D[k] = r
       D[k + 1] = kind
       D[k + 2] = shield
+      D[k + 3] = tall
     }
     const v2 = view * view
     const h = w.hero
@@ -158,8 +160,9 @@ vU = vec2((aB.w + uv.x) / ${GLYPHS.length}., uv.y); vC = vec4(aC.rgb, 1. - smoot
     // ferido: barra amarela do tempo que resta, com o resgate em branco por cima
     for (const q of w.downed) if ((q.x - tx) ** 2 + (q.z - tz) ** 2 < v2) put(q.x, w.map.height(q.x, q.z) + 1.3, q.z, 1.3, q.t / BALANCE.army.downTime, 2, q.help / BALANCE.army.rescueTime)
     for (const b of w.buildings) {
-      if (b.hp >= b.maxHp * 0.995 || b === w.castle || (b.x - tx) ** 2 + (b.z - tz) ** 2 > v2) continue
-      put(b.x, w.map.groundHeight(b.x, b.z) + b.def.height + 0.7, b.z, Math.min(3, b.hw * 1.5), b.hp / b.maxHp, 0, 0)
+      // torre mostra a vida sempre; o resto, só quando ferido. O castelo tem a barra dele no alto da tela
+      if ((b.hp >= b.maxHp * 0.995 && !b.def.attack) || b === w.castle || (b.x - tx) ** 2 + (b.z - tz) ** 2 > v2) continue
+      put(b.x, w.map.groundHeight(b.x, b.z) + b.def.height + (b.def.attack ? 1.5 : 0.7), b.z, b.def.attack ? 2.7 : Math.min(3, b.hw * 1.5), b.hp / b.maxHp, b.hp < b.maxHp * 0.35 ? 1 : 0, 0, b.def.attack ? 0.36 : 0.24)
     }
     this.bars.count = n
     this.bars.visible = n > 0

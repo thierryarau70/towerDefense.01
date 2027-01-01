@@ -13,7 +13,7 @@ import { Building, footprint, growth, scaleCost, upgradeCost } from '../entities
 import type { Unit } from '../entities/Unit'
 import { towerRange } from './DaySystem'
 import { addZone, applyEffect, chainLightning, damage, launch } from './CombatSystem'
-import { fort, fortTowerDmg, hpOf, inDomain, onBuildingLost, refundMat, workshopFire } from './FortressSystem'
+import { fort, fortTowerDmg, hpFor, inDomain, onBuildingLost, refundMat, workshopFire } from './FortressSystem'
 
 export const discount = (w: World) => Math.min(50, w.mods.buildDiscount ?? 0)
 
@@ -119,12 +119,14 @@ export function upgradeBuilding(w: World, id: number): string | null {
   const hp = b.hp
   b.level++
   const old = b.maxHp
-  b.maxHp = hpOf(w, b.type, b.level)
+  b.maxHp = hpFor(w, b)
   b.hp = Math.min(b.maxHp, b.hp + (b.maxHp - old) + b.maxHp * 0.15)
   if (b === w.castle) {
     b.armor = BALANCE.castle.armor(b.level)
     createCastleRing(w)
     w.emit({ t: 'castleup', level: b.level })
+    const gift = ringGift(b.level)
+    if (gift && !w.rules.mode.noBuild) w.notice(`Muralha refeita e reforçada: ${gift}`, 'bom', 'stone-wall')
     w.notice(b.level <= BALANCE.castle.names.length ? `Sua base agora é: ${w.buildingName(b)}` : `${w.buildingName(b)} aprimorado ao nível ${b.level}`, 'epico', 'castle')
     if (b.level >= FORT_LEVEL && !w.fort) w.notice('Abra o castelo e escolha a sua fortaleza', 'bom', 'crown')
     w.emit({ t: 'shake', v: 0.5 })
@@ -167,16 +169,17 @@ export function repairAll(w: World): string | null {
   return n ? null : 'Recursos insuficientes'
 }
 
-export function sellValueOf(b: Building): Cost {
+/** O que o castelo ergueu e melhorou de graça vale só a obra básica; níveis pagos pelo jogador contam. */
+export function sellValueOf(w: World, b: Building): Cost {
   let k = 1
-  for (let l = 1; l < b.level; l++) k += BALANCE.building.levelCost(growth(b.type, l))
+  for (let l = b.ring ? ringLevel(w, b.type) : 1; l < b.level; l++) k += BALANCE.building.levelCost(growth(b.type, l))
   return scaleCost(b.def.cost, k * BALANCE.building.sellRatio * (b.hp / b.maxHp))
 }
 
 export function sellBuilding(w: World, id: number): string | null {
   const b = w.buildingById.get(id)
   if (!b || b === w.castle) return 'Não pode ser vendida'
-  const v = sellValueOf(b)
+  const v = sellValueOf(w, b)
   for (const k of Object.keys(v) as (keyof Cost)[]) w.res[k] += v[k]!
   refundMat(w, b)
   w.removeBuilding(b)
@@ -189,9 +192,21 @@ export function sellBuilding(w: World, id: number): string | null {
 /**
  * Anel de proteção do castelo. Evolui com a base:
  * 1 cercas nos cantos · 2 paliçada completa · 3 muralha de pedra com portões · 4 e 5 muralhas maiores ·
- * 6 a 10 a mesma muralha, reforçada de graça.
- * A cada nível a muralha se afasta e a área protegida cresce; o traçado antigo é desmontado.
+ * 6 a 10 a mesma muralha, reforçada de graça e com um par de torres novo por nível · daí em diante, 10% mais resistente por nível.
+ * Até o nível 5 a muralha se afasta e a área protegida cresce; o traçado antigo é desmontado.
+ * Em qualquer nível, o que foi destruído é erguido de novo.
  */
+const GIFTS: Record<number, BuildingId> = { 6: 'torre_arqueiros', 7: 'torre_gelo', 8: 'torre_fogo', 9: 'torre_magica', 10: 'torre_eletrica' }
+const isWall = (t: BuildingId) => t === 'muralha' || t === 'portao'
+const ringLevel = (w: World, t: BuildingId) => Math.min(w.castle.level, isWall(t) ? 10 : 5)
+
+/** O que a muralha ganha ao chegar neste nível do castelo. */
+export function ringGift(level: number): string | null {
+  if (level > 10) return `+${BALANCE.castle.ringHp * 100}% de resistência`
+  const g = GIFTS[level]
+  return g ? `2 × ${BUILDINGS[g].name}` : null
+}
+
 export function ringBounds(w: World, level = w.castle.level) {
   const { ringMin, ringMax, ringStep } = BALANCE.castle
   const g = (Math.min(level, 5) - 1) * ringStep
@@ -219,19 +234,20 @@ export function createCastleRing(w: World) {
     for (let j = 0; j < fd; j++) {
       for (let i = 0; i < fw; i++) {
         const k = cellIndex(cx + i, cz + j)
-        if (w.map.terrain[k] !== T_FREE || w.map.bed[k] || w.map.treeCell[k] || w.nav.occ[k]) return
+        if (w.map.terrain[k] !== T_FREE || w.map.bed[k] || w.map.treeCell[k] || w.nav.occ[k]) return false
       }
     }
     const n = new Building(type, cx, cz, turn)
-    n.level = Math.max(keep, Math.min(L, 5))
+    n.level = Math.max(isWall(type) ? keep : 1, ringLevel(w, type))
     n.ring = true
     w.addBuilding(n)
     if (L > 1) n.buildT = n.buildTotal = 1 + w.rng.next() * 1.5
+    return true
   }
   let keep = 1
-  if (L <= 5) {
+  {
     // o que o jogador já tinha melhorado na muralha é preservado no traçado novo
-    const old = w.buildings.filter(e => e.ring && (e.type === 'muralha' || e.type === 'portao'))
+    const old = w.buildings.filter(e => e.ring && isWall(e.type))
     if (old.length) keep = Math.min(...old.map(e => e.level))
     const on = (e: Building) => (e.cx === x0 || e.cx === x1 || e.cz === z0 || e.cz === z1) && e.cx >= x0 && e.cz >= z0 && e.cx <= x1 && e.cz <= z1
     for (const e of old) if (!on(e)) w.removeBuilding(e)
@@ -239,12 +255,11 @@ export function createCastleRing(w: World) {
   if (w.time > 0) w.nav.rebuild(w.buildings, w.castle)
   for (const e of w.buildings) {
     if (!e.ring) continue
-    e.level = Math.max(e.level, Math.min(L, e.type === 'muralha' || e.type === 'portao' ? 10 : 5))
-    e.maxHp = hpOf(w, e.type, e.level)
+    e.level = Math.max(e.level, ringLevel(w, e.type))
+    e.maxHp = hpFor(w, e)
     e.armor = e.def.armor + (e.level - 1) * 4
     e.hp = e.maxHp
   }
-  if (L > 5) return
   const mid = GRID / 2 - 2
   const inRoad = (i: number) => i >= mid && i <= mid + 3
   const near = (i: number, a: number, b: number) => (L === 1 ? i - a <= 4 || b - i <= 4 : true)
@@ -274,7 +289,26 @@ export function createCastleRing(w: World) {
     place('torre_canhao', x0 + 2, z1 - 7)
     place('torre_canhao', x1 - 3, z0 + 6)
   }
+  for (const [l, type] of Object.entries(GIFTS)) if (+l <= L) ringTowers(w, type, place)
   w.nav.dirty = true
+}
+
+/** Completa o par de torres do nível, sempre por dentro da muralha e no trecho mais desprotegido. */
+function ringTowers(w: World, type: BuildingId, place: (t: BuildingId, cx: number, cz: number) => boolean) {
+  const { x0, x1, z0, z1 } = ringBounds(w)
+  const mid = GRID / 2 - 2
+  // as torres dos níveis 2 a 4 usam os mesmos tipos e já contam
+  const want = 2 + (type === 'torre_arqueiros' ? 3 : type === 'torre_magica' ? 1 : 0)
+  const spots: [number, number][] = []
+  for (let i = x0 + 2; i <= x1 - 3; i++) if (i + 1 < mid || i > mid + 3) spots.push([i, z0 + 2], [i, z1 - 3])
+  for (let i = z0 + 3; i <= z1 - 4; i++) if (i + 1 < mid || i > mid + 3) spots.push([x0 + 2, i], [x1 - 3, i])
+  for (let n = w.buildings.filter(b => b.ring && b.type === type).length; n < want; n++) {
+    w.nav.rebuild(w.buildings, w.castle)
+    const towers = w.buildings.filter(b => b.def.attack && b !== w.castle)
+    const far = ([cx, cz]: [number, number]) => Math.min(...towers.map(b => (b.cx - cx) ** 2 + (b.cz - cz) ** 2), 1e6)
+    const order = spots.map(s => [far(s), s] as const).sort((a, b) => b[0] - a[0])
+    if (!order.some(([, s]) => w.nav.keepsExit(new Set([0, 1].flatMap(i => [0, 1].map(j => cellIndex(s[0] + i, s[1] + j)))), w.castle) && place(type, s[0], s[1]))) return
+  }
 }
 
 const list: Actor[] = []

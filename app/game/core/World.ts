@@ -34,7 +34,7 @@ import type { Worker } from '../entities/Worker'
 import type { WorldEventId } from '../data/worldEvents'
 import type { FortId, QueueItem, RepairPriority } from '../data/fortress'
 import { FORTS } from '../data/fortress'
-import { fortMods, hpOf, updateQueue } from '../systems/FortressSystem'
+import { fortMods, hpFor, hpOf, updateQueue } from '../systems/FortressSystem'
 import { clockAt } from '../data/daynight'
 import { initEra, updateEra, type EraState } from '../systems/EraSystem'
 import { initLand, updateLand, type LandState } from '../systems/TerritorySystem'
@@ -301,7 +301,7 @@ export class World {
   }
 
   addBuilding(b: Building) {
-    b.maxHp = hpOf(this, b.type, b.level)
+    b.maxHp = hpFor(this, b)
     b.hp = b.maxHp
     b.armor = b.type === 'castelo' ? BALANCE.castle.armor(b.level) : b.def.armor + (b.level - 1) * 4
     this.buildings.push(b)

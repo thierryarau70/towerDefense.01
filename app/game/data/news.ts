@@ -2,6 +2,13 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 21, title: 'Muralha de pé', items: [
+      ['stone-wall', 'O castelo refaz a muralha', 'Cada nível do castelo ergue de novo tudo o que foi destruído na muralha e nos portões. Antes isso parava no nível 5.'],
+      ['watchtower', 'E sempre com um reforço', 'Do nível 6 ao 10 a muralha ganha duas torres por nível: arqueiros, gelo, fogo, mágica e elétrica. Depois disso, 10% de resistência por nível.'],
+      ['broken-heart', 'Vida em cima das torres', 'Toda torre mostra a própria barra de vida, mesmo inteira. Ela fica vermelha quando a torre está quase caindo.'],
+    ],
+  },
+  {
     id: 20, title: 'O mundo ganhou vida', items: [
       ['forest', 'Árvores com folhas', 'Copas em camadas, galhos, raízes e pinheiros com ramos, em todos os mapas. Contra o sol, a luz atravessa as folhas.'],
       ['ice-cube', 'Água de verdade', 'O fundo aparece perto da margem, a água reflete o céu e recebe sombra. Cada terra tem a sua: gelo rachado, lava, lodo, areia movediça, nuvens e vazio. Na areia e no lodo, quem pisa deixa ondas.'],

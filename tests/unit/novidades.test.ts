@@ -167,6 +167,29 @@ describe('muralha que cresce', () => {
       expect(open).toEqual([])
     }
   })
+  it.each(MAP_IDS)('mapa %s: acima do nível 5, evoluir refaz o que caiu e traz torres novas', (map) => {
+    const w = calm({ map })
+    const up = () => { rich(w); expect(upgradeBuilding(w, w.castle.id)).toBeNull(); steps(w, 4) }
+    while (w.castle.level < 6) up()
+    const walls = () => w.buildings.filter(b => b.ring && (b.type === 'muralha' || b.type === 'portao'))
+    const towers = () => w.buildings.filter(b => b.ring && b.def.attack).length
+    const full = walls().length
+    expect(full).toBeGreaterThan(60)
+    for (let l = 7; l <= 12; l++) {
+      const had = towers()
+      for (const [i, b] of walls().entries()) if (i % 3 === 0) w.removeBuilding(b)
+      up()
+      expect(walls().length).toBe(full)
+      expect(towers() - had).toBe(l <= 10 ? 2 : 0)
+      expect(w.nav.keepsExit(new Set(), w.castle)).toBe(true)
+    }
+    // do nível 11 em diante o ganho é resistência, e ela volta igual do salvamento
+    const wall = walls()[0]!
+    const hp = wall.maxHp
+    expect(deserialize(JSON.parse(JSON.stringify(serialize(w)))).buildings.find(b => b.cx === wall.cx && b.cz === wall.cz)!.maxHp).toBe(hp)
+    up()
+    expect(walls()[0]!.maxHp).toBeGreaterThan(hp)
+  })
   it('partidas salvas antes da mudança ganham a muralha nova', () => {
     const w = calm()
     rich(w)

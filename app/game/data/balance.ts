@@ -263,6 +263,8 @@ export const BALANCE = {
     ringMin: 64,
     ringMax: 85,
     ringStep: 2,
+    /** resistência da muralha do castelo por nível acima do 10 */
+    ringHp: 0.1,
     regen: 0.0015,
   },
 

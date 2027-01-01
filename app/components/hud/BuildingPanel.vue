@@ -5,7 +5,7 @@ import { maxLevelFor, repairBuilding, repairCost, sellBuilding, sellValueOf, upC
 import { perMinute, tradePrice, trade } from '~/game/systems/EconomySystem'
 import { batchCost, batchOf, cancelWork, dequeue, fort, queuedAt, queueUpgrade, upgradeBatch } from '~/game/systems/FortressSystem'
 import { isLit, towerRange } from '~/game/systems/DaySystem'
-import { ringBounds } from '~/game/systems/ConstructionSystem'
+import { ringBounds, ringGift } from '~/game/systems/ConstructionSystem'
 import { tierOf } from '~/game/graphics/models/buildings'
 const g = useGameStore()
 const w = computed(() => g.engine!.world!)
@@ -21,11 +21,12 @@ const info = computed(() => {
   const dmg = (l: number) => Math.round((castle ? BALANCE.castle.dmg(l) : (a?.dmg ?? 0) * BALANCE.building.levelStat(l)) * (1 + (w.value.mods.towerDmgPct ?? 0) / 100))
   return {
     castle, name: w.value.buildingName(x), level: x.level, hp: x.hp, maxHp: x.maxHp, busy: x.buildT > 0 ? Math.ceil(x.buildT) : 0, max: x.level >= max, cap: x.level >= x.def.maxLevel && !castle,
-    up: upCost(w.value, x), rep: x.hp < x.maxHp ? repairCost(x) : null, sell: castle ? null : sellValueOf(x), desc: x.def.desc,
+    up: upCost(w.value, x), rep: x.hp < x.maxHp ? repairCost(x) : null, sell: castle ? null : sellValueOf(w.value, x), desc: x.def.desc,
     dmg: a ? [dmg(x.level), dmg(x.level + 1)] : null, range: a ? towerRange(w.value, x).toFixed(1) : null, dark: !!a && w.value.night && !isLit(w.value, x),
     pop: castle ? [BALANCE.castle.pop(x.level), BALANCE.castle.pop(x.level + 1)] : x.type === 'quartel' ? [x.level * 3, x.level * 3 + 3] : x.type === 'fazenda' || x.type === 'quartel_elite' ? [x.level * 2, x.level * 2 + 2] : null,
     make: perMinute(w.value, x), makeUp: perMinute(w.value, x, x.level + 1), cancel: !!x.paid && x.buildT > 0, queued: queuedAt(w.value, x.cx, x.cz), batch: castle ? 0 : batchOf(w.value, x).length,
     fort: castle ? fort(w.value) : null, canFort: castle && x.level >= FORT_LEVEL && !w.value.fort,
+    gift: castle && !w.value.rules.mode.noBuild ? ringGift(x.level + 1) : null,
     grow: castle && x.level < 5 ? side(x.level + 1) - side(x.level) : 0,
     img: castle && w.value.fort ? `castelo-${11 + FORT_IDS.indexOf(w.value.fort)}` : castle && x.level > 1 ? `castelo-${Math.min(10, x.level)}` : x.type, next: castle && !w.value.fort && x.level < 10 ? BALANCE.castle.names[x.level] : null, tier: tierOf(x.type, x.level), market: x.type === 'mercado' && x.buildT <= 0,
   }
@@ -61,6 +62,7 @@ function sell() {
           <div v-if="info.make" class="num flex flex-wrap items-center gap-x-1.5">Por minuto <CostTag :cost="info.make" dark /><span v-if="!info.max && info.makeUp" class="flex items-center gap-x-1.5 text-bom-papel">→ <CostTag :cost="info.makeUp" dark /></span></div>
           <div v-if="info.fort" class="font-bold">{{ info.fort.growText }} a cada nível acima do {{ FORT_LEVEL }}</div>
           <div v-if="info.grow" class="font-bold text-bom-papel">Evoluir afasta a muralha e aumenta o espaço da base</div>
+          <div v-else-if="info.gift" class="font-bold text-bom-papel" data-teste="ganho-muralha">Evoluir refaz a muralha inteira. Ganho: {{ info.gift }}</div>
         </div>
       </div>
       <Barra class="mx-1 mt-3 h-5 text-[.86rem]" :v="info.hp" :max="info.maxHp" color="var(--color-musgo)" :label="`${fmt(info.hp)} / ${fmt(info.maxHp)}`" />

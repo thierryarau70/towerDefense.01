@@ -141,8 +141,8 @@ export class Strategist extends Bot {
       case 'apoio': return this.grow(HELP, 1)
       case 'economia': return this.grow(ECON, 1)
       case 'torres': {
-        // uma torre nova a cada duas waves, até vinte e quatro
-        const n = w.buildings.filter(b => TOWERS.includes(b.type)).length
+        // uma torre nova a cada duas waves, até vinte e quatro; as que o castelo dá não contam
+        const n = w.buildings.filter(b => TOWERS.includes(b.type) && !b.ring).length
         const want = Math.min(24, 3 + Math.floor(w.wave.n / 2))
         const open = TOWERS.filter(t => !lockedReason(w, t))
         const lv = Math.max(1, w.castle.level - 2)
