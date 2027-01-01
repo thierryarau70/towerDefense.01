@@ -16,6 +16,8 @@ const M = new THREE.Matrix4()
 
 /** Poças de luz no chão durante a noite: muito mais baratas que luzes reais e mostram onde as torres enxergam. */
 export class LightPools {
+  /** tochas fixas da beira da estrada */
+  posts: { x: number; z: number }[] = []
   private mesh: THREE.InstancedMesh<THREE.PlaneGeometry, THREE.ShaderMaterial>
 
   constructor(scene: THREE.Scene, private cap = 90) {
@@ -46,6 +48,7 @@ void main(){ float d = length(vP); if (d > 1.) discard; float f = .86 + .09 * si
       this.mesh.setMatrixAt(n, M.makeScale(r, 1, r).setPosition(x, surface(w.map, x, z) + 0.14, z))
       this.mesh.setColorAt(n++, c.set(color))
     }
+    for (const q of this.posts) put(q.x, q.z, 5.5, '#ff9a42')
     if (extra) put(extra.x, extra.z, extra.r, '#ffb35c')
     for (const p of w.map.pois) if (FIRE[p.kind]) put(p.x, p.z, FIRE[p.kind]!, '#ff8c3a')
     for (const b of w.buildings) {

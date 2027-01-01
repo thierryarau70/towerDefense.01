@@ -3,6 +3,7 @@ import { makeNoise, Rng } from '../core/math'
 import { EXT, type WorldMap } from '../core/WorldMap'
 import { makeSkin } from './ground'
 import { NOISE, SHARED } from './materials'
+import { PIXEL } from './pixel'
 import { REACH } from './WaterRenderer'
 
 /** Pinta o chão (grama, estradas, margens, clareiras) em um canvas: barato e com aparência ilustrada. */
@@ -173,6 +174,7 @@ export function createTerrain(map: WorldMap, texSize: number, step: number) {
   const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.96, metalness: 0 })
   const detail = texSize > 1024
   if (detail) mat.defines = { ...mat.defines, EB_DETAIL: 1 }
+  if (PIXEL) mat.defines = { ...mat.defines, EB_PIXEL: 1 }
   const dirt = new THREE.Color(map.def.palette.dirt)
   const sand = new THREE.Color(map.def.palette.sand)
   const rockA = new THREE.Color(map.def.palette.rock)
@@ -211,11 +213,23 @@ float dk = 1. - smoothstep(.05, .2, min(distance(diffuseColor.rgb, uDirt), dista
   vec2 pc = cobble(q*2.6); float ps = mix(smoothstep(.1, .34, pc.x) * step(.8, pc.y), .13, smoothstep(.25, .6, ePx*2.6));
   float dl = eF(q*2.6, 2.6); float dr = dl*.05 + ps*.03 + eF(q*19., 19.)*.012; float dtn = .8 + dl*.24 + ps*.1;
   float tone = mix(gt, dtn, dk); gH = mix(gr, dr, dk);
+#ifdef EB_PIXEL
+  {
+    // em vez de degradês: tufos em três tons chapados e lajes gastas no leito da estrada
+    float tf = cl * .7 + bl * .3; tone = mix(tf < .4 ? .58 : tf < .58 ? .86 : tf < .72 ? 1.1 : 1.42, dtn, dk);
+    vec2 cb = cobble(q*vec2(.95, 1.25) + (eN(q*.7)-.5)*.6); float e = smoothstep(.07, .13, cb.x); float keep = smoothstep(.3, .42, eN(q*.33 + 11.) + dk*.16);
+    float lit = .78 + floor(cb.y*3.)*.2; vec3 sc = mix(uDirt, uRockB, .3 + cb.y*.25) * mix(.34, lit * 1.12, e); float rk2 = smoothstep(.75, .95, dk) * keep;
+    diffuseColor.rgb = mix(diffuseColor.rgb, sc, rk2); tone = mix(tone, .9 + step(.62, dl)*.16, rk2); gH = mix(gH, e*.1, rk2);
+  }
+#endif
   float ed = max(abs(q.x), abs(q.y)) * .55 + length(q) * .45 + (eN(q*.5) - .5) * 5.;
   float yk = 1. - smoothstep(uYard - 1.2, uYard + 1.2, ed);
   float sk = (1. - smoothstep(uYard, uYard + 3.4, ed)) * (1. - dk); diffuseColor.rgb = mix(diffuseColor.rgb, uDirt * (.82 + cl*.3), sk*.4);
   if (yk > 0.) { vec2 cb = cobble(q*1.35 + (eN(q*.9)-.5)*.5); float e = eJ(.03, .2, cb.x*.74, .74); float worn = smoothstep(.35, .62, eN(q*.45 + 7.));
     vec3 sc = mix(uRockA, uRockB, .45 + cb.y*.5) * (.72 + cb.y*.42) * mix(.48, 1., e); float w = yk * (1. - worn*.45);
+#ifdef EB_PIXEL
+    sc = mix(uRockA, uRockB, .2 + floor(cb.y*3.)*.3) * vec3(.9, .86, 1.12) * mix(.3, 1.08, smoothstep(.07, .13, cb.x*.74)); w = yk * (1. - worn*.25);
+#endif
     diffuseColor.rgb = mix(diffuseColor.rgb, sc, w*.86); tone = mix(tone, .9 + dt*.2, w); gH = mix(gH, e*.09 + dt*.015, w); }
   diffuseColor.rgb *= tone;
 }

@@ -4,6 +4,7 @@ import type { PoiKind } from '../../core/WorldMap'
 import type { ProjectileKind, ResourceKey } from '../../data/types'
 import { SURF } from '../materials'
 import { BONE, MeshBuilder, registerSurfaces } from '../MeshBuilder'
+import { PIXEL } from '../pixel'
 import { campfire, flag, flame, tent, torch } from './parts'
 import { landPoi } from './lands'
 
@@ -56,7 +57,9 @@ export function treeGeo(kind: number, p: MapDef['palette'], hi: boolean, lush = 
   } else {
     b.cyl(0.08, 0.22, 3.4, 6, { c: p.trunk, p: [0, 1.7, 0], r: [0.05, 0, 0.06] })
     for (let i = 0; i < 6; i++) b.cyl(0.02, 0.07, 1.25 - i * 0.1, 4, { c: p.trunk, p: [Math.sin(i * 2.1) * 0.42, 1.6 + i * 0.32, Math.cos(i * 2.1) * 0.42], r: [Math.cos(i * 2.1) * 0.95, 0, -Math.sin(i * 2.1) * 0.95] })
-    if (hi) for (let i = 0; i < 4; i++) b.crown([Math.sin(i * 2.1) * 0.75, 2.5 + i * 0.36, Math.cos(i * 2.1) * 0.75], [0.62 - i * 0.05, 0.46, 0.62 - i * 0.05], 9, 0.8, leaf[1]!, leaf[2]!)
+    // em pixel art esta espécie é a árvore morta: só galhos contra o céu
+    if (PIXEL) for (let i = 0; i < 5; i++) { const a = i * 2.4; const y = 1.5 + i * 0.38; const L = 1.5 - i * 0.16; b.tube([[0, y, 0], [Math.sin(a) * L * 0.5, y + 0.35, Math.cos(a) * L * 0.5], [Math.sin(a + 0.4) * L, y + 1.05, Math.cos(a + 0.4) * L]], [0.11, 0.07, 0.03], 5, { c: p.trunk }) }
+    else if (hi) for (let i = 0; i < 4; i++) b.crown([Math.sin(i * 2.1) * 0.75, 2.5 + i * 0.36, Math.cos(i * 2.1) * 0.75], [0.62 - i * 0.05, 0.46, 0.62 - i * 0.05], 9, 0.8, leaf[1]!, leaf[2]!)
     else for (let i = 0; i < 3; i++) b.rock(0.55 - i * 0.08, { c: leaf[2]!, p: [Math.sin(i * 2.4) * 0.6, 2.9 + i * 0.35, Math.cos(i * 2.4) * 0.6], jitter: 0.15 }, 0.2)
   }
   return b.build()
@@ -391,5 +394,15 @@ export function shoreGeo(kind: string, p: MapDef['palette']): BufferGeometry | n
     b.ball(0.05, { c: '#ff6a1f', glow: 1.4, p: [Math.sin(i * 1.9 + 0.9) * 0.34, 0.04, Math.cos(i * 1.9 + 0.9) * 0.34] }, 0)
   }
   else return null
+  return b.build()
+}
+
+/** Poste com tocha da beira da estrada (prova em pixel art). */
+export function postGeo(): BufferGeometry {
+  const b = new MeshBuilder(true)
+  for (let i = 0; i < 4; i++) b.rock(0.2, { c: '#55506a', p: [Math.sin(i * 1.6) * 0.2, 0.08, Math.cos(i * 1.6) * 0.2] })
+  b.beam([0, 0, 0], [0.04, 2.1, 0], 0.09, { c: '#4a3326' }, 0.07, 6)
+  b.beam([0, 1.75, 0], [0.34, 2, 0], 0.05, { c: '#4a3326' }, 0.04, 5)
+  torch(b, [0.04, 2.2, 0], 2.1)
   return b.build()
 }

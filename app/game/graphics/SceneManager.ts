@@ -25,8 +25,10 @@ import { Decal, SHAPE } from './Decals'
 import { EffectsRenderer } from './EffectsRenderer'
 import { LightingManager, metalEnv } from './LightingManager'
 import { createMaterials, SHARED, type MaterialSet } from './materials'
-import { bridgeGeo, bushGeo, caravanGeo, clutterGeo, flowerGeo, grassGeo, poiGeo, rockGeo, ruinGeo, shoreGeo, treeGeo } from './models/props'
+import { bridgeGeo, bushGeo, caravanGeo, clutterGeo, flowerGeo, grassGeo, poiGeo, postGeo, rockGeo, ruinGeo, shoreGeo, treeGeo } from './models/props'
 import { OverlayRenderer } from './OverlayRenderer'
+import { blockOf, PIXEL, somber } from './pixel'
+import { PixelPass } from './PixelPass'
 import { ParticleManager } from './ParticleManager'
 import { handheld, QUALITY, type QualityId } from './quality'
 import { StaticField } from './StaticField'
@@ -84,6 +86,8 @@ export class GameScene {
   private owned: { dispose: () => void }[] = []
   private composer: EffectComposer | null = null
   private bloom: UnrealBloomPass | null = null
+  private pixel: PixelPass | null = null
+  private lines = 1
   private cullKey = ''
   private hand = handheld()
   private shadowTick = false
@@ -99,14 +103,14 @@ export class GameScene {
   constructor(private renderer: THREE.WebGLRenderer, readonly world: World, readonly quality: QualityId) {
     const q = this.q = QUALITY[quality]
     // mesmo terreno, com a roupa do cenário: só `def` muda
-    this.def = lookOf(world)
+    this.def = PIXEL ? somber(lookOf(world)) : lookOf(world)
     const map = this.vale = Object.create(world.map, { def: { value: this.def } }) as World['map']
     this.camera = new CameraController()
     this.camera.ground = (x, z) => map.height(x, z)
     this.pools = new LightPools(this.scene)
     // sem alvo de ponto flutuante não há acabamento de tela nem várias amostras por pixel
-    const post = q.post !== 'nao' && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'))
-    this.mats = createMaterials(quality !== 'baixa', post)
+    const post = (PIXEL || q.post !== 'nao') && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'))
+    this.mats = createMaterials(quality !== 'baixa', post && !PIXEL)
     this.light = new LightingManager(this.scene, map.def, q)
     const env = metalEnv(renderer, map.def)
     this.scene.environment = env.texture
@@ -145,6 +149,7 @@ export class GameScene {
     }
     if (q.grass) this.addGrass(q.grass)
     this.addClutter()
+    if (PIXEL) this.addPosts(shadow)
 
     for (const b of map.bridges) {
       const m = new THREE.Mesh(bridgeGeo(b.len, b.width), this.mats.prop)
@@ -179,7 +184,7 @@ export class GameScene {
     if (post) {
       const light = q.post === 'leve'
       const size = renderer.getSize(new THREE.Vector2())
-      const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: this.hand ? 2 : 4, depthTexture: new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType) })
+      const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: PIXEL ? 0 : this.hand ? 2 : 4, depthTexture: new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType) })
       this.composer = new EffectComposer(renderer, rt)
       this.composer.addPass(new RenderPass(this.scene, this.camera.cam))
       this.depth = new DepthPass(this.camera.cam, light ? 7 : 12)
@@ -192,6 +197,10 @@ export class GameScene {
       }
       this.composer.addPass(this.bloom)
       this.composer.addPass(new OutputPass())
+      if (PIXEL) {
+        this.composer.addPass(this.pixel = new PixelPass())
+        this.overlay.sharp()
+      }
     }
   }
 
@@ -203,6 +212,31 @@ export class GameScene {
     m.matrixAutoUpdate = false
     this.scene.add(m)
     this.owned.push(m.geometry)
+  }
+
+  /** Tochas de um lado e do outro das estradas, só de enfeite: não colidem nem são alvo. */
+  private addPosts(shadow: boolean) {
+    const map = this.vale
+    const at: { x: number; z: number; r: number }[] = []
+    for (const road of (map as unknown as { roads: { x: number; z: number }[][] }).roads) {
+      let run = 0
+      for (let i = 1; i < road.length; i++) {
+        const [a, b] = [road[i - 1]!, road[i]!]
+        const l = Math.hypot(b.x - a.x, b.z - a.z) || 1
+        run += l
+        if (run < 15) continue
+        const s = at.length % 2 ? 1 : -1
+        const x = b.x - ((b.z - a.z) / l) * 4.1 * s
+        const z = b.z + ((b.x - a.x) / l) * 4.1 * s
+        if (Math.hypot(x, z) < 27 || map.riverDist(x, z) < 6 || map.roadDist(x, z) < 3.4 || at.some(o => Math.hypot(o.x - x, o.z - z) < 11)) continue
+        run = 0
+        at.push({ x, z, r: Math.atan2(a.x - b.x, a.z - b.z) })
+      }
+    }
+    const f = new StaticField(this.scene, postGeo(), this.mats, at.length, 2, shadow)
+    for (const o of at) f.add(new THREE.Matrix4().makeRotationY(o.r).setPosition(o.x, map.groundHeight(o.x, o.z), o.z))
+    this.fields.push(f)
+    this.pools.posts = at.slice(0, 40)
   }
 
   private addGrass(n: number) {
@@ -296,12 +330,39 @@ export class GameScene {
 
   resize(w: number, h: number, pr: number) {
     this.camera.resize(w, h)
+    if (this.pixel) return this.resizePixel(w, h, pr)
     this.particles.setScale(h * pr, this.camera.cam.fov)
     this.weather.setPixel((h * pr) / 900)
     if (this.composer) {
       this.composer.setPixelRatio(pr)
       this.composer.setSize(w, h)
     }
+  }
+
+  /** A cena é desenhada pequena, com dois pixels de sobra em cada eixo para o deslize fino da câmera. */
+  private resizePixel(w: number, h: number, pr: number) {
+    const H = Math.floor(h * pr)
+    const n = this.pixel!.block = blockOf(H)
+    this.lines = Math.ceil(H / n) + 2
+    this.particles.setScale(this.lines, this.camera.cam.fov)
+    this.weather.setPixel(this.lines / 900)
+    this.composer!.setSize(Math.ceil(Math.floor(w * pr) / n) + 2, this.lines)
+  }
+
+  /** Prende a câmera à grade de pixels e devolve na ampliação o que sobrou: o cenário não cintila ao andar. */
+  private snap() {
+    const cam = this.camera.cam
+    const t = (2 * this.camera.dist * Math.tan((cam.fov * Math.PI) / 360)) / this.lines
+    const e = cam.matrixWorld.elements
+    const x = cam.position.x * e[0]! + cam.position.y * e[1]! + cam.position.z * e[2]!
+    const y = cam.position.x * e[4]! + cam.position.y * e[5]! + cam.position.z * e[6]!
+    const fx = x / t - Math.round(x / t)
+    const fy = y / t - Math.round(y / t)
+    cam.position.x -= (e[0]! * fx + e[4]! * fy) * t
+    cam.position.y -= (e[1]! * fx + e[5]! * fy) * t
+    cam.position.z -= (e[2]! * fx + e[6]! * fy) * t
+    cam.updateMatrixWorld()
+    this.pixel!.shift.set(fx, fy)
   }
 
   /** ponto que a câmera observa no lugar do herói */
@@ -377,6 +438,7 @@ export class GameScene {
     }
     const cam = this.camera.cam
     cam.updateMatrixWorld()
+    if (this.pixel) this.snap()
     const tg = this.camera.center
     const view = this.view
     const star = this.camera.inCinematic ? this.star : null
@@ -449,7 +511,19 @@ export class GameScene {
     const sh = this.renderer.shadowMap
     sh.autoUpdate = !this.hand
     if (this.hand && (this.shadowTick = !this.shadowTick || dt === 0)) sh.needsUpdate = true
-    if (this.composer) this.composer.render(dt)
+    if (this.pixel) {
+      cam.layers.set(0)
+      this.composer!.render(dt)
+      // barras de vida e números por cima, na resolução da tela
+      const bg = this.scene.background
+      this.scene.background = null
+      this.renderer.autoClear = false
+      cam.layers.set(1)
+      this.renderer.render(this.scene, cam)
+      cam.layers.set(0)
+      this.renderer.autoClear = true
+      this.scene.background = bg
+    } else if (this.composer) this.composer.render(dt)
     else this.renderer.render(this.scene, cam)
   }
 
@@ -543,6 +617,7 @@ export class GameScene {
     this.light.dispose()
     this.pools.dispose()
     this.depth?.dispose()
+    this.pixel?.dispose()
     for (const m of Object.values(this.mats)) (m as THREE.Material).dispose()
     this.composer?.renderTarget1.dispose()
     this.composer?.renderTarget2.dispose()

@@ -3,20 +3,21 @@ import { lerp, smoothstep } from '../core/math'
 import type { MapDef } from '../data/maps'
 import { SHARED } from './materials'
 import type { QualityDef } from './quality'
+import { PIXEL, SKY } from './pixel'
 import { SkyDome } from './SkyDome'
 
 const C = (h: string) => new THREE.Color(h)
 /** meia largura da área com sombras: de muito longe elas cobrem só o centro, sem perder definição */
 const clampExt = (zoom: number) => Math.min(84, Math.max(24, zoom * 1.05))
-const NIGHT_SUN = C('#7f9dff')
-const NIGHT_SKY = C('#2a4596')
-const NIGHT_FOG = C('#0f1830')
-const NIGHT_GROUND = C('#0d1120')
-const NIGHT_HIGH = C('#070c1e')
+const NIGHT_SUN = C(PIXEL ? SKY.moon : '#7f9dff')
+const NIGHT_SKY = C(PIXEL ? SKY.nightHemi : '#2a4596')
+const NIGHT_FOG = C(PIXEL ? SKY.nightFog : '#0f1830')
+const NIGHT_GROUND = C(PIXEL ? SKY.nightGround : '#0d1120')
+const NIGHT_HIGH = C(PIXEL ? SKY.nightHigh : '#070c1e')
 const BLOOD = C('#ff5a48')
 const BLOOD_FOG = C('#2a0f18')
-const DUSK = C('#ff9a55')
-const DUSK_FOG = C('#c98a68')
+const DUSK = C(PIXEL ? SKY.dusk : '#ff9a55')
+const DUSK_FOG = C(PIXEL ? SKY.duskFog : '#c98a68')
 
 /** Sol, lua, céu, neblina e sombras. A hora vem do relógio da simulação (data/daynight.ts). */
 export class LightingManager {
@@ -48,6 +49,13 @@ export class LightingManager {
 
   constructor(private scene: THREE.Scene, map: MapDef, q: QualityDef) {
     this.base = { sun: C(map.palette.sun), sky: C(map.palette.sky), fog: C(map.palette.fog), ground: C(map.palette.grassB).lerp(C(map.palette.dirt), 0.5) }
+    if (PIXEL) {
+      // um fio da cor do mapa continua ali, para cada cenário ter o próprio crepúsculo
+      this.base.sun.lerp(C(SKY.sun), 0.7)
+      this.base.sky.lerp(C(SKY.hemi), 0.8)
+      this.base.fog.lerp(C(SKY.fog), 0.82)
+      this.base.ground.lerp(C(SKY.ground), 0.6)
+    }
     scene.add(this.sun, this.sun.target, this.hemi)
     scene.fog = this.fog
     scene.background = this.bg
@@ -92,13 +100,13 @@ export class LightingManager {
     const night = smoothstep(0.52, 0.62, t) * (1 - smoothstep(0.9, 0.985, t))
     const dusk = Math.max(smoothstep(0.42, 0.52, t) * (1 - smoothstep(0.55, 0.63, t)), smoothstep(0.88, 0.95, t) * (1 - smoothstep(0.97, 1, t)) + (1 - smoothstep(0, 0.09, t)) * 0.6)
     this.night = night
-    SHARED.uNight.value = night
+    SHARED.uNight.value = PIXEL ? Math.max(SKY.lamps, night) : night
     const b = this.base
     this.sun.color.copy(b.sun).lerp(DUSK, dusk * 0.75).lerp(NIGHT_SUN, night).lerp(this.era, this.ek * 0.55 * (1 - night * 0.5)).lerp(BLOOD, this.blood * 0.75)
-    this.sun.intensity = lerp(3.9, 0.85, night) * (1 - haze * 0.45)
+    this.sun.intensity = lerp(PIXEL ? SKY.sunK : 3.9, PIXEL ? SKY.moonK : 0.85, night) * (1 - haze * 0.45)
     this.hemi.color.copy(b.sky).lerp(DUSK, dusk * 0.25).lerp(NIGHT_SKY, night * 0.85).lerp(this.era, this.ek * 0.5 * (1 - night * 0.6))
     this.hemi.groundColor.copy(b.ground).lerp(NIGHT_GROUND, night * 0.8)
-    this.hemi.intensity = lerp(0.98, 0.72, night) + haze * 0.3
+    this.hemi.intensity = lerp(PIXEL ? SKY.hemiK : 0.98, PIXEL ? SKY.nightHemiK : 0.72, night) + haze * 0.3
     if (this.flashT > 0) {
       this.flashT -= dt
       this.hemi.intensity += Math.max(0, Math.sin(this.flashT * 40)) * 3
@@ -115,6 +123,7 @@ export class LightingManager {
     const k = this.sky.u
     k.uLow.value.copy(this.fog.color)
     k.uHigh.value.copy(b.sky).multiplyScalar(0.62).lerp(NIGHT_HIGH, night)
+    if (PIXEL) k.uHigh.value.copy(C(SKY.high)).lerp(NIGHT_HIGH, night)
     k.uDisc.value.copy(this.sun.color)
     k.uDir.value.set(Math.sin(a) * Math.cos(el), Math.sin(el) * 0.6, Math.cos(a) * Math.cos(el))
     const c = this.sun.shadow.camera

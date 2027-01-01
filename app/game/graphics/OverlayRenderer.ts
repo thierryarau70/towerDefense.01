@@ -33,6 +33,8 @@ export class OverlayRenderer {
   }
   /** cores das barras: aliado, inimigo, elite e herói */
   private cols = ['normal'].map(() => [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()])[0]!
+  /** desenhados numa passada própria, fora da imagem em pixel art */
+  sharp() { for (const m of [this.bars, this.nums]) m.layers.set(1) }
   setPalette(p: PaletteId) {
     const q = PALETTES[p]
     ;[q.ally, q.foe, q.elite, q.hero].forEach((c, i) => this.cols[i]!.set(c).multiplyScalar(1.35))

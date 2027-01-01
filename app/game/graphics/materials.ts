@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { foliageAtlas } from './foliage'
+import { PIXEL } from './pixel'
 
 /** Uniformes compartilhados por todos os materiais do jogo. */
 export const SHARED = {
@@ -421,7 +422,7 @@ varying vec4 vFx;
 #endif
 ${NOISE}
 ${SURF_FN}
-float ebDither(vec2 c){ return fract(52.9829189 * fract(dot(floor(c), vec2(.06711056, .00583715)))); }
+float ebDither(vec2 c){ ${PIXEL ? 'return mod(floor(c.x) + floor(c.y), 2.) < 1. ? .3 : .7;' : ''} return fract(52.9829189 * fract(dot(floor(c), vec2(.06711056, .00583715)))); }
 /* o que não é sólido: recorte da folha e forma da chama. x = cobertura, y = tom da folha ou miolo da chama */
 vec2 eCut(vec3 s){
   if (s.z < 13.5) return vec2(1.);
@@ -521,6 +522,7 @@ if (vSurf.z > 13.5) ebH = 0.; else if (vMat.y < .3) ebH = eSurf(floor(vSurf.z + 
 #endif
 if (vSurf.z > 15.5) diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1., .62, .42), min(vec3(1.3), diffuseColor.rgb + vec3(.3, .3, .14)), ebC.y);
 else if (vSurf.z > 13.5) ebTone = (vSurf.z > 14.5 ? .3 : .42) + ebC.y * (vSurf.z > 14.5 ? .9 : .86);
+${PIXEL && fixed ? 'diffuseColor.rgb *= vec3(.74, .69, .86);' : ''}
 diffuseColor.rgb *= ebTone * (1. - uCloud * eCloud(vWorldP.xz, uTime));
 if (uEra.a > .01 && (abs(vSurf.z - 6.) < .5 || (vSurf.z > 12.5 && vSurf.z < 15.5))) { float l = dot(diffuseColor.rgb, vec3(.3,.6,.1)); diffuseColor.rgb = mix(diffuseColor.rgb, uEra.rgb * (.45 + l * 2.2), uEra.a * (.55 + .45 * eN(vWorldP.xz * .35 + vWorldP.y))); }
 #ifdef EB_STATIC
@@ -549,7 +551,7 @@ normal = eBump(normal, -vViewPosition, ebH, eRelief());
 #if defined(EB_ANIM) && !defined(EB_STATIC)
 /* gente se destaca do chão por um contorno de luz mais forte */
 #define EB_RIM 2.5
-totalEmissiveRadiance += diffuseColor.rgb * (.11 + .17 * uFar) * (1. - .6 * vMat.x);
+totalEmissiveRadiance += diffuseColor.rgb * (${PIXEL ? .42 : .11} + .17 * uFar) * (1. - .6 * vMat.x);
 #else
 #define EB_RIM 1.
 #endif
@@ -560,6 +562,14 @@ if (vSurf.z > 12.5 && vSurf.z < 15.5) { vec3 sv = normalize((viewMatrix * vec4(u
 totalEmissiveRadiance += vec3(1., .55, .4) * vFx.x * .75;
 if (vFx.w > 0.) totalEmissiveRadiance += (vFx.w > 2.5 ? vec3(.12,.3,.7) : vFx.w > 1.5 ? vec3(.7,.05,.03) : vec3(.05,.5,.12)) * .7;
 #endif`)
+  }
+  if (PIXEL && anim && !fixed && !depth) {
+    const before = m.onBeforeCompile
+    m.onBeforeCompile = (s, r) => {
+      before.call(m, s, r)
+      // marca de gente para o contorno do DepthPass
+      s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a = .5;')
+    }
   }
   m.customProgramCacheKey = () => `eb-${anim}-${occlude}-${depth}-${fixed}-${detail}-${soft}`
 }

@@ -1,8 +1,24 @@
 import * as THREE from 'three'
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js'
 import { SHARED } from './materials'
+import { PIXEL } from './pixel'
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }'
+
+/**
+ * Contorno de um pixel, por dentro da figura: a borda escurece na cor dela mesma e a quina voltada para a câmera clareia.
+ * Gente vem marcada na transparência e leva contorno cheio; cenário leva só nas bordas grandes.
+ */
+const OUTLINE = `
+  float z0 = vz(vUv); bool man = texture2D(tCol, vUv).a < .75;
+  float zl = vz(vUv - vec2(uFull.x, 0.)), zr = vz(vUv + vec2(uFull.x, 0.)), zd = vz(vUv - vec2(0., uFull.y)), zu = vz(vUv + vec2(0., uFull.y));
+  float gap = max(max(zl, zr), max(zd, zu)) - z0; float px = z0 * uP.y * uFull.y * 2.;
+  float lim = man ? px * 3. + .12 : px * 5. + .55;
+  float ex = smoothstep(lim, lim * 1.5, gap);
+  c.rgb = mix(c.rgb, c.rgb * vec3(.2, .15, .28) + vec3(.004, .002, .009), ex * (man ? .92 : .72));
+  float bulge = max(zl + zr, zd + zu) * .5 - z0;
+  if (ex < .1) c.rgb *= 1. + .4 * smoothstep(px * .7, px * 1.6, bulge) * (man ? 1. : .8);
+`
 
 /**
  * Sombra de contato a partir da profundidade (metade da resolução, com desfoque que respeita bordas),
@@ -78,6 +94,7 @@ void main(){
   c.rgb = mix(c.rgb, c.rgb * c.rgb * 1.6, .1);
   vec2 q = vUv - .5; c.rgb *= 1. - dot(q, q) * mix(.42, .62, uNight);
   // a cena grava na transparência a cobertura das folhas: a tela final é sempre opaca
+${PIXEL ? OUTLINE : ''}
   gl_FragColor = vec4(c.rgb, 1.);
 }`,
     })
