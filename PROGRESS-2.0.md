@@ -1,6 +1,6 @@
 # Eternal Bastion 2.0 • Registro de execução
 
-**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `72d4129` (novidade 24).
+**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `b3f096d` (novidade 27).
 
 **Próxima ação** — Não há tarefa de código pendente do roteiro. O que falta depende de pessoas ou de autorização (veja "Pendências que dependem de alguém").
 
@@ -232,7 +232,7 @@ Encontrado e corrigido:
 | --- | --- |
 | Ajuste de desempenho | medir em um Android intermediário e em um iPhone |
 | Equilíbrio das waves 20 em diante | partidas de pessoas |
-| Publicação da 2.0 | pedido explícito a cada versão; no ar está a `72d4129` |
+| Publicação da 2.0 | pedido explícito a cada versão; no ar está a `b3f096d` |
 | Ranking on-line | pronto e desligado; ligar muda a função e o banco compartilhados com o Agenda Emi |
 | Falas e músicas | alguém ouvir, com atenção à pronúncia |
 | Branch `main` | decisão de quem cuida do repositório |
@@ -269,7 +269,7 @@ Perigo dos chefes por barra de vida (`BALANCE.boss.peril`, `docs/CHEFES.md`) e b
 - Falta: teste em aparelho físico.
 - Próximo comando: `npm run typecheck && npm test`. Próximo teste: `npm run test:e2e`. Depois, pacote 3 (personagens).
 
-## Novidade 24: pacote 3 e cartas Aprimoradas (em produção, `72d4129`)
+## Novidade 24: pacote 3 e cartas Aprimoradas (publicada em `72d4129`)
 
 - Cartas Aprimoradas (10 cópias): `docs/BALANCEAMENTO.md`. Não há campo novo no salvamento: tudo sai da contagem de cópias.
 - Heróis, tropas, inimigos, chefes, dragões, golem e máquinas: `docs/ARTE.md`, seção "Personagens". Esta parte não muda regras.
@@ -293,7 +293,7 @@ Perigo dos chefes por barra de vida (`BALANCE.boss.peril`, `docs/CHEFES.md`) e b
 - Falta: teste em aparelho físico, opinião de quem joga e equilíbrio com conta forte.
 - Próximo passo pedido: modelos e animações dos personagens (articulação, espera viva, passada sem deslizar). O que já existe está em `docs/ARTE.md`, seção "Personagens".
 
-## Novidade 27: passos, espera e golpes dos personagens
+## Novidade 27: passos, espera e golpes dos personagens (em produção, `b3f096d`)
 
 Só a camada gráfica mudou (`materials.ts`, `MeshBuilder.ts`, `models/humanoid.ts`). Nada em `systems`, `entities` ou `core`.
 
