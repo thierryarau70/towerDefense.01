@@ -29,7 +29,7 @@ const LAYER: Partial<Record<MusicId, string>> = { batalha: 'batalha_forte', chef
 const LAYER_VOL = 0.62
 /** músicas prontas na memória: cada uma ocupa dezenas de MB depois de decodificada */
 const KEEP = 3
-const AMB_VOL: Record<AmbientId, number> = { ambiente: 0.35, ambiente_noite: 0.42, ambiente_gelo: 0.38, ambiente_cinzas: 0.38, chuva: 0.4 }
+const AMB_VOL: Record<AmbientId, number> = { ambiente: 0.35, ambiente_noite: 0.42, ambiente_gelo: 0.38, ambiente_cinzas: 0.38, ambiente_deserto: 0.36, ambiente_pantano: 0.4, ambiente_lua: 0.4, ambiente_celestial: 0.34, ambiente_abismo: 0.4, chuva: 0.4, vendaval: 0.42 }
 
 /** Som só é inicializado depois da primeira interação, como exigem iOS e Android. */
 export class AudioManager {

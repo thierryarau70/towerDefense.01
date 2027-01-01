@@ -29,7 +29,7 @@ export interface Item {
   set?: SetId
   effect?: EffectKey
   /** peça única: nome e aparência próprios */
-  unique?: 'coracao'
+  unique?: 'coracao' | 'reliquia'
   runes?: RuneId[]
   /** de onde veio: quem deixou e em que wave */
   from?: string

@@ -43,5 +43,6 @@ export type GameEvent =
   | { t: 'panel'; kind: 'building'; id: number }
   | { t: 'night'; on: boolean }
   | { t: 'world'; id: WorldEventId; on: boolean }
+  | { t: 'land'; on: boolean }
   | { t: 'gameover' }
   | { t: 'checkpoint' }

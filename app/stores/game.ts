@@ -146,6 +146,7 @@ export const useGameStore = defineStore('jogo', () => {
     setTimeout(() => { if (banner.value?.id === id) banner.value = null }, ms)
   }
 
+  let landOn = false
   function onEvent(e: GameEvent) {
     switch (e.t) {
       case 'word': word.value = { id: nid++, text: e.text }; break
@@ -166,6 +167,14 @@ export const useGameStore = defineStore('jogo', () => {
       case 'world': {
         const d = WORLD_EVENTS[e.id]
         if (e.on) announce(d.name, d.desc, d.tone === 'bom' ? 'bom' : d.tone, 4200)
+        break
+      }
+      case 'land': {
+        const q = engine.value?.world
+        if (!q || q.land.on === landOn) break
+        landOn = q.land.on
+        const d = q.map.def.land.phase
+        if (landOn) announce(d.name, d.desc, d.tone, 4200)
         break
       }
       case 'night':

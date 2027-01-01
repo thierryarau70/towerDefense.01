@@ -1,3 +1,4 @@
+import { foeHp } from '../data/maps'
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
 import { pickMods } from '../data/bossMods'
@@ -8,7 +9,8 @@ import { makeBoss } from '../entities/Boss'
 import { makeEnemy } from '../entities/Enemy'
 import type { Unit } from '../entities/Unit'
 import { waveSurvived } from './VeteranSystem'
-import { checkCamps, refreshCamps } from './PoiSystem'
+import { landCleared, landWave } from './TerritorySystem'
+import { checkCamps, poiWave, refreshCamps } from './PoiSystem'
 
 export interface WaveState {
   /** wave atual (0 antes da primeira) */
@@ -59,6 +61,8 @@ export function startWave(w: World, early = false) {
   s.castleHpStart = w.castle.hp / w.castle.maxHp
   // o treinamento do exército avança junto com a wave
   w.recalc()
+  landWave(w)
+  poiWave(w)
   w.emit({ t: 'wave', wave: s.n, title: s.plan.title, event: s.plan.event })
   w.sfx('wave')
 }
@@ -71,6 +75,7 @@ function endWave(w: World) {
   if (w.castle.hp / w.castle.maxHp >= s.castleHpStart - 0.001) w.stats.perfectWaves++
   s.phase = 'prep'
   s.timer = B.prepTime
+  landCleared(w, s.n)
   waveSurvived(w)
   s.plan = planWave(s.n + 1, w.rng)
   s.cursor = 0
@@ -80,7 +85,7 @@ function endWave(w: World) {
 
 export function spawnFoe(w: World, id: EnemyId | BossId, x: number, z: number, boss = false, elite = false): Unit {
   const lvl = Math.max(1, w.wave.n)
-  const u = boss ? makeBoss(id as BossId, lvl, w.map.def.enemyHp) : makeEnemy(id as EnemyId, lvl, w.map.def.enemyHp, elite)
+  const u = boss ? makeBoss(id as BossId, lvl, foeHp(w.map.def, lvl)) : makeEnemy(id as EnemyId, lvl, foeHp(w.map.def, lvl), elite)
   if (u.boss) u.boss.mods = pickMods(lvl, w.rng)
   const p = u.flying ? { x, z } : w.nav.nearestFree(x, z, 1)
   u.setPos(p.x + w.rng.range(-0.5, 0.5), p.z + w.rng.range(-0.5, 0.5))

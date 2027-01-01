@@ -39,6 +39,11 @@ export const LEGACY: LegacyNode[] = [
   n({ id: 'muralhas', branch: 'reino', row: 4, name: 'Pedra Fundamental', desc: '+6% de vida do castelo e +4% de dano das torres', icon: 'stone-tower', max: 8, cost: l => 10 + l * 7, needs: 'arquitetos', mods: { castleHpPct: 6, towerDmgPct: 4 } }),
   n({ id: 'mapa_gelo', branch: 'reino', row: 5, name: 'Rota do Norte', desc: 'Libera o mapa Fronteira Gélida', icon: 'mountaintop', max: 1, cost: () => 40, needs: 'ouro', unlockMap: 'gelida' }),
   n({ id: 'mapa_cinzas', branch: 'reino', row: 6, name: 'Estrada das Cinzas', desc: 'Libera o mapa Terras Cinzentas', icon: 'volcano', max: 1, cost: () => 80, needs: 'mapa_gelo', unlockMap: 'cinzas' }),
+  n({ id: 'mapa_deserto', branch: 'reino', row: 7, name: 'Caravana do Sul', desc: 'Libera o mapa Deserto dos Reis Esquecidos', icon: 'egyptian-temple', max: 1, cost: () => 110, needs: 'mapa_cinzas', unlockMap: 'deserto' }),
+  n({ id: 'mapa_pantano', branch: 'reino', row: 8, name: 'Trilha Afundada', desc: 'Libera o mapa Pântano dos Condenados', icon: 'swamp', max: 1, cost: () => 140, needs: 'mapa_deserto', unlockMap: 'pantano' }),
+  n({ id: 'mapa_lua', branch: 'reino', row: 9, name: 'Passo da Lua Negra', desc: 'Libera o mapa Floresta da Lua Negra', icon: 'moon', max: 1, cost: () => 170, needs: 'mapa_pantano', unlockMap: 'lua' }),
+  n({ id: 'mapa_celestial', branch: 'reino', row: 10, name: 'Escada das Nuvens', desc: 'Libera o mapa Reino Celestial', icon: 'sun-radiations', max: 1, cost: () => 210, needs: 'mapa_lua', unlockMap: 'celestial' }),
+  n({ id: 'mapa_abismo', branch: 'reino', row: 11, name: 'Chave do Abismo', desc: 'Libera o mapa Abismo Eterno', icon: 'portal', max: 1, cost: () => 260, needs: 'mapa_celestial', unlockMap: 'abismo' }),
 ]
 export const LEGACY_MAP = Object.fromEntries(LEGACY.map(x => [x.id, x])) as Record<string, LegacyNode>
 export const FREE_CLASSES: ClassId[] = ['guerreiro', 'arqueiro']

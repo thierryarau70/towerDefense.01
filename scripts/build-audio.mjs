@@ -620,6 +620,75 @@ const AMB = {
     for (const t of [5, 14.5]) ch.forEach((o, i) => { hiss(o, t + i * 0.2, 3.4, 160, 50, 0.8, 0.5, 2.4, 0.3) })
     return loopable(ch, s).map(x => norm(x, 0.55))
   },
+  /** Deserto: vento seco, areia correndo e sinos de caravana ao longe */
+  ambiente_deserto: () => {
+    const s = 22
+    const ch = [buf(s + 1.5), buf(s + 1.5)]
+    ch.forEach((o, i) => {
+      wind(o, 0.95, 0.4 + i * 2.1)
+      for (let t = 0.3; t < s - 1; t += 2.6 + rnd() * 2.4) hiss(o, t, 2 + rnd() * 1.5, 2600 + rnd() * 1500, 3800, 0.3, 0.05, 0.9, 0.9)
+    })
+    for (const t of [4.2, 4.9, 5.8, 15.1, 15.9]) ch.forEach((o, c) => { for (const [m, g] of [[1, 0.03], [2.76, 0.012]]) tone(o, t + c * 0.011, 1.1, 1180 * m * (1 + rnd() * 0.01), 1175 * m, g * (c ? 0.35 : 1), 4) })
+    ch.forEach((o, i) => reverb(o, 0.36, 1.35, i * 23))
+    return loopable(ch, s).map(x => norm(x, 0.5))
+  },
+  /** Pântano: sapos em coro, bolhas, insetos e madeira rangendo */
+  ambiente_pantano: () => {
+    const s = 24
+    const ch = [buf(s + 1.5), buf(s + 1.5)]
+    ch.forEach((o, i) => wind(o, 0.5, 1 + i * 1.6))
+    for (const [f, gap, g, pan] of [[118, 1.9, 0.11, 0.2], [146, 2.7, 0.09, 0.8], [96, 3.6, 0.12, 0.5]]) {
+      for (let t = rnd() * 2; t < s + 0.5; t += gap * (0.8 + rnd() * 0.5)) for (let j = 0; j < 7; j++) ch.forEach((o, c) => tone(o, t + j * 0.034, 0.03, f * (1 + j * 0.03), f * 1.15, g * (c ? pan : 1 - pan), 2))
+    }
+    for (let k = 0; k < 42; k++) { const t = rnd() * s; const f = 180 + rnd() * 260; const p = rnd(); ch.forEach((o, c) => tone(o, t, 0.09, f, f * 2.3, 0.07 * (c ? p : 1 - p), 3)) }
+    for (const [f, g, pan] of [[5600, 0.008, 0.3], [6100, 0.006, 0.8]]) for (let t = 0; t < s + 1; t += 0.11) ch.forEach((o, c) => tone(o, t, 0.07, f, f * 1.01, g * (c ? pan : 1 - pan) * (0.5 + 0.5 * Math.sin(t * 0.8)), 1))
+    ch.forEach((o, i) => reverb(o, 0.42, 1.3, i * 23))
+    return loopable(ch, s).map(x => norm(x, 0.55))
+  },
+  /** Lua Negra: coruja, lobos e um brilho de vidro */
+  ambiente_lua: () => {
+    const s = 26
+    const ch = [buf(s + 1.5), buf(s + 1.5)]
+    ch.forEach((o, i) => wind(o, 0.75, 2.6 + i * 1.2))
+    for (const [t, pan] of [[3, 0.25], [12.5, 0.8], [21, 0.4]]) for (const [d, l] of [[0, 0.26], [0.42, 0.14], [0.6, 0.5]]) ch.forEach((o, c) => tone(o, t + d, l, 372, 350, 0.07 * (c ? pan : 1 - pan), 1.4))
+    wolf(ch[0], 8, 0.04); wolf(ch[1], 9.2, 0.03); wolf(ch[1], 17.4, 0.035)
+    for (let k = 0; k < 16; k++) { const t = rnd() * s; const f = [880, 1046, 1318, 1568][k % 4] * 2; const p = rnd(); ch.forEach((o, c) => tone(o, t, 1.6, f, f, 0.011 * (c ? p : 1 - p), 4)) }
+    ch.forEach((o, i) => reverb(o, 0.55, 1.4, i * 23))
+    return loopable(ch, s).map(x => norm(x, 0.55))
+  },
+  /** Reino Celestial: ar aberto, sinos de vento e um acorde que respira */
+  ambiente_celestial: () => {
+    const s = 24
+    const ch = [buf(s + 1.5), buf(s + 1.5)]
+    ch.forEach((o, i) => wind(o, 0.7, 0.2 + i * 2.3))
+    for (const [f, ph] of [[196, 0], [293.66, 1.4], [392, 2.6], [493.88, 4]]) ch.forEach((o, c) => add(o, 0, s + 1.4, t => Math.sin(t * f * 6.2832 + c) * 0.016 * (0.5 + 0.5 * Math.sin(t * 0.5236 + ph))))
+    for (let k = 0; k < 34; k++) { const t = rnd() * s; const f = [1174, 1318, 1568, 1760, 2349][Math.floor(rnd() * 5)]; const p = rnd(); ch.forEach((o, c) => tone(o, t, 1.3, f, f, 0.022 * (c ? p : 1 - p), 4)) }
+    ch.forEach((o, i) => reverb(o, 0.5, 1.4, i * 23))
+    return loopable(ch, s).map(x => norm(x, 0.5))
+  },
+  /** Abismo: fundo grave que pulsa, sussurros e pedra que estala */
+  ambiente_abismo: () => {
+    const s = 24
+    const ch = [buf(s + 1.5), buf(s + 1.5)]
+    ch.forEach((o, i) => {
+      wind(o, 0.55, 3 + i * 1.5)
+      add(o, 0, s + 1.4, t => (Math.sin(t * 41 * 6.2832) + 0.6 * Math.sin(t * 61.5 * 6.2832 + i) + 0.3 * Math.sin(t * 43.5 * 6.2832)) * 0.1 * (0.55 + 0.45 * Math.sin(t * 0.7854 + i * 0.7)))
+      for (let t = 0.8 + i; t < s - 2; t += 2.2 + rnd() * 2.6) for (let j = 0; j < 5; j++) hiss(o, t + j * 0.15, 0.13, 1500 + rnd() * 1600, 1200 + rnd() * 900, 1.2, 0.07, 1.5, 0.03)
+      for (let k = 0; k < 9; k++) hiss(o, rnd() * s, 0.05, 900, 300, 1, 0.16, 4, 0.001)
+    })
+    ch.forEach((o, i) => reverb(o, 0.6, 1.45, i * 23))
+    return loopable(ch, s).map(x => norm(x, 0.55))
+  },
+  /** rajadas da nevasca, da tempestade de areia e do vento celeste, por cima do ambiente */
+  vendaval: () => {
+    const s = 12
+    const ch = [buf(s + 1.2), buf(s + 1.2)]
+    ch.forEach((o, i) => {
+      wind(o, 2, i * 1.3)
+      for (let t = 0; t < s; t += 1.5 + rnd()) hiss(o, t, 2.2, 620 + rnd() * 500, 1100 + rnd() * 600, 0.3, 0.2, 0.7, 0.8)
+    })
+    return loopable(ch, s).map(x => norm(x, 0.6))
+  },
   /** chuva para tempestades */
   chuva: () => {
     const s = 12

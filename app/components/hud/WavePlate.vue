@@ -24,6 +24,6 @@ const pct = computed(() => p.h.castle.hp / p.h.castle.max)
       <GIcon name="castle" size="1.5rem" class="text-ouro drop-shadow-[0_0_.2rem_#000]" />
       <Barra class="h-[1.05rem] text-[.76rem] max-[700px]:w-[10rem]" :class="slim ? 'w-[11rem]' : 'w-[15rem]'" :v="h.castle.hp" :max="h.castle.max" :color="pct > .5 ? '#4f8f3c' : pct > .25 ? '#d08b28' : '#c4342e'" echo :label="`${h.castle.name} ${fmt(h.castle.hp)}`" />
     </div>
-    <EventPill v-if="h.event" :e="h.event" class="mt-1.5" />
+    <div class="mt-1.5 flex flex-wrap justify-center gap-1.5"><EventPill v-if="h.event" :e="h.event" /><EventPill v-if="h.land" :e="h.land" /></div>
   </div>
 </template>

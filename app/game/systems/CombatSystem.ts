@@ -1,3 +1,4 @@
+import { landDeath } from './TerritorySystem'
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
 import { TROOPS } from '../data/troops'
@@ -248,6 +249,7 @@ function onEnemyKilled(w: World, u: Unit, src: DamageSource) {
   }
   w.emit({ t: 'death', unit: u })
   w.sfx('morte', u.x, u.z)
+  landDeath(w, u, src.type)
   const k = src.tower && !src.hero ? BALANCE.economy.towerXpRatio : 1
   gainXp(w, u.xpValue * k * (w.night ? NIGHT.loot : 1))
   dropLoot(w, u)

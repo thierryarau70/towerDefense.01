@@ -219,7 +219,7 @@ export class UnitRenderer {
         u.freezeT > 0 ? 1 : u.slowT > 0 ? 0.45 : 0, u.spawnAnim * 0.8, (u.summoned && u.team === 0 && !u.look) || veiled(u) ? 3 : 0)
     }
     for (const u of w.soldiers) if (u.alive) draw(u)
-    for (const u of w.enemies) if (u.alive) draw(u)
+    for (const u of w.enemies) if (u.alive && !u.hid) draw(u)
     for (const k of w.builders) {
       const x = lerp(k.px, k.x, a)
       const z = lerp(k.pz, k.z, a)

@@ -60,6 +60,7 @@ export function buildHud(e: GameEngine) {
     clock: w.clock,
     night: w.night,
     event: w.event ? { ...WORLD_EVENTS[w.event.id], t: w.event.t, dur: w.event.dur } : null,
+    land: w.land.on ? { ...w.map.def.land.phase, t: w.land.t } : null,
     builders: w.builders.length,
     sortie: !!w.sortie,
     bag: w.bag.length,

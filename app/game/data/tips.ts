@@ -24,5 +24,10 @@ export const TIPS = [
   'Desmontar itens rende pó, que paga o refino, a reforja e as runas.',
   'Três cópias da mesma carta de fogo, gelo, raio ou veneno abrem uma evolução.',
   'O livro das cartas, na pausa, mostra as combinações que faltam só uma carta.',
+  'Cada mapa tem uma regra própria. Ela aparece na escolha do mapa.',
+  'Um forte inimigo manda reforços a cada duas waves. Derrube-o para parar.',
+  'Ponte caída? Chegue perto dela e interaja para reconstruir.',
+  'Uma região sob ataque para de produzir até os inimigos saírem.',
+  'Fique sobre um incêndio ou uma fenda por alguns segundos para fechá-los.',
   'Entre na sua conta para continuar o progresso em outro aparelho.',
 ] as const

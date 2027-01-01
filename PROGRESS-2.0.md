@@ -1,11 +1,11 @@
 # Eternal Bastion 2.0 • Registro de execução
 
-**Estado** — Etapas 01 e 03 a 07 implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário (só prévia). Produção segue em `2b5cd8e`.
+**Estado** — Etapas 01 e 03 a 08 implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário (só prévia). Produção segue em `2b5cd8e`.
 
-**Próxima ação** — Etapa 08, começando pelos biomas em `app/game/data/maps.ts`.
+**Próxima ação** — Etapa 09 (Fortaleza): `app/game/data/fortress.ts`, construções novas em `data/buildings.ts` e fila de obras.
 
-- Próximo comando: `npx nuxt generate` e depois a suíte do navegador (`npm run e2e`), que ainda não rodou desde as etapas 03 a 07.
-- Próximo teste a escrever: regra territorial de cada bioma novo.
+- Próximo comando: `npm run typecheck` e `npx vitest run tests/unit/territorio.test.ts`.
+- Próximo teste a escrever: custo acumulado, cancelamento e fila de obras.
 
 ## Etapas
 
@@ -16,7 +16,7 @@
 - [x] 05 • Exército
 - [x] 06 • Heróis — doze caminhos
 - [x] 07 • Equipamento, forja e cartas
-- [ ] 08 • Exploração
+- [x] 08 • Exploração — oito territórios
 - [ ] 09 • Fortaleza
 - [ ] 10 • Eras e hordas
 - [ ] 11 • Interface, mobile e som — **parcial**: som pronto; falas em português dependem de baixar uma voz
@@ -45,6 +45,15 @@
 - Retratos de um modelo só: `node scripts/build-images.mjs retratos <filtro>`.
 
 ## Sessões
+
+### 01/01/2027 • etapa 08
+
+- **Territórios** (`data/maps.ts`, `TerritorySystem`): cinco mapas novos (deserto, pântano, lua, celestial, abismo), todos de 300 m, e uma regra, uma fase e uma relíquia para cada um dos oito. Números em `BALANCE.land`.
+- **Terreno** (`WorldMap`): travessias que abrem e fecham, pontes que caem e são refeitas, leitos rasos. Nenhuma mudança pode isolar uma entrada (`linked()`), e os 31 pontos antigos mantêm número e lugar.
+- **Pontos** (`PoiSystem`): vila, cemitério, templo, caverna, observatório, fortaleza, forja, portal, ninho, altar, fogueira, oásis e tumba; regiões aliadas, inimigas, contestadas e corrompidas no minimapa.
+- **Resistência dos mapas novos** cresce até a wave 12 (`foeHp`). Sem melhorias permanentes, o jogador automático chega entre a wave 8 e a 15 neles.
+- **Salvamento:** campo opcional `land`; pontos ganharam `gone`, `won` e `seen`, também opcionais.
+- **Som:** ambiente próprio para cada território novo e vendaval nas fases de vento.
 
 ### 01/01/2027 • etapas 04 a 07 e som
 

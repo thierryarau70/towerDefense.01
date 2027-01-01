@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import { GRID, HALF } from '~/game/core/WorldMap'
-import { poiActive } from '~/game/systems/PoiSystem'
+import { poiActive, poiKnown, region } from '~/game/systems/PoiSystem'
+
+const TONE = { neutra: '#e8dcc0', aliada: '#7fe08a', inimiga: '#ff6a3a', contestada: '#ffd23a', corrompida: '#c98aff' } as const
+const MARKED = new Set(['vila', 'fortaleza', 'portal', 'acampamento', 'ninho', 'caverna', 'cemiterio', 'mina', 'lenha', 'pedreira'])
 defineProps<{ slim?: boolean }>()
 const g = useGameStore()
 const cv = ref<HTMLCanvasElement>()
 const S = 200
 let base: HTMLCanvasElement | null = null
 let timer = 0
+/** pontes, travessias e mata queimada mudam o desenho de fundo */
+let seen = ''
 const P = (v: number) => ((v + HALF) / (HALF * 2)) * S
 
 /** fundo desenhado uma única vez por partida */
@@ -22,7 +27,7 @@ function paint() {
   for (let j = 0; j < GRID; j++) {
     for (let i = 0; i < GRID; i++) {
       const n = j * GRID + i
-      const t = w.map.terrain[n]
+      const t = w.map.terrain[n] || (w.map.shallow && w.map.bed[n] ? 1 : 0)
       x.fillStyle = t === 1 ? p.water : t === 2 ? p.rock : w.map.treeCell[n] ? p.leafA : w.map.road[n] ? p.dirt : ''
       if (t || w.map.treeCell[n] || w.map.road[n]) x.fillRect(i * k, j * k, k, k)
     }
@@ -33,6 +38,8 @@ function draw() {
   const w = g.engine?.world
   const x = cv.value?.getContext('2d')
   if (!w || !x) return
+  const key = `${w.land.down}:${w.land.cross.map(c => +c.on).join('')}:${w.land.ash.length}`
+  if (key !== seen) { base = null; seen = key }
   base ??= paint()
   x.drawImage(base, 0, 0)
   const dot = (a: number, b: number, r: number, c: string) => {
@@ -45,14 +52,31 @@ function draw() {
     x.fillStyle = b === w.castle ? '#ffe08a' : b.type === 'muralha' || b.type === 'portao' ? '#d8d2bd' : '#8fc0ff'
     x.fillRect(P(b.x - b.hw), P(b.z - b.hd), Math.max(2, b.hw), Math.max(2, b.hd))
   }
-  for (const p of w.map.pois) if (p.kind !== 'veio') dot(p.x, p.z, p.kind === 'bau' ? 2 : 3, p.kind === 'acampamento' ? (poiActive(w, p) ? '#ff7a3a' : '#7a6a58') : p.kind === 'bau' ? (poiActive(w, p) ? '#ffd23a' : '#0000') : poiActive(w, p) ? '#9ff0a0' : '#e8dcc0')
+  for (const p of w.map.pois) if (p.kind === 'bau' && poiActive(w, p)) dot(p.x, p.z, 2, '#ffd23a')
+  // regiões: aliada, inimiga, contestada e corrompida; o que ainda não foi reconhecido aparece apagado
+  for (const p of w.map.pois) {
+    if (p.kind === 'veio' || p.kind === 'bau') continue
+    const k = poiKnown(w, p)
+    const r = k ? region(w, p) : 'neutra'
+    if (k && r !== 'neutra' && MARKED.has(p.kind)) {
+      x.globalAlpha = r === 'contestada' ? 0.35 + Math.sin(performance.now() / 160) * 0.2 : 0.28
+      dot(p.x, p.z, p.kind === 'fortaleza' || p.kind === 'portal' ? 13 : 9, TONE[r])
+      x.globalAlpha = 1
+    }
+    dot(p.x, p.z, k ? 3 : 1.8, k ? TONE[r] : '#8d8266')
+  }
+  for (const q of w.land.spots) {
+    x.globalAlpha = 0.5
+    dot(q.x, q.z, (q.r / (HALF * 2)) * S, q.kind === 'fogo' ? '#ff7a2e' : '#a64dff')
+    x.globalAlpha = 1
+  }
   for (const s of w.soldiers) dot(s.x, s.z, 1.7, '#6fb4ff')
   for (const s of w.builders) dot(s.x, s.z, 1.7, '#ffb45a')
   if (w.event?.id === 'mercador') {
     dot(w.event.x, w.event.z, 6, '#2a1408')
     dot(w.event.x, w.event.z, 4.4, '#ffd23a')
   }
-  for (const s of w.enemies) if (!s.camp || s.target) dot(s.x, s.z, s.boss ? 6 : s.look ? 5 : 2, s.boss ? '#ff2a2a' : s.look ? '#ffd23a' : s.stray ? '#c98aff' : '#ff5346')
+  for (const s of w.enemies) if (!s.hid && (!s.camp || s.target)) dot(s.x, s.z, s.boss ? 6 : s.look === 'goblin' ? 5 : 2, s.boss ? '#ff2a2a' : s.look === 'goblin' ? '#ffd23a' : s.stray ? '#c98aff' : '#ff5346')
   // de onde vem a próxima horda
   if (w.wave.phase === 'prep' || w.wave.cursor < w.wave.plan.spawns.length) {
     const r = 5 + Math.sin(performance.now() / 180) * 2

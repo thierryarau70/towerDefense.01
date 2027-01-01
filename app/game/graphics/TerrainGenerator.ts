@@ -217,7 +217,7 @@ export function createRiver(map: WorldMap) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
   geo.setIndex(idx)
-  const kind = { agua: 0, gelo: 1, lava: 2 }[map.def.riverKind]
+  const kind = { agua: 0, gelo: 1, lava: 2, areia: 3, lodo: 4, nuvem: 5, vazio: 6 }[map.def.riverKind]
   const mat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -235,7 +235,7 @@ float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
 float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x), mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x), f.y); }
 void main(){
   float edge = abs(vUv.y);
-  float sp = uKind < .5 ? 1. : uKind < 1.5 ? 0. : .25;
+  float sp = uKind < .5 ? 1. : uKind < 1.5 ? 0. : uKind < 3.5 ? .25 : uKind < 4.5 ? .12 : .5;
   vec2 q = vec2(vUv.x*.35 - uTime*sp*.9, vUv.y*1.7);
   float a = n2(q*1.6 + n2(q*2.3 + uTime*.2*sp)*1.5);
   float b = n2(vec2(vUv.x*1.4 - uTime*sp*1.9, vUv.y*5.));
@@ -251,6 +251,25 @@ void main(){
   } else if (uKind < 1.5) {
     float cr = smoothstep(.03, .0, abs(n2(vP.xz*.55)-.5)) + smoothstep(.02, .0, abs(n2(vP.xz*1.3+9.)-.5))*.6;
     c = mix(uCol, vec3(.92,.98,1.), a*.6 + cr*.6) * uLight; al = .95 * smoothstep(1., .9, edge);
+  } else if (uKind > 2.5 && uKind < 3.5) {
+    // areia movediça: ondas finas que se fecham em redemoinho
+    float rip = sin((vP.x + n2(vP.xz*.25)*7.)*1.9 + vUv.y*3. - uTime*.5)*.5 + .5;
+    c = mix(uCol*.72, uCol*1.18, rip*.55 + a*.45) * uLight; al = .92 * smoothstep(1., .72, edge);
+  } else if (uKind > 3.5 && uKind < 4.5) {
+    // lodo: manchas de alga e bolhas
+    vec2 g = vP.xz*.9; vec2 id = floor(g); float ph = fract(uTime*.35 + h2(id)*9.);
+    float bub = step(.72, h2(id+3.)) * smoothstep(.05, .0, abs(length(fract(g)-.5) - ph*.3)) * (1.-ph);
+    c = mix(uCol*.32, uCol*.62, a) + uCol*.3*smoothstep(.35,.85,b) + bub*uCol*.9;
+    c *= uLight; al = .9 * smoothstep(1., .8, edge);
+  } else if (uKind > 4.5 && uKind < 5.5) {
+    // vão das nuvens
+    float cl = n2(q*.9 + vec2(uTime*.06, 0.)) * .6 + a * .4;
+    c = mix(uCol*.5, vec3(.9,.92,.95), smoothstep(.3, .85, cl)) * uLight; al = .97 * smoothstep(1., .82, edge);
+  } else if (uKind > 5.5) {
+    // rasgo do vazio: fundo negro com veios violeta
+    float v = smoothstep(.07, .0, abs(a - .5)) + smoothstep(.05, .0, abs(b - .5))*.35;
+    float star = step(.994, h2(floor(vP.xz*9.)));
+    c = mix(vec3(.015,.0,.035), uCol*.5, smoothstep(.5,.95,edge)) + uCol*v*1.7 + star*vec3(.7,.5,1.); al = smoothstep(1., .92, edge);
   } else {
     float cr = smoothstep(.35, .75, a);
     c = mix(vec3(.18,.05,.03), uCol*1.7, cr) + vec3(1.,.7,.2)*smoothstep(.7,.95,a)*.9; al = smoothstep(1., .9, edge);

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Hud } from '~/game/core/hud'
-defineProps<{ e: NonNullable<Hud['event']> }>()
+defineProps<{ e: NonNullable<Hud['event'] | Hud['land']> }>()
 const TONE = { bom: '#9ad06c', ruim: '#ff8470', epico: '#f3c74c' }
 </script>
 <template>

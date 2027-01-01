@@ -13,7 +13,7 @@ import { CELL, HALF, type Poi } from '../core/WorldMap'
 import { BUILDINGS } from '../data/buildings'
 import type { BuildingId } from '../data/types'
 import { footprint } from '../entities/Building'
-import { poiActive } from '../systems/PoiSystem'
+import { poiActive, type PoiState } from '../systems/PoiSystem'
 import { BuildingRenderer } from './BuildingRenderer'
 import { CameraController } from './CameraController'
 import { SHAPE } from './Decals'
@@ -26,10 +26,17 @@ import { ParticleManager } from './ParticleManager'
 import { QUALITY, type QualityId } from './quality'
 import { StaticField } from './StaticField'
 import { createRiver, createTerrain } from './TerrainGenerator'
+import { LandRenderer } from './LandRenderer'
+import { landTree } from './models/lands'
 import { heroLook, UnitRenderer } from './UnitRenderer'
 import { WeatherManager } from './WeatherManager'
 
 export interface Ghost { type: BuildingId; cx: number; cz: number; turn: number; level: number; ok: boolean }
+
+const FLOWERS: Record<string, string[]> = {
+  cinzas: ['#a0452a', '#6a5a80'], gelida: ['#cfe6ff', '#8fb8e8'], deserto: ['#e2557a', '#f0c04a'], pantano: ['#b9c46a', '#8a6fb0'],
+  lua: ['#9fc4ff', '#c9a0ff', '#eef2ff'], celestial: ['#ffffff', '#ffd76a', '#ffb0c8'], abismo: ['#b45cff', '#5a3a8a'],
+}
 
 /** Uma cena por partida: monta o mapa, os renderizadores e tudo que precisa ser descartado depois. */
 export class GameScene {
@@ -47,7 +54,12 @@ export class GameScene {
   selected: number | null = null
   menu = false
   private fields: StaticField[] = []
-  private pois: { p: Poi; mesh: THREE.Mesh }[] = []
+  private pois: { p: Poi; mesh: THREE.Mesh; look: string }[] = []
+  private land: LandRenderer
+  private bridges: THREE.Mesh[] = []
+  /** campo e posição de cada árvore do mapa, para tirar as que queimam */
+  private treeAt: [StaticField, number][] = []
+  private burnt = 0
   private pools: LightPools
   private caravan: THREE.Mesh | null = null
   private depth: DepthPass | null = null
@@ -93,8 +105,11 @@ export class GameScene {
     for (let k = 0; k < 6; k++) {
       const list = map.trees.filter(t => t.kind === k)
       if (!list.length) continue
-      const f = new StaticField(this.scene, treeGeo(k, map.def.palette, hi), this.mats, list.length, 10, shadow)
-      for (const t of list) f.add(M.compose(P.set(t.x, map.groundHeight(t.x, t.z) - 0.1, t.z), Q.setFromAxisAngle(up, t.rot), S.set(t.s, t.s * (0.92 + (t.rot % 1) * 0.2), t.s)))
+      const f = new StaticField(this.scene, landTree(map.def.land.flora, k, map.def.palette, hi) ?? treeGeo(k, map.def.palette, hi), this.mats, list.length, 10, shadow)
+      list.forEach((t, i) => {
+        f.add(M.compose(P.set(t.x, map.groundHeight(t.x, t.z) - 0.1, t.z), Q.setFromAxisAngle(up, t.rot), S.set(t.s, t.s * (0.92 + (t.rot % 1) * 0.2), t.s)))
+        this.treeAt[map.trees.indexOf(t)] = [f, i]
+      })
       this.fields.push(f)
     }
     for (let k = 0; k < 3; k++) {
@@ -112,13 +127,14 @@ export class GameScene {
       m.position.set(b.x, b.y, b.z)
       m.rotation.y = b.rot
       this.addProp(m, shadow)
+      this.bridges.push(m)
     }
     for (const p of map.pois) {
       const m = new THREE.Mesh(poiGeo(p.kind), this.mats.prop)
       m.position.set(p.x, map.groundHeight(p.x, p.z), p.z)
       m.rotation.y = p.rot
       this.addProp(m, shadow)
-      this.pois.push({ p, mesh: m })
+      this.pois.push({ p, mesh: m, look: 'false,false' })
     }
 
     this.particles = new ParticleManager(quality === 'alta' ? 4200 : quality === 'media' ? 2400 : 1000)
@@ -130,6 +146,7 @@ export class GameScene {
     this.overlay = new OverlayRenderer(this.scene)
     this.weather = new WeatherManager(this.scene, map.def, q.weather)
     this.weather.onThunder = () => this.light.lightning()
+    this.land = new LandRenderer(this.scene, world, this.mats, this.bridges, this.particles)
     this.refreshHero()
     this.camera.snapTo(world.hero.x, map.height(world.hero.x, world.hero.z), world.hero.z)
 
@@ -165,7 +182,7 @@ export class GameScene {
     const P = new THREE.Vector3()
     const S = new THREE.Vector3()
     const g = new StaticField(this.scene, grassGeo(map.def.palette), this.mats, n, 1, false, 58)
-    const colors = map.def.id === 'cinzas' ? ['#a0452a', '#6a5a80'] : map.def.id === 'gelida' ? ['#cfe6ff', '#8fb8e8'] : ['#f2f0dd', '#e8b43a', '#9a6fd0']
+    const colors = FLOWERS[map.def.id] ?? ['#f2f0dd', '#e8b43a', '#9a6fd0']
     const fl = colors.map(c => new StaticField(this.scene, flowerGeo(c), this.mats, Math.ceil(n / 30), 1, false, 48, 1.3))
     const cnt = colors.map(() => 0)
     let made = 0
@@ -309,11 +326,13 @@ export class GameScene {
     SHARED.uYard.value = this.yard
     const ev = this.menu ? null : w.event
     this.light.bloodGoal = ev?.id === 'lua' ? 1 : 0
-    this.weather.force = ev?.id === 'tempestade' ? 'chuva' : ev?.id === 'nevoeiro' ? 'neblina' : null
+    this.weather.force = ev?.id === 'tempestade' ? 'chuva' : ev?.id === 'nevoeiro' ? 'neblina' : (!this.menu && w.land.on && w.map.def.land.phase.weather) || null
     this.showCaravan(ev?.id === 'mercador' ? ev : null)
-    this.light.update(dt, this.menu ? 0.47 : clockAt(w.time), SHARED.uTime.value, this.units.heroPos, tg, this.camera.dist, this.weather.haze)
+    this.light.update(dt, this.menu ? 0.47 : clockAt(w.time, w.map.def.land.night), SHARED.uTime.value, this.units.heroPos, tg, this.camera.dist, this.weather.haze)
     this.pools.update(w, ev?.id === 'mercador' ? { x: ev.x, z: ev.z, r: 6 } : null)
     this.weather.update(dt, tg)
+    this.land.update(dt)
+    this.burn()
     this.ambient(dt)
     this.particles.update()
 
@@ -346,16 +365,44 @@ export class GameScene {
     m.matrixWorldNeedsUpdate = true
   }
 
+  private burn() {
+    const ash = this.world.land.ash
+    if (this.burnt === ash.length) return
+    while (this.burnt < ash.length) {
+      const [f, i] = this.treeAt[ash[this.burnt++]!]!
+      f.hide(i)
+    }
+    this.cullKey = ''
+  }
+
+  /** O ponto muda de cara ao ser tomado e some ao ser demolido. */
+  private refreshPoi(o: GameScene['pois'][number], s: PoiState) {
+    const look = `${s.claimed},${!!s.gone}`
+    if (look === o.look) return
+    o.look = look
+    if (o.p.kind === 'mina' || o.p.kind === 'lenha' || o.p.kind === 'pedreira') return
+    const g = s.gone ? rockGeo(2, this.world.map.def.palette, true) : poiGeo(o.p.kind, s.claimed)
+    o.mesh.geometry.dispose()
+    o.mesh.geometry = g
+    this.owned.push(g)
+  }
+
   private ambient(dt: number) {
     const w = this.world
     this.poiT -= dt
     if (this.poiT <= 0) {
       this.poiT = 0.4
+      this.pois.forEach((o, i) => this.refreshPoi(o, w.pois[i]!))
       for (const { p, mesh } of this.pois) {
         const on = poiActive(w, p)
         if (p.kind === 'bau') mesh.visible = on
         else if (p.kind === 'santuario' && on) this.particles.ember(p.x, mesh.position.y + 1.6, p.z, 'gelo')
         else if (p.kind === 'acampamento') this.particles.smoke(p.x, mesh.position.y + 1, p.z, 0.8)
+        else if ((p.kind === 'fogueira' || p.kind === 'forja') && on) this.particles.smoke(p.x, mesh.position.y + 2, p.z, 0.8)
+        else if (p.kind === 'altar' && on) this.particles.ember(p.x, mesh.position.y + 1.8, p.z, 'fogo')
+        else if (p.kind === 'templo' && on) this.particles.ember(p.x, mesh.position.y + 1.8, p.z, 'sagrado')
+        else if (p.kind === 'cemiterio' && !on) this.particles.ember(p.x + Math.random() * 6 - 3, mesh.position.y + 0.4, p.z + Math.random() * 5 - 3, 'veneno')
+        else if (p.kind === 'portal' && on) this.particles.ember(p.x, mesh.position.y + 2.4, p.z, 'arcano')
         else if (p.kind === 'lenha' && on) this.particles.smoke(p.x, mesh.position.y + 1, p.z, 0.6)
       }
     }
@@ -382,6 +429,7 @@ export class GameScene {
     this.overlay.dispose()
     this.particles.dispose()
     this.weather.dispose()
+    this.land.dispose()
     this.light.dispose()
     this.pools.dispose()
     this.depth?.dispose()

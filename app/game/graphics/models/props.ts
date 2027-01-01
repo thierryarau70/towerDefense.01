@@ -5,6 +5,7 @@ import type { ProjectileKind, ResourceKey } from '../../data/types'
 import { SURF } from '../materials'
 import { BONE, MeshBuilder, registerSurfaces } from '../MeshBuilder'
 import { campfire, flag, flame, torch } from './buildings'
+import { landPoi } from './lands'
 
 const WOOD = '#6b4a2e'
 const WOOD2 = '#4a3320'
@@ -158,7 +159,9 @@ export function bridgeGeo(len: number, width: number): BufferGeometry {
   return b.build()
 }
 
-export function poiGeo(kind: PoiKind): BufferGeometry {
+export function poiGeo(kind: PoiKind, ally = false): BufferGeometry {
+  const own = landPoi(kind, ally)
+  if (own) return own
   const b = new MeshBuilder(true)
   const stone = '#8d8b84'
   switch (kind) {

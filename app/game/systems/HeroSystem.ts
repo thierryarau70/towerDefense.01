@@ -1,3 +1,4 @@
+import { landEnergy, landSpeed } from './TerritorySystem'
 import type { World } from '../core/World'
 import { angleTo, clamp, lerpAngle, wrapAngle } from '../core/math'
 import { BALANCE } from '../data/balance'
@@ -40,7 +41,7 @@ export function updateHero(w: World, dt: number) {
   h.chillT = Math.max(0, h.chillT - dt)
   h.attackAnim = Math.max(0, h.attackAnim - dt / h.attackDur)
   h.castAnim = Math.max(0, h.castAnim - dt * 2)
-  h.energy = Math.min(BALANCE.hero.energyMax, h.energy + BALANCE.hero.energyRegen * dt)
+  h.energy = Math.min(BALANCE.hero.energyMax, h.energy + BALANCE.hero.energyRegen * landEnergy(w) * dt)
   if ((h.comboT -= dt) <= 0) h.lastSkill = null
   updateGuard(w, dt)
   h.mana = Math.min(st.mana, h.mana + st.manaRegen * dt)
@@ -73,7 +74,7 @@ export function updateHero(w: World, dt: number) {
       explode(w, h.x, h.z, 4, st.dmg * 0.8 * w.effect('dodgeblast'), 'arcano', { hero: true, dot: true })
     }
   } else {
-    const sp = st.speed * (h.chillT > 0 ? BALANCE.boss.mods.chillSpeed : 1) * (h.buffT > 0 && h.cls === 'guerreiro' ? 1.2 : 1) * (h.windup >= 0 && h.def.attack.kind === 'melee' ? 0.72 : 1) * (h.blocking ? BALANCE.hero.guard.slow : 1)
+    const sp = st.speed * landSpeed(w, h) * (h.chillT > 0 ? BALANCE.boss.mods.chillSpeed : 1) * (h.buffT > 0 && h.cls === 'guerreiro' ? 1.2 : 1) * (h.windup >= 0 && h.def.attack.kind === 'melee' ? 0.72 : 1) * (h.blocking ? BALANCE.hero.guard.slow : 1)
     const k = Math.min(1, dt * 14)
     h.vx += (mx * sp - h.vx) * k
     h.vz += (mz * sp - h.vz) * k

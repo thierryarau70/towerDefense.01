@@ -153,6 +153,11 @@ const scenarios = {
     if (shots) await p.screenshot({ path: join(shots, 'cartas.png') })
     for (let i = 0; i < 40 && await p.$('[data-teste=carta]'); i++) { await p.waitForTimeout(500); await p.keyboard.press('1'); await p.waitForTimeout(330); if (i === 1) await world(p, w => { w.pendingLevels = Math.min(1, w.pendingLevels) }) }
     ok(await world(p, w => Object.keys(w.cards).length > 0), 'a carta escolhida não foi aplicada')
+    // no nível 8 aparece a escolha de caminho
+    if (await world(p, w => w.hero.level >= 8 && !w.spec)) {
+      await p.click('[data-teste=caminho-ok]')
+      await until(p, w => !!w.spec, 'caminho escolhido')
+    }
     // salvar, sair, recarregar e continuar
     await p.keyboard.press('p')
     const before = await world(p, w => ({ n: w.wave.n, l: w.hero.level, b: w.buildings.length, c: Object.keys(w.cards).length }))

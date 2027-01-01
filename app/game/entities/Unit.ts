@@ -93,6 +93,8 @@ export class Unit extends Actor {
   hotAt = -99
   /** criatura noturna ou de evento: não conta para o fim da wave */
   stray = false
+  /** some no escuro durante a lua cheia */
+  hid = false
   /** foge do jogador em vez de lutar */
   flee = false
   /** aliado de passagem */

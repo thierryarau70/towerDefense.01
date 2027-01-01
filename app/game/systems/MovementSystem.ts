@@ -6,6 +6,7 @@ import { angleTo, lerpAngle } from '../core/math'
 import type { Actor } from '../entities/Actor'
 import type { Unit } from '../entities/Unit'
 import { NIGHT } from '../data/daynight'
+import { landSpeed } from './TerritorySystem'
 import { resolveCollision } from './CollisionSystem'
 
 const near: Actor[] = []
@@ -59,6 +60,7 @@ function moveUnit(w: World, u: Unit, dt: number) {
       const M = BALANCE.map
       if (u.kind === 'enemy' && !u.camp && u.x * u.x + u.z * u.z > M.marchFrom * M.marchFrom) sp *= M.march
       if (w.night && u.team === 1) sp *= NIGHT.foeSpeed
+      sp *= landSpeed(w, u)
       if (u.boss && u.boss.rageT > 0) sp *= 1.35
       if (u.team === 0) {
         if (!u.target && orderOf(w, u).formation === 'parede') sp *= 0.82

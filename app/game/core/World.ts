@@ -30,9 +30,10 @@ import { updateWorldEvents, type WorldEventState } from '../systems/WorldEventSy
 import type { Worker } from '../entities/Worker'
 import type { WorldEventId } from '../data/worldEvents'
 import { clockAt } from '../data/daynight'
+import { initLand, updateLand, type LandState } from '../systems/TerritorySystem'
 import { moveUnits } from '../systems/MovementSystem'
 import { Navigation } from '../systems/PathfindingSystem'
-import { initPois, type PoiState } from '../systems/PoiSystem'
+import { fortPop, initPois, type PoiState } from '../systems/PoiSystem'
 import { newSquads, type SquadOrder } from '../systems/SquadSystem'
 import { updateVeterans } from '../systems/VeteranSystem'
 import type { MemorialEntry, SoldierData } from '../data/army'
@@ -127,6 +128,7 @@ export class World {
   squads: SquadOrder[] = newSquads()
   auraT = 0
   wave: WaveState
+  land: LandState
   pois: PoiState[]
 
   res: Resources = { gold: 0, wood: 0, stone: 0, crystals: 0 }
@@ -182,6 +184,7 @@ export class World {
     this.castle = new Building('castelo', GRID / 2 - 3, GRID / 2 - 3, 0)
     this.pois = initPois(this.map)
     this.wave = initWaves(this)
+    this.land = initLand(this)
     if (fresh) this.setupFresh()
   }
 
@@ -287,7 +290,7 @@ export class World {
   }
 
   get popMax() {
-    const cap = BALANCE.castle.pop(this.castle.level) + this.sumLevels('quartel') * 3 + this.sumLevels('fazenda') * 2
+    const cap = BALANCE.castle.pop(this.castle.level) + this.sumLevels('quartel') * 3 + this.sumLevels('fazenda') * 2 + fortPop(this)
       + this.hero.def.base.leadership + Math.floor(this.hero.level / 4) + Math.round(this.mods.leadership ?? 0)
     return Math.min(BALANCE.army.hardCap, cap)
   }
@@ -312,7 +315,7 @@ export class World {
   }
 
   get clock() {
-    return this.dayCycle ? clockAt(this.time) : 0.3
+    return this.dayCycle ? clockAt(this.time, this.map.def.land.night) : 0.3
   }
 
   /** Treinamento de guerra: o exército aprende com cada wave e acompanha a força do inimigo. */
@@ -476,6 +479,7 @@ export class World {
     updateDay(this, dt)
     updateWaves(this, dt)
     updateWorldEvents(this, dt)
+    updateLand(this, dt)
     updateHero(this, dt)
     this.nav.updateHero(h.x, h.z, dt)
     updateFormation(this, dt)

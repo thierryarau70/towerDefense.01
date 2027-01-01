@@ -26,6 +26,11 @@ export class StaticField {
     this.pos.set([m.elements[12]!, m.elements[13]!, m.elements[14]!], i * 3)
   }
 
+  /** Some com a instância (árvore queimada): encolhe a zero, sem refazer o lote. */
+  hide(i: number) {
+    for (const k of [0, 1, 2, 4, 5, 6, 8, 9, 10]) this.mats[i * 16 + k] = 0
+  }
+
   /** `far` cresce com o zoom e leva junto o alcance da relva, que rareia conforme `thin`. */
   cull(fr: THREE.Frustum, tx: number, tz: number, far = 1) {
     let a = 0

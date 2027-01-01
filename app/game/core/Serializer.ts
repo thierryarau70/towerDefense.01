@@ -1,3 +1,4 @@
+import { foeHp } from '../data/maps'
 import type { EnemyId, BossId, TroopId } from '../data/types'
 import { Building, buildingMaxHp } from '../entities/Building'
 import { ALLY, FOE } from '../entities/Actor'
@@ -14,9 +15,10 @@ import { World, type WorldOptions } from './World'
 import { BALANCE } from '../data/balance'
 import { SPECS } from '../data/specs'
 import type { SoldierData } from '../data/army'
+import { restoreLand } from '../systems/TerritorySystem'
 import { SQUADS } from '../systems/SquadSystem'
 import { packSoldier, unpackSoldier } from '../systems/VeteranSystem'
-import { clockAt, isNight } from '../data/daynight'
+import { isNight } from '../data/daynight'
 import { addBuilder } from '../systems/BuilderSystem'
 import { createCastleRing } from '../systems/ConstructionSystem'
 
@@ -71,6 +73,7 @@ export interface RunSnapshot {
   autoSell?: number
   mats?: World['mats']
   uniques?: string[]
+  land?: World['land']
   tele?: (Omit<Telegraph, 'id' | 'rev' | 'owner'> & { o: number })[]
 }
 
@@ -171,7 +174,7 @@ export function serialize(w: World): RunSnapshot {
     command: w.command, formation: w.formation, rally: { ...w.rally }, stats: { ...w.stats },
     ring: 2, grid: GRID, event: w.event ? { ...w.event } : null, eventT: w.eventT, lastEvent: w.lastEvent, builders: w.builders.length, autoRepair: w.autoRepair, earned: [...w.earned],
     downed: copy(w.downed), ward: copy(w.ward), fallen: copy(w.fallen), memorial: copy(w.memorial), nextSid: w.nextSid, morale: r2(w.morale), squads: copy(w.squads),
-    spec: w.spec, specWait: w.specWait,
+    spec: w.spec, specWait: w.specWait, land: copy(w.land),
     runes: { ...w.runes }, autoSell: w.autoSell, mats: { ...w.mats }, uniques: [...w.uniques],
     tele: w.telegraphs.filter(t => t.owner?.alive).map(({ id: _i, rev: _r, owner, ...t }) => ({ ...t, x: r2(t.x), z: r2(t.z), dmg: r2(t.dmg), o: foes.indexOf(owner!) })),
   }
@@ -215,7 +218,7 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   w.nextSid = s.nextSid ?? 1
   w.morale = s.morale ?? BALANCE.army.morale.rest
   if (s.squads?.length === SQUADS) w.squads = s.squads
-  w.night = isNight(clockAt(w.time))
+  w.night = isNight(w.clock)
   const h = w.hero
   h.level = s.hero.level
   const shift = (GRID - (s.grid ?? 100)) / 2
@@ -229,6 +232,7 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
     n.buildTotal = Math.max(1, n.def.buildTime)
     n.hp = Math.min(n.maxHp, b.hp)
   }
+  restoreLand(w, s.land)
   w.nav.rebuild(w.buildings, w.castle)
   if (s.ring !== 2) {
     // partida de antes da muralha expansível: refaz o anel no tamanho do nível atual
@@ -255,7 +259,7 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
     u.spawnAnim = 0
   }
   for (const q of s.enemies) {
-    const u = q.b ? makeBoss(q.d as BossId, q.w, w.map.def.enemyHp) : makeEnemy(q.d as EnemyId, q.w, w.map.def.enemyHp, q.e)
+    const u = q.b ? makeBoss(q.d as BossId, q.w, foeHp(w.map.def, q.w)) : makeEnemy(q.d as EnemyId, q.w, foeHp(w.map.def, q.w), q.e)
     const p = spot(q.x, q.z, FOE)
     u.setPos(p.x, p.z)
     u.maxHp = q.mx

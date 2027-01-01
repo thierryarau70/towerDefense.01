@@ -76,7 +76,7 @@ export function income(w: World): Record<ResourceKey, number> {
   }
   poiIncome(w, out)
   if (w.event?.id === 'colheita') for (const r of Object.keys(out) as ResourceKey[]) out[r] *= 3
-  for (const r of Object.keys(out) as ResourceKey[]) out[r] *= k
+  for (const r of Object.keys(out) as ResourceKey[]) out[r] *= k * (w.map.def.land.income[r] ?? 1)
   return out
 }
 

@@ -16,9 +16,13 @@ export const T_ROCK = 2
 
 export interface TreeProp { x: number; z: number; s: number; rot: number; kind: number; solid: boolean }
 export interface RockProp { x: number; z: number; s: number; rot: number; kind: number }
-export interface Bridge { x: number; z: number; rot: number; len: number; width: number; y: number }
+export interface Bridge { x: number; z: number; rot: number; len: number; width: number; y: number; down?: boolean }
 export type PoiKind = 'mina' | 'lenha' | 'pedreira' | 'santuario' | 'bau' | 'acampamento' | 'veio' | 'ruina'
-export interface Poi { id: number; kind: PoiKind; x: number; z: number; rot: number; name: string }
+  | 'vila' | 'cemiterio' | 'templo' | 'caverna' | 'observatorio' | 'fortaleza' | 'forja' | 'portal' | 'ninho' | 'altar' | 'fogueira' | 'oasis' | 'tumba'
+/** `late`: acrescentado depois da versão 1; a vegetação é sorteada como se ele não existisse */
+export interface Poi { id: number; kind: PoiKind; x: number; z: number; rot: number; name: string; late?: boolean }
+/** Passagem sobre o rio que aparece e some: gelo, basalto ou luz. */
+export interface Crossing { x: number; z: number; rot: number; len: number; width: number; cells: number[]; on: boolean }
 
 export const cellIndex = (cx: number, cz: number) => cz * GRID + cx
 export const toCell = (v: number) => clamp(Math.floor((v + HALF) / CELL), 0, GRID - 1)
@@ -31,18 +35,24 @@ export class WorldMap {
   /** T_FREE | T_WATER | T_ROCK por célula */
   readonly terrain = new Uint8Array(GRID * GRID)
   readonly road = new Uint8Array(GRID * GRID)
+  /** leito do rio, raso ou fundo, fora das pontes: ninguém constrói aqui */
+  readonly bed = new Uint8Array(GRID * GRID)
   /** índice da árvore sólida na célula + 1 */
   readonly treeCell = new Uint16Array(GRID * GRID)
   readonly trees: TreeProp[] = []
   readonly rocks: RockProp[] = []
   readonly bridges: Bridge[] = []
   readonly pois: Poi[] = []
+  readonly crossings: Crossing[] = []
+  /** leito raso: dá para andar, mas segura o passo */
+  readonly shallow: boolean
   readonly spawns: { x: number; z: number }[] = []
   private noise: ReturnType<typeof makeNoise>
   private roads: { x: number; z: number }[][] = []
 
   constructor(def: MapDef) {
     this.def = def
+    this.shallow = def.riverKind === 'areia' || def.riverKind === 'lodo'
     this.noise = makeNoise(def.seed)
     this.buildRoads()
     this.buildBridges()
@@ -51,6 +61,7 @@ export class WorldMap {
     this.placePois()
     this.placeProps()
     this.sealPockets()
+    this.placeCrossings()
   }
 
   riverZ(x: number) {
@@ -126,6 +137,7 @@ export class WorldMap {
   /** Distância com sinal até o retângulo da ponte (negativo = em cima). */
   onBridge(x: number, z: number, pad = 0): Bridge | null {
     for (const b of this.bridges) {
+      if (b.down) continue
       const c = Math.cos(b.rot)
       const s = Math.sin(b.rot)
       const lx = (x - b.x) * c - (z - b.z) * s
@@ -150,7 +162,7 @@ export class WorldMap {
     const rd = this.riverDist(x, z)
     if (rd < 10) {
       const t = smoothstep(2.4, 9, rd)
-      h = h * t - (1 - t) * 2.3
+      h = h * t - (1 - t) * (this.shallow ? 1.15 : 2.3)
     }
     return h
   }
@@ -177,6 +189,7 @@ export class WorldMap {
     if (this.riverDist(x, z) < 9) {
       const b = this.onBridge(x, z)
       if (b) return Math.max(b.y, this.groundHeight(x, z))
+      if (this.onCrossing(x, z)) return Math.max(-0.35, this.groundHeight(x, z))
     }
     return this.groundHeight(x, z)
   }
@@ -189,7 +202,8 @@ export class WorldMap {
         const k = cellIndex(cx, cz)
         const rd = this.roadDist(x, z)
         this.road[k] = rd < 2.6 ? 1 : 0
-        if (this.riverDist(x, z) < 3.6 && !this.onBridge(x, z, 0)) this.terrain[k] = T_WATER
+        if (this.riverDist(x, z) < 3.6 && !this.onBridge(x, z, 0)) this.bed[k] = 1
+        if (this.bed[k] && !this.shallow) this.terrain[k] = T_WATER
         else if (this.groundHeight(x, z) > 6.5 && rd > 3) this.terrain[k] = T_ROCK
       }
     }
@@ -233,6 +247,7 @@ export class WorldMap {
   private placePois() {
     const rng = new Rng(this.def.seed + 77)
     let id = 1
+    let late = false
     const place = (kind: PoiKind, name: string, rMin: number, rMax: number, gap = 17, clear = 5) => {
       for (let t = 0; t < 400; t++) {
         const a = rng.range(0, Math.PI * 2)
@@ -244,7 +259,7 @@ export class WorldMap {
         if (this.roadDist(x, z) < clear + 1.5) continue
         if (this.pois.some(p => dist(p.x, p.z, x, z) < gap)) continue
         if (this.spawns.some(p => dist(p.x, p.z, x, z) < 16)) continue
-        this.pois.push({ id: id++, kind, x, z, rot: rng.range(0, 6.28), name })
+        this.pois.push({ id: id++, kind, x, z, rot: rng.range(0, 6.28), name, ...(late ? { late } : {}) })
         return
       }
     }
@@ -267,6 +282,22 @@ export class WorldMap {
     place('santuario', 'Santuário das ruínas', 96, far, 17, 6)
     for (let i = 0; i < 3; i++) place('acampamento', 'Acampamento de bandidos', 92, far, 26, 6)
     for (let i = 0; i < 8; i++) place('bau', 'Baú esquecido', 90, far + 8, 18, 2.5)
+    // versão 2.0: também no fim da fila, pelo mesmo motivo
+    late = true
+    place('vila', 'Vila do Moinho', 50, 84, 20, 7)
+    place('vila', 'Vila da Colina', 90, far, 20, 7)
+    place('forja', 'Forja abandonada', 46, 92, 17, 6)
+    place('altar', 'Altar profano', 54, far, 17, 5)
+    place('observatorio', 'Observatório em ruínas', 58, far, 18, 6)
+    place('templo', 'Templo esquecido', 60, far, 18, 7)
+    place('cemiterio', 'Cemitério antigo', 60, far, 18, 7)
+    place('caverna', 'Caverna funda', 62, far, 18, 6)
+    place('caverna', 'Caverna funda', 92, far, 18, 6)
+    place('ninho', 'Toca de lobos', 78, far, 20, 6)
+    place('portal', 'Portal rubro', 92, far, 22, 6)
+    place('fortaleza', 'Forte Carmesim', 88, far, 26, 8)
+    place('fortaleza', 'Forte das Cinzas', 88, far, 26, 8)
+    for (const [kind, name, n] of this.def.land.extra) for (let i = 0; i < n; i++) place(kind, name, 44, far, 16, 5)
   }
 
   /** Bolsões cercados por árvores ou rochas viram sólidos: toda célula livre alcança o castelo. */
@@ -292,6 +323,100 @@ export class WorldMap {
     for (let k = 0; k < seen.length; k++) if (!seen[k] && this.terrain[k] === T_FREE && !this.treeCell[k]) this.terrain[k] = T_ROCK
   }
 
+  /** Três travessias do rio longe das pontes, nos territórios em que o leito abre e fecha. */
+  private placeCrossings() {
+    const kind = this.def.riverKind
+    if (kind !== 'gelo' && kind !== 'lava' && kind !== 'nuvem') return
+    for (const want of [-96, 0, 96]) {
+      for (let i = 0; i < 40; i++) {
+        const x = want + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2 + 1
+        const z = this.riverZ(x)
+        if (this.bridges.some(b => dist(b.x, b.z, x, z) < 20)) continue
+        const slope = (this.riverZ(x + 1) - this.riverZ(x - 1)) / 2
+        // as duas margens precisam ser chão livre, senão a travessia não leva a lugar nenhum
+        const nx = -slope / Math.hypot(1, slope)
+        const nz = 1 / Math.hypot(1, slope)
+        const open = (d: number) => { const k = cellIndex(toCell(x + nx * d), toCell(z + nz * d)); return this.terrain[k] === T_FREE && !this.treeCell[k] }
+        if (!open(7) || !open(-7) || !open(5.4) || !open(-5.4)) continue
+        const c: Crossing = { x, z, rot: Math.atan2(nx, nz), len: 11, width: 8, cells: [], on: false }
+        for (let k = 0; k < this.terrain.length; k++) if (this.terrain[k] === T_WATER && this.inCrossing(c, cellCenter(k % GRID), cellCenter((k / GRID) | 0), 0.2)) c.cells.push(k)
+        if (c.cells.length) this.crossings.push(c)
+        break
+      }
+    }
+  }
+
+  inCrossing(c: Crossing, x: number, z: number, pad = 0) {
+    const s = Math.sin(c.rot)
+    const k = Math.cos(c.rot)
+    const lx = (x - c.x) * k - (z - c.z) * s
+    const lz = (x - c.x) * s + (z - c.z) * k
+    return Math.abs(lx) < c.width / 2 + pad && Math.abs(lz) < c.len / 2 + pad
+  }
+
+  onCrossing(x: number, z: number) {
+    for (const c of this.crossings) if (c.on && this.inCrossing(c, x, z)) return c
+    return null
+  }
+
+  setCrossing(c: Crossing, on: boolean) {
+    c.on = on
+    for (const k of c.cells) this.terrain[k] = on ? T_FREE : T_WATER
+  }
+
+  /** Derruba ou reergue uma ponte. Devolve falso se a queda isolaria alguma entrada do castelo. */
+  setBridge(i: number, down: boolean): boolean {
+    const b = this.bridges[i]
+    if (!b || !!b.down === down) return false
+    if (!down) b.down = false
+    const cells: number[] = []
+    for (let k = 0; k < this.terrain.length; k++) {
+      const x = cellCenter(k % GRID)
+      const z = cellCenter((k / GRID) | 0)
+      if (Math.abs(x - b.x) > 14 || Math.abs(z - b.z) > 14 || this.riverDist(x, z) >= 3.6) continue
+      const c = Math.cos(b.rot)
+      const s = Math.sin(b.rot)
+      if (Math.abs((x - b.x) * c - (z - b.z) * s) < b.width / 2 && Math.abs((x - b.x) * s + (z - b.z) * c) < b.len / 2) cells.push(k)
+    }
+    for (const k of cells) this.terrain[k] = down ? T_WATER : T_FREE
+    if (down) {
+      b.down = true
+      if (!this.linked()) {
+        b.down = false
+        for (const k of cells) this.terrain[k] = T_FREE
+        return false
+      }
+    }
+    return true
+  }
+
+  /** Toda entrada da horda alcança o castelo pelo chão? */
+  linked() {
+    const seen = new Uint8Array(GRID * GRID)
+    const stack = [cellIndex(toCell(0), toCell(0))]
+    seen[stack[0]!] = 1
+    while (stack.length) {
+      const k = stack.pop()!
+      const cx = k % GRID
+      const cz = (k / GRID) | 0
+      for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const nx = cx + i
+        const nz = cz + j
+        if (nx < 0 || nz < 0 || nx >= GRID || nz >= GRID) continue
+        const n = cellIndex(nx, nz)
+        if (seen[n] || this.terrain[n] !== T_FREE || this.treeCell[n]) continue
+        seen[n] = 1
+        stack.push(n)
+      }
+    }
+    return this.spawns.every(p => {
+      const cx = toCell(p.x)
+      const cz = toCell(p.z)
+      for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) if (seen[cellIndex(Math.min(GRID - 1, Math.max(0, cx + i)), Math.min(GRID - 1, Math.max(0, cz + j)))]) return true
+      return false
+    })
+  }
+
   private placeProps() {
     const rng = new Rng(this.def.seed + 5)
     const forest = this.def.forest
@@ -312,18 +437,21 @@ export class WorldMap {
         if (this.spawns.some(p => dist(p.x, p.z, x, z) < 5)) continue
         const rd = this.roadDist(x, z)
         if (rd < 3.6 || this.riverDist(x, z) < 5.4) continue
-        if (this.pois.some(p => dist(p.x, p.z, x, z) < (p.kind === 'bau' ? 3 : 7))) continue
+        const near = (late: boolean) => this.pois.some(p => !!p.late === late && dist(p.x, p.z, x, z) < (p.kind === 'bau' ? 3 : 7))
+        if (near(false)) continue
+        const keep = !near(true)
         const h = this.groundHeight(x, z)
         if (h > 17) continue
         const f = this.noise(x * 0.036 + 200, z * 0.036 + 200, 2)
         const density = (f > 0.56 ? 0.3 : f > 0.46 ? 0.07 : 0.014) * forest * (this.terrain[k] === T_ROCK ? 0.8 : 1)
         if (roll < density) {
           const solid = this.terrain[k] === T_FREE
-          this.trees.push({ x, z, s, rot, kind, solid })
-          if (solid) this.treeCell[k] = this.trees.length
+          if (keep) this.trees.push({ x, z, s, rot, kind, solid })
+          if (keep && solid) this.treeCell[k] = this.trees.length
         } else if (roll2 < 0.011) {
-          this.rocks.push({ x, z, s: s * rng.range(0.8, 1.5), rot, kind: kind % 3 })
-          if (this.terrain[k] === T_FREE) this.terrain[k] = T_ROCK
+          const size = s * rng.range(0.8, 1.5)
+          if (keep) this.rocks.push({ x, z, s: size, rot, kind: kind % 3 })
+          if (keep && this.terrain[k] === T_FREE) this.terrain[k] = T_ROCK
         }
       }
     }

@@ -29,9 +29,9 @@ async function go() {
       </button>
     </div>
     <h3 class="mb-2 mt-4 px-1 text-[1.15rem] text-ouro">Mapa</h3>
-    <div class="grid grid-cols-3 gap-3.5 px-1 pb-2 portrait:grid-cols-1">
+    <div class="grid grid-cols-4 gap-3 px-1 pb-2 portrait:grid-cols-2">
       <button v-for="m in MAPS" :key="m.id" class="papel border-0 p-3 text-left leading-tight" :class="!a.maps.includes(m.id) && 'opacity-60 grayscale'" :disabled="!a.maps.includes(m.id)" :style="{ boxShadow: map === m.id ? '0 0 0 .22rem #ecc868, 0 0 1.2rem #ecc86888' : '' }" :aria-pressed="map === m.id" @click="map = m.id; g.click()">
-        <span class="mb-2 block h-3 rounded" :style="{ background: `linear-gradient(90deg, ${m.palette.grassA} 40%, ${m.palette.water} 44% 56%, ${m.palette.leafA} 60%)` }" /><b class="titulo text-[1.08rem]">{{ m.name }}</b><p class="m-0 mt-0.5 text-[.96rem]">{{ a.maps.includes(m.id) ? m.desc : `Libere na árvore de habilidades por ${price('unlockMap', m.id)?.cost(0)} pontos.` }}</p>
+        <span class="mb-2 block h-3 rounded" :style="{ background: `linear-gradient(90deg, ${m.palette.grassA} 40%, ${m.palette.water} 44% 56%, ${m.palette.leafA} 60%)` }" /><b class="titulo text-[1.08rem]">{{ m.name }}</b><p class="m-0 mt-0.5 text-[.96rem]">{{ m.desc }}</p><p class="m-0 mt-1.5 flex items-start gap-1.5 text-[.92rem] font-bold text-[#6b3a12]"><GIcon :name="a.maps.includes(m.id) ? m.land.phase.icon : 'padlock'" size="1.25rem" class="shrink-0" />{{ a.maps.includes(m.id) ? m.land.rule : `${price('unlockMap', m.id)?.name}: ${price('unlockMap', m.id)?.cost(0)} pontos na árvore de habilidades` }}</p>
       </button>
     </div>
     <template #footer><p v-if="sure" class="m-0 w-full text-center font-bold text-[#ffb39a]">Você tem uma partida em andamento. Ela será encerrada e os pontos de legado dela serão seus.</p><button class="btn btn-verde !min-h-[3.6rem] !px-10 text-[1.4rem]" :disabled="busy" data-teste="comecar" @click="go()"><Roda v-if="busy" />{{ busy ? 'Preparando o reino...' : sure ? 'Encerrar e começar outra' : 'Defender o reino' }}</button></template>

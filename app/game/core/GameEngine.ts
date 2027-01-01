@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { BALANCE } from '../data/balance'
 import { WORLD_EVENTS } from '../data/worldEvents'
 import { BOSSES } from '../data/enemies'
-import type { BossId, BuildingId, SkillSlot } from '../data/types'
+import type { BossId, BuildingId, Cost, SkillSlot } from '../data/types'
 import { GameScene } from '../graphics/SceneManager'
 import { guessQuality, QUALITY, type QualityId } from '../graphics/quality'
 import { Building } from '../entities/Building'
@@ -16,8 +16,9 @@ import { COMMANDS, FORMATIONS, setCommand, setFormation, type FormationId } from
 import { skillReady } from '../systems/HeroSystem'
 import { openCards } from '../systems/ProgressionSystem'
 import { specAvailable } from '../systems/SpecSystem'
-import { poiAction, usePoi } from '../systems/PoiSystem'
+import { poiOptions, usePoi } from '../systems/PoiSystem'
 import { startWave } from '../systems/WaveSystem'
+import { brokenBridge, bridgeCost, rebuildBridge } from '../systems/TerritorySystem'
 import { buyFromMerchant, merchantAction } from '../systems/WorldEventSystem'
 import { AudioManager } from './AudioManager'
 import { ambientFor, musicFor, tension, type MusicId } from './score'
@@ -41,7 +42,7 @@ export interface EngineHooks {
   /** câmera assumiu ou devolveu o controle */
   cine: (on: boolean) => void
 }
-export type Interactable = { kind: 'poi' | 'building' | 'mercador'; id: number; label: string } | null
+export type Interactable = { kind: 'poi' | 'building' | 'mercador' | 'ponte'; id: number; label: string; cost?: Cost; alt?: { id: string; label: string } } | null
 
 const TICK = BALANCE.tick
 
@@ -671,7 +672,7 @@ export class GameEngine {
       switch (a.a) {
         case 'skill': return this.cast(a.slot)
         case 'dodge': w.input.dodge = true; return
-        case 'interact': return this.interact()
+        case 'interact': return this.interact(a.alt)
         case 'command': return this.command(COMMANDS[a.i]!.id)
         case 'formation': this.formation(FORMATIONS[a.i]!.id); return
         case 'squad': this.nextSquad(); return
@@ -738,10 +739,10 @@ export class GameEngine {
     for (const p of w.map.pois) {
       const d = Math.hypot(p.x - h.x, p.z - h.z)
       if (d >= bd) continue
-      const label = poiAction(w, p)
-      if (label) {
+      const [o, alt] = poiOptions(w, p)
+      if (o) {
         bd = d
-        best = { kind: 'poi', id: p.id, label }
+        best = { kind: 'poi', id: p.id, label: o.label, cost: o.cost, alt }
       }
     }
     if (w.event?.id === 'mercador' && Math.hypot(w.event.x - h.x, w.event.z - h.z) < bd + 1) {
@@ -749,24 +750,21 @@ export class GameEngine {
       if (label) return { kind: 'mercador', id: 0, label }
     }
     if (best) return best
+    if (brokenBridge(w)) return { kind: 'ponte', id: 0, label: 'Reconstruir a ponte', cost: bridgeCost(w) }
     const b = w.nearestBuilding(h.x, h.z, 3.2, q => q.type !== 'muralha') ?? w.nearestBuilding(h.x, h.z, 1.8)
     return b ? { kind: 'building', id: b.id, label: w.buildingName(b) } : null
   }
 
-  interact() {
+  interact(alt = false) {
     const n = this.nearby()
     const w = this.world
-    if (!n || !w) return
-    if (n.kind === 'mercador') {
-      const err = buyFromMerchant(w)
+    if (!n || !w || (alt && !n.alt)) return
+    if (n.kind !== 'building') {
+      const err = n.kind === 'mercador' ? buyFromMerchant(w) : n.kind === 'ponte' ? rebuildBridge(w) : usePoi(w, w.map.pois.find(p => p.id === n.id)!, alt ? n.alt!.id : undefined)
       if (err) {
         this.audio.play('erro')
         w.notice(err, 'ruim', 'coins')
       }
-      this.scene!.refreshHero()
-      this.hooks.hud()
-    } else if (n.kind === 'poi') {
-      usePoi(w, w.map.pois.find(p => p.id === n.id)!)
       this.scene!.refreshHero()
       this.hooks.hud()
     } else this.hooks.interact('building', n.id)

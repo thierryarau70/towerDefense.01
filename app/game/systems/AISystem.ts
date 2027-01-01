@@ -1,3 +1,4 @@
+import { landRange } from './TerritorySystem'
 import type { World } from '../core/World'
 import { cellCenter, cellIndex, GRID, toCell } from '../core/WorldMap'
 import { BALANCE } from '../data/balance'
@@ -444,7 +445,7 @@ function thinkEnemy(w: World, u: Unit) {
   }
 
   const seen = w.event?.id === 'nevoeiro' && u.projectile ? 0.8 : 1
-  const aggro = seen * (u.ai === 'assassin' ? 34 : u.projectile ? u.range + 1 : u.ai === 'cavalry' ? 13 : 7.5)
+  const aggro = seen * (u.ai === 'assassin' ? 34 : u.projectile ? u.range * landRange(w, null) + 1 : u.ai === 'cavalry' ? 13 : 7.5)
   let t: Actor | null = null
   if (u.ai === 'assassin' && h.alive && Math.hypot(h.x - u.x, h.z - u.z) < aggro) t = h
   else t = w.hash.nearest(u.x, u.z, aggro, ALLY)
@@ -456,7 +457,7 @@ function thinkEnemy(w: World, u: Unit) {
     return
   }
 
-  const reach = u.projectile ? u.range * 0.85 : 2.2
+  const reach = u.projectile ? u.range * landRange(w, null) * 0.85 : 2.2
   const dC = edgeDist(u, castle)
   if (dC <= reach) {
     u.target = castle

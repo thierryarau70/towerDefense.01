@@ -2,6 +2,17 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 8, title: 'Oito territórios', items: [
+      ['treasure-map', 'Cinco mapas novos', 'Deserto, Pântano, Floresta da Lua Negra, Reino Celestial e Abismo. Libere na árvore de habilidades.'],
+      ['wolf-head', 'Cada mapa tem suas regras', 'Gelo que quebra, lava que vira ponte, mortos que voltam, areia que engole o passo e fendas para fechar.'],
+      ['guarded-tower', 'Fortes inimigos', 'Eles mandam reforços até você derrubá-los. Depois ocupe o forte ou destrua o que sobrou.'],
+      ['village', 'Mapa cheio de lugares', 'Vilas, cavernas, templos, portais, tumbas, altares e forjas abandonadas, cada um com sua recompensa.'],
+      ['stone-bridge', 'Pontes caem', 'Sapadores derrubam pontes e a horda muda de rota. Você pode reconstruir.'],
+      ['compass', 'Regiões no minimapa', 'Verde é sua, vermelho é inimiga, amarelo está sob ataque e roxo está corrompida.'],
+      ['gems', 'Relíquia de cada terra', 'Vença a wave 20 para ganhar uma peça única do mapa.'],
+    ],
+  },
+  {
     id: 7, title: 'Doze caminhos e a forja completa', items: [
       ['crossed-swords', 'Escolha seu caminho', 'No nível 8 cada herói segue um de três caminhos, com visual, passiva, habilidades e cartas próprias. No 16 a suprema evolui.'],
       ['visored-helm', 'Herói em 3D no inventário', 'Gire e aproxime. As dez peças aparecem no corpo e mudam com a raridade, e dá para ocultar o capacete.'],

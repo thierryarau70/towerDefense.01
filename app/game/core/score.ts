@@ -4,7 +4,7 @@ import { waveEnemies } from '../systems/WaveSystem'
 import type { World } from './World'
 
 export type MusicId = 'menu' | 'campo' | 'preparo' | 'noite' | 'batalha' | 'cerco' | 'chefe' | 'lenda' | 'ascensao' | 'fim'
-export type AmbientId = 'ambiente' | 'ambiente_noite' | 'ambiente_gelo' | 'ambiente_cinzas' | 'chuva'
+export type AmbientId = 'ambiente' | 'ambiente_noite' | 'ambiente_gelo' | 'ambiente_cinzas' | 'ambiente_deserto' | 'ambiente_pantano' | 'ambiente_lua' | 'ambiente_celestial' | 'ambiente_abismo' | 'chuva' | 'vendaval'
 
 /** Música pedida pelo momento da partida. `now` evita que a do cerco ligue e desligue no limite. */
 export function musicFor(w: World, now: MusicId | null = null): MusicId {
@@ -30,10 +30,12 @@ export function tension(w: World): number {
   return Math.min(1, waveEnemies(w) / 55 + hurt + (w.castle.hp < w.castle.maxHp * 0.7 ? 0.2 : 0))
 }
 
+const LAND_AMB = { gelo: 'ambiente_gelo', lava: 'ambiente_cinzas', deserto: 'ambiente_deserto', pantano: 'ambiente_pantano', lua: 'ambiente_lua', ceu: 'ambiente_celestial', abismo: 'ambiente_abismo' } as const
 export function ambientFor(w: World): AmbientId[] {
   if (w.over) return []
-  const k = w.map.def.riverKind
-  const list: AmbientId[] = [k === 'gelo' ? 'ambiente_gelo' : k === 'lava' ? 'ambiente_cinzas' : w.night ? 'ambiente_noite' : 'ambiente']
+  const land = w.map.def.land
+  const list: AmbientId[] = [land.id === 'mata' ? (w.night ? 'ambiente_noite' : 'ambiente') : LAND_AMB[land.id]]
+  if (w.land.on && (land.phase.weather === 'neve' || land.phase.weather === 'areia' || land.id === 'ceu')) list.push('vendaval')
   if (w.event?.id === 'tempestade') list.push('chuva')
   return list
 }

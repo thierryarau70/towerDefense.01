@@ -1,6 +1,6 @@
 import type { World } from '../core/World'
 import { lastStand, tuned } from './CardSystem'
-import { CELL, cellIndex, GRID, HALF, T_FREE, T_WATER } from '../core/WorldMap'
+import { CELL, cellIndex, GRID, HALF, T_FREE } from '../core/WorldMap'
 import { clamp } from '../core/math'
 import { BALANCE } from '../data/balance'
 import { BUILDINGS } from '../data/buildings'
@@ -57,7 +57,7 @@ export function validatePlacement(w: World, id: BuildingId, cx: number, cz: numb
       const z = cz + j
       if (x < 1 || z < 1 || x >= GRID - 1 || z >= GRID - 1) return 'Fora do mapa'
       const k = cellIndex(x, z)
-      if (w.map.terrain[k] !== T_FREE || w.map.treeCell[k]) return 'Terreno bloqueado'
+      if (w.map.terrain[k] !== T_FREE || w.map.bed[k] || w.map.treeCell[k]) return 'Terreno bloqueado'
       if (w.nav.occ[k]) return 'Espaço ocupado'
       cells.add(k)
     }
@@ -180,7 +180,7 @@ export function ringBounds(w: World, level = w.castle.level) {
   const { ringMin, ringMax, ringStep } = BALANCE.castle
   const g = (Math.min(level, 5) - 1) * ringStep
   const wet = (row: boolean, at: number, from: number, to: number) => {
-    for (let i = from; i <= to; i++) if (w.map.terrain[row ? cellIndex(i, at) : cellIndex(at, i)] === T_WATER) return true
+    for (let i = from; i <= to; i++) if (w.map.bed[row ? cellIndex(i, at) : cellIndex(at, i)]) return true
     return false
   }
   // cada lado avança até o alvo ou até a margem do rio, medida na largura máxima para nunca recuar
@@ -203,7 +203,7 @@ export function createCastleRing(w: World) {
     for (let j = 0; j < fd; j++) {
       for (let i = 0; i < fw; i++) {
         const k = cellIndex(cx + i, cz + j)
-        if (w.map.terrain[k] !== T_FREE || w.map.treeCell[k] || w.nav.occ[k]) return
+        if (w.map.terrain[k] !== T_FREE || w.map.bed[k] || w.map.treeCell[k] || w.nav.occ[k]) return
       }
     }
     const n = new Building(type, cx, cz, turn)
@@ -346,7 +346,7 @@ function pickTowerTarget(w: World, b: Building, range: number, skip = 0): Unit |
   let score = 1e9
   for (let i = 0; i < n; i++) {
     const u = list[i] as Unit
-    if (u.camp && !u.target) continue
+    if ((u.camp && !u.target) || u.hid) continue
     let s = Math.hypot(u.x - w.castle.x, u.z - w.castle.z) + (u.id % 7) * 0.3
     if (b.def.attack?.effect === 'gelo' && u.slowT > 0) s += 12
     if (b.def.attack?.effect === 'veneno' && u.poisonT > 0) s += 8

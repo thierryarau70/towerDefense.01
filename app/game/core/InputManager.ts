@@ -2,7 +2,7 @@ import type { SkillSlot } from '../data/types'
 import { FORMATIONS } from '../systems/FormationSystem'
 
 export type KeyAction =
-  | { a: 'skill'; slot: SkillSlot } | { a: 'dodge' } | { a: 'interact' } | { a: 'build' } | { a: 'inventory' } | { a: 'pause' } | { a: 'troops' }
+  | { a: 'skill'; slot: SkillSlot } | { a: 'dodge' } | { a: 'interact'; alt?: boolean } | { a: 'build' } | { a: 'inventory' } | { a: 'pause' } | { a: 'troops' }
   | { a: 'command'; i: number } | { a: 'formation'; i: number } | { a: 'squad' } | { a: 'rotate' } | { a: 'wave' } | { a: 'auto' } | { a: 'speed' } | { a: 'debug' } | { a: 'escape' }
   | { a: 'click'; x: number; y: number } | { a: 'cancel' }
 
@@ -98,7 +98,7 @@ export class InputManager {
     switch (c) {
       case 'Space': return this.onAction({ a: 'dodge' })
       case 'Tab': return this.onAction({ a: 'squad' })
-      case 'KeyF': return this.onAction({ a: 'interact' })
+      case 'KeyF': return this.onAction({ a: 'interact', alt: e.shiftKey })
       case 'KeyB': return this.onAction({ a: 'build' })
       case 'KeyI': return this.onAction({ a: 'inventory' })
       case 'KeyP': return this.onAction({ a: 'pause' })

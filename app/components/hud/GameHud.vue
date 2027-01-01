@@ -46,7 +46,10 @@ const clean = computed(() => g.ui.touch && a.settings.cleanHud)
     <BuildControls v-if="h.build" :h="h" />
     <template v-else>
       <!-- interação -->
-      <button v-if="h.near && !g.panel" class="btn btn-ouro pointer-events-auto absolute left-1/2 -translate-x-1/2" :class="g.ui.touch ? 'bottom-[calc(1.2rem+var(--sb))] portrait:bottom-[calc(17rem+var(--sb))]' : 'bottom-[7.4rem]'" data-teste="interagir" @click="g.engine?.interact()"><GIcon name="hand" />{{ h.near.label }}<span class="tecla">F</span></button>
+      <div v-if="h.near && !g.panel" class="absolute left-1/2 flex w-max max-w-[92vw] -translate-x-1/2 flex-col items-center gap-2" :class="g.ui.touch ? 'bottom-[calc(5.4rem+var(--sb))] portrait:bottom-[calc(17rem+var(--sb))]' : 'bottom-[7.4rem]'">
+        <button v-if="h.near.alt" class="btn btn-peq pointer-events-auto" data-teste="interagir-2" @click="g.engine?.interact(true)">{{ h.near.alt.label }}<span class="tecla">Shift F</span></button>
+        <button class="btn btn-ouro pointer-events-auto" data-teste="interagir" @click="g.engine?.interact()"><GIcon name="hand" />{{ h.near.label }}<CostTag v-if="h.near.cost" :cost="h.near.cost" :have="h.res" dark /><span class="tecla">F</span></button>
+      </div>
 
       <!-- barra de combate no computador -->
       <div v-if="!g.ui.touch" class="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-end gap-3">

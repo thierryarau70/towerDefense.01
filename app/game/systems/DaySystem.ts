@@ -1,10 +1,12 @@
 import type { World } from '../core/World'
-import { clockAt, isNight, NIGHT } from '../data/daynight'
+import { isNight, NIGHT } from '../data/daynight'
 import type { EnemyId } from '../data/types'
 import { FOE, type Actor } from '../entities/Actor'
 import type { Building } from '../entities/Building'
 import type { Unit } from '../entities/Unit'
 import { damage, heal } from './CombatSystem'
+import { landRange } from './TerritorySystem'
+import { scoutRange } from './PoiSystem'
 import { spawnFoe } from './WaveSystem'
 
 const list: Actor[] = []
@@ -20,12 +22,12 @@ export function towerRange(w: World, b: Building) {
   let r = (b.def.attack?.range ?? 0) + (b.level - 1) * 0.6
   if (w.night && !isLit(w, b)) r *= NIGHT.darkRange
   if (w.event?.id === 'nevoeiro') r *= 0.8
-  return r
+  return r * landRange(w, b) * scoutRange(w)
 }
 
 /** Dia e noite: anuncia a virada, solta criaturas noturnas e queima as que sobrarem ao amanhecer. */
 export function updateDay(w: World, dt: number) {
-  const night = w.dayCycle && isNight(clockAt(w.time))
+  const night = w.dayCycle && isNight(w.clock)
   if (night !== w.night) {
     w.night = night
     w.emit({ t: 'night', on: night })

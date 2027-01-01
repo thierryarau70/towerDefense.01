@@ -85,7 +85,7 @@ export class Navigation {
     const { map, enemyCost, allyCost, occ } = this
     occ.fill(0)
     for (let k = 0; k < enemyCost.length; k++) {
-      const base = map.terrain[k] !== T_FREE || map.treeCell[k] ? 0 : map.road[k] ? 10 : 14
+      const base = map.terrain[k] !== T_FREE || map.treeCell[k] ? 0 : map.road[k] ? 10 : map.shallow && map.bed[k] ? 30 : 14
       enemyCost[k] = base
       allyCost[k] = base ? 10 : 0
     }

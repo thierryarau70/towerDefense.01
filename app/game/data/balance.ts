@@ -132,6 +132,28 @@ export const BALANCE = {
     evade: { base: 0.5, perLevel: 0.035, max: 0.9 },
   },
 
+  /** regras dos territórios (TerritorySystem) */
+  land: {
+    /** metros em que o castelo e o fogo aquecem e iluminam */
+    hearth: 28, fire: 13,
+    sandSight: 0.7, snowSight: 0.85, windSight: 1.2, snowSpeed: 0.85, windSpeed: 1.25,
+    /** leito raso: passo de aliados e de inimigos */
+    mud: 0.5, mudFoe: 0.62,
+    sunEnergy: 0.7,
+    /** frio por segundo, em fração da vida */
+    cold: 0.022,
+    moonSight: 11,
+    wolfFar: 48,
+    ice: { hold: 5, crack: 3.5, freeze: 40 },
+    basalt: 48,
+    eruption: { every: 0.9, r: 3.4, dmg: 26 },
+    fireLife: 28, fireMax: 11, douse: 3.5, ashMax: 40,
+    rift: { count: 3, max: 15, grow: 0.11, seal: 4, hurt: 0.028, heal: 0.015 },
+    /** empurrão mínimo para derrubar alguém nas nuvens */
+    fallKick: 4.5,
+    rise: 0.08, risePhase: 0.33,
+  },
+
   castle: {
     /** nível 1..10 têm nome e modelo próprios; acima disso os atributos crescem continuamente */
     hp: (l: number) => (l <= 5 ? [2200, 3600, 5800, 9000, 14000][l - 1]! : Math.round(14000 * (1 + 0.18 * (l - 5)))),
