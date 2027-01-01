@@ -1,10 +1,10 @@
 # Handoff do Eternal Bastion
 
-Documento para quem vai assumir o projeto: o que existe, como funciona, como mexer e o que falta. Situação em 31/12/2026, com a versão `72c1497` no ar.
+Documento para quem vai assumir o projeto: o que existe, como funciona, como mexer e o que falta. Situação em 01/01/2027, com a versão `2b5cd8e` no ar.
 
 - **Jogo:** https://towerdefense01.vercel.app
 - **Código:** `thierryarau70/towerDefense.01`, branch `claude/happy-lovelace-s9okle` (é a branch padrão; não existe `main`). O repositório é público: nunca coloque nele senhas, chaves ou dados de pessoas.
-- **Outros documentos:** `README.md` (comandos e controles) e `PROGRESS.md` (o que está pronto e por que cada decisão foi tomada).
+- **Outros documentos:** `README.md` (comandos e controles) e `PROGRESS.md` (o que está pronto e por que cada decisão foi tomada) e `PROGRESS-2.0.md` (situação da versão 2.0).
 
 ## 1. Resumo
 
@@ -184,7 +184,7 @@ npm run typecheck && npm test
 npm run generate && npm run test:e2e
 ```
 
-São 95 testes de unidade (simulação, waves, cartas, salvamento e a API real sobre um Postgres embutido) e 11 cenários no Chromium. `npm run test:e2e offline` roda só os cenários com esse texto no nome. Os cenários e os geradores de imagem precisam do Playwright com Chromium instalado na máquina; ele não é dependência do projeto.
+São 133 testes de unidade (simulação, waves, cartas, salvamento, a auditoria do que os textos prometem e a API real sobre um Postgres embutido) e 11 cenários no Chromium. `npm run test:e2e offline` roda só os cenários com esse texto no nome. Os cenários e os geradores de imagem precisam do Playwright com Chromium instalado na máquina; ele não é dependência do projeto.
 
 Sem placa de vídeo os cenários são lentos. Rode no máximo dois ao mesmo tempo, ou eles falham por tempo.
 
@@ -196,12 +196,11 @@ Sem placa de vídeo os cenários são lentos. Rode no máximo dois ao mesmo temp
 - **Equilíbrio:** da wave 20 em diante foi ajustado com um jogador automático.
 - **Ranking:** é local, por aparelho.
 - **iPhone:** o sistema não permite travar a orientação nem oferecer instalação direta; o jogo mostra um guia.
-- **Integração contínua:** não há. Os testes são rodados à mão.
+- **Integração contínua:** `.github/workflows/testes.yml` roda tipos, testes de unidade e geração a cada push. Os cenários no navegador são rodados à mão.
 
 ## 12. Próximos passos sugeridos
 
 1. Criar a `main` e apontar a produção da Vercel para ela.
 2. Jogar em um Android intermediário e em um iPhone, e ajustar `quality.ts`.
-3. Rodar tipos e testes de unidade automaticamente a cada push.
-4. Rever o equilíbrio das waves 20 em diante com pessoas jogando.
-5. Se as contas crescerem, mover o jogo para um projeto Supabase próprio e separá-lo de vez da clínica.
+3. Rever o equilíbrio das waves 20 em diante com pessoas jogando.
+4. Se as contas crescerem, mover o jogo para um projeto Supabase próprio e separá-lo de vez da clínica.

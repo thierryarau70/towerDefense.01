@@ -99,11 +99,11 @@ export const UPGRADES: UpgradeDef[] = [
   u({ id: 'meteoro', name: 'Ira Celeste', desc: 'Um meteoro cai sobre os inimigos a cada 7 s', icon: 'meteor-impact', rarity: 'lendario', max: 3, effect: 'meteor' }),
   u({ id: 'segundo', name: 'Segundo Fôlego', desc: 'Ao morrer, volte com 50% da vida (recarga de 120 s)', icon: 'angel-wings', rarity: 'lendario', max: 1, effect: 'secondwind' }),
   u({ id: 'ordem', name: 'Ordem dos Cavaleiros', desc: 'Dois cavaleiros e +4 no limite do exército', icon: 'visored-helm', rarity: 'lendario', max: 4, mods: { leadership: 4 }, instant: 'cavaleiros' }),
-  u({ id: 'estandarte', name: 'Estandarte Real', desc: '+30% de dano e vida do exército', icon: 'flying-flag', rarity: 'lendario', max: 3, mods: { armyDmgPct: 30, armyHpPct: 30 }, effect: 'warcry' }),
+  u({ id: 'estandarte', name: 'Estandarte Real', desc: '+30% de dano e vida do exército', icon: 'flying-flag', rarity: 'lendario', max: 3, mods: { armyDmgPct: 30, armyHpPct: 30 } }),
   u({ id: 'trovao', name: 'Senhor do Trovão', desc: 'A cada 5 s, um raio salta entre três inimigos próximos', icon: 'lightning-tree', rarity: 'lendario', max: 3, effect: 'thunder' }),
   u({ id: 'juramento', name: 'Juramento Inquebrável', desc: '+25% de vida, +25 de armadura e +15% de vida do exército', icon: 'winged-emblem', rarity: 'lendario', max: 2, mods: { hpPct: 25, armor: 25, armyHpPct: 15 } }),
   // míticas
-  u({ id: 'fenix', name: 'Coração de Fênix', desc: 'Ao tombar, você explode em chamas e volta na metade do tempo', icon: 'bird-claw', rarity: 'mitico', max: 1, mods: { hpPct: 20 }, effect: 'phoenix' }),
+  u({ id: 'fenix', name: 'Coração de Fênix', desc: '+20% de vida. Ao tombar, você explode em chamas e volta na metade do tempo', icon: 'bird-claw', rarity: 'mitico', max: 1, mods: { hpPct: 20 }, effect: 'phoenix' }),
   u({ id: 'avatar', name: 'Avatar da Guerra', desc: '+60% de dano, +25% de velocidade de ataque e +300 de vida', icon: 'crowned-skull', rarity: 'mitico', max: 2, mods: { dmgPct: 60, atkSpeedPct: 25, hp: 300 } }),
   u({ id: 'colosso', name: 'Coração de Pedra', desc: 'Um Golem jura lealdade. +20 de armadura', icon: 'rock-golem', rarity: 'mitico', max: 2, mods: { armor: 20 }, instant: 'golem' }),
 ]

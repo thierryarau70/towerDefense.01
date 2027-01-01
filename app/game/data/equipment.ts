@@ -31,10 +31,10 @@ export interface Item {
 
 export type SetId = 'leao' | 'corvo' | 'chama' | 'aurora'
 export const SETS: Record<SetId, { name: string; color: string; bonus2: StatMods; bonus4: StatMods; effect4?: EffectKey; text2: string; text4: string }> = {
-  leao: { name: 'Leão Dourado', color: '#e0a93a', bonus2: { hp: 120, armor: 8 }, bonus4: { armyDmgPct: 25, leadership: 4 }, effect4: 'warcry', text2: '+120 de vida, +8 de armadura', text4: '+25% de dano do exército, +4 de liderança' },
+  leao: { name: 'Leão Dourado', color: '#e0a93a', bonus2: { hp: 120, armor: 8 }, bonus4: { armyDmgPct: 25, leadership: 4 }, text2: '+120 de vida, +8 de armadura', text4: '+25% de dano do exército, +4 de liderança' },
   corvo: { name: 'Sombra do Corvo', color: '#6d6f8c', bonus2: { crit: 8, movePct: 6 }, bonus4: { critDmg: 60, atkSpeedPct: 15 }, effect4: 'execute', text2: '+8% de crítico, +6% de movimento', text4: '+60% de dano crítico, +15% de vel. de ataque, Executor' },
   chama: { name: 'Chama Ancestral', color: '#e2602c', bonus2: { dmgPct: 15 }, bonus4: { skillPct: 35 }, effect4: 'explode', text2: '+15% de dano', text4: '+35% de poder de habilidade, Morte Explosiva' },
-  aurora: { name: 'Juramento da Aurora', color: '#8fd3e8', bonus2: { regen: 4, manaRegen: 3 }, bonus4: { armyHpPct: 30, armyRegen: 3 }, effect4: 'aura', text2: '+4 de regeneração, +3 de mana/s', text4: '+30% de vida do exército, Aura de Regeneração' },
+  aurora: { name: 'Juramento da Aurora', color: '#8fd3e8', bonus2: { regen: 4, manaRegen: 3 }, bonus4: { armyHpPct: 30, armyRegen: 3 }, effect4: 'aura', text2: '+4 de regeneração, +3 de mana/s', text4: '+30% de vida e +3 de regeneração do exército, Aura de Regeneração' },
 }
 
 /** Bases de item: atributo primário por nível de item. */

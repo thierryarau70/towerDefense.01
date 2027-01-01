@@ -18,7 +18,7 @@ export type StatMods = Partial<Record<StatKey, number>>
 export type EffectKey =
   | 'flame' | 'shock' | 'frost' | 'poison' | 'explode' | 'multishot' | 'pierce'
   | 'aura' | 'shield' | 'summon' | 'thorns' | 'execute' | 'secondwind' | 'whirl'
-  | 'bounty' | 'warcry' | 'dodgeblast' | 'meteor'
+  | 'bounty' | 'dodgeblast' | 'meteor'
   | 'opener' | 'berserk' | 'reap' | 'rush' | 'nova' | 'guard' | 'giantslayer' | 'nightblade' | 'mend' | 'thunder' | 'phoenix'
   | 'charge' | 'quake' | 'mark' | 'trapper' | 'ricochet' | 'echo' | 'overload' | 'familiar' | 'smite' | 'bless'
 
