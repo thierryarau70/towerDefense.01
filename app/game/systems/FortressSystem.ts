@@ -33,7 +33,7 @@ export function chooseFort(w: World, id: FortId): string | null {
   w.emit({ t: 'pillar', x: w.castle.x, z: w.castle.z, r: 10, color: parseInt(d.color.slice(1), 16) })
   w.emit({ t: 'shake', v: 0.6 })
   w.notice(`${d.name} erguida`, 'epico', d.icon)
-  w.sfx('vitoria', w.castle.x, w.castle.z)
+  w.sfx('castelo', w.castle.x, w.castle.z)
   return null
 }
 

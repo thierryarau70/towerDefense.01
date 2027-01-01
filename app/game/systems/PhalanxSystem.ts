@@ -91,8 +91,12 @@ export function handsOn(w: World) {
   return k ? 1 - k * (1 - Math.max(BALANCE.hands.least, w.garrison)) : 1
 }
 
-/** Multiplicador do dano que o castelo recebe: a guarnição o protege. */
-export const castleHeld = (w: World) => 1 - BALANCE.hands.hold * formationK(w) * w.garrison
+/** Multiplicador do dano que o castelo recebe: a guarnição o protege, e muralha vazia é mais fácil de arrombar. */
+export function castleHeld(w: World) {
+  const k = formationK(w)
+  const g = Math.min(1, w.garrison)
+  return 1 + k * (BALANCE.hands.bare * (1 - g) - BALANCE.hands.hold * g)
+}
 
 export function formationHud(w: World) {
   const k = formationK(w)

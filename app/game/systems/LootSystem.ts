@@ -130,7 +130,7 @@ export function sellItem(w: World, uid: string): boolean {
   if (i < 0 || w.bag[i]!.lock) return false
   w.gain({ gold: sellValue(w.bag[i]!) })
   w.bag.splice(i, 1)
-  w.sfx('moeda')
+  w.sfx('compra')
   return true
 }
 
@@ -142,7 +142,7 @@ export function sellMany(w: World, uids: readonly string[]): number {
   const gold = gone.reduce((t, it) => t + sellValue(it), 0)
   w.bag = w.bag.filter(b => !gone.includes(b))
   w.gain({ gold })
-  w.sfx('moeda')
+  w.sfx('compra')
   return gold
 }
 

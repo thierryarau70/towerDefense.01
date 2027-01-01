@@ -569,7 +569,7 @@ export function resolveUnitAttack(w: World, u: Unit) {
     damage(w, t, dmg, src)
     w.emit({ t: 'spark', x: (u.x + t.x) / 2, y: 1.2, z: (u.z + t.z) / 2, type: 'fisico' })
   }
-  const swing = w.rng.chance(0.5) ? 'espada' as const : 'impacto' as const
+  const swing = w.rng.chance(0.5) ? 'tropa_golpe' as const : 'tropa_baque' as const
   w.sfx(t.kind === 'building' ? (WOODEN.includes((t as Building).type) ? 'hit_madeira' : 'hit_pedra') : swing, u.x, u.z)
 }
 

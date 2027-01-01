@@ -42,7 +42,7 @@ export function recruit(w: World, id: TroopId): string | null {
     u.hp = u.maxHp
   }
   w.stats.recruited++
-  w.sfx('pronto', from.x, from.z)
+  w.sfx('recruta', from.x, from.z)
   return null
 }
 

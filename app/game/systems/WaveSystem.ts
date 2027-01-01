@@ -79,6 +79,7 @@ export function startWave(w: World, early = false) {
   if (formationK(w) && s.n > 1 && w.rules.level(s.n - 1) < BALANCE.formation.from) w.notice('A horda avança em formação cerrada: tropas e torres abrem brechas para os seus golpes', 'ruim', 'shield-opposition')
   w.emit({ t: 'wave', wave: s.n, title: s.plan.title, event: s.plan.event })
   w.sfx('wave')
+  if (s.plan.event === 'grande' || s.plan.event === 'mini') w.after(1.7, () => w.sfx('elite'))
 }
 
 function endWave(w: World) {
@@ -143,6 +144,7 @@ export function updateWaves(w: World, dt: number) {
     s.timer -= dt
     for (const t of BALANCE.waves.prepWarn) if (was > t && s.timer <= t && prepFor(w, s.plan.wave) > t * 1.5) {
       w.notice(s.plan.boss ? `${BOSSES[s.plan.boss].name} chega em ${t} segundos` : `A wave ${s.plan.wave} começa em ${t} segundos`, t > 10 ? 'info' : 'ruim', 'hourglass')
+      if (t <= 10) w.sfx('aviso')
     }
     if (s.timer <= 0) startWave(w)
     return

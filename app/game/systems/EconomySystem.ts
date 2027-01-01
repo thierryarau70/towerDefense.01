@@ -130,7 +130,7 @@ export function trade(w: World, kind: Goods, mode: 'comprar' | 'vender', n = 1):
     w.res[kind] -= lot * n
     w.res.gold += sell * n
   }
-  w.sfx('moeda')
+  w.sfx('compra')
   return true
 }
 export function tradePrice(w: World, kind: Goods) {

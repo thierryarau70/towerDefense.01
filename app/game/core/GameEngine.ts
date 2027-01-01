@@ -28,7 +28,7 @@ import { brokenBridge, bridgeCost, rebuildBridge } from '../systems/TerritorySys
 import { buyFromMerchant, merchantAction } from '../systems/WorldEventSystem'
 import { FalaDirector, type Fala } from './falas'
 import { AudioManager } from './AudioManager'
-import { ambientFor, musicFor, tension, type MusicId } from './score'
+import { ambientFor, intruder, musicFor, tension, type MusicId } from './score'
 import type { GameEvent } from './events'
 import { InputManager, type KeyAction } from './InputManager'
 import type { Settings } from './SaveManager'
@@ -91,6 +91,7 @@ export class GameEngine {
   private spoilT = 0
   private track: MusicId | null = null
   private owlT = 0
+  private alarmT = 0
   private falas = new FalaDirector()
   readonly pauses = new Set<PauseReason>()
   readonly diag: Diagnostics = { fps: 60, ms: 16, p50: 0, p95: 0, losses: 0, sim: 0, calls: 0, tris: 0, entities: 0, queued: 0, mem: 0, quality: 'media', scale: 1, geometries: 0 }
@@ -226,7 +227,7 @@ export class GameEngine {
     this.intro = null
     this.slowT = this.hushT = this.spoilT = 0
     this.squad = 0
-    this.owlT = 0
+    this.owlT = this.alarmT = 0
     this.setWorld(w)
     this.input.reset()
     this.saveT = 0
@@ -307,7 +308,7 @@ export class GameEngine {
     const saver = this.settings.battery !== s.battery
     this.settings = s
     this.input.setBinds(s.keys)
-    this.audio.setVolumes(s.music, s.sfx, s.ambient, s.voice)
+    this.audio.setVolumes(s.music, s.sfx, s.ambient, s.voice, s.ui, s.softSound)
     const sc = this.scene
     if (sc) {
       sc.camera.shakeScale = s.shake && !s.calm ? s.shakeK : 0
@@ -529,6 +530,8 @@ export class GameEngine {
     for (const e of w.events) {
       switch (e.t) {
         case 'sfx': this.audio.play(e.id, e.x, e.z); break
+        // golpe que o herói sente de verdade, não cada arranhão
+        case 'dmg': if (e.team === 0 && e.v > w.hero.maxHp * 0.015) this.audio.play('ferido'); break
         case 'boss': {
           const d = BOSSES[e.id]
           if (this.settings.skipScenes) { this.audio.play(d.voice, e.x, e.z); break }
@@ -552,7 +555,6 @@ export class GameEngine {
           s.star = null
           this.pause('cena')
           s.camera.shake(0.3)
-          this.audio.play('vitoria')
           break
         case 'bossdown':
           this.slowT = this.settings.skipScenes ? 0 : 1.3
@@ -563,7 +565,7 @@ export class GameEngine {
         case 'levelup': s.refreshHero(); break
         case 'world': s.camera.shake(e.on && WORLD_EVENTS[e.id].tone === 'ruim' ? 0.25 : 0); break
         case 'waveclear':
-          this.audio.play('vitoria')
+          this.audio.play('wave_fim')
           if (this.wantLower) this.lowerQuality()
           break
         case 'gameover':
@@ -574,6 +576,12 @@ export class GameEngine {
       // o chefe ruge primeiro e fala depois
       this.speak(this.falas.hear(e, w), e.t === 'boss' && this.intro ? 2.3 : 0)
       this.hooks.event(e)
+    }
+    // inimigo na área do castelo: avisa de que lado, e de novo só depois de uma trégua
+    if (!this.paused && w.time > this.alarmT) {
+      const foe = intruder(w)
+      this.alarmT = w.time + (foe ? 16 : 0.5)
+      if (foe) this.audio.play('perigo', foe.x, foe.z)
     }
     if (!this.paused && w.night && w.time > this.owlT) {
       this.owlT = w.time + 14 + Math.random() * 26

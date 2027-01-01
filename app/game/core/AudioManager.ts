@@ -1,33 +1,19 @@
 import { Howl, Howler } from 'howler'
 import type { SfxId } from './events'
+import { admit, DUCK, DUCKED, levelOf, MUSIC_VOL, nextTake, SFX, TAKES, type Voice } from './mix'
 import { THEME } from './score'
 import type { AmbientId, MusicId } from './score'
 
-/** [volume, variação de tom, intervalo mínimo em ms] */
-const SFX: Record<SfxId, [number, number, number]> = {
-  espada: [0.32, 0.14, 60], impacto: [0.36, 0.16, 55], escudo: [0.4, 0.12, 80], flecha: [0.26, 0.16, 60], flecha_hit: [0.24, 0.16, 70], canhao: [0.6, 0.1, 90],
-  arco: [0.42, 0.07, 60], arco_forte: [0.58, 0.05, 120], arco_leque: [0.5, 0.06, 120], besta: [0.3, 0.1, 70], cajado: [0.36, 0.1, 80], maca: [0.36, 0.1, 60], maca_hit: [0.46, 0.1, 55], catapulta: [0.55, 0.08, 120],
-  explosao: [0.6, 0.14, 90], fogo: [0.4, 0.12, 100], gelo: [0.4, 0.1, 110], raio: [0.4, 0.12, 110], magia: [0.36, 0.12, 80], cura: [0.42, 0.06, 200],
-  construir: [0.5, 0.06, 150], pronto: [0.5, 0.03, 200], destruir: [0.7, 0.1, 180], moeda: [0.3, 0.1, 70], nivel: [0.75, 0, 400], carta: [0.55, 0.03, 100],
-  chefe: [0.9, 0, 1000], wave: [0.75, 0, 1000], vitoria: [0.8, 0, 1000], derrota: [0.9, 0, 1000], morte: [0.3, 0.2, 90], heroi_morte: [0.8, 0, 800],
-  esquiva: [0.36, 0.1, 120], cavalo: [0.34, 0.1, 260], passo: [0.13, 0.2, 190], clique: [0.4, 0.05, 40], erro: [0.4, 0, 160], item: [0.55, 0.04, 140],
-  trombeta: [0.5, 0.03, 500], terremoto: [0.8, 0.06, 250],
-  martelo: [0.22, 0.14, 120], evento: [0.7, 0, 800], mau_agouro: [0.75, 0, 800], noite: [0.7, 0, 1000], amanhecer: [0.65, 0, 1000], conquista: [0.85, 0, 600], rugido: [1, 0.05, 600], coruja: [0.2, 0.08, 4000],
-  trava: [0.5, 0.02, 200], corte: [0.6, 0.06, 150], salto: [0.6, 0.06, 300], queda: [0.85, 0.06, 250], carga: [0.7, 0.05, 400], sopro: [0.85, 0.05, 500], asas: [0.5, 0.08, 350],
-  chicote: [0.65, 0.05, 300], ossos: [0.5, 0.1, 300], sombra: [0.55, 0.08, 150], guarda: [0.65, 0.04, 400], quebra: [0.85, 0, 500], invocar: [0.6, 0.05, 500], canalizar: [0.65, 0, 600],
-  brado: [0.95, 0.04, 600], risada: [0.95, 0.04, 600], rugido_dragao: [1, 0.03, 600], rugido_pedra: [1, 0.03, 600],
-  hit_pedra: [0.34, 0.14, 90], hit_madeira: [0.34, 0.14, 90], critico: [0.42, 0.08, 120], perfeita: [0.6, 0.03, 250], combo: [0.65, 0.03, 300], reforco: [0.8, 0, 1000], promocao: [0.7, 0, 500], sino: [0.75, 0, 1500], abatido: [0.9, 0, 2000], sela: [0.4, 0.08, 200],
-}
-const FREQUENT: SfxId[] = ['espada', 'impacto', 'escudo', 'flecha', 'flecha_hit', 'arco', 'besta', 'cajado', 'maca', 'maca_hit', 'canhao', 'explosao', 'fogo', 'gelo', 'raio', 'magia', 'moeda', 'morte', 'passo', 'clique', 'construir', 'cavalo', 'trava', 'hit_pedra', 'hit_madeira', 'critico', 'perfeita']
+const FREQUENT: SfxId[] = ['espada', 'impacto', 'escudo', 'flecha', 'flecha_hit', 'arco', 'besta', 'cajado', 'maca', 'maca_hit', 'canhao', 'explosao', 'fogo', 'gelo', 'raio', 'magia', 'moeda', 'morte', 'passo', 'clique', 'construir', 'cavalo', 'trava', 'hit_pedra', 'hit_madeira', 'critico', 'perfeita', 'tropa_golpe', 'tropa_baque', 'ferido', 'confirmar', 'voltar', 'erro']
 
-/** sons muito repetidos têm mais de uma gravação */
-const TAKES: Partial<Record<SfxId, number>> = { espada: 3, impacto: 3, flecha: 3, flecha_hit: 3, arco: 3, arco_leque: 2, besta: 3, cajado: 3, maca: 3, maca_hit: 3, escudo: 3, fogo: 3, morte: 3, passo: 3, martelo: 3, hit_pedra: 3, hit_madeira: 3 }
-/** anúncios que abaixam a música por um instante (segundos) */
-const DUCK: Partial<Record<SfxId, number>> = { rugido: 2.6, brado: 1.6, risada: 2, rugido_dragao: 3, rugido_pedra: 2.4, quebra: 1.2, reforco: 1.8, sino: 2, chefe: 3, wave: 2, nivel: 1.4, vitoria: 2, conquista: 1.8, noite: 2.6, amanhecer: 2.2, mau_agouro: 2.2, evento: 1.6, heroi_morte: 2, terremoto: 1 }
-/** trechos calmos tocam mais baixo que os de combate */
-const MUSIC_VOL: Record<MusicId, number> = { menu: 0.55, campo: 0.46, preparo: 0.46, noite: 0.4, batalha: 0.58, cerco: 0.56, chefe: 0.6, lenda: 0.58, ascensao: 0.56, fim: 0.36, gloria: 0.56, tema_brakk: 0.74, tema_corvo: 0.68, tema_ossario: 0.74, tema_galdor: 0.68, tema_darius: 0.72, tema_valthor: 0.62, tema_aetherion: 0.68 }
+/** avisos raros: entram na memória aos poucos depois dos frequentes, para o primeiro não chegar atrasado */
+const ALERTS: SfxId[] = ['wave', 'wave_fim', 'perigo', 'elite', 'aviso', 'chefe', 'carta', 'nivel', 'item', 'heroi_morte', 'mau_agouro', 'destruir', 'quebra', 'queda', 'carga', 'canalizar', 'guarda', 'invocar', 'rugido', 'brado', 'risada', 'rugido_dragao', 'rugido_pedra', 'pronto', 'evoluir', 'reparo', 'recruta', 'pausar', 'retomar', 'compra', 'esquiva', 'arco_forte', 'arco_leque']
+/** um som perdido pelo navegador não pode ocupar lugar para sempre */
+const STALE = 7000
+interface Live extends Voice { h: Howl; n: number }
+
 /** camada que abre com o perigo, gravada no mesmo compasso da música de base */
-const LAYER: Partial<Record<MusicId, string>> = { batalha: 'batalha_forte', chefe: 'chefe_forte', lenda: 'lenda_forte', tema_brakk: 'tema_brakk_forte', tema_corvo: 'tema_corvo_forte', tema_ossario: 'tema_ossario_forte', tema_galdor: 'tema_galdor_forte', tema_darius: 'tema_darius_forte', tema_valthor: 'tema_valthor_forte', tema_aetherion: 'tema_aetherion_forte' }
+const LAYER: Partial<Record<MusicId, string>> = { batalha: 'batalha_forte', assalto: 'assalto_forte', chefe: 'chefe_forte', lenda: 'lenda_forte', tema_brakk: 'tema_brakk_forte', tema_corvo: 'tema_corvo_forte', tema_ossario: 'tema_ossario_forte', tema_galdor: 'tema_galdor_forte', tema_darius: 'tema_darius_forte', tema_valthor: 'tema_valthor_forte', tema_aetherion: 'tema_aetherion_forte' }
 const LAYER_VOL = 0.62
 const BOSS_MUSIC = new Set<MusicId>(Object.values(THEME))
 /** músicas prontas na memória: cada uma ocupa dezenas de MB depois de decodificada */
@@ -41,8 +27,13 @@ export class AudioManager {
   private amb = new Map<AmbientId, Howl>()
   private ambWant: AmbientId[] = []
   private duckT = 0
+  /** até quando o anúncio atual segura a música e a massa */
+  private duckEnd = 0
   private bus = false
-  private last = new Map<SfxId, number>()
+  private take = new Map<SfxId, number>()
+  private live: Live[] = []
+  private uiVol = 0.8
+  private soft = false
   private want: MusicId | null = null
   private playing: MusicId | null = null
   private musicVol = 0.6
@@ -55,7 +46,6 @@ export class AudioManager {
   private heat = 0
   private recent: MusicId[] = []
   private ready = false
-  private active = 0
   private suspended = false
   private listener = { x: 0, z: 0, yaw: 0 }
 
@@ -64,6 +54,7 @@ export class AudioManager {
     this.ready = true
     Howler.autoSuspend = true
     for (const id of FREQUENT) for (let k = 1; k <= (TAKES[id] ?? 1); k++) this.load(id, k)
+    ALERTS.forEach((id, i) => window.setTimeout(() => { if (this.ready) for (let k = 1; k <= (TAKES[id] ?? 1); k++) this.load(id, k) }, 1500 + i * 160))
     if (this.want) this.playMusic(this.want)
     this.ambient(this.ambWant)
     this.limiter()
@@ -95,7 +86,9 @@ export class AudioManager {
     return h
   }
 
-  setVolumes(music: number, sfx: number, amb: number, voice: number) {
+  setVolumes(music: number, sfx: number, amb: number, voice: number, ui = sfx, soft = false) {
+    this.uiVol = ui
+    this.soft = soft
     this.musicVol = music
     this.sfxVol = sfx
     this.ambVol = amb
@@ -108,7 +101,7 @@ export class AudioManager {
   }
 
   private musicLevel() {
-    return this.musicVol * (this.playing ? MUSIC_VOL[this.playing] : 0.55)
+    return this.musicVol * (this.playing ? MUSIC_VOL[this.playing] : 0.5) * (performance.now() < this.duckEnd ? DUCKED.music : 1)
   }
 
   private layerLevel() { return this.musicLevel() * LAYER_VOL * this.heat }
@@ -165,31 +158,48 @@ export class AudioManager {
   }
 
   play(id: SfxId, x?: number, z?: number) {
-    if (!this.ready || this.sfxVol <= 0 || this.suspended) return
-    const [vol, vary, gap] = SFX[id]
+    if (!this.ready || this.suspended) return
     const now = performance.now()
-    if (now - (this.last.get(id) ?? -1e9) < gap || this.active > 22) return
-    let v = vol * this.sfxVol
+    let dist = 0
     let pan = 0
     if (x !== undefined && z !== undefined) {
       const dx = x - this.listener.x
       const dz = z - this.listener.z
-      const d = Math.hypot(dx, dz)
-      v *= Math.max(0, 1 - Math.max(0, d - 8) / 46)
-      if (v < 0.012) return
+      dist = Math.hypot(dx, dz)
       pan = Math.max(-0.7, Math.min(0.7, (dx * Math.cos(this.listener.yaw) - dz * Math.sin(this.listener.yaw)) / 26))
     }
-    this.last.set(id, now)
-    const h = this.load(id, TAKES[id] ? 1 + Math.floor(Math.random() * TAKES[id]!) : 1)
+    const v = levelOf(id, { sfx: this.sfxVol, ui: this.uiVol, soft: this.soft, ducked: now < this.duckEnd, dist })
+    if (v < 0.012) return
+    if (this.live.some(l => now - l.at > STALE)) this.live = this.live.filter(l => now - l.at <= STALE)
+    const ok = admit(this.live, id, v, now, this.soft)
+    if (!ok) return
+    if (ok !== true) this.cut(ok)
+    const take = nextTake(id, this.take.get(id) ?? 0)
+    this.take.set(id, take)
+    const h = this.load(id, take)
     const n = h.play()
     h.volume(v, n)
+    const { vary } = SFX[id]
     if (vary) h.rate(1 + (Math.random() - 0.5) * 2 * vary, n)
     if (pan) h.stereo(pan, n)
     if (DUCK[id]) this.duck(DUCK[id]!)
-    this.active++
-    const done = () => { this.active = Math.max(0, this.active - 1) }
+    const l: Live = { id, v, at: now, h, n }
+    this.live.push(l)
+    const done = () => this.drop(l)
     h.once('end', done, n)
     h.once('playerror', done, n)
+  }
+
+  private drop(l: Live) {
+    const i = this.live.indexOf(l)
+    if (i >= 0) this.live.splice(i, 1)
+  }
+
+  /** Cala uma voz em um instante, sem estalo, para dar lugar a outra mais importante. */
+  private cut(l: Live) {
+    this.drop(l)
+    l.h.fade(l.v, 0, 50, l.n)
+    window.setTimeout(() => l.h.stop(l.n), 60)
   }
 
   /** Uma fala por vez, sem posição no espaço; a música baixa enquanto ela dura. Carrega só quando é dita. */
@@ -221,20 +231,32 @@ export class AudioManager {
     setTimeout(() => h.unload(), 200)
   }
 
+  /** Abaixa a trilha inteira, base e camada, por `s` segundos. Um anúncio curto não encurta o que já está valendo. */
   private duck(s: number) {
-    const m = this.playing && this.music.get(this.playing)
-    if (!m) return
+    const now = performance.now()
+    const end = now + s * 1000
+    if (end <= this.duckEnd) return
+    const on = now < this.duckEnd
+    this.duckEnd = end
+    if (!on) this.level(180)
     clearTimeout(this.duckT)
-    m.fade(m.volume() as number, this.musicLevel() * 0.35, 180)
     this.duckT = window.setTimeout(() => {
-      if (this.playing && this.music.get(this.playing) === m) m.fade(m.volume() as number, this.musicLevel(), 900)
+      this.duckEnd = 0
+      this.level(900)
     }, s * 1000)
+  }
+
+  /** Leva base e camada, aos poucos, ao volume que vale agora. */
+  private level(ms: number) {
+    const m = this.playing && this.music.get(this.playing)
+    if (m) m.fade(m.volume() as number, this.musicLevel(), ms)
+    const l = this.layer
+    if (l?.on) l.h.fade(l.h.volume() as number, this.layerLevel(), ms)
   }
 
   playMusic(id: MusicId | null) {
     this.want = id
     if (!this.ready || id === this.playing) return
-    clearTimeout(this.duckT)
     if (this.playing) {
       const old = this.music.get(this.playing)!
       old.fade(old.volume() as number, 0, 1200)
@@ -305,6 +327,7 @@ export class AudioManager {
     this.layer?.h.unload()
     this.layer = null
     clearTimeout(this.duckT)
+    this.live.length = 0
     this.sfx.clear()
     this.music.clear()
     this.amb.clear()

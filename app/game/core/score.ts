@@ -4,7 +4,7 @@ import { waveEnemies } from '../systems/WaveSystem'
 import type { World } from './World'
 
 export type MusicId = 'menu' | 'campo' | 'preparo' | 'noite' | 'batalha' | 'cerco' | 'chefe' | 'lenda' | 'ascensao' | 'fim' | 'gloria'
-  | 'tema_brakk' | 'tema_corvo' | 'tema_ossario' | 'tema_galdor' | 'tema_darius' | 'tema_valthor' | 'tema_aetherion'
+  | 'assalto' | 'tema_brakk' | 'tema_corvo' | 'tema_ossario' | 'tema_galdor' | 'tema_darius' | 'tema_valthor' | 'tema_aetherion'
 export type AmbientId = 'ambiente' | 'ambiente_noite' | 'ambiente_gelo' | 'ambiente_cinzas' | 'ambiente_deserto' | 'ambiente_pantano' | 'ambiente_lua' | 'ambiente_celestial' | 'ambiente_abismo' | 'chuva' | 'vendaval'
 
 /** Cada chefe tem a própria música. */
@@ -18,10 +18,26 @@ export function musicFor(w: World, now: MusicId | null = null): MusicId {
   if (boss) return THEME[boss]
   if (w.wave.phase === 'combate') {
     if (w.castle.hp / w.castle.maxHp < (now === 'cerco' ? 0.6 : 0.45)) return 'cerco'
-    return w.level > 100 ? 'ascensao' : 'batalha'
+    if (w.level > 100) return 'ascensao'
+    // as duas marchas se revezam a cada duas waves: a mesma não cansa numa partida longa
+    return w.wave.n > 4 && Math.floor((w.wave.n - 1) / 2) % 2 ? 'assalto' : 'batalha'
   }
   if (w.wave.plan.boss) return 'preparo'
   return w.night ? 'noite' : 'campo'
+}
+
+/** Inimigo comum mais perto do castelo, se já entrou na área dele. Serve para avisar de que lado vem. */
+export const CASTLE_ZONE = 15
+export function intruder(w: World) {
+  if (w.over || w.wave.phase !== 'combate') return null
+  let best = null as World['enemies'][number] | null
+  let d = CASTLE_ZONE ** 2
+  for (const e of w.enemies) {
+    if (!e.alive || e.camp || e.hid) continue
+    const q = (e.x - w.castle.x) ** 2 + (e.z - w.castle.z) ** 2
+    if (q < d) { d = q; best = e }
+  }
+  return best
 }
 
 /** Perigo de 0 a 1: abre a camada forte da música. */

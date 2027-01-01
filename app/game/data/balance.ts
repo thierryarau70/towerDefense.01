@@ -131,9 +131,9 @@ export const BALANCE = {
   drill: { from: 40, dmg: 0.5, hp: 0.5 },
   /**
    * mãos no castelo: com a luta acontecendo, quem conserta o castelo é a guarnição. `towers` torres ou `pop` de tropa (ou a soma das partes) dão o conserto inteiro;
-   * sem ninguém sobra `least`. Cada conserto pago espera até `wait` segundos pelo próximo. Guarnição completa ainda corta `hold` do dano que o castelo recebe. Entra aos poucos, da wave `from` à `full` da formação; entre as waves nada muda.
+   * sem ninguém sobra `least`. Cada conserto pago espera até `wait` segundos pelo próximo. Guarnição completa ainda corta `hold` do dano que o castelo recebe; muralha vazia leva `bare` a mais. Entra aos poucos, da wave `from` à `full` da formação; entre as waves nada muda.
    */
-  hands: { towers: 16, pop: 40, least: 0.08, wait: 10, hold: 0.3 },
+  hands: { towers: 16, pop: 40, least: 0.08, wait: 10, hold: 0.3, bare: 0.8 },
 
   /**
    * horda à altura (FurySystem): mede em quantos segundos o herói derruba um espadachim inimigo desta wave, e quanto da vida um golpe dele tira.

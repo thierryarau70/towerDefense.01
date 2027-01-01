@@ -15,6 +15,8 @@ export type SfxId =
   | 'brado' | 'risada' | 'rugido_dragao' | 'rugido_pedra'
   | 'hit_pedra' | 'hit_madeira' | 'critico' | 'perfeita' | 'combo' | 'reforco' | 'promocao' | 'sino' | 'sela' | 'abatido'
   | 'martelo' | 'evento' | 'mau_agouro' | 'noite' | 'amanhecer' | 'conquista' | 'rugido' | 'coruja'
+  | 'tropa_golpe' | 'tropa_baque' | 'ferido' | 'recruta' | 'reparo' | 'evoluir' | 'castelo' | 'wave_fim' | 'perigo' | 'elite' | 'aviso'
+  | 'confirmar' | 'voltar' | 'compra' | 'pausar' | 'retomar'
 
 /** Eventos emitidos pela simulação e consumidos por gráficos, áudio e interface. */
 export type GameEvent =

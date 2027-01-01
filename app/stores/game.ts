@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { shallowRef, ref, reactive, markRaw } from 'vue'
 import { useAccountStore, saver, type RunResult } from './account'
 import { useRankStore } from './rank'
+import type { SfxId } from '../game/core/events'
 import { SPEAKERS, type Fala } from '~/game/core/falas'
 import { GameEngine, type Diagnostics } from '~/game/core/GameEngine'
 import type { MenuLook } from '~/game/core/MenuScene'
@@ -97,6 +98,12 @@ export const useGameStore = defineStore('jogo', () => {
   const radialEnd = ref(0)
   /** sobe quando o botão recebeu só um toque rápido, sem escolher */
   const radialTap = ref(0)
+  // abrir a pausa, voltar à luta e fechar uma janela soam diferente de tocar num botão
+  watch(panel, (now, was) => {
+    if (now === 'pausa') ring('pausar')
+    else if (!now && screen.value === 'jogo' && !engine.value?.build) ring(was === 'pausa' ? 'retomar' : 'voltar')
+  })
+  watch(page, (now, was) => { if (!now && was && screen.value === 'menu') ring('voltar') })
   watch(radial, (v) => { if (engine.value) engine.value.ordering = !!v })
   // a tela de cartas ou de evolução cobre as ordens: o dedo que as abriu já não conta
   watch([cards, path], () => { if (cards.value || path.value) radial.value = null })
@@ -415,6 +422,7 @@ export const useGameStore = defineStore('jogo', () => {
   }
 
   async function start(cls: ClassId, map: string, o: RunOptions = {}) {
+    ring('confirmar')
     // o desafio é sempre o de hoje, mesmo repetindo o de ontem
     const daily = o.mode === 'diario' ? dailyOf(dayOf(Date.now()), Object.keys(MAPS)) : null
     if (daily) {
@@ -530,7 +538,7 @@ export const useGameStore = defineStore('jogo', () => {
     if (FREEZES.includes(p)) e.pause('painel')
     else e.resume('painel')
     if (p === 'pausa') void autosave()
-    click()
+    else click()
     refresh()
   }
 
@@ -625,9 +633,8 @@ export const useGameStore = defineStore('jogo', () => {
     refresh()
   }
 
-  function click() {
-    engine.value?.audio.play('clique')
-  }
+  function ring(id: SfxId) { engine.value?.audio.play(id) }
+  function click() { ring('clique') }
 
   /** Executa uma ação de simulação que devolve mensagem de erro ou null. */
   function act(fn: () => string | null | boolean | void, ok?: string) {

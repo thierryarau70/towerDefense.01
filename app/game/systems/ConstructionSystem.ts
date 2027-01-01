@@ -139,7 +139,7 @@ export function upgradeBuilding(w: World, id: number): string | null {
   }
   w.nav.dirty = true
   w.recalc()
-  w.sfx(b === w.castle ? 'vitoria' : 'construir', b.x, b.z)
+  w.sfx(b === w.castle ? 'castelo' : 'evoluir', b.x, b.z)
   w.emit({ t: 'dust', x: b.x, z: b.z, n: 14 })
   return null
 }
@@ -162,7 +162,7 @@ export function repairBuilding(w: World, id: number): string | null {
   w.pay(c, 'reparos')
   b.hp += heal
   if (k < 1) w.mendAt = w.time + BALANCE.hands.wait * (1 - k)
-  w.sfx('construir', b.x, b.z)
+  w.sfx('reparo', b.x, b.z)
   w.emit({ t: 'dust', x: b.x, z: b.z, n: 6 })
   return null
 }

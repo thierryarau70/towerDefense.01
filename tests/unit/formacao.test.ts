@@ -104,7 +104,7 @@ describe('guarnição', () => {
   it('protege e conserta o castelo em combate; fora dele o conserto é inteiro', () => {
     const w = at(100)
     w.garrison = 0
-    expect(castleHeld(w)).toBe(1)
+    expect(castleHeld(w)).toBeCloseTo(1 + BALANCE.hands.bare, 5)
     expect(handsOn(w)).toBeCloseTo(BALANCE.hands.least, 5)
     w.garrison = 1
     expect(castleHeld(w)).toBeCloseTo(1 - BALANCE.hands.hold, 5)
@@ -115,6 +115,7 @@ describe('guarnição', () => {
     const early = at(10)
     early.garrison = 0
     expect(handsOn(early)).toBe(1)
+    expect(castleHeld(early)).toBe(1)
   })
   it('a tropa treinada acompanha a horda depois da wave 40; a invocada, não', () => {
     const w = at(40)
