@@ -1,15 +1,13 @@
 import { fortWaveCleared } from './FortressSystem'
-import { foeHp } from '../data/maps'
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
-import { pickMods } from '../data/bossMods'
 import { BOSSES, duoFor } from '../data/enemies'
 import type { BossId, EnemyId } from '../data/types'
-import { planWave, type WavePlan } from '../data/waves'
-import { makeBoss } from '../entities/Boss'
-import { makeEnemy } from '../entities/Enemy'
+import type { WavePlan } from '../data/waves'
 import type { Unit } from '../entities/Unit'
-import { arrive, entryPoint, eraWaveEnd, eraWaveStart, waveContext } from './EraSystem'
+import { newFoe, newMods, planNext } from './ModeSystem'
+import { arrive, entryPoint, eraWaveEnd, eraWaveStart } from './EraSystem'
+import { logWave } from './ReportSystem'
 import { waveSurvived } from './VeteranSystem'
 import { landCleared, landWave } from './TerritorySystem'
 import { checkCamps, poiWave, refreshCamps } from './PoiSystem'
@@ -29,7 +27,7 @@ export interface WaveState {
 }
 
 export function initWaves(w: World): WaveState {
-  return { n: 0, phase: 'prep', timer: BALANCE.waves.firstPrep, plan: planWave(1, w.rng), cursor: 0, spawnT: 0, castleHpStart: 0, sinceSpawn: 0, campT: 0 }
+  return { n: 0, phase: 'prep', timer: w.rules.first ?? BALANCE.waves.firstPrep * w.rules.prep, plan: planNext(w, 1, true), cursor: 0, spawnT: 0, castleHpStart: 0, sinceSpawn: 0, campT: 0 }
 }
 
 export const queued = (w: World) => (w.wave.phase === 'combate' ? w.wave.plan.spawns.length - w.wave.cursor : 0)
@@ -41,7 +39,7 @@ export function waveEnemies(w: World) {
 export const remaining = (w: World) => queued(w) + waveEnemies(w)
 
 export function earlyBonus(w: World) {
-  return w.wave.phase === 'prep' ? Math.floor(w.wave.timer * BALANCE.waves.earlyBonusPerSecond(w.wave.n + 1)) : 0
+  return w.wave.phase === 'prep' ? Math.floor(w.wave.timer * BALANCE.waves.earlyBonusPerSecond(w.level + 1)) : 0
 }
 
 export function startWave(w: World, early = false) {
@@ -73,25 +71,27 @@ export function startWave(w: World, early = false) {
 function endWave(w: World) {
   const s = w.wave
   const B = BALANCE.waves
-  const gold = B.rewardGold(s.n)
-  w.gain({ gold, wood: B.rewardWood(s.n), stone: B.rewardStone(s.n) })
+  const lvl = w.level
+  const gold = B.rewardGold(lvl)
+  w.gain({ gold, wood: B.rewardWood(lvl), stone: B.rewardStone(lvl) })
   if (w.castle.hp / w.castle.maxHp >= s.castleHpStart - 0.001) w.stats.perfectWaves++
   s.phase = 'prep'
-  s.timer = B.prepTime
-  landCleared(w, s.n)
+  s.timer = B.prepTime * w.rules.prep
+  landCleared(w, lvl)
   fortWaveCleared(w, s.n)
   waveSurvived(w)
   eraWaveEnd(w)
-  s.plan = planWave(s.n + 1, w.rng, waveContext(w, s.n + 1))
+  s.plan = planNext(w, s.n + 1)
   s.cursor = 0
+  logWave(w)
   w.emit({ t: 'waveclear', wave: s.n, gold })
   w.emit({ t: 'checkpoint' })
 }
 
 export function spawnFoe(w: World, id: EnemyId | BossId, x: number, z: number, boss = false, elite = false): Unit {
-  const lvl = Math.max(1, w.wave.n)
-  const u = boss ? makeBoss(id as BossId, lvl, foeHp(w.map.def, lvl)) : makeEnemy(id as EnemyId, lvl, foeHp(w.map.def, lvl), elite)
-  if (u.boss) u.boss.mods = pickMods(lvl, w.rng)
+  const lvl = Math.max(1, w.level)
+  const u = newFoe(w, id, lvl, boss, elite)
+  if (u.boss) u.boss.mods = newMods(w, lvl)
   const p = u.flying ? { x, z } : w.nav.nearestFree(x, z, 1)
   u.setPos(p.x + w.rng.range(-0.5, 0.5), p.z + w.rng.range(-0.5, 0.5))
   u.rot = u.prot = Math.atan2(-x, -z)
@@ -127,7 +127,7 @@ export function updateWaves(w: World, dt: number) {
     arrive(w, u, e.from, e.mark, e.side)
     active++
     // em dupla cada um tem menos vida: a luta é contra os dois juntos
-    if (pair || (e.boss && duoFor(s.n, e.id as BossId))) u.hp = u.maxHp = Math.round(u.maxHp * BALANCE.boss.duo)
+    if (pair || (e.boss && duoFor(w.level, e.id as BossId))) u.hp = u.maxHp = Math.round(u.maxHp * BALANCE.boss.duo)
     s.sinceSpawn = 0
     s.spawnT += s.plan.spawns[s.cursor]?.delay ?? 0
     if (e.boss) {

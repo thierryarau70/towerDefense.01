@@ -42,16 +42,18 @@ export interface EraState {
 export const initEra = (): EraState => ({ kinds: [], sides: [], rifts: [], blight: [], pass: E.pass.every, weak: -1, alert: 1, tick: 0, boons: [], log: [], lit: false, forced: false })
 
 /** Regras em vigor. Na preparação já valem as da próxima wave, que é a que está na tela. */
-export const activeRules = (w: World): EraRule[] => rulesAt(eraWave(w), w.opts.seed)
-export const eraWave = (w: World) => (w.wave.phase === 'prep' ? w.wave.plan.wave : w.wave.n)
+export const activeRules = (w: World): EraRule[] => withRules(w, rulesAt(eraWave(w), w.opts.seed))
+export const eraWave = (w: World) => (w.wave.phase === 'prep' ? w.rules.level(w.wave.plan.wave) : w.level)
 export const hasRule = (w: World, r: EraRule) => activeRules(w).includes(r)
 export const workSpeed = (w: World) => (hasRule(w, 'obras') ? E.works : 1)
 
 /** Escuridão forçada por um eclipse ou por um ataque noturno. */
 export const darkened = (w: World) => (w.event?.id === 'eclipse' && !!w.event.on) || (w.wave.phase === 'combate' && w.wave.plan.kind === 'noturno')
-export const naturalNight = (w: World) => w.dayCycle && isNight(w.clock)
+export const naturalNight = (w: World) => (w.dayCycle || w.rules.night) && isNight(w.clock)
 
-export const waveContext = (w: World, next: number): WaveContext => ({ kinds: w.era.kinds, sides: w.era.sides, rules: rulesAt(next, w.opts.seed), alert: w.era.alert })
+export const waveContext = (w: World, next: number): WaveContext => ({ kinds: w.era.kinds, sides: w.era.sides, rules: withRules(w, rulesAt(w.rules.level(next), w.opts.seed)), alert: w.era.alert })
+/** As regras da era mais as que o modo ou a dificuldade mantêm sempre ligadas. */
+const withRules = (w: World, r: EraRule[]) => (w.rules.rules.length ? [...new Set([...r, ...w.rules.rules])] : r)
 
 /* ------------------------------------------------------------------ começo e fim de wave */
 
@@ -64,13 +66,14 @@ export function eraWaveStart(w: World) {
   s.alert = 1
   s.pass = E.pass.every * 0.5
   s.rifts = []
-  const n = w.wave.n
+  const n = w.level
   const era = eraAt(n)
   // rifts primeiro: a fila já conta com elas
   if (p.spawns.some(q => q.from === 'fenda')) openRifts(w, p.sides)
   if (p.kind === 'colapso' && !w.land.on && !(w.map.def.land.phase.night && !w.night)) w.land.t = 0
-  if (era.from === n) w.emit({ t: 'era', id: era.id })
-  else if (n > 101 && (n - 101) % 10 === 0) w.emit({ t: 'era', id: era.id })
+  // em modos que pulam níveis a era pode começar no meio do salto
+  if (w.wave.n <= 1 || eraAt(Math.max(1, w.rules.level(w.wave.n - 1))) !== era) w.emit({ t: 'era', id: era.id })
+  else if (n > 101 && (n - 101) % 10 === 0 && w.rules.mode.level === undefined) w.emit({ t: 'era', id: era.id })
   if (hasRule(w, 'memoria')) spirits(w)
 }
 
@@ -255,7 +258,8 @@ export function updateEra(w: World, dt: number) {
     r.seal = on ? r.seal + dt : Math.max(0, r.seal - dt * 0.5)
     if (r.seal < E.rift.seal) continue
     s.rifts.splice(i, 1)
-    w.gain({ crystals: 1, gold: 30 + w.wave.n * 6 })
+    w.sealed++
+    w.gain({ crystals: 1, gold: 30 + w.level * 6 })
     w.emit({ t: 'pillar', x: r.x, z: r.z, r: 3, color: 0xffd76a })
     w.notice('Fenda fechada: o resto da horda terá de vir pela estrada', 'epico', 'portal')
     w.sfx('cura')
@@ -295,7 +299,7 @@ export function updateEra(w: World, dt: number) {
     const list = w.enemies.filter(e => e.alive && !e.camp && !e.hid)
     if (list.length) {
       const t = w.rng.pick(list)
-      addZone(w, 'meteoro', t.x, t.z, 5, 1, 9, 42 * BALANCE.waves.hpScale(Math.max(1, w.wave.n)), 'fogo')
+      addZone(w, 'meteoro', t.x, t.z, 5, 1, 9, 42 * BALANCE.waves.hpScale(Math.max(1, w.level)), 'fogo')
       w.sfx('asas', t.x, t.z)
     }
   }
@@ -307,7 +311,7 @@ function strafe(w: World) {
   const t = list.length ? w.rng.pick(list) : w.castle
   const rot = w.rng.range(0, 6.283)
   const P = E.pass
-  const dmg = P.dmg * BALANCE.waves.dmgScale(w.wave.n)
+  const dmg = P.dmg * BALANCE.waves.dmgScale(w.level)
   addTelegraph(w, { shape: 'linha', x: t.x - Math.sin(rot) * P.len * 0.5, z: t.z - Math.cos(rot) * P.len * 0.5, rot, r: P.r, len: P.len, t: P.warn, dmg, effect: 'fogo', owner: null })
   w.sfx('rugido_dragao', t.x, t.z)
   w.notice('Dragão em rasante: saia da faixa marcada', 'ruim', 'dragon-spiral')

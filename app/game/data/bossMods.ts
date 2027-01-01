@@ -25,8 +25,9 @@ export const modsMatch = (a: BossModId, b: BossModId) => a !== b && !CLASH.some(
 /** um modificador a partir da 101, dois a partir da 151 */
 export const modCount = (wave: number) => wave > 150 ? 2 : wave > 100 ? 1 : 0
 
-export function pickMods(wave: number, rng: { pick<T>(a: readonly T[]): T }): BossModId[] {
-  const n = modCount(wave)
+/** `extra` vem da dificuldade: até dois por chefe, mesmo cedo. */
+export function pickMods(wave: number, rng: { pick<T>(a: readonly T[]): T }, extra = 0): BossModId[] {
+  const n = Math.min(2, modCount(wave) + extra)
   if (!n) return []
   const a = rng.pick(BOSS_MOD_IDS)
   return n === 1 ? [a] : [a, rng.pick(BOSS_MOD_IDS.filter(b => modsMatch(a, b)))]

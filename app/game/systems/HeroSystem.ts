@@ -149,7 +149,7 @@ function passives(w: World, dt: number) {
     if (h.summonCd <= 0 && w.wave.phase === 'combate') {
       h.summonCd = 18
       for (let i = 0; i < sm; i++) {
-        const u = w.addSoldier('espadachim', h.x + i * 1.5 - 1, h.z + 1.5, 1 + Math.min(9, Math.floor(w.wave.n / 6)))
+        const u = w.addSoldier('espadachim', h.x + i * 1.5 - 1, h.z + 1.5, 1 + Math.min(9, Math.floor(w.level / 6)))
         u.summoned = true
         u.ghostT = 16
         w.emit({ t: 'pillar', x: u.x, z: u.z, r: 1, color: 0x8fc8ff })

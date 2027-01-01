@@ -12,7 +12,7 @@ import { TROOPS } from '../data/troops'
 import type { ClassId, Cost, EffectKey, ResourceKey, Resources, SkillSlot, StatKey, StatMods, TroopId } from '../data/types'
 import { SYNERGIES, UPGRADE_MAP, type UpgradeDef } from '../data/upgrades'
 import { type Actor, type IdCounter, useIds } from '../entities/Actor'
-import { Building, buildingMaxHp } from '../entities/Building'
+import { Building } from '../entities/Building'
 import { Hero } from '../entities/Hero'
 import { Projectile } from '../entities/Projectile'
 import { applySoldierStats, makeSoldier } from '../entities/Soldier'
@@ -43,6 +43,9 @@ import { updateVeterans } from '../systems/VeteranSystem'
 import type { MemorialEntry, SoldierData } from '../data/army'
 import { initWaves, updateWaves, type WaveState } from '../systems/WaveSystem'
 import type { GameEvent, SfxId } from './events'
+import { rulesOf, type DiffId, type ModeId, type Rules } from '../data/modes'
+import { modeBuildings, modeTroops, setupMode, updateMode, type EndCause } from '../systems/ModeSystem'
+import { newReport, type Report, type SpendKey } from '../systems/ReportSystem'
 import { Rng } from './math'
 import { SpatialHash } from './SpatialHash'
 import { GRID, WorldMap } from './WorldMap'
@@ -56,6 +59,12 @@ export interface WorldOptions {
   legacy: Record<string, number>
   loadout?: Partial<Record<EquipSlot, Item>>
   maxActive?: number
+  /** ausentes: sobrevivência em Veterano */
+  mode?: ModeId
+  diff?: DiffId
+  chapter?: number
+  day?: number
+  twists?: string[]
 }
 
 export interface SimInput {
@@ -85,6 +94,8 @@ const EMPTY_INPUT = (): SimInput => ({ mx: 0, mz: 0, aim: null, attack: false, a
 /** Estado completo da partida. Não depende de Three.js nem de Vue: roda igual no navegador e nos testes. */
 export class World {
   readonly opts: WorldOptions
+  /** modo, dificuldade, capítulo e variações somados */
+  readonly rules: Rules
   readonly map: WorldMap
   readonly nav: Navigation
   readonly rng: Rng
@@ -122,6 +133,19 @@ export class World {
   /** evita repetir o aviso de falta de recursos */
   brokeT = 0
   over = false
+  won = false
+  cause: EndCause | null = null
+  /** objetivos da campanha já cumpridos, fendas fechadas e relógios do modo */
+  goals: boolean[] = []
+  sealed = 0
+  modeT = 0
+  winT = 0
+  /** abates por tipo de inimigo nesta partida */
+  slain: Record<string, number> = {}
+  /** números para o relatório do fim */
+  report: Report = newReport()
+  /** campo de testes: o herói e o castelo não perdem vida */
+  godMode = false
   hero: Hero
   castle: Building
   soldiers: Unit[] = []
@@ -193,6 +217,7 @@ export class World {
   constructor(opts: WorldOptions, fresh = true) {
     useIds(this.ids)
     this.opts = opts
+    this.rules = rulesOf(opts)
     this.rng = new Rng(opts.seed)
     this.map = new WorldMap(MAPS[opts.map] ?? MAPS.esmeralda!)
     this.nav = new Navigation(this.map)
@@ -221,12 +246,23 @@ export class World {
     this.addBuilding(this.castle)
     createCastleRing(this)
     this.addBuilding(new Building('torre_arqueiros', GRID / 2 + 3, GRID / 2 - 7, 0))
+    setupMode(this)
+    if (this.castle.level > 1) {
+      // o anel maior só ocupa o que está livre
+      this.nav.rebuild(this.buildings, this.castle)
+      createCastleRing(this)
+    }
+    modeBuildings(this)
+    for (const b of this.buildings) b.buildT = 0
     this.recalc()
     this.castle.hp = this.castle.maxHp
     this.hero.setPos(0, 12)
     this.hero.hp = this.hero.maxHp
     this.hero.mana = this.hero.stats.mana
-    for (let i = 0; i < soldiers; i++) this.addSoldier(i % 3 === 2 ? 'arqueiro' : 'recruta', -2 + i * 2, 15)
+    if (!this.rules.mode.noArmy) {
+      for (let i = 0; i < soldiers; i++) this.addSoldier(i % 3 === 2 ? 'arqueiro' : 'recruta', -2 + i * 2, 15)
+      modeTroops(this).forEach((id, i) => this.addSoldier(id, -6 + (i % 7) * 2, 17 + Math.floor(i / 7) * 2, this.recruitLevel()))
+    }
     this.nav.rebuild(this.buildings, this.castle)
   }
 
@@ -305,7 +341,11 @@ export class World {
     return n
   }
 
+  /** Força da horda: é a wave, menos nos modos que aceleram ou começam adiantados. */
+  get level() { return this.rules.level(this.wave.n) }
+
   get popMax() {
+    if (this.rules.mode.noArmy) return 0
     const cap = BALANCE.castle.pop(this.castle.level) + this.sumLevels('quartel') * 3 + this.sumLevels('fazenda') * 2 + this.sumLevels('quartel_elite') * BALANCE.fortress.elitePop + fortPop(this)
       + this.hero.def.base.leadership + Math.floor(this.hero.level / 4) + Math.round(this.mods.leadership ?? 0)
     return Math.min(BALANCE.army.hardCap, cap)
@@ -315,28 +355,32 @@ export class World {
     return (Object.keys(c) as ResourceKey[]).every(k => this.res[k] >= (c[k] ?? 0))
   }
 
-  pay(c: Cost) {
-    for (const k of Object.keys(c) as ResourceKey[]) this.res[k] -= c[k] ?? 0
+  pay(c: Cost, on: SpendKey = 'outros') {
+    for (const k of Object.keys(c) as ResourceKey[]) {
+      this.res[k] -= c[k] ?? 0
+      this.report.spent[on] += (c[k] ?? 0) * (k === 'crystals' ? 25 : 1)
+    }
   }
 
   gain(c: Cost, mul = 1) {
     for (const k of Object.keys(c) as ResourceKey[]) {
-      let v = (c[k] ?? 0) * mul
+      let v = (c[k] ?? 0) * mul * this.rules.gain
       if (k === 'gold') {
         v *= 1 + (this.mods.goldPct ?? 0) / 100
         this.stats.gold += v
       }
+      this.report.got[k] += v
       this.res[k] += v
     }
   }
 
   get clock() {
-    return this.dayCycle ? clockAt(this.time, this.map.def.land.night) : 0.3
+    return this.rules.night ? 0.75 : this.dayCycle ? clockAt(this.time, this.map.def.land.night) : 0.3
   }
 
   /** Treinamento de guerra: o exército aprende com cada wave e acompanha a força do inimigo. */
   training() {
-    const n = Math.max(1, this.wave.n)
+    const n = Math.max(1, this.level)
     return { dmg: Math.pow(BALANCE.waves.hpScale(n), BALANCE.army.trainDmg), hp: Math.pow(BALANCE.waves.dmgScale(n), BALANCE.army.trainHp) }
   }
 
@@ -344,7 +388,7 @@ export class World {
   recruitLevel() {
     const list = this.soldiers.filter(s => s.alive && !s.summoned)
     const avg = list.length ? list.reduce((a, s) => a + s.level, 0) / list.length : 1
-    return Math.min(BALANCE.army.maxLevel, Math.floor(this.bestLevel('academia') * BALANCE.fortress.academyLevel) + Math.max(1 + Math.floor(Math.max(0, this.bestLevel('quartel') - 1) / 2), Math.floor(avg) - 1, 1 + Math.floor(this.wave.n / 5)))
+    return Math.min(BALANCE.army.maxLevel, Math.floor(this.bestLevel('academia') * BALANCE.fortress.academyLevel) + Math.max(1 + Math.floor(Math.max(0, this.bestLevel('quartel') - 1) / 2), Math.floor(avg) - 1, 1 + Math.floor(this.level / 5)))
   }
 
   /** Recalcula todos os atributos derivados (cartas, itens, legado, construções, bênçãos). */
@@ -380,6 +424,7 @@ export class World {
     add({ manaRegen: this.bestLevel('templo') * 1.5 })
     fortMods(this, add)
     for (const b of this.era.boons) add(b.mods)
+    for (const b of this.rules.bonus) add(b)
     if (this.blessing?.id === 'furia') add({ dmgPct: 30, armyDmgPct: 30 })
     if (this.blessing?.id === 'vida') add({ regen: 8, armyRegen: 5 })
     if (this.blessing?.id === 'vento') add({ movePct: 20, atkSpeedPct: 20, armySpeedPct: 20 })
@@ -429,7 +474,7 @@ export class World {
       regen: v('armyRegen'),
     }
     for (const s of this.soldiers) applySoldierStats(s, this.army)
-    const cm = buildingMaxHp('castelo', this.castle.level, v('castleHpPct'))
+    const cm = hpOf(this, 'castelo', this.castle.level)
     if (cm !== this.castle.maxHp) {
       this.castle.hp = Math.min(cm, (this.castle.hp / this.castle.maxHp) * cm)
       this.castle.maxHp = cm
@@ -518,6 +563,7 @@ export class World {
     if (this.soldiers.some(s => !s.alive)) this.soldiers = this.soldiers.filter(s => s.alive)
     if (this.enemies.some(s => !s.alive)) this.enemies = this.enemies.filter(s => s.alive)
     updateVeterans(this, dt)
+    updateMode(this, dt)
     this.input.skills.length = 0
     this.input.dodge = false
   }

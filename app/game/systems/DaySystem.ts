@@ -47,7 +47,7 @@ export function updateDay(w: World, dt: number) {
       w.stats.nights++
       for (const s of w.soldiers) if (s.alive) heal(w, s, s.maxHp * 0.3, false)
       if (w.hero.alive) heal(w, w.hero, w.hero.maxHp * 0.3)
-      w.gain({ gold: 30 + w.wave.n * 8 })
+      w.gain({ gold: 30 + w.level * 8 })
       w.sfx('amanhecer')
     }
   }
@@ -73,15 +73,15 @@ export function updateDay(w: World, dt: number) {
       }
     }
   }
-  if (w.wave.n < NIGHT.strayFrom) return
+  if (w.level < NIGHT.strayFrom) return
   w.strayT -= dt * (w.event?.id === 'lua' ? 2 : 1)
   if (w.strayT > 0) return
   w.strayT = NIGHT.strayEvery
   if (w.enemies.length >= (w.opts.maxActive ?? 120)) return
-  const n = Math.min(7, 2 + Math.floor(w.wave.n / 7))
+  const n = Math.min(7, 2 + Math.floor(w.level / 7))
   const s = w.map.spawns[w.rng.int(4, 7)]!
   for (let i = 0; i < n; i++) {
-    const id: EnemyId = w.wave.n >= 9 && i % 3 === 2 ? 'assassino' : 'esqueleto'
+    const id: EnemyId = w.level >= 9 && i % 3 === 2 ? 'assassino' : 'esqueleto'
     spawnFoe(w, id, s.x + w.rng.range(-4, 4), s.z + w.rng.range(-4, 4)).stray = true
   }
 }

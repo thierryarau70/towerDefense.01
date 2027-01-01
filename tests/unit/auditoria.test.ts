@@ -148,7 +148,7 @@ describe('tudo o que o jogo promete existe de verdade', () => {
   })
 
   it('toda conquista acompanha um contador que o jogo alimenta', () => {
-    const account = readFileSync(new URL('../../app/stores/account.ts', import.meta.url), 'utf8')
+    const account = readFileSync(new URL('../../app/game/core/records.ts', import.meta.url), 'utf8')
     for (const a of ACHIEVEMENTS) {
       expect(a.stat in EMPTY_STATS, a.id).toBe(true)
       if ((SUM_STATS as readonly string[]).includes(a.stat)) expect(new RegExp(`stats\\.${a.stat}\\s*(\\+\\+|\\+=)`).test(rules), `${a.id}: nada soma ${a.stat}`).toBe(true)

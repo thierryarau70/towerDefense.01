@@ -19,14 +19,16 @@ import { WORLD_EVENTS } from '~/game/data/worldEvents'
 import { eraAt, eraName, RULES } from '~/game/data/eras'
 import { activeRules } from '~/game/systems/EraSystem'
 import { BOSSES } from '~/game/data/enemies'
+import { dailyOf, dayOf, MODES, type RunOptions } from '~/game/data/modes'
 import type { BossId, BuildingId, ClassId } from '~/game/data/types'
 import type { UpgradeDef } from '~/game/data/upgrades'
 import { damage } from '~/game/systems/CombatSystem'
 import { startWorldEvent } from '~/game/systems/WorldEventSystem'
 import { chooseCard, rerollCards } from '~/game/systems/ProgressionSystem'
+import { causeText } from '~/game/systems/ModeSystem'
 import { startWave } from '~/game/systems/WaveSystem'
 
-export type MenuPage = null | 'classe' | 'herois' | 'exercito' | 'inventario' | 'legado' | 'conquistas' | 'cartas' | 'ranking' | 'ajustes' | 'instalar' | 'ajuda' | 'conta' | 'novidades'
+export type MenuPage = null | 'classe' | 'herois' | 'exercito' | 'inventario' | 'legado' | 'conquistas' | 'cartas' | 'ranking' | 'ajustes' | 'instalar' | 'ajuda' | 'conta' | 'novidades' | 'salao' | 'missoes'
 export type Panel = null | 'pausa' | 'construir' | 'exercito' | 'inventario' | 'construcao' | 'ajustes' | 'ajuda' | 'conquistas' | 'cartas' | 'fortaleza' | 'mapa'
 export interface Notice { id: number; text: string; tone: string; icon?: string }
 
@@ -218,7 +220,9 @@ export const useGameStore = defineStore('jogo', () => {
   async function end() {
     const e = engine.value!
     closePanel()
-    const r = await account.finishRun(e.world!)
+    const w = e.world!
+    if (w.won) announce('Vitória', causeText[w.cause!], 'bom', 2600)
+    const r = await account.finishRun(w)
     setTimeout(() => {
       e.pause('fim')
       result.value = r
@@ -228,7 +232,9 @@ export const useGameStore = defineStore('jogo', () => {
   /** Encerra por vontade própria: conta como partida concluída. */
   async function abandon() {
     const e = engine.value!
+    if (e.world!.rules.mode.id === 'sandbox') return leave()
     e.world!.over = true
+    e.world!.cause = 'desistiu'
     panel.value = null
     e.resume('pausa')
     result.value = await account.finishRun(e.world!)
@@ -322,20 +328,33 @@ export const useGameStore = defineStore('jogo', () => {
     } catch { /* iPhone e navegadores que não deixam travar */ }
   }
 
-  async function start(cls: ClassId, map: string) {
+  async function start(cls: ClassId, map: string, o: RunOptions = {}) {
+    // o desafio é sempre o de hoje, mesmo repetindo o de ontem
+    const daily = o.mode === 'diario' ? dailyOf(dayOf(Date.now()), Object.keys(MAPS)) : null
+    if (daily) {
+      cls = daily.cls
+      map = daily.map
+      o = { mode: 'diario', day: daily.day, twists: daily.twists }
+    }
     const e = engine.value!
     void goLandscape()
     if (load.value) return
     let w: World
     await veil({ title: HEROES[cls].name, sub: MAPS[map]?.name, art: HEROES[cls].skills[Math.floor(Math.random() * 4)]!.id }, [
       async () => {
-        const old = account.run ? await saver.loadRun() : null
+        const sandbox = o.mode === 'sandbox'
+        // o campo de testes não encosta na partida guardada
+        const old = account.run && !sandbox ? await saver.loadRun() : null
         if (old) await account.finishRun(deserialize(old))
-        account.account.lastClass = cls
-        account.account.lastMap = map
-        void account.save()
+        if (!sandbox) {
+          // herói e mapa do desafio não viram a sua escolha
+          if (!daily) Object.assign(account.account, { lastClass: cls, lastMap: map })
+          account.account.lastRun = { ...o }
+          void account.save()
+        }
         void saver.persist()
-        w = e.newWorld({ cls, map, seed: (Math.random() * 1e9) | 0, legacy: { ...account.account.legacy }, loadout: JSON.parse(JSON.stringify(account.account.loadout)) })
+        const plain = MODES[o.mode ?? 'sobrevivencia'].plain
+        w = e.newWorld({ cls, map, seed: daily?.seed ?? ((Math.random() * 1e9) | 0), legacy: plain ? {} : { ...account.account.legacy }, ...(plain ? {} : { loadout: JSON.parse(JSON.stringify(account.account.loadout)) }), ...o })
       },
       () => {
         result.value = null
@@ -348,7 +367,7 @@ export const useGameStore = defineStore('jogo', () => {
       autosave,
     ])
     e.resume('carga')
-    if (!account.account.tutorial) {
+    if (!account.account.tutorial && (o.mode ?? 'sobrevivencia') === 'sobrevivencia') {
       startTutorial()
     }
   }
@@ -527,8 +546,15 @@ export const useGameStore = defineStore('jogo', () => {
     return typeof r !== 'string'
   }
 
+  /** De novo: mesmo herói, mapa, modo e dificuldade. */
+  function again() {
+    const r = result.value
+    const c = account.account
+    return r ? start(r.cls, r.map, { mode: r.mode, diff: r.diff, ...(r.chapter ? { chapter: r.chapter } : {}) }) : start(c.lastClass, c.lastMap, { ...c.lastRun })
+  }
+
   return {
-    engine, screen, page, panel, hud, cards, path, forge, pickSpec, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, word, ui, cine, unlocked, buildLevel, buildTab, tutorial, endTutorial, replayTutorial,
+    again, engine, screen, page, panel, hud, cards, path, forge, pickSpec, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, word, ui, cine, unlocked, buildLevel, buildTab, tutorial, endTutorial, replayTutorial,
     radial, radialEnd, radialTap, padEdit, openRadial, nextUnlocked, init, refresh, toast, toMenu, leave, quit, load, newsFrom, checkNews, closeNews, start, resume, abandon, openPanel, closePanel, openBuilding, applySettings, toggleAuto, toggleSpeed, pick, reroll, build, callWave, click, act, autosave,
   }
 })

@@ -2,22 +2,21 @@ import { defineStore } from 'pinia'
 import { toRaw } from 'vue'
 import { SaveManager, DEFAULT_SETTINGS, newAccount, type Account, type Settings } from '~/game/core/SaveManager'
 import type { RunSnapshot } from '~/game/core/Serializer'
-import { monumentLegacy } from '~/game/systems/FortressSystem'
+import { closeRun, type RunResult } from '~/game/core/records'
+import { MISSION_REWARD, missionNow, refreshMissions, type Mission } from '~/game/data/missions'
+import { dayOf, type ModeId, type DiffId } from '~/game/data/modes'
 import type { World } from '~/game/core/World'
 import { ACHIEVEMENTS, SUM_STATS, type AccountStats, type AchievementDef } from '~/game/data/achievements'
-import { BALANCE } from '~/game/data/balance'
 import type { EquipSlot, Item } from '~/game/data/equipment'
 import { EQUIP_SLOTS } from '~/game/data/equipment'
 import { FREE_CLASSES, LEGACY, LEGACY_MAP } from '~/game/data/legacy'
-import { MAPS } from '~/game/data/maps'
 import type { ClassId } from '~/game/data/types'
 import { RARITY_ORDER } from '~/game/data/upgrades'
 
 export const saver = new SaveManager()
-export const STASH_LIMIT = 60
+export { STASH_LIMIT, type RunResult } from '~/game/core/records'
 export const meltValue = (it: Item) => [1, 1, 2, 4, 8, 15][RARITY_ORDER.indexOf(it.rarity)]! + it.plus
 
-export interface RunResult { wave: number; points: number; kills: number; bosses: number; time: number; level: number; cls: ClassId; achievements: AchievementDef[]; record: boolean; items: number }
 
 export const useAccountStore = defineStore('conta', {
   state: () => ({
@@ -25,7 +24,7 @@ export const useAccountStore = defineStore('conta', {
     settings: { ...DEFAULT_SETTINGS } as Settings,
     loaded: false,
     /** resumo da partida salva, para o botão Continuar */
-    run: null as null | { wave: number; cls: ClassId; level: number; map: string; at: number },
+    run: null as null | { wave: number; cls: ClassId; level: number; map: string; at: number; mode: ModeId; diff: DiffId },
     storage: 'ok' as 'ok' | 'cota' | 'indisponivel',
     lastSave: 0,
   }),
@@ -44,7 +43,7 @@ export const useAccountStore = defineStore('conta', {
       this.loaded = true
     },
     setRun(r: RunSnapshot | null) {
-      this.run = r ? { wave: r.wave.n, cls: r.opts.cls, level: r.hero.level, map: r.opts.map, at: r.savedAt } : null
+      this.run = r ? { wave: r.wave.n, cls: r.opts.cls, level: r.hero.level, map: r.opts.map, at: r.savedAt, mode: r.opts.mode ?? 'sobrevivencia', diff: r.opts.diff ?? 'veterano' } : null
     },
     save() {
       return saver.saveAccount(toRaw(this.account))
@@ -130,8 +129,8 @@ export const useAccountStore = defineStore('conta', {
     /** Totais da conta com a partida em andamento por cima. */
     liveStats(w: World | null): AccountStats {
       const t = { ...this.account.stats }
-      if (!w || w.over) return t
-      t.bestWave = Math.max(t.bestWave, w.wave.n)
+      if (!w || w.over || w.rules.mode.id === 'sandbox') return t
+      if (w.rules.mode.counts) t.bestWave = Math.max(t.bestWave, w.wave.n)
       t.castleMax = Math.max(t.castleMax, w.castle.level)
       t.heroMax = Math.max(t.heroMax, w.hero.level)
       t.playTime += Math.round(w.stats.time)
@@ -142,6 +141,7 @@ export const useAccountStore = defineStore('conta', {
     },
     /** Libera na hora o que a partida em andamento já alcançou. */
     checkAchievements(w: World): AchievementDef[] {
+      if (w.rules.mode.id === 'sandbox') return []
       const t = this.liveStats(w)
       const a = this.account
       const got = ACHIEVEMENTS.filter(d => !a.achievements.includes(d.id) && t[d.stat] >= d.goal)
@@ -156,35 +156,28 @@ export const useAccountStore = defineStore('conta', {
     },
     /* ---------------------------------------------------------- fim de partida */
     async finishRun(w: World): Promise<RunResult> {
-      const a = this.account
-      const s = w.stats
-      const map = MAPS[w.opts.map] ?? MAPS.esmeralda!
-      const points = w.wave.n < 1 ? 0 : Math.max(1, Math.round(BALANCE.legacy.points(w.wave.n, s.kills, s.bosses) * map.reward * monumentLegacy(w)))
-      const t = a.stats
-      const record = w.wave.n > t.bestWave
-      t.runs++
-      t.bestWave = Math.max(t.bestWave, w.wave.n)
-      t.castleMax = Math.max(t.castleMax, w.castle.level)
-      t.heroMax = Math.max(t.heroMax, w.hero.level)
-      t.playTime += Math.round(s.time)
-      t.deaths += w.hero.deaths
-      t.gold += Math.round(s.gold)
-      for (const k of SUM_STATS) t[k] += Math.round(s[k])
-      const got = ACHIEVEMENTS.filter(d => !a.achievements.includes(d.id) && t[d.stat] >= d.goal)
-      a.achievements.push(...got.map(g => g.id))
-      a.points += points + got.reduce((x, g) => x + g.reward, 0)
-      a.ranking = [...a.ranking, { wave: w.wave.n, cls: w.hero.cls, map: w.opts.map, level: w.hero.level, kills: s.kills, time: Math.round(s.time), at: Date.now(), points }]
-        .sort((x, y) => y.wave - x.wave || y.kills - x.kills).slice(0, 20)
-      // o equipamento volta para o arsenal, sem duplicar o que já era da conta
-      const worn = new Set(Object.values(w.equipped).map(i => i!.uid))
-      const pool = new Map<string, Item>()
-      for (const i of [...a.stash, ...Object.values(a.loadout) as Item[], ...w.bag]) if (!worn.has(i.uid)) pool.set(i.uid, i)
-      a.loadout = JSON.parse(JSON.stringify(w.equipped))
-      a.stash = [...pool.values()].sort((x, y) => Number(!!y.lock || !!y.fav) - Number(!!x.lock || !!x.fav) || RARITY_ORDER.indexOf(y.rarity) - RARITY_ORDER.indexOf(x.rarity) || y.ilvl - x.ilvl).slice(0, STASH_LIMIT)
+      const r = closeRun(this.account, w)
+      // o campo de testes não mexe na conta nem na partida guardada
+      if (r.mode === 'sandbox') return r
       this.run = null
       await this.save()
       await saver.clearRun()
-      return { wave: w.wave.n, points, kills: s.kills, bosses: s.bosses, time: s.time, level: w.hero.level, cls: w.hero.cls, achievements: [...ACHIEVEMENTS.filter(d => w.earned.includes(d.id)), ...got], record, items: s.items }
+      return r
+    },
+    /* ---------------------------------------------------------- missões */
+    /** Traz as missões que chegaram desde a última visita. */
+    checkMissions() {
+      if (refreshMissions(this.account.missions, dayOf(Date.now()), this.account.stats)) void this.save()
+    },
+    claim(q: Mission) {
+      const l = this.account.missions.list
+      const i = l.findIndex(x => x.id === q.id && !!x.w === !!q.w)
+      if (i < 0 || missionNow(l[i]!, this.account.stats) < l[i]!.need) return 0
+      const v = MISSION_REWARD[l[i]!.w ? 'week' : 'day']
+      l.splice(i, 1)
+      this.account.points += v
+      void this.save()
+      return v
     },
   },
 })

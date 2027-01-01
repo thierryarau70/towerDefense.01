@@ -157,7 +157,7 @@ export function forgeItem(w: World, uid: string): string | null {
   if (it.plus >= FORGE_MAX(lvl)) return 'Evolua o Ferreiro para continuar'
   const c = forgeCost(it)
   if (!w.canAfford(c)) return 'Recursos insuficientes'
-  w.pay(c)
+  w.pay(c, 'forja')
   it.plus++
   w.recalc()
   w.sfx('construir')
@@ -177,17 +177,17 @@ export function dropLoot(w: World, u: Unit) {
   if (gold > 0) spawnPickup(w, 'gold', u.x, u.z, gold)
   if (u.boss) {
     const mini = u.boss.def.tier === 'mini'
-    spawnPickup(w, 'crystals', u.x + 1, u.z, u.boss.def.crystals * (mini ? 1 : 1 + Math.floor(w.wave.n / 25)))
+    spawnPickup(w, 'crystals', u.x + 1, u.z, u.boss.def.crystals * (mini ? 1 : 1 + Math.floor(w.level / 25)))
     w.stats.bosses++
     const n = mini ? 1 : 2
     const names: string[] = []
     const reward = (it: Item) => { names.push(it.name); giveItem(w, it, u.boss!.def.name) }
-    for (let i = 0; i < n; i++) reward(makeItem(rng, w.wave.n, rollRarity(rng, luck + 3, mini ? 'incomum' : 'raro')))
+    for (let i = 0; i < n; i++) reward(makeItem(rng, w.level, rollRarity(rng, luck + 3, mini ? 'incomum' : 'raro')))
     const mats = bossMats(u.def as BossId, u.boss.def.tier)
     for (const k of Object.keys(mats) as MatId[]) w.mats[k] = (w.mats[k] ?? 0) + mats[k]!
     if (u.def === 'ignarys' && !w.uniques.includes('coracao')) {
       w.uniques.push('coracao')
-      reward(heartItem(`coracao-${w.opts.seed}-${w.wave.n}`, w.wave.n))
+      reward(heartItem(`coracao-${w.opts.seed}-${w.wave.n}`, w.level))
     }
     w.emit({ t: 'bossdown', id: u.def as BossId, items: names, mats })
     w.emit({ t: 'shake', v: 1 })
@@ -195,9 +195,9 @@ export function dropLoot(w: World, u: Unit) {
     w.sfx('vitoria')
     return
   }
-  if (u.prize) giveItem(w, makeItem(rng, w.wave.n + 2, rollRarity(rng, luck + 2, u.prize)), enemyName(u))
+  if (u.prize) giveItem(w, makeItem(rng, w.level + 2, rollRarity(rng, luck + 2, u.prize)), enemyName(u))
   const chance = BALANCE.economy.itemDropChance * (1 + luck * 0.1) * (u.elite ? 5 : 1)
-  if (rng.chance(chance)) giveItem(w, makeItem(rng, w.wave.n, rollRarity(rng, luck + (u.elite ? 1.5 : 0))), u.elite ? `${enemyName(u)} de elite` : enemyName(u))
+  if (rng.chance(chance)) giveItem(w, makeItem(rng, w.level, rollRarity(rng, luck + (u.elite ? 1.5 : 0))), u.elite ? `${enemyName(u)} de elite` : enemyName(u))
   if (u.elite && rng.chance(0.12)) spawnPickup(w, 'crystals', u.x, u.z, 1)
-  else if (rng.chance(0.08)) spawnPickup(w, rng.chance(0.6) ? 'wood' : 'stone', u.x, u.z, 4 + w.wave.n * 0.5)
+  else if (rng.chance(0.08)) spawnPickup(w, rng.chance(0.6) ? 'wood' : 'stone', u.x, u.z, 4 + w.level * 0.5)
 }

@@ -10,6 +10,7 @@ import { RANKS } from '../data/army'
 import { eliteRank } from './FortressSystem'
 
 export function troopLock(w: World, id: TroopId): string | null {
+  if (w.rules.mode.noArmy) return 'Neste modo você luta sem exército'
   const r = TROOPS[id].req
   if (r.legacy && !w.opts.legacy[r.legacy]) return 'Libere na árvore de habilidades'
   if (r.castle && w.castle.level < r.castle) return `Requer ${BALANCE.castle.names[r.castle - 1]}`
@@ -20,7 +21,7 @@ export function troopLock(w: World, id: TroopId): string | null {
 
 export function recruitCost(w: World, id: TroopId): Cost {
   // o preço acompanha a força recebida das construções para manter o recrutamento uma decisão
-  return scaleCost(TROOPS[id].cost, 1 + Math.max(0, w.wave.n - 5) * 0.012)
+  return scaleCost(TROOPS[id].cost, 1 + Math.max(0, w.level - 5) * 0.012)
 }
 
 export function recruit(w: World, id: TroopId): string | null {
@@ -29,7 +30,7 @@ export function recruit(w: World, id: TroopId): string | null {
   if (w.popUsed + TROOPS[id].pop > w.popMax) return 'Limite do exército atingido'
   const c = recruitCost(w, id)
   if (!w.canAfford(c)) return 'Recursos insuficientes'
-  w.pay(c)
+  w.pay(c, 'exercito')
   const from = w.buildings.find(b => b.type === (id === 'montado' ? 'estabulo' : 'quartel') && b.ready) ?? w.castle
   const u = w.addSoldier(id, from.x, from.z + from.hd + 1.5, w.recruitLevel())
   const rank = eliteRank(w)

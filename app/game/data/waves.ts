@@ -127,27 +127,32 @@ export interface WaveContext {
   rules: EraRule[]
   /** multiplicador visível: batedores que escaparam ou informação de desertor */
   alert: number
+  /** ajustes de modo e dificuldade; `boss` nulo tira o chefe da wave, ausente deixa o calendário normal */
+  tweak?: { budget: number; elite: number; sides: number; boss?: BossId | null }
 }
 /** Acima disto a fila viraria espera: o excesso entra como tropa de elite. */
 export const QUEUE_CAP = 200
 
 export function planWave(w: number, rng: Rng, ctx: WaveContext = { kinds: [], sides: [], rules: [], alert: 1 }): WavePlan {
-  const event = waveEvent(w)
-  const boss = waveBoss(w)
+  const tw = ctx.tweak
+  const own = tw?.boss !== undefined
+  const boss = own ? tw!.boss ?? undefined : waveBoss(w)
+  const event: WaveEvent = own ? (boss ? { mini: 'mini', chefe: 'chefe', lenda: 'lendario' }[BOSSES[boss].tier] as WaveEvent : 'normal') : waveEvent(w)
   const era = eraAt(w)
   const pool = THEMES.filter(t => w >= t.minWave && !ctx.kinds.slice(-4).includes(t.kind))
   // com chefe em campo, tipos que dependem de um alvo próprio dividiriam a atenção
   const fits = (t: Theme) => !boss || !['duelo', 'reconhecimento', 'escolta', 'capitaes', 'generais'].includes(t.kind)
-  const theme = SCRIPTED[w] ?? rng.weighted(pool, t => (fits(t) ? t.weight * (era.likes.includes(t.kind) ? 2.6 : 1) : 0)) ?? THEMES[0]!
+  const script = own ? undefined : SCRIPTED[w]
+  const theme = script ?? rng.weighted(pool, t => (fits(t) ? t.weight * (era.likes.includes(t.kind) ? 2.6 : 1) : 0)) ?? THEMES[0]!
   const kind = theme.kind
-  const pace = paceOf(w)
+  const pace = own ? 'normal' : paceOf(w)
   const counts: Partial<Record<EnemyId, number>> = {}
 
   if (OPENING[w]) {
-    Object.assign(counts, OPENING[w])
+    for (const k of Object.keys(OPENING[w]!) as EnemyId[]) counts[k] = Math.max(1, Math.round(OPENING[w]![k]! * (tw?.budget ?? 1)))
   } else {
-    let budget = BALANCE.waves.budget(w) * (theme.budget ?? 1) * PACE[pace] * ctx.alert
-    if (event === 'grande' && !SCRIPTED[w]) budget *= 1.5
+    let budget = BALANCE.waves.budget(w) * (theme.budget ?? 1) * PACE[pace] * ctx.alert * (tw?.budget ?? 1)
+    if (event === 'grande' && !script) budget *= 1.5
     if (event === 'mini') budget *= 0.75
     else if (boss) budget *= 0.65
     const options = ENEMY_IDS.map(id => ENEMIES[id]).filter(d => w >= d.minWave && (!theme.only || theme.only(d)))
@@ -170,7 +175,7 @@ export function planWave(w: number, rng: Rng, ctx: WaveContext = { kinds: [], si
   }
 
   // direções: 0 N, 1 L, 2 S, 3 O, 4..7 diagonais (trilhas da mata)
-  const nSides = theme.sides ?? (event === 'grande' ? 6 : w < 3 ? 1 : w < 10 ? 2 : w < 22 ? 3 : 4)
+  const nSides = theme.sides ?? Math.min(8, (event === 'grande' ? 6 : w < 3 ? 1 : w < 10 ? 2 : w < 22 ? 3 : 4) + (w < 3 ? 0 : tw?.sides ?? 0))
   const main = [0, 1, 2, 3]
   for (let i = 3; i > 0; i--) {
     const j = rng.int(0, i)
@@ -185,7 +190,7 @@ export function planWave(w: number, rng: Rng, ctx: WaveContext = { kinds: [], si
   // fila de spawn: grupos por tipo, distribuídos entre as direções
   const spawns: SpawnEntry[] = []
   const interval = BALANCE.waves.spawnInterval(w)
-  const elite = BALANCE.waves.eliteChance(w)
+  const elite = BALANCE.waves.eliteChance(w) + (w > 2 ? tw?.elite ?? 0 : 0)
   const groups: { id: EnemyId; n: number }[] = []
   for (const id of Object.keys(counts) as EnemyId[]) {
     let left = counts[id]!

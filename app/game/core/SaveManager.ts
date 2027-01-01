@@ -3,10 +3,31 @@ import { type DBSchema, type IDBPDatabase, openDB } from 'idb'
 import { ACHIEVEMENTS, EMPTY_STATS, type AccountStats } from '../data/achievements'
 import type { EquipSlot, Item } from '../data/equipment'
 import type { BuildingId, ClassId } from '../data/types'
+import type { MemorialEntry } from '../data/army'
+import { missionDef, type MissionState } from '../data/missions'
+import type { DiffId, ModeId, RunOptions } from '../data/modes'
 import { LEGACY_MAP } from '../data/legacy'
 import { isSnapshot, type RunSnapshot } from './Serializer'
 
-export interface RunRecord { wave: number; cls: ClassId; map: string; level: number; kills: number; time: number; at: number; points: number }
+export interface RunRecord {
+  wave: number; cls: ClassId; map: string; level: number; kills: number; time: number; at: number; points: number
+  /** ausentes em partidas antigas: sobrevivência, Veterano, versão 1 das regras */
+  mode?: ModeId; diff?: DiffId; ver?: number; seed?: number; won?: boolean; chapter?: number; day?: number
+}
+/** Salão dos Heróis: o que a conta já viu e quem ela perdeu. */
+export interface Hall {
+  /** abates por tipo de inimigo e de chefe */
+  foes: Record<string, number>
+  fallen: MemorialEntry[]
+  heroes: Partial<Record<ClassId, { runs: number; wave: number; kills: number; time: number }>>
+  /** relíquias e peças únicas, cartas já escolhidas, dias de desafio jogados */
+  found: string[]
+  cards: string[]
+  days: number[]
+  /** dificuldades vencidas de cada capítulo */
+  chapters: Record<number, DiffId[]>
+}
+export const newHall = (): Hall => ({ foes: {}, fallen: [], heroes: {}, found: [], cards: [], days: [], chapters: {} })
 export interface Account {
   v: 1
   points: number
@@ -19,6 +40,11 @@ export interface Account {
   lastClass: ClassId
   lastMap: string
   tutorial: boolean
+  hall: Hall
+  missions: MissionState
+  crest: string
+  /** última configuração de partida, para repetir */
+  lastRun: RunOptions
 }
 export interface BattlePlan { command: string; formation: string; squads: { command: string | null; formation: string | null }[] }
 export interface Settings {
@@ -84,6 +110,7 @@ export const DEFAULT_SETTINGS: Settings = {
 }
 export const newAccount = (): Account => ({
   v: 1, points: 0, legacy: {}, stats: { ...EMPTY_STATS }, achievements: [], stash: [], loadout: {}, ranking: [], lastClass: 'guerreiro', lastMap: 'esmeralda', tutorial: false,
+  hall: newHall(), missions: { day: 0, week: 0, list: [] }, crest: 'leao', lastRun: {},
 })
 
 /** Vínculo deste aparelho com a conta na nuvem. */
@@ -115,6 +142,8 @@ export function normalizeAccount(raw: unknown): Account {
     stats: { ...b.stats, ...(a.stats ?? {}) },
     achievements: Array.isArray(a.achievements) ? a.achievements.filter(x => ACHIEVEMENTS.some(d => d.id === x)) : [],
     stash: Array.isArray(a.stash) ? a.stash : [], loadout: a.loadout ?? {}, ranking: Array.isArray(a.ranking) ? a.ranking : [],
+    hall: { ...b.hall, ...(a.hall ?? {}) }, crest: typeof a.crest === 'string' ? a.crest : b.crest, lastRun: a.lastRun ?? {},
+    missions: { ...b.missions, ...(a.missions ?? {}), list: Array.isArray(a.missions?.list) ? a.missions.list.filter(q => missionDef(q.id)) : [] },
   }
 }
 

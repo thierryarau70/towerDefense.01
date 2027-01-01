@@ -8,7 +8,7 @@ import { ultEvolved } from './SpecSystem'
 
 export function gainXp(w: World, v: number) {
   const h = w.hero
-  h.xp += v * (1 + (w.mods.xpPct ?? 0) / 100)
+  h.xp += v * (1 + (w.mods.xpPct ?? 0) / 100) * w.rules.xp
   let need = BALANCE.hero.xpForLevel(h.level)
   while (h.xp >= need) {
     h.xp -= need
@@ -104,11 +104,11 @@ export function chooseCard(w: World, id: string) {
   if (h.alive && h.maxHp > hp0) h.hp += h.maxHp - hp0 > 0 ? Math.min(h.maxHp - h.hp, h.maxHp - hp0) : 0
   const tier = w.recruitLevel()
   switch (c.instant) {
-    case 'soldado': w.addSoldier(w.wave.n > 8 ? 'espadachim' : 'recruta', h.x + 2, h.z + 1, tier); break
+    case 'soldado': w.addSoldier(w.level > 8 ? 'espadachim' : 'recruta', h.x + 2, h.z + 1, tier); break
     case 'soldados3': for (let i = 0; i < 3; i++) w.addSoldier('espadachim', h.x + i - 1, h.z + 2, tier); break
     case 'cavaleiros': for (let i = 0; i < 2; i++) w.addSoldier('cavaleiro', h.x + i * 2 - 1, h.z + 2, tier); break
     case 'golem': w.addSoldier('golem', h.x + 2, h.z + 2, tier); break
-    case 'ouro': w.gain({ gold: 45 + w.wave.n * 14 }); break
+    case 'ouro': w.gain({ gold: 45 + w.level * 14 }); break
     case 'cura': heal(w, h, h.maxHp); break
     case 'reparo':
       for (const b of w.buildings) b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.35)

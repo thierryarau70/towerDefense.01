@@ -26,7 +26,7 @@ export function hireBuilder(w: World): string | null {
   if (w.builders.length >= maxBuilders(w)) return w.builders.length >= 5 ? 'Limite de construtores atingido' : 'Evolua o castelo para contratar mais'
   const c = builderCost(w)
   if (!w.canAfford(c)) return 'Recursos insuficientes'
-  w.pay(c)
+  w.pay(c, 'obras')
   const k = addBuilder(w)
   w.sfx('pronto', k.x, k.z)
   w.notice('Construtor contratado: ele repara a base sozinho', 'bom', 'hammer-nails')

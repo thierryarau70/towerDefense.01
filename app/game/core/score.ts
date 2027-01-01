@@ -15,7 +15,7 @@ export function musicFor(w: World, now: MusicId | null = null): MusicId {
   if (boss) return BOSSES[boss].tier === 'lenda' ? 'lenda' : 'chefe'
   if (w.wave.phase === 'combate') {
     if (w.castle.hp / w.castle.maxHp < (now === 'cerco' ? 0.6 : 0.45)) return 'cerco'
-    return w.wave.n > 100 ? 'ascensao' : 'batalha'
+    return w.level > 100 ? 'ascensao' : 'batalha'
   }
   if (w.wave.plan.boss) return 'preparo'
   return w.night ? 'noite' : 'campo'

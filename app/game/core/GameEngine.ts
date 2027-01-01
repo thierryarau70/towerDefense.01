@@ -262,7 +262,7 @@ export class GameEngine {
   }
 
   snapshot(): RunSnapshot | null {
-    return this.mode === 'jogo' && this.world && !this.world.over ? serialize(this.world) : null
+    return this.mode === 'jogo' && this.world && !this.world.over && this.world.rules.mode.id !== 'sandbox' ? serialize(this.world) : null
   }
 
   pause(r: PauseReason) {

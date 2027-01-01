@@ -1,13 +1,12 @@
-import { foeHp } from '../data/maps'
 import type { World } from '../core/World'
 import type { Poi, PoiKind, WorldMap } from '../core/WorldMap'
 import type { Cost, EnemyId, Rarity, ResourceKey } from '../data/types'
-import { makeEnemy } from '../entities/Enemy'
 import { gainXp } from './ProgressionSystem'
 import { giveItem, makeItem, rollRarity } from './LootSystem'
 import { wolf } from './TerritorySystem'
 import { addMorale } from './VeteranSystem'
 import { spawnFoe } from './WaveSystem'
+import { newFoe } from './ModeSystem'
 
 /** `gone`: demolido para sempre. `won`: guarda derrotada, à espera da decisão. `seen`: já reconhecido de perto. */
 export interface PoiState { id: number; claimed: boolean; readyWave: number; guards: number; gone?: boolean; won?: boolean; seen?: boolean }
@@ -30,7 +29,7 @@ const GUARDS: Partial<Record<PoiKind, { from: number; n: number; per: number; ma
   fortaleza: { from: 5, n: 7, per: 6, max: 14, kinds: ['espadachim_ini', 'lanceiro_ini', 'arqueiro_ini', 'escudeiro'], late: ['escudeiro', 'cavalaria', 'arqueiro_ini', 'barbaro'], rarity: 'raro', rest: 999, text: 'O forte caiu! Ocupe ou destrua o que sobrou', icon: 'guarded-tower' },
 }
 const HIDDEN = new Set<PoiKind>(['caverna', 'ninho', 'portal', 'fortaleza', 'cemiterio', 'tumba'])
-const scale = (w: World) => 1 + w.wave.n * 0.03
+const scale = (w: World) => 1 + w.level * 0.03
 const foesNear = (w: World, p: Poi, r: number) => w.enemies.some(e => e.alive && e.camp !== p.id && Math.hypot(e.x - p.x, e.z - p.z) < r)
 
 export function poiIncome(w: World, out: Record<ResourceKey, number>) {
@@ -58,7 +57,7 @@ export function region(w: World, p: Poi): Region {
 export const poiKnown = (w: World, p: Poi) => !HIDDEN.has(p.kind) || !!st(w, p.id).seen || w.bestLevel('observatorio') > 0
 
 export interface PoiOption { id: string; label: string; cost?: Cost }
-const fortCost = (w: World): Cost => ({ wood: 120 + w.wave.n * 8, stone: 120 + w.wave.n * 8 })
+const fortCost = (w: World): Cost => ({ wood: 120 + w.level * 8, stone: 120 + w.level * 8 })
 
 /** O que dá para fazer aqui agora; a primeira opção é a do botão principal. */
 export function poiOptions(w: World, p: Poi): PoiOption[] {
@@ -105,10 +104,11 @@ export function usePoi(w: World, p: Poi, id?: string): string | null {
   if (!o) return 'Nada a fazer aqui agora'
   if (o.cost) {
     if (!w.canAfford(o.cost)) return 'Recursos insuficientes'
-    w.pay(o.cost)
+    w.pay(o.cost, 'mundo')
   }
   const h = w.hero
   const n = w.wave.n
+  const lv = w.level
   const won = (text: string, icon: string, tone: 'bom' | 'epico' = 'bom') => { s.claimed = true; w.notice(text, tone, icon); w.sfx('pronto'); w.emit({ t: 'land', on: w.land.on }) }
   const beam = (r: number, color: number) => w.emit({ t: 'pillar', x: p.x, z: p.z, r, color })
   switch (p.kind) {
@@ -126,7 +126,7 @@ export function usePoi(w: World, p: Poi, id?: string): string | null {
     case 'fogueira': won('Fogueira acesa: aqui a nevasca não fere', 'campfire'); break
     case 'cemiterio':
       h.mana -= 40
-      gainXp(w, 60 + n * 14)
+      gainXp(w, 60 + lv * 14)
       beam(4, 0xfff0b0)
       won('Cemitério em paz. Os mortos daqui não se levantam mais', 'graveyard')
       break
@@ -143,8 +143,8 @@ export function usePoi(w: World, p: Poi, id?: string): string | null {
     case 'bau':
       s.readyWave = n + 8
       w.stats.chests++
-      w.gain({ gold: 25 + n * 9, wood: 15 + n * 2 })
-      giveItem(w, makeItem(w.rng, n + 1, rollRarity(w.rng, (w.mods.luck ?? 0) + 2, 'incomum')), 'Baú do vale')
+      w.gain({ gold: 25 + lv * 9, wood: 15 + lv * 2 })
+      giveItem(w, makeItem(w.rng, lv + 1, rollRarity(w.rng, (w.mods.luck ?? 0) + 2, 'incomum')), 'Baú do vale')
       beam(1.4, 0xffd76a)
       break
     case 'templo':
@@ -177,9 +177,9 @@ export function usePoi(w: World, p: Poi, id?: string): string | null {
       break
     case 'tumba': {
       s.readyWave = n + 9
-      giveItem(w, makeItem(w.rng, n + 3, rollRarity(w.rng, (w.mods.luck ?? 0) + 3, 'epico')), 'Tumba real')
-      w.gain({ gold: 120 + n * 20 })
-      const k = 4 + Math.min(6, Math.floor(n / 8))
+      giveItem(w, makeItem(w.rng, lv + 3, rollRarity(w.rng, (w.mods.luck ?? 0) + 3, 'epico')), 'Tumba real')
+      w.gain({ gold: 120 + lv * 20 })
+      const k = 4 + Math.min(6, Math.floor(lv / 8))
       for (let i = 0; i < k; i++) spawnFoe(w, i ? 'esqueleto' : 'necromante', p.x + Math.cos(i) * 4, p.z + Math.sin(i) * 4).stray = true
       w.notice('Os guardiões da tumba acordaram', 'ruim', 'egyptian-temple')
       break
@@ -191,7 +191,7 @@ export function usePoi(w: World, p: Poi, id?: string): string | null {
         w.pendingLevels++
       } else {
         w.castle.hp = Math.max(1, w.castle.hp - w.castle.maxHp * 0.3)
-        giveItem(w, makeItem(w.rng, n + 2, 'lendario'), 'Altar profano')
+        giveItem(w, makeItem(w.rng, lv + 2, 'lendario'), 'Altar profano')
       }
       beam(2.5, 0xd0304a)
       w.sfx('mau_agouro')
@@ -200,8 +200,8 @@ export function usePoi(w: World, p: Poi, id?: string): string | null {
     case 'fortaleza':
       if (o.id === 'demolir') {
         s.gone = true
-        w.gain({ gold: 150 + n * 30, stone: 120 + n * 10, wood: 120 + n * 10 })
-        giveItem(w, makeItem(w.rng, n + 3, rollRarity(w.rng, (w.mods.luck ?? 0) + 3, 'epico')), p.name)
+        w.gain({ gold: 150 + lv * 30, stone: 120 + lv * 10, wood: 120 + lv * 10 })
+        giveItem(w, makeItem(w.rng, lv + 3, rollRarity(w.rng, (w.mods.luck ?? 0) + 3, 'epico')), p.name)
         w.emit({ t: 'boom', x: p.x, z: p.z, r: 8, type: 'fisico' })
         w.emit({ t: 'land', on: w.land.on })
         w.sfx('destruir', p.x, p.z)
@@ -226,10 +226,10 @@ export function refreshCamps(w: World) {
     const s = st(w, p.id)
     if (!s.seen && w.hero.alive && Math.hypot(w.hero.x - p.x, w.hero.z - p.z) < 42) s.seen = true
     const g = GUARDS[p.kind]
-    if (!g || s.claimed || s.won || s.gone || w.wave.n < Math.max(g.from, s.readyWave) || s.guards > 0) continue
-    const n = Math.min(g.max, g.n + Math.floor(w.wave.n / g.per))
-    const lvl = Math.max(1, w.wave.n)
-    const kinds = (w.wave.n > 12 && g.late) || g.kinds
+    if (!g || s.claimed || s.won || s.gone || w.level < g.from || w.wave.n < s.readyWave || s.guards > 0) continue
+    const n = Math.min(g.max, g.n + Math.floor(w.level / g.per))
+    const lvl = Math.max(1, w.level)
+    const kinds = (w.level > 12 && g.late) || g.kinds
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.283
       const camp = p.kind === 'acampamento'
@@ -240,7 +240,7 @@ export function refreshCamps(w: World) {
         u = wolf(w, f.x, f.z, i === 0)
         u.stray = false
       } else {
-        u = makeEnemy(i === 0 && camp ? 'barbaro' : kinds[i % kinds.length]!, lvl, foeHp(w.map.def, lvl), i === 0)
+        u = newFoe(w, i === 0 && camp ? 'barbaro' : kinds[i % kinds.length]!, lvl, false, i === 0)
         w.enemies.push(u)
       }
       u.setPos(f.x, f.z)
@@ -256,7 +256,7 @@ export function refreshCamps(w: World) {
 
 /** Cemitério não purificado solta mortos à noite. */
 function haunt(w: World) {
-  if (!w.night || w.wave.n < 5 || w.enemies.length >= (w.opts.maxActive ?? 120) || !w.rng.chance(0.03)) return
+  if (!w.night || w.level < 5 || w.enemies.length >= (w.opts.maxActive ?? 120) || !w.rng.chance(0.03)) return
   for (const p of w.map.pois) if (p.kind === 'cemiterio' && !st(w, p.id).claimed) spawnFoe(w, 'esqueleto', p.x, p.z).stray = true
 }
 
@@ -269,8 +269,8 @@ export function checkCamps(w: World) {
     s.guards = 0
     s.readyWave = w.wave.n + g.rest
     w.stats.camps++
-    w.gain({ gold: 60 + w.wave.n * 14, wood: 40, stone: 30, crystals: 1 })
-    if (g.rarity) giveItem(w, makeItem(w.rng, w.wave.n + 2, rollRarity(w.rng, (w.mods.luck ?? 0) + 2, g.rarity)), p.name)
+    w.gain({ gold: 60 + w.level * 14, wood: 40, stone: 30, crystals: 1 })
+    if (g.rarity) giveItem(w, makeItem(w.rng, w.level + 2, rollRarity(w.rng, (w.mods.luck ?? 0) + 2, g.rarity)), p.name)
     if (p.kind === 'caverna') w.mats.po = (w.mats.po ?? 0) + 6
     if (p.kind === 'fortaleza') s.won = true
     if (p.kind === 'portal') s.claimed = true
@@ -286,7 +286,7 @@ export function poiWave(w: World) {
     const s = st(w, p.id)
     if ((p.kind === 'fortaleza' && n % 2 === 0) || (p.kind === 'portal' && n % 3 === 0)) {
       if (s.guards <= 0) continue
-      const k = Math.min(8, 2 + Math.floor(n / 8))
+      const k = Math.min(8, 2 + Math.floor(w.level / 8))
       for (let i = 0; i < k; i++) spawnFoe(w, p.kind === 'portal' ? 'esqueleto' : i % 3 ? 'espadachim_ini' : 'lanceiro_ini', p.x + Math.cos(i * 2.4) * 9, p.z + Math.sin(i * 2.4) * 9)
       w.notice(`${p.name} enviou ${k} reforços`, 'ruim', p.kind === 'portal' ? 'portal' : 'guarded-tower')
     } else if (p.kind === 'vila' && s.claimed && n % 4 === 0 && w.popUsed < w.popMax) {

@@ -43,7 +43,7 @@ export function gearDelta(eq: Partial<Record<EquipSlot, Item>>, slot: EquipSlot,
 
 export const dustOf = (it: Item) => Math.round(2 ** rank(it) * (1 + it.plus * 0.25))
 export const refineCost = (w: World, it: Item): { res: Cost; mats: Mats } => {
-  const d = Math.max(0, w.wave.n - it.ilvl)
+  const d = Math.max(0, w.level - it.ilvl)
   return { res: { gold: Math.round((20 + d * 7) * RARITIES[it.rarity].mult) }, mats: { po: Math.max(1, Math.round((1 + d / 8) * (1 + rank(it) * 0.6))) } }
 }
 export const reforgeCost = (it: Item): { res: Cost; mats: Mats } => ({ res: { gold: Math.round((40 + it.ilvl * 4) * RARITIES[it.rarity].mult) }, mats: { insignia: 1, po: 1 + rank(it) } })
@@ -54,7 +54,7 @@ export const hasMats = (w: World, m: Mats) => (Object.keys(m) as (keyof Mats)[])
 function pay(w: World, c: { res: Cost; mats: Mats }): string | null {
   if (!hasMats(w, c.mats)) return 'Faltam materiais'
   if (!w.canAfford(c.res)) return 'Recursos insuficientes'
-  w.pay(c.res)
+  w.pay(c.res, 'forja')
   for (const k of Object.keys(c.mats) as (keyof Mats)[]) w.mats[k] = w.mats[k]! - c.mats[k]!
   return null
 }
@@ -88,17 +88,17 @@ export function refineItem(w: World, uid: string): string | null {
   if (!it) return 'Item não encontrado'
   const no = need(w, 'refinar')
   if (no) return no
-  if (it.ilvl >= w.wave.n) return 'O item já acompanha a wave atual'
+  if (it.ilvl >= w.level) return 'O item já acompanha a wave atual'
   const e = pay(w, refineCost(w, it))
   if (e) return e
   const main = ITEM_BASES[it.kind].main
   for (const k of Object.keys(it.mods) as StatKey[]) {
     const af = AFFIXES.find(a => a.key === k)
     const [b, p] = main[k] ?? (af ? [af.base, af.per] : [1, 0])
-    const v = it.mods[k]! * ((b + p * w.wave.n) / (b + p * it.ilvl))
+    const v = it.mods[k]! * ((b + p * w.level) / (b + p * it.ilvl))
     it.mods[k] = v >= 5 || k === 'leadership' ? Math.round(v) : Math.round(v * 10) / 10
   }
-  it.ilvl = w.wave.n
+  it.ilvl = w.level
   return done(w)
 }
 
@@ -146,7 +146,7 @@ export function crownItem(w: World, uid: string): string | null {
   if (it.rarity === 'mitico') return 'O item já é mítico'
   const e = pay(w, crownCost(it))
   if (e) return e
-  raise(w, it, 'mitico', Math.max(it.ilvl, w.wave.n))
+  raise(w, it, 'mitico', Math.max(it.ilvl, w.level))
   return done(w)
 }
 

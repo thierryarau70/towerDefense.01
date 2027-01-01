@@ -14,7 +14,7 @@ export interface WorldEventState { id: WorldEventId; t: number; dur: number; x: 
   /** fase ativa depois da decisão */
   on?: boolean }
 
-export const merchantPrice = (w: World) => Math.round((70 + w.wave.n * 16) * (1 + (w.event?.n ?? 0) * 0.6))
+export const merchantPrice = (w: World) => Math.round((70 + w.level * 16) * (1 + (w.event?.n ?? 0) * 0.6))
 
 /** Eventos que só fazem sentido em certas condições. */
 const fits = (w: World, id: WorldEventId) => (id !== 'rebeliao' || w.soldiers.filter(s => !s.summoned).length >= 6) && (id !== 'pacto' || !w.era.boons.some(b => b.id === 'pacto')) && (id !== 'espada' || !w.era.boons.some(b => b.id === 'espada')) && (id !== 'eclipse' || w.dayCycle)
@@ -28,7 +28,7 @@ export function updateWorldEvents(w: World, dt: number) {
     if (w.eventT > 0) return
     // nada de decisões no pior momento da batalha
     const bad = critical(w)
-    const pool = WORLD_EVENT_LIST.filter(d => w.wave.n >= d.minWave && d.id !== w.lastEvent
+    const pool = WORLD_EVENT_LIST.filter(d => w.level >= d.minWave && d.id !== w.lastEvent
       && (!d.when || (d.when === 'noite') === w.night) && !(bad && (d.ask || d.tone === 'ruim')) && fits(w, d.id))
     const d = w.rng.weighted(pool, x => x.weight * (x.id === 'rebeliao' && w.morale < 45 ? 5 : 1))
     if (d) startWorldEvent(w, d.id)
@@ -64,11 +64,11 @@ export function startWorldEvent(w: World, id: WorldEventId) {
     u.hp = u.maxHp = u.maxHp * 9
     u.speed = 6.2
     u.scale = 0.92
-    u.goldValue = 70 + w.wave.n * 18
+    u.goldValue = 70 + w.level * 18
     u.xpValue *= 6
     e.n = u.id
   } else if (id === 'reforcos') {
-    const n = Math.min(7, 3 + Math.floor(w.wave.n / 8))
+    const n = Math.min(7, 3 + Math.floor(w.level / 8))
     const s = w.map.spawns[w.rng.int(0, 3)]!
     for (let i = 0; i < n; i++) {
       const u = w.addSoldier(i % 3 === 2 ? 'arqueiro' : 'cavaleiro', w.castle.x + s.x * 0.17 + i - n / 2, w.castle.z + s.z * 0.17 + (i % 2) * 1.6, w.recruitLevel())
@@ -99,7 +99,7 @@ function pulse(w: World, e: WorldEventState) {
     if (foes.length) {
       const f = w.rng.pick(foes)
       bolt(w, f.x, f.z)
-      damage(w, f, 34 * BALANCE.waves.hpScale(Math.max(1, w.wave.n)), { type: 'raio', pure: true })
+      damage(w, f, 34 * BALANCE.waves.hpScale(Math.max(1, w.level)), { type: 'raio', pure: true })
       if (!f.boss) f.stunT = Math.max(f.stunT, 0.8)
     }
     if (w.rng.chance(0.16)) {
@@ -148,7 +148,7 @@ export function endWorldEvent(w: World) {
 /** Espalha moedas e cristais quando o goblin cai (chamado pelo saque). */
 export function goblinLoot(w: World, u: Unit) {
   for (let i = 0; i < 7; i++) spawnPickup(w, 'gold', u.x + w.rng.range(-2.4, 2.4), u.z + w.rng.range(-2.4, 2.4), u.goldValue / 7)
-  spawnPickup(w, 'crystals', u.x, u.z, 1 + Math.floor(w.wave.n / 12))
+  spawnPickup(w, 'crystals', u.x, u.z, 1 + Math.floor(w.level / 12))
   w.emit({ t: 'pillar', x: u.x, z: u.z, r: 2, color: 0xffd76a })
   w.notice('Tesouro do goblin recuperado!', 'epico', 'coins')
 }
@@ -165,7 +165,7 @@ export function buyFromMerchant(w: World): string | null {
   if (w.res.gold < p) return 'Ouro insuficiente'
   w.res.gold -= p
   e.n++
-  giveItem(w, makeItem(w.rng, w.wave.n + 2, rollRarity(w.rng, (w.mods.luck ?? 0) + 1.5, 'incomum')), 'Goblin do tesouro')
+  giveItem(w, makeItem(w.rng, w.level + 2, rollRarity(w.rng, (w.mods.luck ?? 0) + 1.5, 'incomum')), 'Goblin do tesouro')
   w.sfx('moeda')
   if (e.n >= 3) w.notice('O mercador vendeu tudo e agradece', 'bom', 'shop')
   return null

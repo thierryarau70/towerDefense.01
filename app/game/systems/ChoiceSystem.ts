@@ -13,7 +13,7 @@ import { spawnFoe } from './WaveSystem'
 export interface Choice { id: string; label: string; text: string; cost?: Cost; /** por que não dá agora */ off?: string }
 
 const C = BALANCE.choices
-const at = (base: number, per: number, w: World) => Math.round(base + per * w.wave.n)
+const at = (base: number, per: number, w: World) => Math.round(base + per * w.level)
 const roster = (w: World) => w.soldiers.filter(s => s.alive && !s.summoned)
 
 /** Alternativas do evento em curso. A última é a que vale se ninguém responder. */
@@ -27,7 +27,7 @@ export function choicesOf(w: World, id: WorldEventId): Choice[] {
     ]
     case 'espada': return [
       { id: 'empunhar', label: 'Empunhar', text: `+25% de dano e −15% de vida máxima por ${C.sword} waves` },
-      { id: 'selar', label: 'Selar a lâmina', text: 'Vira uma runa aleatória', cost: { crystals: 3 + Math.floor(w.wave.n / 10) } },
+      { id: 'selar', label: 'Selar a lâmina', text: 'Vira uma runa aleatória', cost: { crystals: 3 + Math.floor(w.level / 10) } },
       { id: 'deixar', label: 'Deixar onde está', text: 'Nada acontece' },
     ]
     case 'pacto': return [
@@ -46,7 +46,7 @@ export function choicesOf(w: World, id: WorldEventId): Choice[] {
       { id: 'ignorar', label: 'Não intervir', text: 'A moral cai 8' },
     ]
     case 'mistico': return [
-      { id: 'reliquia', label: 'Comprar a relíquia', text: 'Um item lendário aleatório', cost: { crystals: 6 + Math.floor(w.wave.n / 6) } },
+      { id: 'reliquia', label: 'Comprar a relíquia', text: 'Um item lendário aleatório', cost: { crystals: 6 + Math.floor(w.level / 6) } },
       { id: 'carta', label: 'Trocar pó por saber', text: 'Uma carta extra por 12 de pó de forja', off: (w.mats.po ?? 0) < 12 ? `Você tem ${w.mats.po ?? 0} de pó` : undefined },
       { id: 'recusar', label: 'Não comprar', text: 'Ele segue viagem' },
     ]
@@ -56,7 +56,7 @@ export function choicesOf(w: World, id: WorldEventId): Choice[] {
       { id: 'esperar', label: 'Apenas esperar', text: 'A noite cai sobre o vale até o eclipse passar' },
     ]
     case 'rebeliao': return [
-      { id: 'soldo', label: 'Pagar o soldo atrasado', text: 'A moral sobe 20', cost: { gold: 15 * roster(w).length + 5 * w.wave.n } },
+      { id: 'soldo', label: 'Pagar o soldo atrasado', text: 'A moral sobe 20', cost: { gold: 15 * roster(w).length + 5 * w.level } },
       { id: 'disciplina', label: 'Impor disciplina', text: 'Os dois soldados mais fracos desertam e a moral vai a pelo menos 50' },
       { id: 'ignorar', label: 'Ignorar', text: 'A moral cai 15' },
     ]
@@ -84,7 +84,7 @@ export function answer(w: World, id: string): string | null {
   if (c.off) return c.off
   if (c.cost) {
     if (!w.canAfford(c.cost)) return 'Recursos insuficientes'
-    w.pay(c.cost)
+    w.pay(c.cost, 'mundo')
   }
   e.ask = false
   w.era.log.push({ w: w.wave.n, e: e.id, o: c.id })
@@ -99,7 +99,8 @@ function stay(w: World, t: number) { w.event!.on = true; w.event!.t = w.event!.d
 const guestKinds = ['cavaleiro', 'espadachim', 'arqueiro', 'lanceiro'] as const
 
 function act(w: World, ev: WorldEventId, o: string) {
-  const n = w.wave.n
+  const now = w.wave.n
+  const n = w.level
   const say = (t: string, tone: 'bom' | 'ruim' | 'epico' | 'info' = 'bom') => w.notice(t, tone, WORLD_EVENTS[ev].icon)
   const recruits = (k: number) => {
     let got = 0
@@ -111,7 +112,7 @@ function act(w: World, ev: WorldEventId, o: string) {
     case 'refugiados:ajudar': addMorale(w, 4); say('O povo agradece os mantimentos'); break
     case 'refugiados:recusar': addMorale(w, -6); say('Os refugiados seguiram para o escuro', 'ruim'); break
     case 'espada:empunhar':
-      w.era.boons.push({ id: 'espada', until: n + C.sword, mods: { dmgPct: 25, hpPct: -15 } })
+      w.era.boons.push({ id: 'espada', until: now + C.sword, mods: { dmgPct: 25, hpPct: -15 } })
       w.recalc()
       say('A lâmina tem sede', 'epico')
       break
@@ -122,7 +123,7 @@ function act(w: World, ev: WorldEventId, o: string) {
       break
     }
     case 'pacto:aceitar':
-      w.era.boons.push({ id: 'pacto', until: n + C.pact, mods: { goldPct: -30 } })
+      w.era.boons.push({ id: 'pacto', until: now + C.pact, mods: { goldPct: -30 } })
       w.recalc()
       say('O dragão aceitou seu ouro', 'epico')
       break
@@ -245,7 +246,7 @@ export function questPulse(w: World) {
   const e = w.event!
   w.emit({ t: 'pillar', x: e.x, z: e.z, r: 2, color: e.id === 'vila' ? 0xff9a5a : 0xffd76a })
   if (w.enemies.some(u => u.alive && u.camp === QUEST)) return
-  const n = w.wave.n
+  const n = w.level
   if (e.id === 'vila') {
     e.n = 1
     e.t = 0

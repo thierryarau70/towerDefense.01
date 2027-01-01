@@ -1,12 +1,10 @@
-import { foeHp } from '../data/maps'
 import type { EnemyId, BossId, TroopId } from '../data/types'
-import { Building, buildingMaxHp } from '../entities/Building'
+import { Building } from '../entities/Building'
 import { ALLY, FOE } from '../entities/Actor'
 import { GRID } from './WorldMap'
-import { type BossCast, type BossMode, grounded, makeBoss, poiseFor } from '../entities/Boss'
+import { type BossCast, type BossMode, grounded, poiseFor } from '../entities/Boss'
 import type { Unit } from '../entities/Unit'
 import { addTelegraph, phaseAt, type Telegraph } from '../systems/BossSystem'
-import { makeEnemy } from '../entities/Enemy'
 import { BOSS_MODS, type BossModId } from '../data/bossMods'
 import { BOSSES } from '../data/enemies'
 import { UPGRADE_MAP } from '../data/upgrades'
@@ -17,6 +15,9 @@ import { SPECS } from '../data/specs'
 import { FORTS, REPAIR } from '../data/fortress'
 import { BUILDINGS } from '../data/buildings'
 import type { SoldierData } from '../data/army'
+import { newFoe } from '../systems/ModeSystem'
+import { packReport, readReport } from '../systems/ReportSystem'
+import { hpOf } from '../systems/FortressSystem'
 import { restoreMark } from '../systems/EraSystem'
 import { restoreLand } from '../systems/TerritorySystem'
 import { SQUADS } from '../systems/SquadSystem'
@@ -82,6 +83,10 @@ export interface RunSnapshot {
   queue?: World['queue']
   auto?: World['auto']
   repairFirst?: World['repairFirst']
+  goals?: boolean[]
+  sealed?: number
+  slain?: Record<string, number>
+  report?: World['report']
   tele?: (Omit<Telegraph, 'id' | 'rev' | 'owner'> & { o: number })[]
 }
 
@@ -184,6 +189,7 @@ export function serialize(w: World): RunSnapshot {
     downed: copy(w.downed), ward: copy(w.ward), fallen: copy(w.fallen), memorial: copy(w.memorial), nextSid: w.nextSid, morale: r2(w.morale), squads: copy(w.squads),
     spec: w.spec, specWait: w.specWait, land: copy(w.land), era: copy(w.era),
     fort: w.fort, queue: copy(w.queue), auto: { ...w.auto }, repairFirst: w.repairFirst,
+    ...(w.goals.length ? { goals: Array.from(w.goals, g => !!g) } : {}), ...(w.sealed ? { sealed: w.sealed } : {}), slain: { ...w.slain }, report: packReport(w.report),
     runes: { ...w.runes }, autoSell: w.autoSell, mats: { ...w.mats }, uniques: [...w.uniques],
     tele: w.telegraphs.filter(t => t.owner?.alive).map(({ id: _i, rev: _r, owner, ...t }) => ({ ...t, x: r2(t.x), z: r2(t.z), dmg: r2(t.dmg), o: foes.indexOf(owner!) })),
   }
@@ -216,6 +222,10 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   w.earned = s.earned ?? []
   w.spec = s.spec && SPECS[s.spec] ? s.spec : null
   w.specWait = s.specWait ?? 0
+  w.goals = [...(s.goals ?? [])]
+  w.sealed = s.sealed ?? 0
+  w.slain = { ...s.slain }
+  w.report = readReport(s.report)
   w.runes = { ...s.runes }
   w.autoSell = s.autoSell ?? 0
   w.mats = { ...s.mats }
@@ -258,7 +268,7 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   w.recalc()
   // recalc altera a vida máxima do castelo; restaura o valor salvo
   const c = s.buildings.find(b => b.t === 'castelo')!
-  w.castle.maxHp = buildingMaxHp('castelo', w.castle.level, w.mods.castleHpPct ?? 0)
+  w.castle.maxHp = hpOf(w, 'castelo', w.castle.level)
   w.castle.hp = Math.min(w.castle.maxHp, c.hp)
   Object.assign(h, { xp: s.hero.xp, mana: s.hero.mana, energy: s.hero.energy, cds: { ...s.hero.cds }, respawnT: s.hero.respawnT, respawnTotal: s.hero.respawnTotal, deaths: s.hero.deaths, secondCd: s.hero.secondCd, alive: s.hero.alive })
   h.hp = Math.min(h.maxHp, s.hero.hp)
@@ -274,7 +284,7 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
     u.spawnAnim = 0
   }
   for (const q of s.enemies) {
-    const u = q.b ? makeBoss(q.d as BossId, q.w, foeHp(w.map.def, q.w)) : makeEnemy(q.d as EnemyId, q.w, foeHp(w.map.def, q.w), q.e)
+    const u = newFoe(w, q.d as BossId | EnemyId, q.w, q.b, q.e)
     const p = spot(q.x, q.z, FOE)
     u.setPos(p.x, p.z)
     u.maxHp = q.mx
@@ -291,7 +301,7 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
     if (u.look && u.look in BOSSES) u.scale = BOSSES[u.look as BossId].scale
     if (u.flee) {
       u.speed = 6.2
-      u.goldValue = 70 + s.wave.n * 18
+      u.goldValue = 70 + w.level * 18
       if (w.event) w.event.n = u.id
     }
     if (u.boss) loadBoss(w, u, q.bs)

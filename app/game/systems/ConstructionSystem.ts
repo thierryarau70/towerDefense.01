@@ -36,6 +36,7 @@ export const maxBuildLevel = (w: World, id: BuildingId) => Math.max(1, Math.min(
 
 export function lockedReason(w: World, id: BuildingId): string | null {
   const d = BUILDINGS[id]
+  if (w.rules.mode.noBuild) return 'Neste modo só o castelo fica de pé'
   if (w.castle.level < d.castle) return `Requer ${BALANCE.castle.names[d.castle - 1]}`
   if (d.limit && w.buildings.filter(b => b.type === id).length >= d.limit) return `Limite de ${d.limit}`
   if (d.mat && !w.mats[d.mat]) return `Requer ${MATERIALS[d.mat].name}`
@@ -86,7 +87,7 @@ export function placeBuilding(w: World, id: BuildingId, cx: number, cz: number, 
   const lv = Math.max(1, Math.min(maxBuildLevel(w, id), Math.round(level)))
   const cost = buildCost(w, id, lv)
   if (!w.canAfford(cost)) return 'Recursos insuficientes'
-  w.pay(cost)
+  w.pay(cost, BUILDINGS[id].attack ? 'torres' : 'obras')
   const mat = BUILDINGS[id].mat
   if (mat) w.mats[mat]!--
   const b = new Building(id, cx, cz, turn)
@@ -114,7 +115,7 @@ export function upgradeBuilding(w: World, id: number): string | null {
   if (b.level >= maxLevelFor(w, b)) return b.level >= b.def.maxLevel ? 'Nível máximo' : 'Evolua o castelo primeiro'
   const c = upCost(w, b)
   if (!w.canAfford(c)) return 'Recursos insuficientes'
-  w.pay(c)
+  w.pay(c, b.def.attack && b !== w.castle ? 'torres' : 'obras')
   const hp = b.hp
   b.level++
   const old = b.maxHp
@@ -151,7 +152,7 @@ export function repairBuilding(w: World, id: number): string | null {
   if (b.hp >= b.maxHp) return 'Sem danos'
   const c = repairCost(b)
   if (!w.canAfford(c)) return 'Recursos insuficientes'
-  w.pay(c)
+  w.pay(c, 'reparos')
   b.hp = b.maxHp
   w.sfx('construir', b.x, b.z)
   w.emit({ t: 'dust', x: b.x, z: b.z, n: 6 })

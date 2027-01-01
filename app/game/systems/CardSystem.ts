@@ -112,7 +112,7 @@ export function cardTick(w: World, dt: number) {
       p.kind = 'flecha'
       p.team = ALLY
       p.tower = true
-      p.dmg = (h.stats.dmg * 0.5 + 12 + w.wave.n * 2) * (0.7 + 0.3 * wk) * (1 + (w.mods.towerDmgPct ?? 0) / 100) * lastStand(w)
+      p.dmg = (h.stats.dmg * 0.5 + 12 + w.level * 2) * (0.7 + 0.3 * wk) * (1 + (w.mods.towerDmgPct ?? 0) / 100) * lastStand(w)
       p.speed = 34
       launch(w, p, h.x, w.map.groundHeight(h.x, h.z) + 2.6, h.z, t)
     }

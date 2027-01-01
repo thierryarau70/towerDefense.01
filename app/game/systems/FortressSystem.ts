@@ -18,7 +18,7 @@ export function chooseFort(w: World, id: FortId): string | null {
   if (w.castle.level < FORT_LEVEL) return `Requer ${BALANCE.castle.names[FORT_LEVEL - 1]}`
   const d = FORTS[id]
   if (!w.canAfford(d.cost)) return 'Recursos insuficientes'
-  w.pay(d.cost)
+  w.pay(d.cost, 'obras')
   w.fort = id
   w.recalc()
   // as construções prontas ganham já a resistência nova, na mesma proporção de vida
@@ -49,7 +49,7 @@ export function fortMods(w: World, add: (m: StatMods, k?: number) => void) {
 
 const WALLS = new Set<BuildingId>(['muralha', 'portao', 'barricada'])
 export function hpOf(w: World, type: BuildingId, level: number) {
-  const base = buildingMaxHp(type, level, w.mods.castleHpPct ?? 0)
+  const base = buildingMaxHp(type, level, w.mods.castleHpPct ?? 0) * (type === 'castelo' ? w.rules.castle : 1)
   const d = fort(w)
   if (!d || type === 'castelo') return base
   const pct = WALLS.has(type) ? d.wallHp : BUILDINGS[type].attack ? d.towerHp : 0

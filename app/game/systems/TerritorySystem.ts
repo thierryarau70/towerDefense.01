@@ -118,13 +118,13 @@ function begin(w: World) {
   w.sfx(w.map.def.land.phase.tone === 'ruim' ? 'mau_agouro' : 'evento')
   switch (w.map.def.land.id) {
     case 'mata': {
-      const want = w.wave.n >= 6 && s.down < 0 ? w.rng.int(0, 2) : w.rng.int(0, 1)
+      const want = w.level >= 6 && s.down < 0 ? w.rng.int(0, 2) : w.rng.int(0, 1)
       s.v = want === 2 && !sap(w) ? 0 : want
-      if (s.v === 0) wolves(w, 3 + Math.min(6, Math.floor(w.wave.n / 6)))
+      if (s.v === 0) wolves(w, 3 + Math.min(6, Math.floor(w.level / 6)))
       else if (s.v === 1 && !ignite(w)) { s.v = 0; wolves(w, 3) }
       break
     }
-    case 'lua': wolves(w, 4 + Math.min(8, Math.floor(w.wave.n / 5))); break
+    case 'lua': wolves(w, 4 + Math.min(8, Math.floor(w.level / 5))); break
     case 'ceu': s.v = w.rng.range(0, 6.283); open(w, true); break
     case 'lava': open(w, false); break
     case 'abismo': for (const q of s.spots) q.r = Math.min(L.rift.max + 4, q.r + 4); break
@@ -219,8 +219,8 @@ function pulse(w: World) {
       const a = w.rng.pick(list)
       const x = a.x + w.rng.range(-5, 5)
       const z = a.z + w.rng.range(-5, 5)
-      addTelegraph(w, { shape: 'circulo', x, z, rot: 0, r: L.eruption.r, t: 1.5, dmg: L.eruption.dmg * BALANCE.waves.dmgScale(Math.max(1, w.wave.n)), effect: 'fogo', owner: null })
-      addZone(w, 'meteoro', x, z, L.eruption.r, 1.5, 9, L.eruption.dmg * BALANCE.waves.hpScale(Math.max(1, w.wave.n)), 'fogo')
+      addTelegraph(w, { shape: 'circulo', x, z, rot: 0, r: L.eruption.r, t: 1.5, dmg: L.eruption.dmg * BALANCE.waves.dmgScale(Math.max(1, w.level)), effect: 'fogo', owner: null })
+      addZone(w, 'meteoro', x, z, L.eruption.r, 1.5, 9, L.eruption.dmg * BALANCE.waves.hpScale(Math.max(1, w.level)), 'fogo')
       break
     }
     case 'ceu': {
@@ -238,7 +238,7 @@ function pulse(w: World) {
     case 'abismo': {
       s.tick = 5
       for (const q of s.spots) if (w.enemies.length < (w.opts.maxActive ?? BALANCE.waves.maxActive)) {
-        const id: EnemyId = w.wave.n >= 12 && w.rng.chance(0.3) ? 'necromante' : 'esqueleto'
+        const id: EnemyId = w.level >= 12 && w.rng.chance(0.3) ? 'necromante' : 'esqueleto'
         spawnFoe(w, id, q.x, q.z).stray = true
       }
       break
@@ -316,7 +316,7 @@ export function sap(w: World) {
   return false
 }
 
-export const bridgeCost = (w: World) => ({ wood: 60 + w.wave.n * 6, stone: 20 + w.wave.n * 2 })
+export const bridgeCost = (w: World) => ({ wood: 60 + w.level * 6, stone: 20 + w.level * 2 })
 /** Ponte caída perto do herói. */
 export function brokenBridge(w: World) {
   const b = w.map.bridges[w.land.down]
@@ -327,7 +327,7 @@ export function rebuildBridge(w: World): string | null {
   if (!b) return 'Nenhuma ponte caída por perto'
   const c = bridgeCost(w)
   if (!w.canAfford(c)) return 'Recursos insuficientes'
-  w.pay(c)
+  w.pay(c, 'mundo')
   w.map.setBridge(w.land.down, false)
   w.land.down = -1
   w.nav.dirty = true
@@ -366,7 +366,7 @@ function spots(w: World, dt: number) {
         s.spots.splice(s.spots.indexOf(q), 1)
         w.emit({ t: 'land', on: s.on })
         if (q.seal > L.douse) {
-          w.gain({ wood: 40 + w.wave.n * 4 })
+          w.gain({ wood: 40 + w.level * 4 })
           w.notice('Incêndio apagado, e a madeira que sobrou é sua', 'bom', 'wood-pile')
         }
       }
@@ -379,7 +379,7 @@ function spots(w: World, dt: number) {
       w.emit({ t: 'pillar', x: q.x, z: q.z, r: 3, color: 0xc07aff })
       w.emit({ t: 'land', on: s.on })
       for (let i = 0; i < 2; i++) spawnPickup(w, 'crystals', q.x, q.z, 1)
-      w.gain({ gold: 40 + w.wave.n * 10 })
+      w.gain({ gold: 40 + w.level * 10 })
       w.notice('Fenda fechada', 'epico', 'portal')
       w.sfx('cura')
       continue
@@ -437,7 +437,7 @@ function falls(w: World) {
 /** Começo de wave. */
 export function landWave(w: World) {
   const id = w.map.def.land.id
-  const n = w.wave.n
+  const n = w.level
   if (id === 'abismo' && n >= 2 && w.land.spots.length < L.rift.count) rift(w)
   if (id === 'ceu' && n >= 8 && n % 2 === 0) for (let i = 0; i < 1 + Math.floor(n / 16); i++) {
     const s = w.map.spawns[w.rng.int(0, 7)]!

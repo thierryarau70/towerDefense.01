@@ -307,7 +307,7 @@ function chooseAbility(w: World, u: Unit, t: Actor): number {
   const ready: number[] = []
   for (let i = 0; i < s.def.abilities.length; i++) {
     const a = s.def.abilities[i]!
-    if (s.cds[i]! > 0 || s.phase < a.phase || s.phase > (a.until ?? 9) || !inReach(u, a, aimFor(w, u, a, t))) continue
+    if (s.cds[i]! > 0 || s.phase + w.rules.early < a.phase || s.phase > (a.until ?? 9) || !inReach(u, a, aimFor(w, u, a, t))) continue
     if (a.crowd && crowd < a.crowd && t.kind !== 'building') continue
     if (a.back && !behind(u, a)) continue
     ready.push(i)
@@ -332,7 +332,7 @@ function startCast(w: World, u: Unit, i: number, t: Actor, left?: number) {
   const s = u.boss!
   const a = s.def.abilities[i]!
   const again = left !== undefined
-  const windup = a.windup * (again ? 0.75 : 1)
+  const windup = a.windup * (again ? 0.75 : 1) * w.rules.windup
   t = aimFor(w, u, a, t)
   const rot = a.back ? u.rot + Math.PI : Math.atan2(t.x - u.x, t.z - u.z)
   const d = Math.min(a.length ?? 22, Math.hypot(t.x - u.x, t.z - u.z))
@@ -489,7 +489,7 @@ function finish(w: World, u: Unit, extra = 0) {
     const t = pickTarget(w, u)
     if (t) return startCast(w, u, c.i, t, c.left - 1)
   }
-  s.gap = BALANCE.boss.gap[s.phase - 1]!
+  s.gap = BALANCE.boss.gap[s.phase - 1]! * w.rules.gap
   setMode(s, 'recuperacao', (a.recover ?? 0.6) + extra)
 }
 

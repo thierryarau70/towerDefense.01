@@ -22,6 +22,8 @@ import { orderOf } from './SquadSystem'
 import { academyXp, onBuildingLost } from './FortressSystem'
 import { addMorale, soldierDeals, soldierDown, soldierTakes } from './VeteranSystem'
 import { eraTaken, markDown } from './EraSystem'
+import { endRun, heroFell } from './ModeSystem'
+import { tally } from './ReportSystem'
 import { bleed, react, steam } from './ReactionSystem'
 
 export interface DamageSource {
@@ -67,6 +69,7 @@ const tmp2: Actor[] = []
 
 export function damage(w: World, a: Actor, amount: number, src: DamageSource): number {
   if (!a.alive || amount <= 0) return 0
+  if (w.godMode && (a === w.castle || a.kind === 'hero')) return 0
   let v = amount
   // quem fere a base de longe fica marcado: o exército faz uma investida contra ele
   if (a.team === ALLY && src.from?.kind === 'enemy' && (src.from as Unit).projectile) (src.from as Unit).hotAt = w.time
@@ -147,6 +150,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
   }
   if (v >= a.hp && spared(w, a)) v = Math.max(0, a.hp - 1)
   w.probe?.(a, Math.min(v, a.hp), src)
+  tally(w, a, Math.min(v, a.hp), src)
   a.hp -= v
   a.flash = 1
   if (a.kind !== 'building' && !src.dot) {
@@ -194,8 +198,7 @@ export function kill(w: World, a: Actor, src: DamageSource) {
     w.sfx('destruir', b.x, b.z)
     w.emit({ t: 'shake', v: b.type === 'castelo' ? 1.2 : 0.35 })
     if (b === w.castle) {
-      w.over = true
-      w.emit({ t: 'gameover' })
+      endRun(w, false, 'castelo')
       return
     }
     w.removeBuilding(b)
@@ -227,6 +230,7 @@ function onHeroDeath(w: World) {
   }
   const B = BALANCE.hero
   h.deaths++
+  if (heroFell(w)) w.sfx('heroi_morte')
   const temple = w.bestLevel('templo')
   const phoenix = w.effect('phoenix') > 0
   h.respawnTotal = h.respawnT = Math.min(B.respawnMax, B.respawnBase + B.respawnPerDeath * (h.deaths - 1)) * (1 - temple * 0.08) * (phoenix ? 0.5 : 1)
@@ -244,6 +248,7 @@ function onHeroDeath(w: World) {
 
 function onEnemyKilled(w: World, u: Unit, src: DamageSource) {
   w.stats.kills++
+  w.slain[u.def] = (w.slain[u.def] ?? 0) + 1
   addMorale(w, u.boss ? 15 : u.elite ? 1 : 0.12)
   if (src.from?.kind === 'soldier') {
     const s = src.from as Unit

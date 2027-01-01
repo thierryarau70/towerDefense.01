@@ -182,7 +182,7 @@ export const useCloudStore = defineStore('nuvem', () => {
       return null
     }
     // o que já existe neste aparelho conta como mudança por enviar
-    meta.value = { token: r.token, nick: r.apelido!, rev: 0, dirty: true, changed: account.account.ranking[0]?.at ?? account.run?.at ?? 0, sent: 0 }
+    meta.value = { token: r.token, nick: r.apelido!, rev: 0, dirty: true, changed: (account.account.ranking.length ? Math.max(...account.account.ranking.map(r => r.at)) : undefined) ?? account.run?.at ?? 0, sent: 0 }
     if (account.run) meta.value.changed = Math.max(meta.value.changed, account.run.at)
     conflict.value = null
     seq++
