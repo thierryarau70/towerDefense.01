@@ -19,7 +19,7 @@ const hint = computed(() => { const b = p.h.build!; return b.line ? (b.from ? 'E
       <div class="max-[700px]:hidden"><div class="titulo text-[1.05rem]">{{ d.name }}<span v-if="h.build!.level > 1" class="text-ouro"> nível {{ h.build!.level }}</span></div><CostTag :cost="cost" :have="h.res" /></div>
       <button class="btn btn-verde whitespace-nowrap" :disabled="!!h.build!.err && !(h.build!.line && h.build!.from)" data-teste="confirmar" @click="g.engine?.confirmBuild()"><GIcon name="check-mark" />{{ afford || h.build!.line ? 'Construir' : 'Pôr na fila' }}</button>
       <button v-if="LINE.includes(h.build!.type)" class="btn" :class="h.build!.line && 'btn-ouro ligado'" :aria-pressed="h.build!.line" data-teste="em-linha" @click="g.engine?.toggleLine()">Em linha</button>
-      <button v-if="turns" class="btn btn-ferro" aria-label="Girar" @click="g.engine?.rotateBuild()"><GIcon name="clockwise-rotation" /><span class="tecla">R</span></button>
+      <button v-if="turns" class="btn btn-ferro" aria-label="Girar" @click="g.engine?.rotateBuild()"><GIcon name="clockwise-rotation" /><span class="tecla">{{ tecla('r') }}</span></button>
       <button class="btn btn-rubro" aria-label="Cancelar" @click="g.engine?.cancelBuild()"><GIcon name="cross-mark" /></button>
     </div>
   </div>

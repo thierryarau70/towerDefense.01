@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
+import { PALETTES, type PaletteId } from '../data/controls'
 import { lerp } from '../core/math'
 import { SHARED } from './materials'
 
@@ -20,6 +21,12 @@ export class OverlayRenderer {
   private gi = 0
   private tex: THREE.CanvasTexture
   showNumbers = true
+  /** cores das barras: aliado, inimigo, elite e herói */
+  private cols = ['normal'].map(() => [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()])[0]!
+  setPalette(p: PaletteId) {
+    const q = PALETTES[p]
+    ;[q.ally, q.foe, q.elite, q.hero].forEach((c, i) => this.cols[i]!.set(c).convertLinearToSRGB())
+  }
 
   constructor(private parent: THREE.Object3D) {
     const quad = new THREE.PlaneGeometry(1, 1)
@@ -29,17 +36,18 @@ export class OverlayRenderer {
     bg.setAttribute('aP', this.bPos)
     bg.setAttribute('aD', this.bDat)
     this.bars = new THREE.InstancedMesh(bg, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, depthTest: false,
+      transparent: true, depthWrite: false, depthTest: false, uniforms: { uCol: { value: this.cols } },
       vertexShader: `attribute vec4 aP; attribute vec4 aD; varying vec2 vU; varying vec4 vD; varying float vW;
 void main(){ vU = uv; vD = aD; vW = aP.w; vec4 mv = viewMatrix * vec4(aP.xyz, 1.); float h = aD.y > 2.5 ? .26 : .17; mv.xy += position.xy * vec2(aP.w, h); gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `varying vec2 vU; varying vec4 vD; varying float vW;
+      fragmentShader: `varying vec2 vU; varying vec4 vD; varying float vW; uniform vec3 uCol[4];
 void main(){ float h = vD.y > 2.5 ? .26 : .17; vec2 px = vec2(vU.x*vW, vU.y*h); float b = .035; bool e = px.x < b || px.y < b || px.x > vW-b || px.y > h-b;
-vec3 c = vD.y < .5 ? vec3(.36,.72,1.) : vD.y < 1.5 ? vec3(.95,.24,.2) : vD.y < 2.5 ? vec3(.95,.78,.36) : vec3(.42,.92,.42);
+vec3 c = vD.y < .5 ? uCol[0] : vD.y < 1.5 ? uCol[1] : vD.y < 2.5 ? uCol[2] : uCol[3];
 if (e) { gl_FragColor = vec4(vec3(.05,.035,.02), .85); }
 else { float f = step(vU.x, vD.x); float sh = step(vU.x, vD.z) * (1.-f); vec3 k = mix(vec3(.1,.08,.07), c*(.75+.45*vU.y), f); k = mix(k, vec3(.85,.93,1.), max(sh, step(vU.x, vD.z)*.35)); gl_FragColor = vec4(k, .92); }
 #include <colorspace_fragment>
 }`,
     }), BAR_CAP)
+    this.setPalette('normal')
     this.setup(this.bars, 10)
     this.bars.count = 0
     this.bars.visible = false

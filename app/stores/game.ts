@@ -27,11 +27,11 @@ import { chooseCard, rerollCards } from '~/game/systems/ProgressionSystem'
 import { startWave } from '~/game/systems/WaveSystem'
 
 export type MenuPage = null | 'classe' | 'herois' | 'exercito' | 'inventario' | 'legado' | 'conquistas' | 'cartas' | 'ranking' | 'ajustes' | 'instalar' | 'ajuda' | 'conta' | 'novidades'
-export type Panel = null | 'pausa' | 'construir' | 'exercito' | 'inventario' | 'construcao' | 'ajustes' | 'ajuda' | 'conquistas' | 'cartas' | 'fortaleza'
+export type Panel = null | 'pausa' | 'construir' | 'exercito' | 'inventario' | 'construcao' | 'ajustes' | 'ajuda' | 'conquistas' | 'cartas' | 'fortaleza' | 'mapa'
 export interface Notice { id: number; text: string; tone: string; icon?: string }
 
 /** Painéis que congelam a batalha. Construir e exército mantêm o jogo correndo. */
-const FREEZES: Panel[] = ['pausa', 'inventario', 'ajustes', 'ajuda', 'conquistas', 'cartas', 'fortaleza']
+const FREEZES: Panel[] = ['pausa', 'inventario', 'ajustes', 'ajuda', 'conquistas', 'cartas', 'fortaleza', 'mapa']
 let nid = 1
 const screen_ = globalThis.screen
 
@@ -61,7 +61,16 @@ export const useGameStore = defineStore('jogo', () => {
   const hurt = ref(0)
   /** palavra curta no meio da tela: esquiva perfeita, aparada */
   const word = shallowRef<{ id: number; text: string } | null>(null)
-  const ui = reactive({ touch: false, error: '' })
+  const ui = reactive({ touch: false, portrait: false, error: '' })
+  /** menu circular de ordens: onde nasceu e qual dedo o segura (-1 = teclado) */
+  const radial = shallowRef<{ x: number; y: number; id: number } | null>(null)
+  /** sobe quando a tecla do menu é solta */
+  const radialEnd = ref(0)
+  /** sobe quando o botão recebeu só um toque rápido, sem escolher */
+  const radialTap = ref(0)
+  watch(radial, (v) => { if (engine.value) engine.value.ordering = !!v })
+  /** ajuste da posição dos controles de toque */
+  const padEdit = ref(false)
   let castleHp = 0
   /** a câmera está mostrando uma cena: a interface some */
   const cine = ref(false)
@@ -79,6 +88,9 @@ export const useGameStore = defineStore('jogo', () => {
 
   function init(canvas: HTMLCanvasElement) {
     ui.touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1
+    const up = matchMedia('(orientation: portrait)')
+    ui.portrait = up.matches
+    up.addEventListener('change', () => { ui.portrait = up.matches })
     try {
       engine.value = markRaw(new GameEngine(canvas, { ...account.settings }, {
         event: onEvent, action: onAction, hud: refresh, interact: (_k, id) => openBuilding(id), save: () => { void autosave() }, context: (v) => { lost.value = v }, cine: (v) => { cine.value = v; if (!v) boss.value = null },
@@ -91,7 +103,7 @@ export const useGameStore = defineStore('jogo', () => {
     debug.value = new URLSearchParams(location.search).has('debug')
     const unlock = () => engine.value?.audio.unlock()
     for (const t of ['pointerup', 'keydown', 'touchend']) window.addEventListener(t, unlock, { once: true })
-    if (import.meta.dev || debug.value) Object.assign(window, { __EB: { damage, startWorldEvent, engine: engine.value, store: { screen, page, panel, hud, start, resume, toMenu, openPanel, openBuilding, pick, pickSpec } } })
+    if (import.meta.dev || debug.value) Object.assign(window, { __set: (o: Partial<typeof account.settings>) => { Object.assign(account.settings, o); applySettings() }, __EB: { damage, startWorldEvent, engine: engine.value, store: { screen, page, panel, hud, start, resume, toMenu, openPanel, openBuilding, pick, pickSpec } } })
     toMenu()
   }
 
@@ -395,6 +407,7 @@ export const useGameStore = defineStore('jogo', () => {
     const e = engine.value
     if (!e || screen.value !== 'jogo' || result.value || cards.value || path.value) return
     if (e.build) e.cancelBuild()
+    radial.value = null
     if (panel.value === p && p !== 'construcao') return closePanel()
     panel.value = p
     if (p !== 'construcao') {
@@ -430,8 +443,17 @@ export const useGameStore = defineStore('jogo', () => {
       case 'troops': return openPanel('exercito')
       case 'auto': return toggleAuto()
       case 'speed': return toggleSpeed()
+      case 'map': return openPanel('mapa')
+      case 'radial': return a.on ? openRadial(-1) : void radialEnd.value++
       case 'debug': debug.value = !debug.value
     }
+  }
+
+  function openRadial(id: number, x?: number, y?: number) {
+    const e = engine.value
+    if (!e?.world || e.paused || panel.value) return
+    const p = e.input.pointer
+    radial.value = { id, x: x ?? p?.x ?? innerWidth / 2, y: y ?? p?.y ?? innerHeight / 2 }
   }
 
   function toggleAuto() {
@@ -507,6 +529,6 @@ export const useGameStore = defineStore('jogo', () => {
 
   return {
     engine, screen, page, panel, hud, cards, path, forge, pickSpec, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, word, ui, cine, unlocked, buildLevel, buildTab, tutorial, endTutorial, replayTutorial,
-    nextUnlocked, init, refresh, toast, toMenu, leave, quit, load, newsFrom, checkNews, closeNews, start, resume, abandon, openPanel, closePanel, openBuilding, applySettings, toggleAuto, toggleSpeed, pick, reroll, build, callWave, click, act, autosave,
+    radial, radialEnd, radialTap, padEdit, openRadial, nextUnlocked, init, refresh, toast, toMenu, leave, quit, load, newsFrom, checkNews, closeNews, start, resume, abandon, openPanel, closePanel, openBuilding, applySettings, toggleAuto, toggleSpeed, pick, reroll, build, callWave, click, act, autosave,
   }
 })

@@ -18,7 +18,7 @@ import { footprint } from '../entities/Building'
 import { poiActive, type PoiState } from '../systems/PoiSystem'
 import { BuildingRenderer } from './BuildingRenderer'
 import { CameraController } from './CameraController'
-import { SHAPE } from './Decals'
+import { Decal, SHAPE } from './Decals'
 import { EffectsRenderer } from './EffectsRenderer'
 import { LightingManager, metalEnv } from './LightingManager'
 import { createMaterials, SHARED, type MaterialSet } from './materials'
@@ -147,7 +147,7 @@ export class GameScene {
     this.effects = new EffectsRenderer(this.scene, world, this.mats, this.particles)
     this.overlay = new OverlayRenderer(this.scene)
     this.weather = new WeatherManager(this.scene, map.def, q.weather)
-    this.weather.onThunder = () => this.light.lightning()
+    this.weather.onThunder = () => { if (!this.calm) this.light.lightning() }
     this.land = new LandRenderer(this.scene, world, this.mats, this.bridges, this.particles)
     this.refreshHero()
     this.camera.snapTo(world.hero.x, map.height(world.hero.x, world.hero.z), world.hero.z)
@@ -259,6 +259,27 @@ export class GameScene {
     }
   }
 
+  /** ponto que a câmera observa no lugar do herói */
+  look: { x: number; z: number } | null = null
+  heroMark = true
+  private mark: Decal | null = null
+  private ring(on: boolean) {
+    const h = this.units.heroPos
+    if (!on) { if (this.mark) this.mark.mesh.visible = false; return }
+    this.mark ??= new Decal(this.scene, this.world.map, false, 4)
+    // mais forte no meio da multidão e de longe, quando o herói se perde
+    const n = this.world.soldiers.length > 20 || this.camera.zoom > 50
+    this.mark.mesh.visible = true
+    this.mark.place(SHAPE.selecao, h.x, h.z, 0, 1.15 + Math.max(0, this.camera.zoom - 40) * 0.02, { color: '#ffe9a0', alpha: n ? 0.95 : 0.6 })
+  }
+
+  setCalm(on: boolean) {
+    this.calm = on
+    this.particles.density = QUALITY[this.quality].particles * (on ? 0.35 : 1)
+    if (this.bloom) this.bloom.strength = on ? 0.15 : 0.38
+  }
+  calm = false
+
   /** Raio de visão aproximado em metros, usado para descartar o que está fora da tela. */
   get view() {
     return this.camera.dist * (this.camera.cam.aspect > 1.4 ? 1.35 : 1.15) + 12
@@ -291,6 +312,7 @@ export class GameScene {
     const w = this.world
     SHARED.uTime.value += dt
     const events = w.events
+    this.effects.flushNumbers(dt, this.overlay)
     for (const e of events) {
       this.effects.handle(e, this.overlay)
       if (e.t === 'death') this.units.onDeath(w, e.unit)
@@ -301,9 +323,11 @@ export class GameScene {
     const h = w.hero
     if (!this.menu) {
       // com o herói caído, a câmera volta para a fortaleza
-      const hx = h.alive ? h.px + (h.x - h.px) * a : w.castle.x
-      const hz = h.alive ? h.pz + (h.z - h.pz) * a : w.castle.z + 5
-      this.camera.update(dt, hx, w.map.height(hx, hz), hz, h.alive ? { x: h.vx * 0.16, z: h.vz * 0.16 - 1 } : { x: 0, z: 0 })
+      const f = this.look
+      const hx = f ? f.x : h.alive ? h.px + (h.x - h.px) * a : w.castle.x
+      const hz = f ? f.z : h.alive ? h.pz + (h.z - h.pz) * a : w.castle.z + 5
+      this.ring(h.alive && this.heroMark)
+      this.camera.update(dt, hx, w.map.height(hx, hz), hz, !f && h.alive ? { x: h.vx * 0.16, z: h.vz * 0.16 - 1 } : { x: 0, z: 0 })
     }
     const cam = this.camera.cam
     cam.updateMatrixWorld()
@@ -440,6 +464,8 @@ export class GameScene {
     this.particles.dispose()
     this.weather.dispose()
     this.land.dispose()
+    this.mark?.mesh.geometry.dispose()
+    this.mark?.mesh.material.dispose()
     this.light.dispose()
     this.pools.dispose()
     this.depth?.dispose()

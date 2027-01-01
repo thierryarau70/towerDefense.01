@@ -155,6 +155,9 @@ h1, h2, h3, .titulo { font-family: var(--font-titulo); font-weight: 900; letter-
 @keyframes chega { from { opacity: 0; transform: translateY(.8rem); } }
 @keyframes brasa { 0% { transform: none; opacity: 0; } 12% { opacity: 1; } 100% { transform: translate(6vw, -106vh) scale(.2); opacity: 0; } }
 @keyframes passa { from { transform: translateX(-110%); } to { transform: translateX(460%); } }
+html.letra-simples { --font-titulo: var(--font-texto); --font-texto: 'Alegreya Sans', 'Trebuchet MS', sans-serif; }
+html.letra-simples :is(h1, h2, h3, .titulo, .btn, .fita, .aba) { letter-spacing: 0; }
+.calma *, .calma ::before, .calma ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 /* par de habilidades disponível: o botão pede para ser emendado */
 .emenda { box-shadow: 0 0 0 .2rem #ffe08a, 0 0 1.3rem .2rem #ffc23cbb; animation: pulsa .7s infinite; }

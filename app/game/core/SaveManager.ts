@@ -1,3 +1,4 @@
+import type { Binds, PadPos, PaletteId } from '../data/controls'
 import { type DBSchema, type IDBPDatabase, openDB } from 'idb'
 import { ACHIEVEMENTS, EMPTY_STATS, type AccountStats } from '../data/achievements'
 import type { EquipSlot, Item } from '../data/equipment'
@@ -57,10 +58,29 @@ export interface Settings {
   news: number
   /** construções marcadas com estrela no painel de obras */
   favBuild: BuildingId[]
+  /** teclas trocadas pelo jogador */
+  keys: Binds
+  /** toque: tamanho, transparência, sensibilidade do analógico e lugar de cada parte */
+  padSize: number
+  padAlpha: number
+  joySens: number
+  padPos: PadPos
+  /** tempo mais devagar enquanto o menu de ordens está aberto */
+  slowOrders: boolean
+  /** menos partículas, sem clarões, tremor nem animações da interface */
+  calm: boolean
+  palette: PaletteId
+  /** letra simples no lugar da medieval */
+  plainFont: boolean
+  /** anel sob o herói */
+  heroMark: boolean
+  /** setas na borda para o que acontece fora da tela */
+  edgeAlerts: boolean
 }
 export const DEFAULT_SETTINGS: Settings = {
   quality: 'auto', music: 0.6, sfx: 0.8, ambient: 0.8, shake: true, shakeK: 1, numbers: true, autoAttack: false, autoSkills: false, dayNight: true, weather: true, fps: 0, battery: false, hideHelm: false, autoSell: 0, plans: [null, null, null], leftHanded: false, hudScale: 1,
   joystick: 'fixo', cleanHud: true, minimap: true, landscape: true, news: 0, favBuild: [],
+  keys: {}, padSize: 1, padAlpha: 1, joySens: 1, padPos: {}, slowOrders: true, calm: false, palette: 'normal', plainFont: false, heroMark: true, edgeAlerts: true,
 }
 export const newAccount = (): Account => ({
   v: 1, points: 0, legacy: {}, stats: { ...EMPTY_STATS }, achievements: [], stash: [], loadout: {}, ranking: [], lastClass: 'guerreiro', lastMap: 'esmeralda', tutorial: false,

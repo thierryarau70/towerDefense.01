@@ -11,12 +11,12 @@ const touch = computed(() => g.ui.touch)
 const cds = () => Object.values(w().hero.cds).reduce((a, b) => a + b, 0)
 const steps: Step[] = [
   { icon: 'castle', title: 'Proteja o castelo', text: () => 'Hordas sem fim vêm atacar a sua fortaleza. A partida só acaba quando o castelo cai; se o herói tombar, ele volta.' },
-  { icon: 'running-ninja', title: 'Ande pelo vale', text: () => touch.value ? 'Arraste o polegar neste canto da tela para andar.' : 'Use as teclas W A S D para andar. A roda do mouse aproxima e afasta a câmera.', at: () => 'joystick', done: () => Math.hypot(w().hero.x - base.x, w().hero.z - base.z) > 4 },
+  { icon: 'running-ninja', title: 'Ande pelo vale', text: () => touch.value ? 'Arraste o polegar neste canto da tela para andar.' : `Use as teclas ${tecla('frente')} ${tecla('esquerda')} ${tecla('tras')} ${tecla('direita')} para andar. A roda do mouse aproxima e afasta a câmera.`, at: () => 'joystick', done: () => Math.hypot(w().hero.x - base.x, w().hero.z - base.z) > 4 },
   { icon: 'crossed-swords', title: 'Ataque', text: () => touch.value ? 'Segure o botão grande: o herói mira sozinho no inimigo mais próximo.' : 'Segure o botão esquerdo do mouse na direção do inimigo.', at: () => 'atacar', done: () => w().input.attack },
   { icon: 'magic-swirl', title: 'Use a habilidade', text: () => `${touch.value ? 'Toque no botão marcado' : 'Aperte Q ou clique no botão marcado'} para usar ${w().hero.def.skills[0]!.name}. As outras são liberadas ao subir de nível.`, at: () => 'habilidade-q', done: () => cds() > base.cds + 0.05 },
   {
     icon: 'hammer-nails', title: 'Erga uma torre',
-    text: () => g.engine?.build ? touch.value ? 'Arraste até um lugar livre perto da estrada e toque em Construir.' : 'Escolha um lugar livre perto da estrada e clique para construir.' : g.panel === 'construir' ? 'Escolha a Torre de Arqueiros.' : `Abra as construções no botão marcado${touch.value ? '' : ' ou com a tecla B'}.`,
+    text: () => g.engine?.build ? touch.value ? 'Arraste até um lugar livre perto da estrada e toque em Construir.' : 'Escolha um lugar livre perto da estrada e clique para construir.' : g.panel === 'construir' ? 'Escolha a Torre de Arqueiros.' : `Abra as construções no botão marcado${touch.value ? '' : ` ou com a tecla ${tecla('construir')}`}.`,
     at: () => g.engine?.build ? 'confirmar' : g.panel === 'construir' ? 'obra-torre_arqueiros' : 'construir', done: () => w().buildings.length > base.n,
   },
   { icon: 'rally-the-troops', title: 'Conheça o exército', text: () => 'Neste painel você recruta soldados, dá formação e contrata construtores que reparam a base sozinhos.', at: () => 'exercito', done: () => g.panel === 'exercito' },

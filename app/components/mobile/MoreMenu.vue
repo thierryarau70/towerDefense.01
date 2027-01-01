@@ -13,6 +13,8 @@ const go = (f: () => void) => { open.value = false; f() }
     <div v-if="open" class="placa-ferro pointer-events-auto absolute right-0 top-[3.4rem] z-30 grid w-max grid-cols-1 gap-1 p-1.5">
       <button class="opcao" data-teste="inventario" @click="go(() => g.openPanel('inventario'))"><GIcon name="knapsack" size="1.5rem" />Inventário<b v-if="h.bag" class="num ml-auto text-ouro">{{ h.bag }}</b></button>
       <button class="opcao" @click="go(() => g.openPanel('conquistas'))"><GIcon name="laurels" size="1.5rem" />Conquistas</button>
+      <button class="opcao" data-teste="mapa" @click="go(() => g.openPanel('mapa'))"><GIcon name="treasure-map" size="1.5rem" />Mapa do vale</button>
+      <button class="opcao" @click="go(() => g.engine?.toggleCastle())"><GIcon name="castle" size="1.5rem" />Olhar o castelo</button>
       <button class="opcao" @click="g.toggleSpeed()"><GIcon name="hourglass" size="1.5rem" />Velocidade<b class="num ml-auto text-ouro">{{ dec(h.speed) }}x</b></button>
       <button class="opcao" :aria-pressed="a.settings.autoAttack" @click="g.toggleAuto()"><GIcon name="crossed-swords" size="1.5rem" />Ataque automático<b class="num ml-auto text-ouro">{{ a.settings.autoAttack ? 'Sim' : 'Não' }}</b></button>
       <button class="opcao" :aria-pressed="a.settings.minimap" @click="a.settings.minimap = !a.settings.minimap; g.applySettings()"><GIcon name="treasure-map" size="1.5rem" />Minimapa<b class="num ml-auto text-ouro">{{ a.settings.minimap ? 'Sim' : 'Não' }}</b></button>

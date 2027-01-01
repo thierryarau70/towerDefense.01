@@ -39,6 +39,7 @@ export const useAccountStore = defineStore('conta', {
       const [a, s, r] = await Promise.all([saver.loadAccount(), saver.loadSettings(), saver.loadRun()])
       this.account = a
       this.settings = s
+      this.applyLook()
       this.setRun(r)
       this.loaded = true
     },
@@ -48,8 +49,15 @@ export const useAccountStore = defineStore('conta', {
     save() {
       return saver.saveAccount(toRaw(this.account))
     },
+    /** Escala, letra e movimento da interface. */
+    applyLook() {
+      const d = document.documentElement
+      d.style.setProperty('--hud', String(this.settings.hudScale))
+      d.classList.toggle('letra-simples', this.settings.plainFont)
+      d.classList.toggle('calma', this.settings.calm)
+    },
     saveSettings() {
-      document.documentElement.style.setProperty('--hud', String(this.settings.hudScale))
+      this.applyLook()
       return saver.saveSettings(toRaw(this.settings))
     },
     async saveRun(r: RunSnapshot | null) {

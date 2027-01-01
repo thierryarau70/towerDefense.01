@@ -1,7 +1,8 @@
 <script setup lang="ts">
 const g = useGameStore()
 const a = useAccountStore()
-const R = 52
+const { px, pos, place } = usePads()
+const R = computed(() => 52 * a.settings.padSize)
 const fixed = computed(() => a.settings.joystick === 'fixo')
 const on = ref(false)
 const base = ref<HTMLElement>()
@@ -13,20 +14,22 @@ function move(e: PointerEvent) {
   let x = e.clientX - org.x
   let y = e.clientY - org.y
   const l = Math.hypot(x, y)
-  if (l > R) {
+  const r = R.value
+  if (l > r) {
     if (!fixed.value) {
       // no modo móvel, a base acompanha o polegar quando ele passa do limite
-      org.x += (x / l) * (l - R)
-      org.y += (y / l) * (l - R)
+      org.x += (x / l) * (l - r)
+      org.y += (y / l) * (l - r)
     }
-    x *= R / l
-    y *= R / l
+    x *= r / l
+    y *= r / l
   }
   k.x = x
   k.y = y
-  const m = Math.hypot(x, y) / R
-  const f = m < 0.16 ? 0 : 1
-  g.engine?.input.setJoystick((x / R) * f, (-y / R) * f)
+  const m = Math.hypot(x, y) / r
+  // sensibilidade: quanto do curso é preciso para correr a toda
+  const f = m < 0.16 ? 0 : Math.min(a.settings.joySens, 1 / m)
+  g.engine?.input.setJoystick((x / r) * f, (-y / r) * f)
 }
 function down(e: PointerEvent) {
   if (id !== -1) return
@@ -50,13 +53,19 @@ function up(e: PointerEvent) {
   k.x = k.y = 0
   g.engine?.input.setJoystick(0, 0)
 }
+const rest = computed(() => {
+  const h = 58 * a.settings.padSize
+  if (on.value && !fixed.value) return { left: `${org.x - h}px`, top: `${org.y - h}px` }
+  if (pos('joystick')) return { left: '50%', top: '50%', translate: '-50% -50%' }
+  return { bottom: 'calc(1.4rem + var(--sb))', [a.settings.leftHanded ? 'right' : 'left']: `calc(1.4rem + var(--s${a.settings.leftHanded ? 'r' : 'l'}))` }
+})
 onBeforeUnmount(() => g.engine?.input.setJoystick(0, 0))
 </script>
 <template>
   <!-- fixo: só a região do próprio joystick responde; móvel: nasce onde o polegar tocar -->
-  <div class="pointer-events-auto absolute bottom-0 touch-none" :class="fixed ? 'h-[calc(176px+var(--sb))] w-[190px]' : 'h-[62%] w-[42%]'" data-teste="joystick" @pointerdown.prevent="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up">
-    <div ref="base" class="pointer-events-none grid size-[116px] place-items-center rounded-full border-2 border-[#e9cf8a88] bg-[radial-gradient(circle,#0b0f0d44,#0b0f0daa)] shadow-[inset_0_0_1rem_#000a]" :class="on && !fixed ? 'fixed' : ['absolute bottom-[calc(1.4rem+var(--sb))]', !on && 'opacity-65']" :style="on && !fixed ? { left: `${org.x - 58}px`, top: `${org.y - 58}px` } : g.engine?.settings.leftHanded ? { right: 'calc(1.4rem + var(--sr))' } : { left: 'calc(1.4rem + var(--sl))' }">
-      <div class="size-[52px] rounded-full shadow-[0_.2rem_.5rem_#000a,0_0_0_2px_#6d4a18]" style="background: radial-gradient(circle at 38% 30%, #ffedb8, #cf9f45 48%, #7c5420)" :style="{ transform: `translate(${k.x}px, ${k.y}px)` }" />
+  <div class="pointer-events-auto absolute touch-none" :class="[fixed ? '' : 'h-[62%] w-[42%]', pos('joystick') ? '' : a.settings.leftHanded ? 'bottom-0 right-0' : 'bottom-0 left-0']" :style="fixed ? pos('joystick') ? { width: px(150), height: px(150), ...place('joystick', px(75), px(75)) } : { width: `calc(${px(116)} + 74px)`, height: `calc(${px(116)} + 60px + var(--sb))` } : {}" data-teste="joystick" @pointerdown.prevent="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up">
+    <div ref="base" class="pointer-events-none grid place-items-center rounded-full border-2 border-[#e9cf8a88] bg-[radial-gradient(circle,#0b0f0d44,#0b0f0daa)] shadow-[inset_0_0_1rem_#000a]" :class="on && !fixed ? 'fixed' : 'absolute'" :style="{ width: px(116), height: px(116), opacity: a.settings.padAlpha * (on ? 1 : 0.65), ...rest }">
+      <div class="size-[45%] rounded-full shadow-[0_.2rem_.5rem_#000a,0_0_0_2px_#6d4a18]" style="background: radial-gradient(circle at 38% 30%, #ffedb8, #cf9f45 48%, #7c5420)" :style="{ transform: `translate(${k.x}px, ${k.y}px)` }" />
     </div>
   </div>
 </template>

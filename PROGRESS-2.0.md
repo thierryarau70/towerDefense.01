@@ -2,10 +2,10 @@
 
 **Estado** — Etapas 01 e 03 a 10 implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário (só prévia). Produção segue em `2b5cd8e`.
 
-**Próxima ação** — Etapa 11 (Interface, mobile e som): mapa expandido, alertas fora da tela, menu radial, analógico configurável e acessibilidade.
+**Próxima ação** — Etapa 12 (Modos e progressão): modos, dificuldades, Salão dos Heróis, missões, relatório de fim de partida, campanha e ranking. Depois, as falas da etapa 11 e a etapa 02.
 
-- Próximo comando: `npm run typecheck` e `npx vitest run tests/unit/eras.test.ts`.
-- Próximo teste a escrever: teclas remapeadas, tamanho e posição dos controles salvos, e andar, atacar e usar habilidade ao mesmo tempo no toque.
+- Próximo comando: `npm run typecheck` e `npx vitest run tests/unit/controles.test.ts`.
+- Próximo teste a escrever: cada modo começa, termina com vitória ou derrota e volta igual do salvamento.
 
 ## Etapas
 
@@ -19,7 +19,7 @@
 - [x] 08 • Exploração — oito territórios
 - [x] 09 • Fortaleza — cinco rumos
 - [x] 10 • Eras e hordas — nove eras, 25 tipos de wave, dez eventos com decisão
-- [ ] 11 • Interface, mobile e som — **parcial**: som pronto; falas em português dependem de baixar uma voz
+- [ ] 11 • Interface, mobile e som — **parcial**: interface, controles e som prontos; só faltam as falas em português, que dependem de baixar uma voz
 - [ ] 12 • Modos e progressão
 
 ## Primeira entrega verificável
@@ -45,6 +45,17 @@
 - Retratos de um modelo só: `node scripts/build-images.mjs retratos <filtro>`.
 
 ## Sessões
+
+### 01/01/2027 • etapa 11
+
+- **Interface:** mapa do vale, setas do que está fora da tela, câmera no castelo ou em qualquer ponto, menu circular com tempo lento, números de dano somados e anel sob o herói.
+- **Controles:** teclas trocáveis; no toque, posição, tamanho, opacidade, sensibilidade e modo canhoto completo.
+- **Conforto:** menos efeitos, duas paletas para daltonismo, letra simples.
+- Detalhes em `docs/INTERFACE.md`.
+
+**Testes automatizados:** 389 testes de unidade. Dois cenários novos de navegador ("interface" e "toque"), que passam; "celular deitado", "partida no computador" e "tutorial" repetidos e passando.
+
+**Testes humanos pendentes:** aparelho com entalhe, Safari instalado, conforto do polegar e confirmação das paletas.
 
 ### 01/01/2027 • etapa 10
 

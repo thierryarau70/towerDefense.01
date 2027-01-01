@@ -65,6 +65,8 @@ export function buildHud(e: GameEngine) {
     boss: boss && { ...boss, name: BOSSES[boss.id].name, title: BOSSES[boss.id].title, color: BOSSES[boss.id].color },
     blessing: w.blessing ? { ...w.blessing } : null,
     near: e.nearby(),
+    alerts: e.alerts(),
+    away: !!e.scene?.look,
     speed: e.speed,
     build: e.build ? { ...e.build } : null,
     time: w.time,

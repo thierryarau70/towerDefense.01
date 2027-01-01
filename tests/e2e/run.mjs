@@ -260,6 +260,166 @@ const scenarios = {
     return t
   },
 
+  async 'interface: mapa, alertas, ordens, teclas e conforto'(url) {
+    const t = await boot(url)
+    const p = t.page
+    await begin(p)
+    await world(p, (w) => { w.eventT = 1e9; w.wave.timer = 300 })
+    // setas: um chefe longe da tela aparece na borda, e tocar leva a câmera até ele
+    await world(p, (w, e) => {
+      w.wave.phase = 'combate'
+      const r = { x: 0, z: 88 }
+      w.era.rifts.push({ x: r.x, z: r.z, seal: 0 })
+      e.hooks.hud()
+    })
+    const seta = p.locator('[data-teste=alerta][aria-label^=Fenda]')
+    await seta.waitFor()
+    const b = await seta.boundingBox()
+    ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= 1024 && b.y + b.height <= 576, 'a seta saiu da tela')
+    await seta.click()
+    await until(p, (_w, e) => e.scene.look?.z === 88 && e.scene.camera.center.z > 40, 'a câmera foi até a fenda')
+    await p.keyboard.down('d')
+    await until(p, (_w, e) => !e.scene.look, 'andar devolve a câmera')
+    await p.keyboard.up('d')
+    await world(p, (w) => { w.era.rifts.length = 0; w.wave.phase = 'prep'; w.wave.timer = 300 })
+    // castelo e mapa
+    await p.keyboard.press('h')
+    await p.waitForSelector('[data-teste=voltar-heroi]')
+    await p.click('[data-teste=voltar-heroi]')
+    await until(p, (_w, e) => !e.scene.look, 'voltar ao herói')
+    await p.click('[data-teste=minimapa]')
+    await p.waitForSelector('[data-teste=mapa-grande]')
+    ok(await world(p, (_w, e) => e.paused), 'o mapa não pausou')
+    const m = await p.locator('[data-teste=mapa-grande]').boundingBox()
+    await p.mouse.click(m.x + m.width * 0.25, m.y + m.height * 0.5)
+    if (shots) await p.screenshot({ path: join(shots, 'mapa.png') })
+    await p.click('[data-teste=ver-ponto]')
+    await until(p, (_w, e) => e.scene.look && e.scene.look.x < -40 && !e.paused, 'ver o ponto do mapa')
+    await world(p, (_w, e) => e.lookAt(null))
+    // menu circular: a tecla abre, o tempo desacelera, a direção escolhe
+    await p.mouse.move(500, 300)
+    await p.keyboard.down('Backquote')
+    await p.waitForSelector('[data-teste=radial]')
+    ok(await world(p, (_w, e) => e.ordering), 'o tempo não desacelerou')
+    const alvo = await p.locator('[data-teste=radial] [data-teste^=radial-]').nth(2).evaluate(x => { const r = x.getBoundingClientRect(); return [x.dataset.teste.slice(7), r.left + r.width / 2, r.top + r.height / 2] })
+    await p.mouse.move(alvo[1], alvo[2], { steps: 3 })
+    if (shots) await p.screenshot({ path: join(shots, 'radial.png') })
+    await p.keyboard.up('Backquote')
+    await until(p, (_w, e) => !e.ordering, 'o menu fechou')
+    ok(await world(p, (w, _e, _s, id) => w.command === id, alvo[0]), `a ordem ${alvo[0]} não foi dada`)
+    // trocar tecla: esquiva no J, que passa a valer na hora e aparece no botão
+    await p.keyboard.press('p')
+    await p.click('[data-teste=ajustes]')
+    await p.click('[data-teste=tecla-esquiva]')
+    await p.keyboard.press('Digit1')
+    await p.waitForSelector('text=Escolha outra')
+    await p.keyboard.press('j')
+    ok(/^J$/.test((await p.textContent('[data-teste=tecla-esquiva]')).trim()), 'a tecla não trocou')
+    await p.click('[data-teste=calma]')
+    await p.click('[data-teste=letra]')
+    await p.click('[data-teste=cores-verde]')
+    if (shots) await p.screenshot({ path: join(shots, 'conforto.png') })
+    ok(await p.evaluate(() => document.documentElement.className.includes('calma') && document.documentElement.className.includes('letra-simples')), 'conforto não valeu na página')
+    ok(await world(p, (_w, e) => e.scene.calm && e.scene.camera.shakeScale === 0 && e.scene.effects.danger === '#ffd400'), 'conforto não valeu na cena')
+    await p.keyboard.press('Escape')
+    await until(p, (_w, e) => !e.paused, 'fechou as configurações')
+    await world(p, (w) => { w.hero.energy = 100 })
+    await p.keyboard.press('j')
+    await until(p, w => w.hero.energy < 99, 'a tecla nova esquiva')
+    // velocidades: o mundo acompanha 1x, 1,5x e 2x do relógio de parede
+    for (const k of [1, 1.5, 2]) {
+      const r = await world(p, async (w, e, _s, k) => { e.speed = k; const t = w.time; const n = performance.now(); await new Promise(f => setTimeout(f, 2500)); return (w.time - t) / ((performance.now() - n) / 1000) }, k)
+      ok(Math.abs(r - k) < k * 0.15, `a ${k}x o mundo correu a ${r.toFixed(2)}x`)
+    }
+    // as escolhas continuam depois de recarregar
+    await p.waitForTimeout(400)
+    await p.reload()
+    await menu(p)
+    ok(await p.evaluate(() => document.documentElement.classList.contains('calma') && __EB.engine.settings.keys.esquiva === 'KeyJ'), 'as configurações não foram guardadas')
+    return t
+  },
+
+  async 'toque: três dedos, menu circular e controles no lugar'(url) {
+    const t = await boot(url, phone('iPhone 13 landscape'))
+    const p = t.page
+    await begin(p)
+    await world(p, (w, e) => { w.eventT = 1e9; w.wave.timer = 300; e.applySettings({ ...e.settings, autoAttack: false, autoSkills: false }) })
+    const cdp = await t.ctx.newCDPSession(p)
+    const mid = async (q) => { const b = await p.locator(q).first().boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 } }
+    const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((q, id) => ({ x: q.x, y: q.y, id: q.id ?? id })) })
+    const j = await mid('[data-teste=joystick] > div')
+    const atk = await mid('[data-teste=atacar]')
+    const sk = await mid('[data-teste=habilidade-q]')
+    const x0 = await world(p, w => w.hero.x)
+    await world(p, (w) => { w.hero.mana = w.hero.stats.mana; window.__cast = 0; for (const k in w.hero.cds) w.hero.cds[k] = 0 })
+    await send('touchStart', [j])
+    await send('touchMove', [{ x: j.x + 50, y: j.y }])
+    await send('touchStart', [{ x: j.x + 50, y: j.y }, atk])
+    await until(p, (w, e) => w.input.attack && Math.hypot(w.input.mx, w.input.mz) > 0.8, 'andar e atacar ao mesmo tempo')
+    await send('touchStart', [{ x: j.x + 50, y: j.y }, atk, sk])
+    await until(p, w => w.hero.mana < w.hero.stats.mana - 1, 'usar a habilidade com os outros dois dedos na tela')
+    ok(await world(p, (w, e) => e.touchAttack && Math.hypot(w.input.mx, w.input.mz) > 0.8), 'a habilidade soltou o analógico ou o ataque')
+    await send('touchEnd', [])
+    await until(p, (w, e) => !e.touchAttack && Math.hypot(w.input.mx, w.input.mz) < 0.1, 'soltar os dedos para o herói')
+    ok(Math.abs(await world(p, w => w.hero.x) - x0) > 0.5, 'o herói não andou')
+    // as oito direções chegam inteiras ao mundo
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2
+      await send('touchStart', [j])
+      await send('touchMove', [{ x: j.x + Math.cos(a) * 50, y: j.y + Math.sin(a) * 50 }])
+      const d = await p.evaluate(() => [__EB.engine.input.joy.x, __EB.engine.input.joy.y])
+      ok(Math.abs(d[0] - Math.cos(a)) < 0.05 && Math.abs(d[1] + Math.sin(a)) < 0.05, `direção ${i} errada: ${d}`)
+      await send('touchEnd', [])
+    }
+    // segurar o botão de ordens e arrastar escolhe; o outro polegar continua andando
+    const o = await mid('[data-teste=ordens]')
+    await send('touchStart', [j])
+    await send('touchMove', [{ x: j.x + 50, y: j.y }])
+    await send('touchStart', [{ x: j.x + 50, y: j.y }, o])
+    await p.waitForSelector('[data-teste=radial]')
+    await send('touchMove', [{ x: j.x + 48, y: j.y }, { x: o.x, y: o.y - 90 }])
+    if (shots) await p.screenshot({ path: join(shots, 'radial-celular.png') })
+    const want = await p.locator('[data-teste=radial] .ligado').getAttribute('data-teste')
+    ok(await world(p, (w, e) => e.ordering && Math.hypot(w.input.mx, w.input.mz) > 0.8), 'o menu parou o analógico')
+    // o protocolo do navegador só solta todos os dedos de uma vez
+    await send('touchEnd', [])
+    await p.waitForSelector('[data-teste=radial]', { state: 'detached' })
+    ok(await world(p, (w, _e, _s, id) => w.command === id, want.slice(7)), `a ordem ${want} não foi dada`)
+    // toque rápido abre a fileira
+    await p.tap('[data-teste=ordens]')
+    await p.waitForSelector('[aria-label="Ordens das tropas. Segure e arraste para o menu circular"].ligado')
+    await p.tap('[data-teste=ordens]')
+    // mudar de lugar e de tamanho
+    await p.tap('[data-teste=pausa]')
+    await p.tap('[data-teste=ajustes]')
+    await p.tap('[data-teste=editar-controles]')
+    const a0 = await mid('[data-teste=mover-acoes]')
+    await send('touchStart', [a0])
+    await send('touchMove', [{ x: a0.x - 120, y: a0.y - 10 }])
+    await send('touchMove', [{ x: a0.x - 160, y: a0.y - 20 }])
+    await send('touchEnd', [])
+    await p.locator('[data-teste=editor-controles] input[type=range]').first().fill('0.9')
+    if (shots) await p.screenshot({ path: join(shots, 'editor.png') })
+    await p.tap('[data-teste=salvar-controles]')
+    await p.tap('[aria-label=Fechar]')
+    await until(p, (_w, e) => !e.paused, 'voltou à partida')
+    const b = await mid('[data-teste=atacar]')
+    ok(b.x < atk.x - 90, `o ataque não mudou de lugar (${atk.x | 0} → ${b.x | 0})`)
+    if (shots) await p.screenshot({ path: join(shots, 'controles.png') })
+    await p.touchscreen.tap(b.x, b.y)
+    // com o canhoto ligado, nada fica fora da tela nem um sobre o outro
+    for (const left of [false, true]) {
+      await p.evaluate((left) => { const s = __EB.engine.settings; __EB.engine.applySettings({ ...s }); window.__set({ padPos: {}, padSize: 1.3, leftHanded: left }) }, left)
+      await p.waitForTimeout(250)
+      const r = await p.evaluate(() => Object.fromEntries(['joystick', 'atacar', 'exercito', 'ordens', 'construir', 'esquivar', 'habilidade-q', 'habilidade-r'].map((k) => { const q = document.querySelector(`[data-teste=${k}]`); const b = (k === 'joystick' ? q.firstElementChild : q).getBoundingClientRect(); return [k, [b.left, b.top, b.right, b.bottom]] })))
+      const ks = Object.keys(r)
+      for (const k of ks) ok(r[k][0] >= -1 && r[k][1] >= -1 && r[k][2] <= 845 && r[k][3] <= 391, `${k} fora da tela (canhoto ${left}): ${r[k]}`)
+      for (const x of ks) for (const y of ks) if (x < y) ok(!(r[x][0] < r[y][2] - 3 && r[y][0] < r[x][2] - 3 && r[x][1] < r[y][3] - 3 && r[y][1] < r[x][3] - 3), `${x} sobre ${y} (canhoto ${left}): ${r[x].map(Math.round)} / ${r[y].map(Math.round)}`)
+      if (shots) await p.screenshot({ path: join(shots, `canhoto-${left}.png`) })
+    }
+    return t
+  },
+
   async 'conta: progresso em dois aparelhos'(url) {
     const cloud = await localCloud()
     const log = []

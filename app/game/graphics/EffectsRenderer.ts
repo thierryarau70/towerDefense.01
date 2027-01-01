@@ -117,10 +117,41 @@ export class EffectsRenderer {
     return f
   }
 
+  /** cor única de perigo, para quem não separa os tons dos elementos */
+  danger: string | null = null
+
   ring(x: number, z: number, r: number, color: number, dur = 0.55) {
     const d = this.rings.get()
     d.place(SHAPE.onda, x, z, 0, r, { color })
     d.life = d.total = dur
+  }
+
+  /** Golpes seguidos no mesmo lugar viram um número só, em vez de uma pilha ilegível. */
+  private sums: { x: number; y: number; z: number; v: number; n: number; c: number; s: number; t: number; q: string }[] = []
+  /** os últimos números soltos, para o próximo não cair em cima */
+  private near: { x: number; z: number; t: number }[] = []
+  private sum(x: number, y: number, z: number, v: number, c: number, s: number, wait: number, suf = '') {
+    const q = this.sums.find(q => q.c === c && Math.abs(q.x - x) < 3 && Math.abs(q.z - z) < 3)
+    if (q) {
+      // o número fica no meio de quem apanhou
+      q.n++
+      q.v += v
+      q.x += (x - q.x) / q.n
+      q.z += (z - q.z) / q.n
+    }
+    else this.sums.push({ x, y, z, v, n: 1, c, s, t: wait, q: suf })
+  }
+
+  flushNumbers(dt: number, over: { number: (x: number, y: number, z: number, v: number, c: number, s: number, p?: string, q?: string) => void }) {
+    this.near = this.near.filter(q => (q.t -= dt) > 0)
+    this.sums = this.sums.filter((q) => {
+      if ((q.t -= dt) > 0) return true
+      // degraus: cada número perto de outro recente sobe um andar
+      const k = this.near.filter(p => Math.abs(p.x - q.x) < 2.6 && Math.abs(p.z - q.z) < 2.6).length % 4
+      this.near.push({ x: q.x, z: q.z, t: 0.45 })
+      over.number(q.x, q.y + k * 0.95, q.z, q.v, q.c, q.s * Math.min(1.4, 1 + (q.n - 1) * 0.06), '', q.q)
+      return false
+    })
   }
 
   handle(e: GameEvent, over: { number: (x: number, y: number, z: number, v: number, c: number, s: number, p?: string, q?: string) => void }) {
@@ -128,9 +159,9 @@ export class EffectsRenderer {
     switch (e.t) {
       case 'dmg': {
         const foeHit = e.team !== 0
-        if (e.crit) over.number(e.x, e.y + 1.4, e.z, e.v, 0xffd23a, 1.02, '', '!')
-        else if (e.hero || !foeHit) over.number(e.x, e.y + 1, e.z, e.v, foeHit ? DMG[e.type] : 0xff6a5a, e.hero ? 0.66 : 0.5)
-        else over.number(e.x, e.y + 0.9, e.z, e.v, 0xc9d3dd, 0.4)
+        if (e.crit) this.sum(e.x, e.y + 1.4, e.z, e.v, 0xffd23a, 0.9, 0.06, '!')
+        else if (e.hero || !foeHit) this.sum(e.x, e.y + 1, e.z, e.v, foeHit ? DMG[e.type] : 0xff6a5a, e.hero ? 0.66 : 0.5, e.hero ? 0.08 : 0.22)
+        else this.sum(e.x, e.y + 0.9, e.z, e.v, 0xc9d3dd, 0.4, 0.3)
         break
       }
       case 'heal': {
@@ -306,7 +337,7 @@ export class EffectsRenderer {
       if (!d || d.rev !== t.rev) {
         d ??= this.tele.get()
         d.rev = t.rev
-        d.place(SHAPE[t.shape], t.x, t.z, t.rot, t.r, { len: t.len, inner: t.inner, angle: t.angle, color: TELE[t.effect] ?? '#ff5030', alpha: t.aiming ? 0.55 : 1 })
+        d.place(SHAPE[t.shape], t.x, t.z, t.rot, t.r, { len: t.len, inner: t.inner, angle: t.angle, color: this.danger ?? TELE[t.effect] ?? '#ff5030', alpha: t.aiming ? 0.55 : 1 })
         d.life = d.total = 99
         this.byId.set(t.id, d)
       }

@@ -15,7 +15,7 @@ const sure = ref(false)
         <button class="btn" @click="g.openPanel('inventario')"><GIcon name="knapsack" />Inventário</button>
         <button class="btn" data-teste="pausa-cartas" @click="g.openPanel('cartas')"><GIcon name="card-random" />Cartas</button>
         <button class="btn" data-teste="pausa-conquistas" @click="g.openPanel('conquistas')"><GIcon name="laurels" />Conquistas</button>
-        <button class="btn" @click="g.openPanel('ajustes')"><GIcon name="cog" />Configurações</button>
+        <button class="btn" data-teste="ajustes" @click="g.openPanel('ajustes')"><GIcon name="cog" />Configurações</button>
         <button class="btn" @click="g.openPanel('ajuda')"><GIcon name="open-book" />Como jogar</button>
         <button class="btn btn-azul" data-teste="sair" @click="g.quit()"><GIcon name="exit-door" />Salvar e sair</button>
         <button class="btn btn-rubro btn-peq" @click="sure ? g.abandon() : (sure = true)">{{ sure ? 'Confirmar: encerrar agora' : 'Encerrar partida' }}</button>

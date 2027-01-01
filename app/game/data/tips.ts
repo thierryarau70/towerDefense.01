@@ -38,5 +38,8 @@ export const TIPS = [
   'Um Posto Avançado permite construir longe do castelo.',
   'Sem recursos? Ponha a obra na fila: ela começa sozinha quando der.',
   'Cancelar uma obra em andamento devolve tudo o que foi pago.',
+  'Toque no minimapa para abrir o mapa grande e espiar qualquer ponto do vale.',
+  'Segure o botão de ordens e arraste: o tempo desacelera enquanto você escolhe.',
+  'Nas configurações dá para trocar teclas, mover os controles de toque e mudar as cores.',
   'Entre na sua conta para continuar o progresso em outro aparelho.',
 ] as const

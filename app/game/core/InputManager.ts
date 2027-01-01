@@ -1,9 +1,11 @@
 import type { SkillSlot } from '../data/types'
+import { bindOf, KEY_IDS, type Binds, type KeyId } from '../data/controls'
 import { FORMATIONS } from '../systems/FormationSystem'
 
 export type KeyAction =
   | { a: 'skill'; slot: SkillSlot } | { a: 'dodge' } | { a: 'interact'; alt?: boolean } | { a: 'build' } | { a: 'inventory' } | { a: 'pause' } | { a: 'troops' }
   | { a: 'command'; i: number } | { a: 'formation'; i: number } | { a: 'squad' } | { a: 'rotate' } | { a: 'wave' } | { a: 'auto' } | { a: 'speed' } | { a: 'debug' } | { a: 'escape' }
+  | { a: 'map' } | { a: 'castle' } | { a: 'radial'; on: boolean }
   | { a: 'click'; x: number; y: number } | { a: 'cancel' }
 
 const EDITABLE = /^(INPUT|TEXTAREA|SELECT)$/
@@ -26,6 +28,9 @@ export class InputManager {
   /** quando verdadeiro, toques na tela posicionam a construção */
   placing = false
   enabled = true
+  /** código da tecla → ação */
+  private map = new Map<string, KeyId>()
+  private codes = new Map<KeyId, string>()
   private keys = new Set<string>()
   private joy = { x: 0, y: 0 }
   private pts = new Map<number, { x: number; y: number; sx: number; sy: number; t: number }>()
@@ -36,10 +41,17 @@ export class InputManager {
   private ac = new AbortController()
 
   constructor(private el: HTMLElement) {
+    this.setBinds({})
     const o = { signal: this.ac.signal }
     window.addEventListener('keydown', e => this.key(e), o)
-    window.addEventListener('keyup', e => this.keys.delete(e.code), o)
-    window.addEventListener('blur', () => this.reset(), o)
+    window.addEventListener('keyup', (e) => {
+      this.keys.delete(e.code)
+      if (this.map.get(e.code) === 'ordens') this.onAction({ a: 'radial', on: false })
+    }, o)
+    window.addEventListener('blur', () => {
+      this.reset()
+      this.onAction({ a: 'radial', on: false })
+    }, o)
     el.addEventListener('contextmenu', e => e.preventDefault(), o)
     el.addEventListener('pointerdown', e => this.pd(e), o)
     window.addEventListener('pointermove', e => this.pm(e), o)
@@ -52,6 +64,17 @@ export class InputManager {
     // iOS: impede o zoom da página por gesto
     document.addEventListener('gesturestart', e => e.preventDefault(), o)
   }
+
+  setBinds(b: Binds) {
+    this.map.clear()
+    this.codes.clear()
+    for (const id of KEY_IDS) {
+      this.map.set(bindOf(b, id), id)
+      this.codes.set(id, bindOf(b, id))
+    }
+  }
+
+  private held(id: KeyId) { return this.keys.has(this.codes.get(id)!) }
 
   setJoystick(x: number, y: number) {
     this.joy.x = x
@@ -77,16 +100,18 @@ export class InputManager {
     if (c === 'Escape' && !e.repeat) return this.onAction({ a: 'escape' })
     if (!this.enabled) {
       // painéis abertos: só as teclas que os fecham continuam valendo
-      if (!e.repeat && c === 'KeyI') this.onAction({ a: 'inventory' })
-      if (!e.repeat && c === 'KeyP') this.onAction({ a: 'pause' })
+      const k = this.map.get(c)
+      if (!e.repeat && k === 'inventario') this.onAction({ a: 'inventory' })
+      if (!e.repeat && k === 'pausa') this.onAction({ a: 'pause' })
+      if (!e.repeat && k === 'mapa') this.onAction({ a: 'map' })
       return
     }
     if (c.startsWith('Arrow') || c === 'Space' || c === 'Tab') e.preventDefault()
     this.keys.add(c)
     if (e.repeat) return
-    const s = ({ KeyQ: 'q', KeyE: 'e', KeyR: 'r', KeyC: 'c' } as Record<string, SkillSlot>)[c]
-    if (c === 'KeyR' && this.placing) return this.onAction({ a: 'rotate' })
-    if (s) return this.onAction({ a: 'skill', slot: s })
+    const k = this.map.get(c)
+    if (k === 'r' && this.placing) return this.onAction({ a: 'rotate' })
+    if (k === 'q' || k === 'e' || k === 'r' || k === 'c') return this.onAction({ a: 'skill', slot: k satisfies SkillSlot })
     const n = /^Digit(\d)$/.exec(c)
     if (n) {
       const i = Number(n[1]) - 1
@@ -95,17 +120,20 @@ export class InputManager {
       } else if (i >= 0 && i < 7) this.onAction({ a: 'command', i })
       return
     }
-    switch (c) {
-      case 'Space': return this.onAction({ a: 'dodge' })
-      case 'Tab': return this.onAction({ a: 'squad' })
-      case 'KeyF': return this.onAction({ a: 'interact', alt: e.shiftKey })
-      case 'KeyB': return this.onAction({ a: 'build' })
-      case 'KeyI': return this.onAction({ a: 'inventory' })
-      case 'KeyP': return this.onAction({ a: 'pause' })
-      case 'KeyT': return this.onAction({ a: 'troops' })
-      case 'KeyN': return this.onAction({ a: 'wave' })
-      case 'KeyV': return this.onAction({ a: 'auto' })
-      case 'KeyG': return this.onAction({ a: 'speed' })
+    switch (k) {
+      case 'mapa': return this.onAction({ a: 'map' })
+      case 'castelo': return this.onAction({ a: 'castle' })
+      case 'ordens': return this.onAction({ a: 'radial', on: true })
+      case 'esquiva': return this.onAction({ a: 'dodge' })
+      case 'esquadrao': return this.onAction({ a: 'squad' })
+      case 'interagir': return this.onAction({ a: 'interact', alt: e.shiftKey })
+      case 'construir': return this.onAction({ a: 'build' })
+      case 'inventario': return this.onAction({ a: 'inventory' })
+      case 'pausa': return this.onAction({ a: 'pause' })
+      case 'tropas': return this.onAction({ a: 'troops' })
+      case 'wave': return this.onAction({ a: 'wave' })
+      case 'auto': return this.onAction({ a: 'auto' })
+      case 'velocidade': return this.onAction({ a: 'speed' })
     }
   }
 
@@ -181,15 +209,15 @@ export class InputManager {
     const k = this.keys
     let x = this.joy.x
     let y = this.joy.y
-    if (k.has('KeyA') || k.has('ArrowLeft')) x -= 1
-    if (k.has('KeyD') || k.has('ArrowRight')) x += 1
-    if (k.has('KeyW') || k.has('ArrowUp')) y += 1
-    if (k.has('KeyS') || k.has('ArrowDown')) y -= 1
+    if (this.held('esquerda') || k.has('ArrowLeft')) x -= 1
+    if (this.held('direita') || k.has('ArrowRight')) x += 1
+    if (this.held('frente') || k.has('ArrowUp')) y += 1
+    if (this.held('tras') || k.has('ArrowDown')) y -= 1
     const l = Math.hypot(x, y)
     this.moveX = l > 1 ? x / l : x
     this.moveY = l > 1 ? y / l : y
-    this.block = k.has('ShiftLeft') || k.has('ShiftRight')
-    this.rotate = (k.has('KeyZ') ? 1 : 0) - (k.has('KeyX') ? 1 : 0)
+    this.block = this.held('bloqueio') || (this.codes.get('bloqueio') === 'ShiftLeft' && k.has('ShiftRight'))
+    this.rotate = (this.held('giraEsq') ? 1 : 0) - (this.held('giraDir') ? 1 : 0)
   }
 
   dispose() {

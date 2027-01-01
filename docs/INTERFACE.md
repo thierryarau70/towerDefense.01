@@ -1,0 +1,48 @@
+# Interface, controles e conforto
+
+## Onde fica cada coisa
+
+| Região | Conteúdo |
+| --- | --- |
+| Esquerda, em cima | herói: vida, mana, experiência, energia |
+| Topo, no meio | relógio, wave, castelo, era, eventos e barra do chefe |
+| Direita, em cima | recursos, pausa, velocidade e minimapa |
+| Bordas de baixo | ordens, habilidades, construir e inventário |
+| Borda da tela | setas do que está fora do quadro (`EdgeAlerts.vue`) |
+
+- **Mapa do vale** (`MapPanel.vue`): pausa a batalha, mostra o que há em cada ponto e leva a câmera até ele. Minimapa e mapa usam o mesmo desenho (`utils/mapa.ts`).
+- **Câmera:** `engine.lookAt(ponto, segundos)`. Andar devolve a câmera ao herói.
+- **Setas** (`engine.alerts()`): chefe, castelo ou construção sob ataque, fenda, alvo especial, mercador, missão, ferido e o próprio herói. No máximo seis.
+- **Menu circular** (`RadialOrders.vue`): a tecla ao lado do 1, ou segurar o botão no toque. Só vale o dedo que abriu. Com "Tempo lento no menu de ordens", o mundo corre a 30%.
+- **Números de dano:** golpes do mesmo tipo a até 3 m, em 0,08 a 0,3 s, viram um número. Os próximos sobem em degraus.
+
+## Configurações novas
+
+Todas em `Settings` (`SaveManager.ts`), com valor padrão. Configuração antiga abre sem migração.
+
+| Campo | Padrão | Efeito |
+| --- | --- | --- |
+| `keys` | `{}` | teclas trocadas; só guarda o que difere do original (`data/controls.ts`) |
+| `padSize`, `padAlpha` | 1 | tamanho e opacidade dos controles de toque |
+| `padPos` | `{}` | centro de cada controle em fração da tela; `_r` é com o aparelho em pé |
+| `joySens` | 1 | quanto do curso do analógico basta para correr a toda |
+| `slowOrders` | sim | tempo lento no menu circular |
+| `calm` | não | 35% das partículas, sem clarão de raio nem tremor, interface sem animação |
+| `palette` | `normal` | `verde` (protanopia e deuteranopia) e `azul` (tritanopia) |
+| `plainFont` | não | letra simples nos títulos |
+| `heroMark`, `edgeAlerts` | sim | anel sob o herói e setas |
+
+Trocar por uma tecla em uso inverte as duas ações, então nenhuma fica sem tecla. Esc, números, setas, F1 a F12, Ctrl, Alt e Meta são recusados.
+
+## Testado por máquina
+
+- `tests/unit/controles.test.ts`: teclas e distância entre as cores de aliado e inimigo na visão simulada de cada tipo de daltonismo.
+- `tests/e2e/run.mjs interface`: setas, câmera, mapa, menu circular, troca de tecla, conforto, 1×, 1,5× e 2× contra o relógio (tolerância de 15%) e permanência depois de recarregar.
+- `tests/e2e/run.mjs toque`: andar, atacar e usar habilidade com três dedos; oito direções; menu circular com o outro polegar andando; editor; e, a 130%, nada fora da tela nem sobreposto, destro e canhoto.
+
+## Depende de uma pessoa
+
+- Conforto do polegar, sensibilidade e tamanho em aparelho de verdade.
+- Entalhe e Dynamic Island: as margens usam `env(safe-area-inset-*)`, que o Chromium de teste devolve como zero.
+- Safari instalado no iPhone: instalação, retomada e atualização.
+- Alguém com daltonismo confirmar as paletas.

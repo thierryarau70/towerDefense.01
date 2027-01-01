@@ -2,6 +2,16 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 11, title: 'Do seu jeito', items: [
+      ['treasure-map', 'Mapa grande do vale', 'Toque no minimapa, ou aperte M, para ver tudo e levar a câmera até qualquer ponto.'],
+      ['sheikah-eye', 'Setas na borda da tela', 'Chefes, fendas, castelo sob ataque e feridos fora da tela aparecem com direção e distância. Tocar leva a câmera até lá.'],
+      ['rally-the-troops', 'Menu circular de ordens', 'Segure o botão de ordens e arraste. O tempo desacelera enquanto você escolhe.'],
+      ['hand', 'Controles onde você quiser', 'No celular, mude posição, tamanho, transparência e sensibilidade nas configurações.'],
+      ['cog', 'Troque as teclas', 'No computador, cada ação aceita a tecla que você preferir.'],
+      ['person', 'Mais fácil de enxergar', 'Anel sob o herói, danos somados, cores para daltonismo, letra simples e menos efeitos.'],
+    ],
+  },
+  {
     id: 10, title: 'Nove eras', items: [
       ['hourglass', 'O mundo muda com as waves', 'Da Fundação à Ascensão Infinita, cada era tem regra, clima e luz próprios. Toque na placa da era para ver a regra.'],
       ['crossed-swords', 'Vinte e cinco tipos de horda', 'Pinça, emboscada, túneis, comboio, duelo, capitães, portais, batedores e mais. A dica de como vencer aparece antes de cada wave.'],

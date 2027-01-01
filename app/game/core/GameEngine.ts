@@ -20,6 +20,7 @@ import { openCards } from '../systems/ProgressionSystem'
 import { specAvailable } from '../systems/SpecSystem'
 import { poiOptions, usePoi } from '../systems/PoiSystem'
 import { startWave } from '../systems/WaveSystem'
+import { PALETTES } from '../data/controls'
 import { brokenBridge, bridgeCost, rebuildBridge } from '../systems/TerritorySystem'
 import { buyFromMerchant, merchantAction } from '../systems/WorldEventSystem'
 import { AudioManager } from './AudioManager'
@@ -32,6 +33,10 @@ import { World, type WorldOptions } from './World'
 
 /** Pausas em que o teclado, o toque e o mouse não comandam o herói. */
 const DEAF: PauseReason[] = ['pausa', 'painel', 'cartas', 'fim', 'girar', 'carga']
+/** Seta na borda da tela. */
+export interface EdgeAlert { id: string; icon: string; tone: string; name: string; x: number; z: number; px: number; py: number; rot: number; m: number }
+const MARK_ICON = { general: 'flying-flag', campeao: 'crossed-swords', capitao: 'flying-flag', comboio: 'coins', batedor: 'sheikah-eye', furtivo: 'ghost' } as const
+const MARK_NAME = { general: 'General', campeao: 'Campeão', capitao: 'Capitão', comboio: 'Comboio', batedor: 'Batedor', furtivo: 'Assassino' } as const
 export type PauseReason = 'pausa' | 'painel' | 'cartas' | 'caminho' | 'cena' | 'oculto' | 'contexto' | 'fim' | 'girar' | 'carga'
 export interface Diagnostics { fps: number; ms: number; p50: number; p95: number; losses: number; sim: number; calls: number; tris: number; entities: number; queued: number; mem: number; quality: QualityId; scale: number; geometries: number }
 export interface EngineHooks {
@@ -302,11 +307,16 @@ export class GameEngine {
   applySettings(s: Settings) {
     const saver = this.settings.battery !== s.battery
     this.settings = s
+    this.input.setBinds(s.keys)
     this.audio.setVolumes(s.music, s.sfx, s.ambient)
     const sc = this.scene
     if (sc) {
-      sc.camera.shakeScale = s.shake ? s.shakeK : 0
+      sc.camera.shakeScale = s.shake && !s.calm ? s.shakeK : 0
       sc.overlay.showNumbers = s.numbers
+      sc.overlay.setPalette(s.palette)
+      sc.effects.danger = PALETTES[s.palette].danger
+      sc.heroMark = s.heroMark
+      sc.setCalm(s.calm)
       sc.light.cycle = s.dayNight
       if (this.world && this.mode === 'jogo') {
         this.world.dayCycle = s.dayNight
@@ -405,8 +415,10 @@ export class GameEngine {
       } else {
         if (!this.paused) {
           this.sampleInput(dt)
+          // andar devolve a câmera ao herói
+          if (this.scene.look && ((this.lookT -= dt) <= 0 || Math.hypot(this.world.input.mx, this.world.input.mz) > 0.3)) this.scene.look = null
           // construir desacelera o tempo; assim dá para posicionar com calma no celular
-          this.acc += dt * this.speed * (this.build ? 0.35 : 1)
+          this.acc += dt * this.speed * (this.build ? 0.35 : this.ordering && this.settings.slowOrders ? 0.3 : 1)
           let n = 0
           while (this.acc >= TICK && n < 6) {
             this.world.step(TICK)
@@ -642,6 +654,59 @@ export class GameEngine {
     }
   }
 
+  /** menu de ordens aberto com a câmera lenta ligada */
+  ordering = false
+
+  private lookT = 0
+  /** A câmera visita um ponto e volta quando o herói anda ou o tempo acaba. */
+  lookAt(p: { x: number; z: number } | null, time = 6) {
+    if (this.scene) this.scene.look = p
+    this.lookT = time
+  }
+
+  toggleCastle() {
+    if (!this.world || !this.scene) return
+    this.lookAt(this.scene.look ? null : { x: this.world.castle.x, z: this.world.castle.z + 5 }, 20)
+  }
+
+  private struck: { x: number; z: number; castle: boolean; t: number } | null = null
+  /** Avisos de coisas importantes fora da tela: posição na borda, de 0 a 1, e direção. */
+  alerts(): EdgeAlert[] {
+    const w = this.world
+    const sc = this.scene
+    if (!w || !sc || sc.menu || !this.settings.edgeAlerts) return []
+    for (const b of w.buildings) if (b.alive && b.flash > 0.3 && (!this.struck || this.struck.t < w.time - 0.5 || b === w.castle)) this.struck = { x: b.x, z: b.z, castle: b === w.castle, t: w.time }
+    const list: Omit<EdgeAlert, 'px' | 'py' | 'rot' | 'm'>[] = []
+    const put = (id: string, icon: string, tone: string, name: string, x: number, z: number) => list.push({ id, icon, tone, name, x, z })
+    for (const u of w.enemies) if (u.alive && u.boss) put(`c${u.id}`, 'crowned-skull', '#ff5a48', BOSSES[u.def as keyof typeof BOSSES].name, u.x, u.z)
+    if (this.struck && w.time - this.struck.t < 3) put('dano', this.struck.castle ? 'castle' : 'broken-shield', '#ff8470', this.struck.castle ? 'Castelo sob ataque' : 'Construção sob ataque', this.struck.x, this.struck.z)
+    w.era.rifts.forEach((r, i) => put(`f${i}`, 'portal', '#ff6a90', 'Fenda', r.x, r.z))
+    for (const u of w.enemies) if (u.alive && !u.hid && u.mark && u.mark !== 'furtivo' && list.length < 7) put(`m${u.id}`, MARK_ICON[u.mark], '#ffcf5a', MARK_NAME[u.mark], u.x, u.z)
+    const e = w.event
+    if (e?.id === 'mercador') put('ev', 'coins', '#9ad06c', 'Mercador', e.x, e.z)
+    if (e?.on && (e.id === 'vila' || e.id === 'reliquia')) put('ev', WORLD_EVENTS[e.id].icon, '#f3c74c', WORLD_EVENTS[e.id].name, e.x, e.z)
+    for (const d of w.downed.slice(0, 2)) put(`d${d.s.i}`, 'heart-plus', '#ffd9c0', 'Ferido', d.x, d.z)
+    if (sc.look && w.hero.alive) put('heroi', 'person', '#8fe08a', 'Herói', w.hero.x, w.hero.z)
+    const out: EdgeAlert[] = []
+    const cam = sc.camera.cam
+    const from = sc.look ?? w.hero
+    for (const q of list) {
+      this.v.set(q.x, w.map.height(q.x, q.z) + 1, q.z).applyMatrix4(cam.matrixWorldInverse)
+      const back = this.v.z > -0.5
+      this.v.applyMatrix4(cam.projectionMatrix)
+      const k = back ? -1 : 1
+      const x = this.v.x * k
+      const y = this.v.y * k
+      if (!back && Math.abs(x) < 0.92 && Math.abs(y) < 0.88) continue
+      // encosta na borda de um retângulo, seguindo a direção a partir do centro
+      const s = 1 / Math.max(Math.abs(x) / 0.94, Math.abs(y) / 0.8, 1e-4)
+      out.push({ ...q, px: (x * s + 1) / 2, py: (1 - y * s) / 2, rot: Math.atan2(x, y), m: Math.round(Math.hypot(q.x - from.x, q.z - from.z)) })
+      if (out.length >= 6) break
+    }
+    return out
+  }
+  private v = new THREE.Vector3()
+
   /** Converte um ponto da tela em um ponto do terreno. */
   pick(sx: number, sy: number, y0: number): { x: number; z: number } | null {
     const r = this.canvas.getBoundingClientRect()
@@ -680,6 +745,7 @@ export class GameEngine {
         case 'formation': this.formation(FORMATIONS[a.i]!.id); return
         case 'squad': this.nextSquad(); return
         case 'wave': startWave(w, true); this.hooks.hud(); return
+        case 'castle': return this.toggleCastle()
       }
     }
     this.hooks.action(a)
