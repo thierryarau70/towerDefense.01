@@ -9,6 +9,8 @@ const life = computed(() => p.b.max / p.b.bars)
 const now = computed(() => Math.max(0, Math.min(life.value, p.b.hp - (p.b.bar - 1) * life.value)))
 /** fases que começam dentro da barra atual */
 const marks = computed(() => p.b.marks.map(m => m * p.b.bars - (p.b.bar - 1)).filter(m => m > 0.03 && m < 0.97))
+const x = (v: number) => `${v.toFixed(1).replace('.', ',')}×`
+const lateText = computed(() => p.b.late ? `Chefe de fim de jogo: vida ${x(p.b.late.hp)}, dano ${x(p.b.late.dmg)} e resistência ${x(p.b.late.grit)} acima do comum desta wave` : '')
 /** dano dos últimos instantes, somado até parar de bater */
 const hit = ref(0)
 let quiet = 0
@@ -36,7 +38,7 @@ const state = computed(() => {
 <template>
   <div class="flex w-[min(46rem,62vw)] flex-col items-center portrait:w-[88vw]" data-chefe :data-modo="b.mode">
     <div class="titulo flex w-full items-end gap-2 text-[1.2rem] leading-tight text-[#f6ead2] [text-shadow:0_.1rem_.3rem_#000,0_0_.7rem_#000]"><img :src="`/img/retratos/${b.id}.webp`" alt="" class="-my-1 size-[2.7rem] shrink-0 rounded-full bg-[#1c120b] object-cover object-top shadow-[0_0_0_.13rem_currentColor]" :style="{ color: b.color }" draggable="false"><span class="min-w-0 flex-1 truncate">{{ b.name }}, {{ b.title }}</span><span class="num shrink-0 transition-opacity duration-300" :class="hit ? 'opacity-100' : 'opacity-0'" aria-hidden="true">{{ hit ? fmt(hit) : '' }}</span></div>
-    <div v-if="b.mods.length" class="mb-1 flex gap-1.5"><span v-for="m in b.mods" :key="m" class="flex items-center gap-1 rounded bg-[#0b0704d0] px-1.5 text-[.82rem] font-bold" :style="{ color: BOSS_MODS[m].color }" :title="BOSS_MODS[m].desc"><GIcon :name="BOSS_MODS[m].icon" size=".95rem" />{{ BOSS_MODS[m].name }}</span></div>
+    <div v-if="b.late || b.mods.length" class="mb-1 flex flex-wrap justify-center gap-1.5"><span v-if="b.late" class="flex items-center gap-1 rounded bg-[linear-gradient(90deg,#5a1016,#2c0a2e)] px-2 text-[.82rem] font-extrabold text-ouro-claro shadow-[0_0_0_.08rem_#c9a45c]" data-teste="pos100" :title="lateText"><GIcon name="crowned-skull" size=".95rem" />Pós-100, {{ b.late.name }}<span class="text-[#f6ead2]">fase {{ b.phase }} de {{ b.late.phases }}</span></span><span v-for="m in b.mods" :key="m" class="flex items-center gap-1 rounded bg-[#0b0704d0] px-1.5 text-[.82rem] font-bold" :style="{ color: BOSS_MODS[m].color }" :title="BOSS_MODS[m].desc"><GIcon :name="BOSS_MODS[m].icon" size=".95rem" />{{ BOSS_MODS[m].name }}</span></div>
     <div class="mt-1 flex w-full items-center gap-2.5">
       <!-- a barra de baixo aparece por trás da atual -->
       <div class="relative min-w-0 flex-1">

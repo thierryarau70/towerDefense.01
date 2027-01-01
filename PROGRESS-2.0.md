@@ -331,6 +331,13 @@ Referências, buscadas com Bright e lidas:
 - [What makes a great idle animation?](https://www.gamedeveloper.com/art/what-makes-a-great-idle-animation-devs-share-their-favorites), Game Developer: espera viva, sem chamar atenção.
 - Sem artigo bom encontrado: postura de escudo, tiro com arco e mistura de transições.
 
+## Novidade 32: chefes a partir do nível 100 (local, aguardando autorização)
+
+- Faixas Ascendido, Exaltado, Ancestral e Eterno, pelo nível do herói. Regras em `docs/CHEFES.md`, medições em `docs/BALANCEAMENTO.md`.
+- `tests/unit/chefes100.test.ts`: 17 testes passaram. Os de chefes, modificadores, modos e ranking também.
+- A pedido, a bateria completa não rodou depois desta mudança. O trecho novo do cenário "modos, relatório e salão" (etiqueta pós-100) nunca foi executado, e a barra nova não foi vista na tela.
+- Próximo comando: `npm run typecheck && npm test`. Próximo teste: `npm run test:e2e`, começando por "modos, relatório e salão".
+
 ## Novidade 31: barras de vida e acessibilidade (local, aguardando autorização)
 
 - Configurações, "Barras de vida e números": tamanho, quem mostra, marcas que dispensam a cor, tamanho dos números e o botão "Aplicar leitura fácil". Alto contraste em "Conforto e leitura". Campos em `docs/INTERFACE.md`.

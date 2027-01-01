@@ -1,3 +1,4 @@
+import { LATE_BANDS } from '../data/bossLate'
 import { fortWaveCleared } from './FortressSystem'
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
@@ -8,7 +9,7 @@ import type { Unit } from '../entities/Unit'
 import { newFoe, newMods, planNext } from './ModeSystem'
 import { arrive, entryPoint, eraWaveEnd, eraWaveStart } from './EraSystem'
 import { logWave } from './ReportSystem'
-import { barsFor, bossSeconds, setBars } from '../entities/Boss'
+import { ascend, barsFor, bossSeconds, lateLife, setBars } from '../entities/Boss'
 import { furyEnd, furyStart, furyWatch, hasFury } from './FurySystem'
 import { waveSurvived } from './VeteranSystem'
 import { landCleared, landWave } from './TerritorySystem'
@@ -102,8 +103,13 @@ export function spawnFoe(w: World, id: EnemyId | BossId, x: number, z: number, b
   const lvl = Math.max(1, w.level)
   const u = newFoe(w, id, lvl, boss, elite)
   if (u.boss) {
-    const n = hasFury(w) ? barsFor(u.boss.def.tier, bossSeconds(u, w.hero.stats)) : 1
+    ascend(u, w.hero.level)
+    const n = hasFury(w) ? Math.max(u.boss.late.bars, barsFor(u.boss.def.tier, bossSeconds(u, w.hero.stats))) : 1
     u.boss.mods = newMods(w, lvl, BALANCE.boss.traits.filter(t => n >= t).length)
+    if (u.boss.late.band) {
+      lateLife(u)
+      w.notice(`${u.boss.def.name}, ${LATE_BANDS[u.boss.late.band - 1]}: chefe pós-100, mais forte e com golpes novos`, 'ruim', 'crowned-skull')
+    }
     setBars(u, n)
   }
   const p = u.flying ? { x, z } : w.nav.nearestFree(x, z, 1)

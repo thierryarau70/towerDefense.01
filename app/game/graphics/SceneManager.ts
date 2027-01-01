@@ -408,10 +408,10 @@ export class GameScene {
     // com um chefe vivo o mundo pega a cor dele, e mais a cada fase
     const foe = this.menu ? undefined : w.enemies.find(e => e.boss && e.alive)
     if (foe?.boss) {
-      const last = foe.boss.phase === 3 || (foe.boss.bars > 1 && foe.boss.bar === 1)
+      const last = foe.boss.phase >= 3 || (foe.boss.bars > 1 && foe.boss.bar === 1)
       this.light.eraGoal.set(foe.boss.def.color).lerp(GLOOM, 0.35)
       this.light.eraK = last ? 0.85 : foe.boss.phase > 1 ? 0.7 : 0.55
-      if (dt > 0 && Math.random() < dt * (last ? 34 : 14)) {
+      if (dt > 0 && Math.random() < dt * (last ? 34 : 14) * (1 + foe.boss.late.band * 0.5)) {
         const a = Math.random() * 6.28
         const r = foe.radius + Math.random() * 2.2
         this.particles.ember(foe.x + Math.sin(a) * r, w.map.height(foe.x, foe.z) + Math.random() * 1.5, foe.z + Math.cos(a) * r, DARK.has(foe.def) ? 'arcano' : 'fogo')

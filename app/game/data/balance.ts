@@ -132,6 +132,13 @@ export const BALANCE = {
      * `pace` apressa os golpes e `windup` encurta os avisos. Com `hunt` barras, cada golpe especial traz uma marca a mais aonde o herói vai estar, e com a segunda marca, duas.
      */
     peril: { bite: [0.13, 0.16, 0.2, 0.24, 0.28], burst: 0.65, window: 1.5, cards: 0.7, shield: 0.5, steal: 0.35, pace: 0.07, windup: 0.04, hunt: [3, 5], mark: { r: 2.8, dmg: 1.2, after: 0.35, step: 0.45 } },
+    /**
+     * chefes com o herói no nível 100 ou acima (data/bossLate.ts). `k` é 1 no nível 100 e soma 1 a cada `every` níveis, até `top`.
+     * Cada atributo vale 1 + valor × k × peso do tipo de chefe, por cima do que a wave já dá.
+     * `grit` divide o fôlego: sem ele, vida a mais não alongaria a luta de um herói forte. `bars` é o mínimo de barras, só nos modos com fúria.
+     * `share` é o teto do que um golpe comum tira da vida do herói; `mark` é a faixa que traz uma marca a mais no chão.
+     */
+    late: { from: 100, every: 50, top: 300, weight: { mini: 0.8, chefe: 1, lenda: 1.2 }, hp: 0.5, dmg: 0.35, armor: 0.25, grit: 0.25, bite: 0.12, pace: 0.05, bars: { mini: 2, chefe: 3, lenda: 4 }, share: 0.4, lastPhase: 0.15, mark: 3, step: 0.8 },
     /** roubo de vida do herói contra chefe: teto por segundo, em fração da vida */
     steal: 0.12,
     /**

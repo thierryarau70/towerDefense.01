@@ -31,7 +31,7 @@ export function tension(w: World): number {
   const hurt = !h.alive ? 0.3 : h.hp < h.maxHp * 0.35 ? 0.35 : 0
   const b = w.enemies.find(e => e.boss && e.alive)?.boss
   // com várias barras, a última sempre toca com tudo
-  if (b) return Math.min(1, Math.max([0, 0.55, 1][b.phase - 1]!, b.bars > 1 && b.bar === 1 ? 1 : 0) + hurt)
+  if (b) return Math.min(1, Math.max([0, 0.55, 1][Math.min(b.phase, 3) - 1]!, b.bars > 1 && b.bar === 1 ? 1 : 0) + hurt)
   return Math.min(1, waveEnemies(w) / 55 + hurt + (w.castle.hp < w.castle.maxHp * 0.7 ? 0.2 : 0))
 }
 

@@ -118,6 +118,39 @@ Medido na wave 50 com o guerreiro, sementes 1 e 2: a luta passou de 31 s para 33
 
 Um modificador a partir da 101 e dois a partir da 151: Incendiário, Glacial, Vampírico, Tempestuoso, Corrompido, Blindado, Invocador, Berserker e Espectral. Todas as duplas permitidas são simuladas nos testes.
 
+## A partir do nível 100 do herói
+
+Conta o **nível do herói** quando o chefe nasce, não a wave. Abaixo do 100 nada muda. Regras em `data/bossLate.ts`, valores em `BALANCE.boss.late`, aplicação em `ascend` e `lateLife` (`entities/Boss.ts`).
+
+| Faixa | Nível | O que traz |
+| --- | --- | --- |
+| I, Ascendido | 100 a 149 | atributos da escalada e um golpe novo |
+| II, Exaltado | 150 a 199 | segundo golpe e fase final, nos últimos 15% da vida |
+| III, Ancestral | 200 a 249 | mais uma marca no chão à frente do herói; uma barra mínima a mais |
+| IV, Eterno | 250 em diante | atributos sobem até o nível 300 e param |
+
+Os atributos sobem a cada nível. Com `k` = 1 no nível 100 e mais 1 a cada 50 níveis, cada um vale `1 + valor × k × peso`, por cima do que a wave já dá:
+
+| Chefe comum (peso 1) | Nível 100 | 150 | 200 | 300 |
+| --- | --- | --- | --- | --- |
+| Vida | 1,5× | 2× | 2,5× | 3,5× |
+| Dano | 1,35× | 1,7× | 2,05× | 2,75× |
+| Armadura | 1,25× | 1,5× | 1,75× | 2,25× |
+| Resistência (menos vida perdida por segundo) | 1,25× | 1,5× | 1,75× | 2,25× |
+
+Minichefes têm peso 0,8 e lendas 1,2.
+
+- **Por que a resistência conta tanto**: o fôlego (`endure`) já limita quanto da vida o chefe perde por segundo. Só aumentar a vida quase não alongaria a luta de um herói forte.
+- **Golpes novos**: `cruz` abre quatro faixas e, 0,8 s depois, as quatro do meio. `colapso` cai de fora para dentro. Um teste confere que há saída andando, com meio segundo de reação.
+- **Limites**: golpe comum tira no máximo 40% da vida do herói pela regra das barras, e o teto de 65% em 1,5 s continua.
+- **Castelo e muralhas** levam o mesmo por golpe que antes. Como a luta dura mais, podem somar mais dano.
+- **Não muda**: inimigos comuns, fúria da horda, modificadores por wave e modos. Sem fúria (Aventureiro), o chefe ganha os atributos e os golpes, mas segue com uma barra.
+- **Na tela**: etiqueta "Pós-100", faixa e fase na barra do chefe, aviso na entrada, corpo um pouco maior e mais brasas.
+- **Salvamento**: `bs.lv`, opcional. Chefe salvo antes desta versão termina a luta sem a escalada.
+- **Recordes**: `RULES_VERSION` passou a 3.
+
+As medições estão em `docs/BALANCEAMENTO.md`.
+
 ## Salvamento
 
 O estado do chefe vai em `enemies[].bs` e os avisos em `tele`, ambos opcionais. Partidas antigas abrem com a fase deduzida da vida. Recarregar no meio de um golpe mantém golpe, mira, tempo restante e quem já foi atingido.

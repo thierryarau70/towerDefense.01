@@ -3,6 +3,7 @@ import { BOSS_PHASES, BOSSES, type BossDef, type BossPartId } from '../data/enem
 import type { BossId } from '../data/types'
 import type { BossModId } from '../data/bossMods'
 import { BALANCE } from '../data/balance'
+import { lateDef, lateForce, type LateForce } from '../data/bossLate'
 import { makeFoeStats } from './Enemy'
 import type { Unit } from './Unit'
 
@@ -61,6 +62,9 @@ export interface BossState {
   bar: number
   /** vida que resta em cada parte do corpo; 0 é quebrada */
   parts: Partial<Record<BossPartId, number>>
+  /** nível do herói quando ele nasceu, e a força que isso lhe dá (faixa 0 abaixo do nível 100) */
+  level: number
+  late: LateForce
 }
 
 /** Vida de uma barra. `maxHp` é a soma de todas. */
@@ -86,6 +90,30 @@ export function setBars(u: Unit, n: number) {
   for (const k in s.parts) s.parts[k as BossPartId]! *= n
 }
 
+/** Chefe de um herói no nível 100 ou acima: ficha, golpe, armadura e tamanho da faixa. A vida fica com quem chama, porque a partida salva já traz a dela. */
+export function ascend(u: Unit, level: number) {
+  const s = u.boss!
+  const f = lateForce(level, s.def.tier)
+  s.level = level
+  s.late = f
+  if (!f.band) return
+  s.def = lateDef(s.def.id, f.band)
+  s.cds = s.def.abilities.map((_, i) => 0.6 + i * 2.2)
+  u.dmg *= f.dmg
+  // muralhas e castelo levam o mesmo golpe de antes: a luta é do herói, e ela já dura mais
+  u.siege /= f.dmg
+  u.armor *= f.armor
+  u.scale *= 1 + 0.03 * f.band
+}
+/** Vida da faixa: depois de contadas as barras, senão o chefe mais duro perderia barras. */
+export function lateLife(u: Unit) {
+  const s = u.boss!
+  const k = s.late.hp
+  u.hp = u.maxHp = Math.round(u.maxHp * k)
+  s.poise = s.poiseMax = s.poiseMax * k
+  for (const p in s.parts) s.parts[p as BossPartId]! *= k
+}
+
 export const poiseFor = (u: { maxHp: number; boss?: BossState | null }, breaks: number) => barLife(u) * BALANCE.boss.poise * ((u.boss?.bars ?? 1) > 1 ? Math.min(BALANCE.boss.firm.cap, 1 + breaks * BALANCE.boss.firm.growth) : Math.min(2, 1 + breaks * 0.25))
 
 export function setMode(s: BossState, mode: BossMode, t: number) {
@@ -105,7 +133,7 @@ export function bossTaken(s: BossState): number {
   return s.mode === 'quebrado' ? B.broken : s.mode === 'recuperacao' ? B.exposed : s.mode === 'transicao' ? B.shift : B.guard
 }
 
-const endureAt = (s: BossState) => BALANCE.boss.endure.rate[s.def.tier] * BALANCE.boss.endure.window
+const endureAt = (s: BossState) => (BALANCE.boss.endure.rate[s.def.tier] * BALANCE.boss.endure.window) / s.late.grit
 /** O chefe está resistindo: o dano recente passou bem do fôlego dele. */
 export const enduring = (s: BossState) => s.heat > endureAt(s) * 1.5
 export const coolDown = (s: BossState, dt: number) => { s.heat *= Math.exp(-dt / BALANCE.boss.endure.window) }
@@ -164,6 +192,7 @@ export function makeBoss(id: BossId, wave: number, hpMul: number): Unit {
     def, phase: 1, cds: def.abilities.map((_, i) => 0.6 + i * 2.2), mode: 'livre', t: 0, total: 0, cast: null, last: -1, force: -1, gap: 0,
     poise, poiseMax: poise, calm: 0, breaks: 0, ctrl: 0, ctrlT: 0, dash: null, rageT: 0, wardT: 0, mods: [], modT: 0, sip: 0, heat: 0, bars: 1, bar: 1,
     parts: Object.fromEntries(Object.entries(def.parts ?? {}).map(([k, p]) => [k, Math.round(u.maxHp * p.hp)])),
+    level: 0, late: lateForce(0, def.tier),
   }
   return u
 }

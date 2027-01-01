@@ -4,7 +4,7 @@ import type { BossId, ClassId, Cost, StatMods } from './types'
 import type { PoiKind } from '../core/WorldMap'
 
 /** Muda quando uma regra altera o quanto é fácil chegar longe: recordes de versões diferentes não se misturam. */
-export const RULES_VERSION = 2
+export const RULES_VERSION = 3
 
 export type DiffId = 'aventureiro' | 'veterano' | 'pesadelo' | 'inferno'
 export type ModeId = 'sobrevivencia' | 'blitz' | 'diario' | 'cacada' | 'solo' | 'comandante' | 'hardcore' | 'campanha' | 'sandbox'

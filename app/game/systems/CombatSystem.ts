@@ -75,7 +75,7 @@ function biteOf(w: World, u: Unit, v: number, open: number) {
   const h = w.hero
   const P = BALANCE.boss.peril
   const n = Math.min(P.bite.length, u.boss!.bars - 1)
-  const share = Math.max(BALANCE.boss.bite * furyShare(w), n ? P.bite[n - 1]! : 0)
+  const share = Math.max(BALANCE.boss.bite * furyShare(w), n ? Math.min(BALANCE.boss.late.share, P.bite[n - 1]! * u.boss!.late.bite) : 0)
   const bite = h.maxHp * share * (Math.max(v, n ? open * P.cards : 0) / u.dmg)
   if (!n || bite <= 0) return bite
   // vários golpes juntos não somam uma morte certa

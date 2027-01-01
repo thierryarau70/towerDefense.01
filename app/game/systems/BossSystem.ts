@@ -220,9 +220,9 @@ export function updateBosses(w: World, dt: number) {
     }
 
     const t = pickTarget(w, u)
-    const speed = (s.phase === 3 ? 1.35 : s.phase === 2 ? 1.15 : 1) * frenzy(u) * (1 + B.peril.pace * (s.bars - 1))
+    const speed = (s.phase >= 3 ? 1.35 : s.phase === 2 ? 1.15 : 1) * frenzy(u) * (1 + B.peril.pace * (s.bars - 1) + s.late.pace)
     for (let i = 0; i < s.cds.length; i++) s.cds[i]! -= dt * speed
-    s.gap -= dt * (1 + B.peril.pace * (s.bars - 1))
+    s.gap -= dt * (1 + B.peril.pace * (s.bars - 1) + s.late.pace)
     const near = t ?? (edgeDist(u, w.castle) < 12 ? w.castle : w.nearestBuilding(u.x, u.z, 7, b => !b.def.walkable))
     // em dupla, um espera o outro terminar: sempre sobra uma saída
     const busy = w.enemies.some(o => o !== u && o.alive && (o.boss?.mode === 'preparo' || o.boss?.mode === 'execucao'))
@@ -253,7 +253,7 @@ function enterPhase(w: World, u: Unit, phase: number) {
   s.cds = s.cds.map(c => Math.min(c, 2.5))
   s.gap = 0
   setMode(s, 'transicao', BALANCE.boss.shiftTime)
-  if (phase === 3) s.rageT = Math.max(s.rageT, 5)
+  if (phase >= 3) s.rageT = Math.max(s.rageT, 5)
   w.notice(`${s.def.name} ${p.name}!`, 'ruim', 'crowned-skull')
   w.emit({ t: 'phase', unit: u, phase })
   w.emit({ t: 'ring', x: u.x, z: u.z, r: 9, color: 0xff5040 })
@@ -410,6 +410,17 @@ function startCast(w: World, u: Unit, i: number, t: Actor, left?: number) {
         addTelegraph(w, { ...base, shape: n === 0 ? 'circulo' : 'anel', inner: R * n!, r: R * o!, t: windup + k * 0.55 }))
       break
     }
+    case 'cruz':
+      // quatro faixas a partir do chefe e, logo depois, as quatro do meio: quem ficou entre as primeiras pisa onde elas já caíram
+      for (let k = 0; k < 8; k++) addTelegraph(w, { ...base, shape: 'linha', rot: rot + (k % 4) * (Math.PI / 2) + (k > 3 ? Math.PI / 4 : 0), r: a.radius!, len: a.length!, t: windup + (k > 3 ? BALANCE.boss.late.step : 0) })
+      break
+    case 'colapso': {
+      // de fora para dentro: o anel de fora cai primeiro, e a saída é ir para onde ele já passou
+      const R = a.radius!
+      ;[[0.7, 1], [0.38, 0.7], [0, 0.38]].forEach(([n, o], k) =>
+        addTelegraph(w, { ...base, shape: n === 0 ? 'circulo' : 'anel', inner: R * n!, r: R * o!, t: windup + k * BALANCE.boss.late.step }))
+      break
+    }
     default: break
   }
 }
@@ -418,7 +429,7 @@ function startCast(w: World, u: Unit, i: number, t: Actor, left?: number) {
 function hunt(w: World, u: Unit, windup: number) {
   const P = BALANCE.boss.peril
   const h = w.hero
-  const n = P.hunt.filter(k => u.boss!.bars >= k).length
+  const n = P.hunt.filter(k => u.boss!.bars >= k).length + (u.boss!.late.band >= BALANCE.boss.late.mark ? 1 : 0)
   if (!n || !h.alive || Math.hypot(h.x - u.x, h.z - u.z) > 26) return
   for (let k = 1; k <= n; k++) {
     const lead = 0.35 * k
@@ -540,7 +551,7 @@ function finish(w: World, u: Unit, extra = 0) {
     const t = pickTarget(w, u)
     if (t) return startCast(w, u, c.i, t, c.left - 1)
   }
-  s.gap = BALANCE.boss.gap[s.phase - 1]! * w.rules.gap
+  s.gap = BALANCE.boss.gap[Math.min(s.phase, 3) - 1]! * w.rules.gap
   setMode(s, 'recuperacao', (a.recover ?? 0.6) + extra)
 }
 
@@ -623,7 +634,9 @@ function inReach(u: Unit, a: BossAbility, t: Actor) {
   switch (a.kind) {
     case 'circulo':
     case 'cone': return d < (a.radius ?? 5) * 0.85
+    case 'colapso':
     case 'aneis': return d < (a.radius ?? 8) * 0.8
+    case 'cruz': return d < (a.length ?? 16) * 0.6
     case 'pouso': return d < (a.length ?? 22)
     case 'salto': return d > 3 && d < (a.length ?? 22)
     case 'linha':

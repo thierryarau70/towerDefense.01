@@ -162,6 +162,32 @@ Simulado com o equipamento acima (arqueiro automático, modo solo, Inferno, Abis
 
 Repetir: `node scripts/horda-forte.mjs 104 9120 5.1 28577 721 4`. Falta a avaliação de quem joga.
 
+## Chefes a partir do nível 100 do herói
+
+Mesma partida, com e sem a escalada: Guerreiro automático que desvia, fortaleza Híbrida, 2 sementes, contra Darius, Mordrak e Aetherion. Duração média até o chefe cair:
+
+| Nível do herói | Sem | Com | Diferença |
+| --- | --- | --- | --- |
+| 100 | 82 s | 115 s | 1,4× |
+| 150 | 82 s | 142 s | 1,7× |
+| 200 | 81 s | 161 s | 2,0× |
+| 300 | 91 s | 214 s | 2,4× |
+
+No 300 ficou de fora o par de Aetherion da semente 1: sem a escalada, o jogador automático não o derrubou em 400 s.
+
+- Sem a escalada a luta durava o mesmo do nível 100 ao 300. É isso que ela corrige.
+- Com Arqueiro, Mago e Paladino (1 semente, níveis 100, 200 e 300) o chefe também caiu, menos Aetherion contra o Paladino no 300, que passou de 400 s. Por isso a resistência baixou de 0,3 para 0,25 e o crescimento para no 300. Depois do ajuste essa luta levou 317 s. **As demais linhas foram medidas antes do ajuste** e não foram refeitas.
+- Nenhum desses heróis caiu desviando. Num ensaio anterior, também com 0,3, o Arqueiro que ignora os avisos caiu 7 vezes contra Aetherion no nível 200 e não venceu em 270 s.
+- Com a horda junto, 10 waves seguidas (2 sementes, estratégia Herói): o Guerreiro na 200 perdeu a fortaleza em 1 de 2 partidas com e sem a escalada; o Arqueiro na 300, em 1 de 2 com e em nenhuma sem. É amostra pequena demais para concluir.
+
+**Limites destes números**: a luta isolada não tem horda, e o castelo é restaurado a cada passo. O nível suposto para cada wave é uma estimativa. O jogador automático desvia sempre no tempo certo, e às vezes fica preso longe do chefe. Nada disso prova que o equilíbrio está bom para pessoas.
+
+```bash
+node scripts/chefes-100.mjs guerreiro 100,150,200 comum darius,aetherion ativo hibrida 1
+```
+
+Com `SEM100=1` na frente, o comando desliga a escalada.
+
 ## Cartas Aprimoradas
 
 Dez cópias da mesma carta a tornam Aprimorada (`SUPREME`, `capOf`, `rankOf` e `spareOf` em `data/upgrades.ts`).

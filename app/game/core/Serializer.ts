@@ -2,7 +2,7 @@ import type { EnemyId, BossId, TroopId } from '../data/types'
 import { Building } from '../entities/Building'
 import { ALLY, FOE } from '../entities/Actor'
 import { GRID } from './WorldMap'
-import { type BossCast, type BossMode, type BossState, grounded, poiseFor } from '../entities/Boss'
+import { ascend, type BossCast, type BossMode, type BossState, grounded, poiseFor } from '../entities/Boss'
 import type { Unit } from '../entities/Unit'
 import { addTelegraph, phaseAt, type Telegraph } from '../systems/BossSystem'
 import { BOSS_MODS, type BossModId } from '../data/bossMods'
@@ -119,6 +119,8 @@ interface BossSave {
   cT: number
   r: number
   w?: number
+  /** nível do herói quando o chefe nasceu, só do 100 em diante; partida antiga não tem e segue sem a escalada */
+  lv?: number
   md?: BossModId[]
   mt?: number
   /** barras de vida (ausente = uma) e quantas restam */
@@ -145,13 +147,14 @@ function saveBoss(w: World, u: Unit): BossSave {
   const d = s.dash
   return {
     ph: s.phase, cd: s.cds.map(r2), m: s.mode, t: s.t, tt: s.total, c: s.cast ? { ...s.cast } : null, l: s.last, f: s.force, g: r2(s.gap), p: r2(s.poise), pm: r2(s.poiseMax),
-    ca: r2(s.calm), br: s.breaks, ct: s.ctrl, cT: r2(s.ctrlT), r: r2(s.rageT), w: Math.max(0, r2(s.wardT)), md: s.mods.length ? [...s.mods] : undefined, mt: s.mods.length ? r2(s.modT) : undefined, bn: s.bars > 1 ? s.bars : undefined, bk: s.bars > 1 ? s.bar : undefined, pt: s.def.parts ? { ...s.parts } : undefined, st: Math.max(0, r2(u.stunT)), fz: Math.max(0, r2(u.freezeT)),
+    ca: r2(s.calm), br: s.breaks, ct: s.ctrl, cT: r2(s.ctrlT), r: r2(s.rageT), w: Math.max(0, r2(s.wardT)), md: s.mods.length ? [...s.mods] : undefined, mt: s.mods.length ? r2(s.modT) : undefined, bn: s.bars > 1 ? s.bars : undefined, bk: s.bars > 1 ? s.bar : undefined, pt: s.def.parts ? { ...s.parts } : undefined, lv: s.late.band ? s.level : undefined, st: Math.max(0, r2(u.stunT)), fz: Math.max(0, r2(u.freezeT)),
     d: d && { t: d.t, vx: d.vx, vz: d.vz, dmg: d.dmg, r: d.radius, h: [...d.hit].map(i => ref.get(i)).filter(x => !!x) as string[] },
   }
 }
 
 function loadBoss(w: World, u: Unit, b: BossSave | undefined) {
   const s = u.boss!
+  if (b?.lv) ascend(u, b.lv)
   // partida salva antes da 2.0: só a vida é conhecida
   s.phase = phaseAt(s.def, u.hp / u.maxHp)
   s.poise = s.poiseMax = poiseFor(u, 0)

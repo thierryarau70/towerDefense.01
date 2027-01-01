@@ -11,7 +11,7 @@ const clean = computed(() => g.ui.touch && a.settings.cleanHud)
 <template>
   <div v-if="h" class="pointer-events-none absolute inset-0 transition-opacity duration-300" :class="quiet && 'opacity-0'">
     <!-- com um chefe vivo as bordas escurecem na cor dele -->
-    <Transition name="some"><div v-if="h.boss" class="absolute inset-0" :class="(h.boss.phase === 3 || (h.boss.bars > 1 && h.boss.bar === 1)) && 'animate-[pulsa_2.2s_infinite]'" :style="{ background: `radial-gradient(ellipse at 50% 52%, transparent 52%, color-mix(in srgb, ${h.boss.color} 26%, #05030a) 128%)` }" /></Transition>
+    <Transition name="some"><div v-if="h.boss" class="absolute inset-0" :class="(h.boss.phase >= 3 || (h.boss.bars > 1 && h.boss.bar === 1)) && 'animate-[pulsa_2.2s_infinite]'" :style="{ background: `radial-gradient(ellipse at 50% 52%, transparent 52%, color-mix(in srgb, ${h.boss.color} 26%, #05030a) 128%)` }" /></Transition>
     <!-- alerta de vida baixa -->
     <div v-if="h.hero.danger" class="absolute inset-0 animate-[pulsa_1s_infinite] shadow-[inset_0_0_9rem_1rem_#a3101099]" />
 

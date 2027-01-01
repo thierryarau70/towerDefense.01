@@ -37,7 +37,7 @@ export const ENEMY_IDS = Object.keys(ENEMIES) as EnemyId[]
 
 /* ------------------------------------------------------------------ Chefes */
 
-export type BossAbilityKind = 'salto' | 'circulo' | 'cone' | 'linha' | 'investida' | 'chuva' | 'invocar' | 'aneis' | 'furia' | 'cura' | 'comando' | 'guarda' | 'pouso'
+export type BossAbilityKind = 'salto' | 'circulo' | 'cone' | 'linha' | 'investida' | 'chuva' | 'invocar' | 'aneis' | 'furia' | 'cura' | 'comando' | 'guarda' | 'pouso' | 'cruz' | 'colapso'
 export interface BossAbility {
   kind: BossAbilityKind
   name: string

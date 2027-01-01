@@ -13,6 +13,7 @@ import { biomeOf } from '../systems/EraSystem'
 import { channeling, grounded, enduring } from '../entities/Boss'
 import { veiled } from '../systems/BossModSystem'
 import { bossPhases } from '../systems/BossSystem'
+import { LATE_BANDS } from '../data/bossLate'
 import { buildCost, createCastleRing, maxBuildLevel, placeBuilding, snap, validatePlacement } from '../systems/ConstructionSystem'
 import { overlapsQueue, placeLine, queueBuild } from '../systems/FortressSystem'
 import { SQUADS, squadCount } from '../systems/SquadSystem'
@@ -1029,6 +1030,7 @@ export class GameEngine {
     return {
       pair: pair ? { name: BOSSES[pair.def as BossId].name, k: pair.hp / pair.maxHp } : null,
       id: best.def as BossId, hp: best.hp, max: best.maxHp, bars: s.bars, bar: s.bar, phase: s.phase, marks: bossPhases(s.def).map(p => p.at), mode: s.mode,
+      late: s.late.band ? { band: s.late.band, name: LATE_BANDS[s.late.band - 1]!, hp: s.late.hp, dmg: s.late.dmg, grit: s.late.grit, phases: bossPhases(s.def).length + 1 } : null,
       cast: s.cast ? s.def.abilities[s.cast.i]!.name : '', left: s.total > 0 ? Math.max(0, s.t / s.total) : 0, poise: Math.max(0, s.poise / s.poiseMax),
       mods: s.mods, veil: veiled(best), weak: channeling(s), ward: s.mode === 'livre' && s.wardT > 0, tough: enduring(s), grounded: !!s.def.flying && grounded(s),
       parts: Object.entries(s.def.parts ?? {}).map(([id, p]) => ({ id, name: p.name, k: Math.max(0, (s.parts[id as 'asas'] ?? 0) / (best.maxHp * p.hp)) })),

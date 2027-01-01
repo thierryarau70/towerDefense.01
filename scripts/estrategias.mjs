@@ -10,7 +10,10 @@ const [how = 'inteira', arg = '40', seeds = '1,2', classes = 'guerreiro', kinds 
 const s = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, logLevel: 'error', optimizeDeps: { noDiscovery: true } })
 const { Strategist, prepared, specName } = await s.ssrLoadModule('/tests/helpers/estrategia.ts')
 const { makeWorld } = await s.ssrLoadModule('/tests/helpers/bot.ts')
-const { BALANCE: { waves: B } } = await s.ssrLoadModule('/app/game/data/balance.ts')
+const { BALANCE } = await s.ssrLoadModule('/app/game/data/balance.ts')
+const B = BALANCE.waves
+// SEM100=1 desliga a escalada dos chefes a partir do nível 100 do herói
+if (process.env.SEM100 === '1') BALANCE.boss.late.from = 1e9
 // medido na wave 40 de partidas inteiras: o que entrou dividido pela soma dos prêmios, cristais por wave com os chefes grandes. O ouro entra sem os bônus, que o próprio jogo soma. O nível do herói daí em diante é suposição.
 const income = { gold: 5, wood: 6, stone: 5.5, crystals: 4 }
 const level = w => Math.round(50 + (w - 40) * 0.5)

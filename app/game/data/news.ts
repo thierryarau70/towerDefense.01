@@ -2,6 +2,13 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 32, title: 'Chefes de fim de jogo', items: [
+      ['crowned-skull', 'A partir do nível 100 do herói', 'Os chefes ganham muito mais vida, dano e resistência, e continuam subindo a cada nível até o 300. Inimigos comuns não mudaram.'],
+      ['quake-stomp', 'Dois golpes novos por chefe', 'Um abre o chão em oito direções, em dois tempos. O outro desaba de fora para dentro: corra para onde ele já caiu.'],
+      ['laurel-crown', 'Ascendido, Exaltado, Ancestral e Eterno', 'A faixa e a fase aparecem na barra do chefe. Do nível 150 em diante há uma fase final, nos últimos 15% da vida.'],
+    ],
+  },
+  {
     id: 31, title: 'Barras do seu jeito', items: [
       ['all-seeing-eye', 'Barras de vida ajustáveis', 'Em Configurações, escolha o tamanho das barras e quem mostra: herói, tropas, inimigos e construções, cada um em automático, sempre ou nunca.'],
       ['palette', 'Sem depender da cor', 'Um corte a cada quarto de vida e listras na barra dos inimigos ajudam quem confunde as cores.'],
