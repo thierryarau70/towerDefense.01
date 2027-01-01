@@ -110,11 +110,12 @@ export class CameraController {
     this.cam.lookAt(tx - Math.sin(yaw) * f, ty + 1.2 * (1 - this.mix), tz - Math.cos(yaw) * f)
   }
 
-  /** Câmera orbital do menu principal. */
-  orbit(t: number, x: number, z: number, y: number, dist: number, pitch: number) {
-    const yaw = t * 0.045
+  /** Enquadramento pronto, usado pelos planos do menu. */
+  frame({ x, y, z, dist, yaw, pitch }: { x: number; y: number; z: number; dist: number; yaw: number; pitch: number }) {
     const c = Math.cos(pitch) * dist
+    y += this.ground?.(x, z) ?? 0
     this.cam.position.set(x + Math.sin(yaw) * c, y + Math.sin(pitch) * dist, z + Math.cos(yaw) * c)
+    if (this.ground) this.cam.position.y = Math.max(this.cam.position.y, this.ground(this.cam.position.x, this.cam.position.z) + 1)
     this.cam.lookAt(x, y, z)
     this.target.set(x, 0, z)
     this.center.copy(this.target)

@@ -46,6 +46,7 @@ async function retry() {
 
     <template v-if="g.screen === 'menu'">
       <Transition name="some"><MainMenu v-if="!g.page" /></Transition>
+      <Transition name="some"><div v-if="g.curtain" class="absolute inset-0 bg-noite" aria-hidden="true" /></Transition>
       <Transition name="sobe">
         <div v-if="g.page" :key="g.page" class="absolute inset-0 grid place-items-center overflow-hidden bg-[#070b0999] pb-[max(.8rem,var(--sb))] pl-[max(1.2rem,var(--sl))] pr-[max(1.2rem,var(--sr))] pt-[max(1.5rem,var(--st))] [grid-template-rows:minmax(0,1fr)]">
           <ClassSelect v-if="g.page === 'classe'" /><HeroesPage v-else-if="g.page === 'herois'" /><ArmyPage v-else-if="g.page === 'exercito'" /><StashPage v-else-if="g.page === 'inventario'" /><LegacyPage v-else-if="g.page === 'legado'" /><AchievementsPage v-else-if="g.page === 'conquistas'" /><CardsPage v-else-if="g.page === 'cartas'" /><RankingPage v-else-if="g.page === 'ranking'" /><HallPage v-else-if="g.page === 'salao'" /><MissionsPage v-else-if="g.page === 'missoes'" /><SettingsPage v-else-if="g.page === 'ajustes'" @close="close" /><InstallGuide v-else-if="g.page === 'instalar'" /><HelpPage v-else-if="g.page === 'ajuda'" @close="close" /><ContaPage v-else-if="g.page === 'conta'" /><NovidadesPage v-else-if="g.page === 'novidades'" />

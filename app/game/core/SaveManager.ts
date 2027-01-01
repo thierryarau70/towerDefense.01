@@ -1,3 +1,4 @@
+import type { MenuClock } from './MenuScene'
 import type { Binds, PadPos, PaletteId } from '../data/controls'
 import { type DBSchema, type IDBPDatabase, openDB } from 'idb'
 import { ACHIEVEMENTS, EMPTY_STATS, type AccountStats } from '../data/achievements'
@@ -102,11 +103,17 @@ export interface Settings {
   heroMark: boolean
   /** setas na borda para o que acontece fora da tela */
   edgeAlerts: boolean
+  /** tela inicial: reino mostrado ('' = o da última partida), hora do céu e câmera parada */
+  menuMap: string
+  menuClock: MenuClock
+  menuStill: boolean
+  /** sem apresentação de chefe, cena de evolução e deslize da câmera do menu */
+  skipScenes: boolean
 }
 export const DEFAULT_SETTINGS: Settings = {
   quality: 'auto', music: 0.6, sfx: 0.8, ambient: 0.8, shake: true, shakeK: 1, numbers: true, autoAttack: false, autoSkills: false, dayNight: true, weather: true, fps: 0, battery: false, hideHelm: false, autoSell: 0, plans: [null, null, null], leftHanded: false, hudScale: 1,
   joystick: 'fixo', cleanHud: true, minimap: true, landscape: true, news: 0, favBuild: [],
-  keys: {}, padSize: 1, padAlpha: 1, joySens: 1, padPos: {}, slowOrders: true, calm: false, palette: 'normal', plainFont: false, heroMark: true, edgeAlerts: true,
+  keys: {}, padSize: 1, padAlpha: 1, joySens: 1, padPos: {}, slowOrders: true, calm: false, palette: 'normal', plainFont: false, heroMark: true, edgeAlerts: true, menuMap: '', menuClock: 'auto', menuStill: false, skipScenes: false,
 }
 export const newAccount = (): Account => ({
   v: 1, points: 0, legacy: {}, stats: { ...EMPTY_STATS }, achievements: [], stash: [], loadout: {}, ranking: [], lastClass: 'guerreiro', lastMap: 'esmeralda', tutorial: false,

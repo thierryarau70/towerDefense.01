@@ -374,7 +374,8 @@ normal = eBump(normal, -vViewPosition, ebH, eRelief());
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .3 + (1. - ebTone) * .5, vMat.x);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.x * .82;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-totalEmissiveRadiance += diffuseColor.rgb * vMat.y * (1. + uNight * .8);
+/* brilho forte é comprimido: fogo e cristal mantêm a cor em vez de estourar em branco */
+{ float gl = vMat.y < 1. ? vMat.y * (1. + uNight * .8) : 1. + (vMat.y - 1.) * .22 + uNight * .15; totalEmissiveRadiance += diffuseColor.rgb * gl; if (vMat.y >= 1.) diffuseColor.rgb *= .25; }
 { float rim = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.); totalEmissiveRadiance += (diffuseColor.rgb * .8 + .06) * uRim * rim * rim * rim * (.55 + .45 * step(0., normal.y)); }
 #ifdef EB_ANIM
 totalEmissiveRadiance += vec3(1., .55, .4) * vFx.x * .75;

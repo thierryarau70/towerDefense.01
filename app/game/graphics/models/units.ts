@@ -80,6 +80,8 @@ export const EXTRA_MODELS: Record<string, UnitModel> = {
   lobo: { make: b => wolf(b, { coat: '#6a6258', dark: '#3c3832', belly: '#a89c88', eye: '#ffd24a' }), style: 0 },
   servo: foe({ armor: 0, helm: 'nenhum', weapon: 'espada', shield: 'redondo', skeleton: true, eyes: '#58f0a8', cloth: '#1f3a30', cloth2: '#16251f', trim: '#58c48a', weaponGlow: '#58f0a8' }),
   construtor: ally({ armor: 1, helm: 'chapeu', weapon: 'martelo', shield: 'nenhum', cloth: '#a8743a', cloth2: '#6b4a2c', beard: '#6b4426', bulk: 1.08, weaponScale: 0.72 }),
+  aldeao: ally({ armor: 0, helm: 'gorro', weapon: 'nenhuma', shield: 'nenhum', cloth: '#7a5c38', cloth2: '#4c3a24', hair: '#4a3020', trim: '#8a6a3a' }),
+  aldea: ally({ armor: 0, helm: 'capuz', weapon: 'nenhuma', shield: 'nenhum', cloth: '#398565', cloth2: '#2a5a46', robe: true, hair: '#8a5a2a', bulk: 0.92, trim: '#c9a45c' }),
   mercador: ally({ armor: 0, helm: 'mago', weapon: 'cajado', shield: 'nenhum', cloth: '#7a3a8c', cloth2: '#c9962e', beard: '#d8d2c4', robe: true, bulk: 1.12 }),
 }
 

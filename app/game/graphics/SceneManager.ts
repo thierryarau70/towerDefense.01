@@ -4,6 +4,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import type { World } from '../core/World'
+import type { MenuScene } from '../core/MenuScene'
 import { eraAt, eraGround, eraWeather } from '../data/eras'
 import { activeRules, eraWave } from '../systems/EraSystem'
 import { clockAt, NIGHT } from '../data/daynight'
@@ -54,7 +55,7 @@ export class GameScene {
   readonly weather: WeatherManager
   ghost: Ghost | null = null
   selected: number | null = null
-  menu = false
+  menu: MenuScene | null = null
   private fields: StaticField[] = []
   private pois: { p: Poi; mesh: THREE.Mesh; look: string }[] = []
   private land: LandRenderer
@@ -335,7 +336,7 @@ export class GameScene {
     const view = this.view
     const star = this.camera.inCinematic ? this.star : null
     this.units.clear = star ? { x: star.x, z: star.z, cx: cam.position.x, cz: cam.position.z } : null
-    this.units.update(w, a, dt, tg.x, tg.z, this.menu ? 200 : view, !this.menu, this.menu ? null : cam.position)
+    this.units.update(w, a, dt, tg.x, tg.z, this.menu ? 200 : view, true, this.menu ? null : cam.position)
     this.buildings.update(w, dt, this.ghost)
     this.effects.update(a, dt)
     if (!this.menu) this.overlay.update(w, a, tg.x, tg.z, view)
@@ -361,8 +362,8 @@ export class GameScene {
     this.light.groundGoal.set(gr[0])
     this.light.groundK = this.menu ? 0 : gr[1]
     this.weather.era = this.menu ? null : eraWeather(activeRules(w), w.map.def.land.id)
-    this.showCaravan(ev?.id === 'mercador' ? ev : null)
-    this.light.update(dt, this.menu ? 0.47 : clockAt(w.time, w.map.def.land.night), SHARED.uTime.value, this.units.heroPos, tg, this.camera.dist, this.weather.haze)
+    this.showCaravan(ev?.id === 'mercador' ? ev : this.menu?.cart ?? null)
+    this.light.update(dt, this.menu ? this.menu.clock : clockAt(w.time, w.map.def.land.night), SHARED.uTime.value, this.units.heroPos, tg, this.camera.dist, this.weather.haze)
     this.pools.update(w, ev?.id === 'mercador' ? { x: ev.x, z: ev.z, r: 6 } : null)
     this.weather.update(dt, tg)
     this.land.update(dt)
@@ -381,7 +382,7 @@ export class GameScene {
     else this.renderer.render(this.scene, cam)
   }
 
-  private showCaravan(e: { x: number; z: number } | null) {
+  private showCaravan(e: { x: number; z: number; rot?: number } | null) {
     if (!e) {
       if (this.caravan) this.caravan.visible = false
       return
@@ -394,7 +395,7 @@ export class GameScene {
     if (m.visible && m.position.x === e.x && m.position.z === e.z) return
     m.visible = true
     m.position.set(e.x, this.world.map.height(e.x, e.z), e.z)
-    m.rotation.y = 0.5
+    m.rotation.y = e.rot ?? 0.5
     m.updateMatrix()
     m.matrixWorldNeedsUpdate = true
   }

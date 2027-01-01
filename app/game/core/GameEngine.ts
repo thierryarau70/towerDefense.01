@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { menuClock, MenuScene, type MenuLook } from './MenuScene'
 import { BUILDINGS } from '../data/buildings'
 import { BALANCE } from '../data/balance'
 import { WORLD_EVENTS } from '../data/worldEvents'
@@ -94,7 +95,6 @@ export class GameEngine {
   private gone = false
   private slow = 0
   private wantLower = false
-  private menuT = 0
   /** entrada do chefe: animada com a simulação parada */
   private intro: { u: Unit; t: number; roar: boolean } | null = null
   private stepT = 0
@@ -174,69 +174,20 @@ export class GameEngine {
     this.resize()
   }
 
-  /** Cena do menu: castelo completo com soldados em patrulha. */
-  startMenu(map: string) {
-    const w = new World({ cls: 'guerreiro', map, seed: 4, legacy: {} } as WorldOptions)
-    w.time = 1
-    w.castle.level = 5
-    createCastleRing(w)
-    for (const [x, z] of [[-31, -31], [-31, 31], [31, -31], [31, 31]] as const) {
-      const s = snap('torre_arqueiros', 0, x * 0.86, z * 0.86)
-      const b = new Building('torre_arqueiros', s.cx, s.cz, 0)
-      b.level = 5
-      w.addBuilding(b)
-    }
-    const put: [BuildingId, number, number, number][] = [['torre_magica', 43, 43, 5], ['quartel', 56, 53, 5], ['templo', 42, 54, 5], ['mercado', 55, 47, 4], ['ferreiro', 45, 57, 4]]
-    for (const [t, x, z, l] of put) {
-      const b = new Building(t, x, z, 0)
-      b.level = l
-      w.addBuilding(b)
-    }
-    for (const b of w.buildings) b.buildT = 0
-    w.soldiers = []
-    const kinds = ['cavaleiro', 'guarda', 'espadachim', 'lanceiro', 'montado', 'arqueiro'] as const
-    for (let i = 0; i < 26; i++) {
-      const s = w.addSoldier(kinds[i % 6 === 4 && i > 12 ? 1 : i % 6]!, 0, 0)
-      s.slot = i
-      s.spawnAnim = 0
-    }
-    w.recalc()
+  /** Cena do menu: o reino da conta, com gente trabalhando e a câmera passeando. */
+  menu: MenuScene | null = null
+  startMenu(look: MenuLook) {
+    const m = this.menu = new MenuScene(look, new Date().getHours(), (x, z) => {
+      this.scene?.particles.spark(x, m.world.map.height(x, z) + 0.95, z, 'fogo', 5)
+      // só se ouve a bigorna quando a câmera está nela
+      if (m.name === 'ferreiro') this.audio.play('martelo')
+    })
     this.pauses.clear()
     this.mode = 'menu'
-    this.setWorld(w)
-    this.scene!.menu = true
-    this.patrol(0)
+    this.setWorld(m.world)
+    this.scene!.menu = m
     this.audio.playMusic('menu')
     this.audio.ambient([])
-  }
-
-  private patrol(dt: number) {
-    const w = this.world!
-    const path = (d: number, r: number): [number, number, number] => {
-      const side = r * 2
-      const t = ((d % (side * 4)) + side * 4) % (side * 4)
-      const k = Math.floor(t / side)
-      const u = t - k * side - r
-      return k === 0 ? [u, r, Math.PI / 2] : k === 1 ? [r, -u, Math.PI] : k === 2 ? [-u, -r, -Math.PI / 2] : [-r, u, 0]
-    }
-    for (const s of w.soldiers) {
-      const squad = Math.floor(s.slot / 6)
-      const inner = squad % 2 === 0
-      const v = inner ? 1.7 : -1.5
-      const d = this.menuT * v + squad * 34 - Math.floor((s.slot % 6) / 2) * 1.9
-      const [x, z, r] = path(d, inner ? 12.5 + (s.slot % 2) * 1.4 : 20.5 + (s.slot % 2) * 1.5)
-      s.px = s.x
-      s.pz = s.z
-      s.prot = s.rot
-      s.pwalk = s.walk
-      s.pmove = s.move
-      s.x = x
-      s.z = z
-      s.rot = inner ? r : r + Math.PI
-      if (dt === 0) s.setPos(x, z)
-      s.move = 0.45
-      s.walk += dt * 4.6
-    }
   }
 
   /* criar o mundo e montar a cena são passos separados: a tela de carregamento respira entre eles */
@@ -317,7 +268,8 @@ export class GameEngine {
       sc.effects.danger = PALETTES[s.palette].danger
       sc.heroMark = s.heroMark
       sc.setCalm(s.calm)
-      sc.light.cycle = s.dayNight
+      sc.light.cycle = s.dayNight || this.mode === 'menu'
+      if (this.menu) { this.menu.still = s.menuStill || s.calm; this.menu.cut = s.skipScenes; this.menu.clock = menuClock(s.menuClock, new Date().getHours()) }
       if (this.world && this.mode === 'jogo') {
         this.world.dayCycle = s.dayNight
         this.world.autoSell = s.autoSell
@@ -346,7 +298,7 @@ export class GameEngine {
     if (!this.world) return
     const c = this.scene?.camera
     const keep = c ? { z: c.zoomGoal, y: c.yawGoal } : null
-    const menu = this.scene?.menu ?? false
+    const menu = this.scene?.menu ?? null
     const b = this.build
     this.setWorld(this.world)
     this.scene!.menu = menu
@@ -408,8 +360,7 @@ export class GameEngine {
         this.acc += dt
         while (this.acc >= TICK) {
           this.acc -= TICK
-          this.menuT += TICK
-          this.patrol(TICK)
+          this.menu?.step(TICK)
         }
         alpha = this.acc / TICK
       } else {
@@ -444,8 +395,7 @@ export class GameEngine {
       this.diag.sim = performance.now() - t0
       const s = this.scene
       if (s.menu) {
-        const portrait = s.camera.cam.aspect < 1
-        s.camera.orbit(this.menuT + 8, 0, 0, portrait ? 5 : 8, portrait ? 66 : 46, 0.38)
+        s.camera.frame(s.menu.shot(s.camera.cam.aspect))
       }
       this.renderer.info.reset()
       s.render(alpha, idle ? 0 : dt)
@@ -511,6 +461,7 @@ export class GameEngine {
       switch (e.t) {
         case 'sfx': this.audio.play(e.id, e.x, e.z); break
         case 'boss': {
+          if (this.settings.skipScenes) break
           const d = BOSSES[e.id]
           // de frente e de baixo para cima, afastando o bastante para o modelo inteiro caber
           const f = s.units.frame(e.unit.def, d.scale)
@@ -525,6 +476,7 @@ export class GameEngine {
           break
         }
         case 'castleup':
+          if (this.settings.skipScenes) break
           s.camera.cinematic(0, 2, 0, 3.4, 50, undefined, 0.72)
           s.star = null
           this.pause('cena')

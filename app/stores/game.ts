@@ -3,6 +3,7 @@ import { shallowRef, ref, reactive, markRaw } from 'vue'
 import { useAccountStore, saver, type RunResult } from './account'
 import { useRankStore } from './rank'
 import { GameEngine, type Diagnostics } from '~/game/core/GameEngine'
+import type { MenuLook } from '~/game/core/MenuScene'
 import { buildHud, type Hud } from '~/game/core/hud'
 import { deserialize } from '~/game/core/Serializer'
 import type { SpecId } from '~/game/data/specs'
@@ -323,10 +324,34 @@ export const useGameStore = defineStore('jogo', () => {
     hud.value = null
     page.value = null
     screen.value = 'menu'
-    engine.value?.startMenu('esmeralda')
+    engine.value?.startMenu(menuLook())
   }
 
   const quit = () => leave()
+
+  /** O que o menu mostra: partida salva, se houver; senão, a conta. */
+  function menuLook(): MenuLook {
+    const a = account.account
+    const r = account.run
+    const cls = r?.cls ?? a.lastClass
+    const map = account.settings.menuMap || r?.map || a.lastMap
+    return {
+      map: MAPS[map] ? map : 'esmeralda', clock: account.settings.menuClock,
+      // quem nunca jogou vê o que pode construir
+      castle: a.stats.castleMax || 5,
+      hero: { cls, level: r?.level ?? a.ranking.find(q => q.cls === cls)?.level ?? 1, spec: r?.spec ?? null, gear: toRaw(r?.gear ?? a.loadout) },
+    }
+  }
+  /** Remonta a cena do menu, com um véu por cima enquanto os modelos são criados. */
+  const curtain = ref(false)
+  async function redrawMenu() {
+    applySettings()
+    if (screen.value !== 'menu' || curtain.value) return
+    curtain.value = true
+    await new Promise(r => setTimeout(r, account.settings.skipScenes ? 30 : 280))
+    engine.value?.startMenu(menuLook())
+    curtain.value = false
+  }
 
   /** Tela cheia e deitada onde o aparelho permitir; onde não permitir, RotateNotice pede para girar. */
   async function goLandscape() {
@@ -570,6 +595,6 @@ export const useGameStore = defineStore('jogo', () => {
 
   return {
     again, engine, screen, page, panel, hud, cards, path, forge, pickSpec, rerolls, selected, notices, banner, boss, result, lost, debug, diag, rev, hurt, word, ui, cine, unlocked, buildLevel, buildTab, tutorial, endTutorial, replayTutorial,
-    radial, radialEnd, radialTap, padEdit, openRadial, nextUnlocked, init, refresh, toast, toMenu, leave, quit, load, newsFrom, checkNews, closeNews, start, resume, abandon, openPanel, closePanel, openBuilding, applySettings, toggleAuto, toggleSpeed, pick, reroll, build, callWave, click, act, autosave,
+    radial, radialEnd, radialTap, padEdit, openRadial, nextUnlocked, init, refresh, toast, toMenu, leave, quit, load, menuLook, redrawMenu, curtain, newsFrom, checkNews, closeNews, start, resume, abandon, openPanel, closePanel, openBuilding, applySettings, toggleAuto, toggleSpeed, pick, reroll, build, callWave, click, act, autosave,
   }
 })
