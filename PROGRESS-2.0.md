@@ -1,6 +1,6 @@
 # Eternal Bastion 2.0 • Registro de execução
 
-**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `b3f096d` (novidade 27).
+**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `fe2c890` (novidade 28).
 
 **Próxima ação** — Não há tarefa de código pendente do roteiro. O que falta depende de pessoas ou de autorização (veja "Pendências que dependem de alguém").
 
@@ -232,7 +232,7 @@ Encontrado e corrigido:
 | --- | --- |
 | Ajuste de desempenho | medir em um Android intermediário e em um iPhone |
 | Equilíbrio das waves 20 em diante | partidas de pessoas |
-| Publicação da 2.0 | pedido explícito a cada versão; no ar está a `b3f096d` |
+| Publicação da 2.0 | pedido explícito a cada versão; no ar está a `fe2c890` |
 | Ranking on-line | pronto e desligado; ligar muda a função e o banco compartilhados com o Agenda Emi |
 | Falas e músicas | alguém ouvir, com atenção à pronúncia |
 | Branch `main` | decisão de quem cuida do repositório |
@@ -293,7 +293,7 @@ Perigo dos chefes por barra de vida (`BALANCE.boss.peril`, `docs/CHEFES.md`) e b
 - Falta: teste em aparelho físico, opinião de quem joga e equilíbrio com conta forte.
 - Próximo passo pedido: modelos e animações dos personagens (articulação, espera viva, passada sem deslizar). O que já existe está em `docs/ARTE.md`, seção "Personagens".
 
-## Novidade 27: passos, espera e golpes dos personagens (em produção, `b3f096d`)
+## Novidade 27: passos, espera e golpes dos personagens (publicada em `b3f096d`)
 
 Só a camada gráfica mudou (`materials.ts`, `MeshBuilder.ts`, `models/humanoid.ts`). Nada em `systems`, `entities` ou `core`.
 
@@ -304,6 +304,6 @@ Só a camada gráfica mudou (`materials.ts`, `MeshBuilder.ts`, `models/humanoid.
 - **Conferido por imagem:** galeria (espera, andar, correr, golpe, defesa, queda) e batalha na Esmeralda, na Alta. São quadros parados, não vídeo.
 - **Falta:** ver em celular físico. Túnicas ainda deslizam um pouco. Cavaleiro montado, golem, lobo, dragão e máquinas não mudaram. Os retratos não foram refeitos: a postura em que eles são feitos quase não mudou.
 
-## Novidade 28: comércio em quantidade (aguardando autorização para publicar)
+## Novidade 28: comércio em quantidade (em produção, `fe2c890`)
 
 - No mercado, 1x, 10x, 100x ou Máx. antes de comprar ou vender. Mesmo preço por lote. Teste: `tests/unit/comercio.test.ts`.
