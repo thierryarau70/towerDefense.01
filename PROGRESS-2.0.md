@@ -46,6 +46,10 @@
 
 ## Sessões
 
+### Novidade 33 • fantasia sombria, ritmo, exército e som
+
+Visual em pixel art no jogo inteiro (`docs/PIXEL.md`), um minuto entre waves, formação cerrada e guarnição (`docs/BALANCEAMENTO.md`) e mesa de som (`docs/SONS.md`). **Ainda não está em produção:** a publicação espera autorização. Depois dela: o cooperativo, pausado. Falta a avaliação de pessoas ao ouvido, no equilíbrio e em celular físico.
+
 ### 01/01/2027 • verificação final
 
 **Feito.** Asas e cauda de Ignarys quebram (`docs/CHEFES.md`). No Solo somem botões e cartas que não fariam nada. Comparador de cinco estratégias (`scripts/estrategias.mjs`) com 30 partidas inteiras e 60 preparadas. Documentos de design, balanceamento, heróis, exército, mundo, economia, desempenho, testes e migrações. README e HANDOFF atualizados.

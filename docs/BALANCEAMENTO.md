@@ -21,6 +21,49 @@ Mapa, modo e dificuldade multiplicam por cima. Nos modos sem ser sobrevivência 
 - **Crítico:** 5% e 1,6 vez, de base. Recarga reduzida: no máximo 60%. Roubo de vida: no máximo 40%.
 - **Chefes:** vida 3× (mini), 3,6× (chefe) e 6× (lenda); dano 1,15×, 1,25× e 1,3×. Ver `CHEFES.md`.
 
+## Tempo entre waves
+
+`BALANCE.waves.prep(n)`: 60 s até a wave 20; depois cai cerca de 0,4 s por wave, até 35 s na 80, e para. Antes de chefe, no mínimo 45 s (`bossPrep`).
+
+- Modo e dificuldade multiplicam (`prepFor`, em `ModeSystem.ts`), com piso de 20 s. A Blitz começa abaixo do piso e mantém o ritmo dela, cerca de 8 s.
+- Avisos aos 20 e aos 10 s, com som no último; o número pulsa nos 10 finais. A primeira wave com pausa menor é anunciada.
+- Chamar a wave na hora paga o mesmo que pagava com a pausa antiga de 20 s; esperar reduz na proporção. Assim a pausa maior não virou ouro.
+- Motivo do fim em 35 s: cartas, conserto e uma rodada de obras e recrutas continuam cabendo. Testes em `tests/unit/preparo.test.ts`.
+
+## Construir e treinar
+
+**O problema.** Sem nenhuma torre ou tropa paga, o arqueiro automático passava da wave 103 com o castelo inteiro. Três causas: o golpe do herói cresce com forja, cartas e caminho e atravessava a horda; as 17 torres que o castelo dá de graça faziam a parte das construções; e o castelo perdia várias vidas por wave, recompradas na hora com o ouro que sobrava.
+
+**O que mudou** (`PhalanxSystem.ts`). Entra aos poucos, da wave 20 à 100. Não vale no Aventureiro, nos modos com roteiro nem onde não se pode construir. Chefes não mudaram.
+
+| Regra | Valor |
+| --- | --- |
+| Formação cerrada: o herói fere menos o inimigo comum | até 60% a menos, e no máximo 6% da vida dele por golpe |
+| Golpe de tropa treinada ou torre do jogador abre a formação | 6 s, em 6 m; o herói fere 35% a mais na brecha |
+| Atordoar ou congelar | metade do corte |
+| Guarnição: 16 torres, 40 de tropa ou a soma das partes | protege o castelo em até 30% e permite o conserto inteiro em combate |
+| Muralha vazia | castelo leva até 80% a mais, e cada conserto em combate devolve 8%, com espera |
+| Depois da wave 40, torre e tropa do jogador crescem com a horda | dano e resistência |
+
+Torre que veio com o castelo só conta se for evoluída além do que ele dá. Invocados não contam.
+
+**Medição.** Jogador automático, Vale Esmeralda, começando na wave 100 com o mesmo nível e a mesma renda; parada na 103. Sementes 1 e 2.
+
+| Estratégia | Herói | Antes | Agora |
+| --- | --- | --- | --- |
+| Herói sozinho | Guerreiro | cai na 100, 100 (7 min) | cai na 100, 100 (1 min) |
+| Herói sozinho | Arqueiro | 103+, 103+ | cai na 100, 100 (1 min) |
+| Só torres | Guerreiro | 103+, 103+ | 103+, 103+ |
+| Só torres | Arqueiro | 103+, 103+ | 103+, 103+ |
+| Só exército | Guerreiro | 103+, 102 | 103+, 102 |
+| Só exército | Arqueiro | 103+, 100 | 102, 102 |
+| Híbrida | Guerreiro | 103+, 102 | 103+, 102 |
+| Híbrida | Arqueiro | 103+, 103+ | 103+, 103+ |
+
+Com 38 torres no início, "só torres" terminava com 0 a 10 de pé e agora termina com 25 a 31. Só exército segue como o caminho mais apertado dos três. Duas sementes é amostra pequena, e falta ouvir quem joga. Na wave 60, com uma semente, o guerreiro sozinho caiu na 60 com a regra antiga e na 63 com a nova: ali a formação ainda está pela metade.
+
+Repetir com a regra antiga: `REGRA=antiga MAIS=3 node scripts/estrategias.mjs pronta 100 1,2 guerreiro,arqueiro sozinho,sotorres,soexercito,hibrida esmeralda`.
+
 ## Cinco estratégias comparadas
 
 Versão: código da 2.0 em 01/01/2027. Modo sobrevivência, Veterano, Vale Esmeralda. Cada estratégia divide o que ganha de um jeito (`PLANS` em `tests/helpers/estrategia.ts`) e escolhe cartas, caminho e fortaleza que combinam. "+" quer dizer que ainda estava de pé quando a medição parou.

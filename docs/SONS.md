@@ -1,4 +1,33 @@
-# Sons de armas e magias
+# Som
+
+## Mesa de mixagem
+
+`app/game/core/mix.ts` decide o que toca, sem Howler, e por isso é testada. `AudioManager.ts` só executa.
+
+- **Cinco grupos:** aviso, interface, golpe do herói, mundo e massa (tropa, torre, inimigo comum). São 26 vozes ao todo; a massa tem no máximo 12 e cada som, até 3 cópias.
+- **Aviso nunca é descartado:** com a mesa cheia, cala a voz mais fraca da massa. Também não some com a distância, e o lado de onde vem continua valendo.
+- **Repetição:** a mesma gravação não sai duas vezes seguidas, e um golpe distante não cala um próximo.
+- **Anúncios** abaixam a trilha inteira (base e camada) e a massa.
+- **Ajustes:** música, efeitos, interface, ambiente e falas, mais "Menos sons intensos", que rareia golpes e estrondos e mantém os avisos.
+- **Volumes:** partem da força medida em cada arquivo (janela de 80 ms mais forte) e, na música, de LUFS: calmaria perto de −20, batalha −19, chefe −17,5.
+- **Gerador:** versões de um mesmo som saem com a mesma força, e cada MP3 é reaberto para conferir o pico (teto de −1 dB).
+
+Sons próprios novos: golpe da tropa, herói ferido, castelo em perigo, horda especial, dez segundos para a wave, fim de wave, castelo evoluído, melhoria, conserto, recruta, confirmar, voltar, comprar, pausar e retomar. Música nova: `assalto`, que reveza com `batalha` a cada duas waves.
+
+Conferido no Chromium com 2.469 pedidos em 30 s: pico de −3,4 dB na saída, 15 vozes no máximo, 9 de 9 avisos tocados e dez faixas sem silêncio na emenda. **Nenhuma pessoa avaliou ao ouvido, e não houve teste em aparelho físico.**
+
+### Referências lidas com o Bright
+
+- [Baldur's Gate 3](https://www.asoundeffect.com/baldurs-gate-3-game-sound-design/): graves e agudos para o combate, médios para voz e música.
+- [Helldivers 2](https://www.asoundeffect.com/helldivers-2-game-sound-design/): hordas, prioridade entre sons e abaixar mais quando há mais barulho.
+- [The Midnight Walk](https://www.asoundeffect.com/the-midnight-walk-game-audio/): fantasia sombria com materiais táteis.
+- [Game UI sound design](https://www.asoundeffect.com/game-ui-sound-design/) e [uisfx.com](https://uisfx.com/ui-sound-design): hierarquia, o frequente é curto e baixo.
+- [Wwise HDR best practices](https://bradleymeyer.com/wp-core/2013/05/19/wwise-hdr-best-practices/): volume relativo.
+- [Mobile loudness](https://audiomediainternational.com/mobile-loudness-an-adaptive-approach/) e [Howler](https://github.com/goldfire/howler.js).
+
+Não achei artigo de design de som específico de tower defense, só pacotes à venda. As decisões para hordas vêm das fontes acima.
+
+## Armas e magias
 
 Até a versão anterior o tiro de arco era sintetizado com um algoritmo de corda dedilhada, o mesmo usado para imitar violão. Agora armas, tiros, magias e impactos são montados com gravações reais. Cada som tem até três versões, sorteadas pelo jogo.
 

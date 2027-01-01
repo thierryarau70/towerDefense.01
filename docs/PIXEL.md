@@ -1,6 +1,6 @@
-# Prova de estilo: fantasia sombria em pixel art
+# Fantasia sombria em pixel art
 
-**Estado:** prévia, aguardando a aprovação do dono do projeto. Só aparece com `?arte=pixel` no endereço; sem isso o jogo desenha como antes. Não publicada.
+**Estado:** aprovada e aplicada ao jogo inteiro. É o visual padrão; `?arte=classica` no endereço mostra o antigo, só para comparar.
 
 ## Como funciona
 
@@ -24,8 +24,12 @@ Terreno com lajes e tufos chapados, castelo de pedra escura por nível (`KEEP`),
 
 Não consegui ler com o Bright: a entrevista sobre Blasphemous (erro da página), a da Unreal sobre Octopath Traveler II (sem resposta) e a busca por interface em pixel art (sem artigo útil).
 
+## Onde vale
+
+- **Cena:** os oito mapas, o castelo nos dez níveis, construções, tropas, inimigos, chefes e efeitos passam pelo mesmo desenho pixelado. Em mapas escuros, estrada e mato são separados pela cor mais próxima, e a estrada tem um mínimo de claridade (`trail` em `pixel.ts`).
+- **Interface:** `app/assets/css/pixel.css`, com molduras de degrau, pranchas violeta e pergaminho. Os textos ficam na resolução da tela: Jersey 20 em títulos e botões, Jacquard 24 no logo e Alegreya Sans no corpo.
+- **Imagens:** retratos, artes das habilidades e capas convertidos por `scripts/build-pixel.mjs`; ícones e telas de abertura por `node scripts/build-images.mjs icones`.
+
 ## Falta
 
-- Decidir entre seguir assim ou trocar para quadros 2D.
-- Interface, cartas, retratos, efeitos, os outros sete mapas e as construções além do castelo.
-- Ver em movimento e medir em celular físico. Até aqui foram conferidas imagens paradas, sem placa de vídeo.
+- Ver em celular físico. Foram conferidas imagens do navegador, sem placa de vídeo, em tamanho de computador e de celular.

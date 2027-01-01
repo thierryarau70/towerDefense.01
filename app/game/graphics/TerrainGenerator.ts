@@ -180,14 +180,14 @@ export function createTerrain(map: WorldMap, texSize: number, step: number) {
   const rockA = new THREE.Color(map.def.palette.rock)
   const rockB = new THREE.Color(map.def.palette.rockTop)
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uTime: SHARED.uTime, uCloud: SHARED.uCloud, uYard: SHARED.uYard, uEra: SHARED.uEra, uDirt: { value: dirt }, uSand: { value: sand } })
+    Object.assign(s.uniforms, { uTime: SHARED.uTime, uCloud: SHARED.uCloud, uYard: SHARED.uYard, uEra: SHARED.uEra, uDirt: { value: dirt }, uSand: { value: sand }, uGrassA: { value: new THREE.Color(map.def.palette.grassA) }, uGrassB: { value: new THREE.Color(map.def.palette.grassB) } })
     s.uniforms.uRockA = { value: rockA }
     s.uniforms.uRockB = { value: rockB }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTp; varying float vSl;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTp = position; vSl = normal.y;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vTp; varying float vSl; uniform vec3 uRockA; uniform vec3 uRockB;
-uniform float uTime; uniform float uCloud; uniform float uYard; uniform vec4 uEra; uniform vec3 uDirt; uniform vec3 uSand;
+uniform float uTime; uniform float uCloud; uniform float uYard; uniform vec4 uEra; uniform vec3 uDirt; uniform vec3 uSand; uniform vec3 uGrassA; uniform vec3 uGrassB;
 ${NOISE}
 /* pedras irregulares: x = distância à borda, y = identidade da pedra */
 vec2 cobble(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 8., b = 8., id = 0.;
@@ -205,6 +205,10 @@ ePx = max(length(dFdx(vTp.xz)), length(dFdy(vTp.xz)));
 float dt = eF(vTp.xz*3.1, 3.1)*.6 + eF(vTp.xz*9.7, 9.7)*.4;
 float gH = 0.;
 float dk = 1. - smoothstep(.05, .2, min(distance(diffuseColor.rgb, uDirt), distance(diffuseColor.rgb, uSand)));
+#ifdef EB_PIXEL
+// terra e mato de mapas escuros são quase da mesma cor: vale de qual dos dois o ponto está mais perto, e não a distância em si
+{ float near = min(distance(diffuseColor.rgb, uDirt), distance(diffuseColor.rgb, uSand)); float wild = min(distance(diffuseColor.rgb, uGrassA), distance(diffuseColor.rgb, uGrassB)); dk = 1. - smoothstep(.34, .6, near / max(near + wild, 1e-4)); }
+#endif
 #ifdef EB_DETAIL
 {
   // relvado em tufos, terra com pedrinhas e calçamento do pátio

@@ -74,6 +74,12 @@ const shade = (c: string, l: number, s: number, cold: number) => {
   return `#${K.setHSL(H.h, Math.min(1, H.s * s), H.l * l, THREE.SRGBColorSpace).lerp(new THREE.Color('#2b2152'), cold).getHexString()}`
 }
 
+/** A estrada é por onde a horda vem: nunca fica escura a ponto de sumir no chão do mapa. */
+const trail = (c: string) => {
+  const { l } = K.set(c).getHSL(H, THREE.SRGBColorSpace)
+  return shade(c, Math.max(0.92, 0.42 / l), 0.85, 0.06)
+}
+
 /** A roupa sombria do mapa: mesmas chaves, para todo o resto do desenho continuar igual. */
 export function somber(def: MapDef): MapDef {
   const p = def.palette
@@ -82,7 +88,7 @@ export function somber(def: MapDef): MapDef {
     palette: {
       ...p,
       grassA: shade(p.grassA, 0.94, 1.05, 0.05), grassB: shade(p.grassB, 0.72, 1, 0.18),
-      dirt: shade(p.dirt, 0.92, 0.85, 0.06), sand: shade(p.sand, 0.85, 0.95, 0.08),
+      dirt: trail(p.dirt), sand: shade(p.sand, 0.85, 0.95, 0.08),
       rock: shade(p.rock, 0.72, 1, 0.16), rockTop: shade(p.rockTop, 0.86, 1, 0.1),
       leafA: shade(p.leafA, 0.52, 0.95, 0.2), leafB: shade(p.leafB, 0.62, 0.95, 0.12), leafC: shade(p.leafC, 0.66, 0.85, 0.1),
       trunk: shade(p.trunk, 0.6, 0.8, 0.14), water: shade(p.water, 0.72, 1, 0.14),

@@ -2,6 +2,15 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 33, title: 'Fantasia sombria', items: [
+      ['castle', 'Tudo em pixel art', 'Mapas, castelo, tropas, inimigos, chefes, cartas e menus ganharam um visual novo, escuro e pixelado. As regras de combate não dependem dele.'],
+      ['hourglass', 'Um minuto entre as waves', 'Mais tempo para construir, treinar e escolher. Da wave 21 em diante a pausa encurta aos poucos, até 35 segundos, e nunca menos de 45 antes de um chefe. Há aviso aos 20 e aos 10 segundos.'],
+      ['shield', 'Formação cerrada', 'Da wave 20 em diante a horda avança de escudos unidos e o herói sozinho fere menos. Um golpe de tropa treinada ou de torre sua abre a brecha, e nela você bate mais forte.'],
+      ['stone-tower', 'Guarnição do castelo', 'Torres suas e tropas protegem e consertam o castelo durante a luta. Com a muralha vazia ele apanha mais. Torres e tropas também crescem com a horda depois da wave 40.'],
+      ['hunting-horn', 'Sons mais pesados', 'Avisos nunca somem no meio da batalha, a tropa soa diferente do herói, e há uma nova marcha de guerra. Em Configurações: volume da interface e menos sons intensos.'],
+    ],
+  },
+  {
     id: 32, title: 'Chefes de fim de jogo', items: [
       ['crowned-skull', 'A partir do nível 100 do herói', 'Os chefes ganham muito mais vida, dano e resistência, e continuam subindo a cada nível até o 300. Inimigos comuns não mudaram.'],
       ['quake-stomp', 'Dois golpes novos por chefe', 'Um abre o chão em oito direções, em dois tempos. O outro desaba de fora para dentro: corra para onde ele já caiu.'],
