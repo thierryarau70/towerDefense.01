@@ -1,6 +1,6 @@
 # Eternal Bastion 2.0 • Registro de execução
 
-**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `20c56d0` (novidade 22).
+**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `20294b3` (novidade 23).
 
 **Próxima ação** — Não há tarefa de código pendente do roteiro. O que falta depende de pessoas ou de autorização (veja "Pendências que dependem de alguém").
 
@@ -232,7 +232,7 @@ Encontrado e corrigido:
 | --- | --- |
 | Ajuste de desempenho | medir em um Android intermediário e em um iPhone |
 | Equilíbrio das waves 20 em diante | partidas de pessoas |
-| Publicação da 2.0 | pedido explícito a cada versão; no ar está a `20c56d0` |
+| Publicação da 2.0 | pedido explícito a cada versão; no ar está a `20294b3` |
 | Ranking on-line | pronto e desligado; ligar muda a função e o banco compartilhados com o Agenda Emi |
 | Falas e músicas | alguém ouvir, com atenção à pronúncia |
 | Branch `main` | decisão de quem cuida do repositório |
@@ -258,13 +258,13 @@ Duplique este bloco e mantenha o histórico. Só marque uma etapa concluída com
 - Testes físicos ou humanos pendentes
 - Commit local e próxima ação executável
 
-## Novidade 22 (em produção, `20c56d0`)
+## Novidade 22 (`20c56d0`)
 
 Perigo dos chefes por barra de vida (`BALANCE.boss.peril`, `docs/CHEFES.md`) e barras de vida maiores (`OverlayRenderer.ts`).
 
-## Novidade 23: pacote 2 e fendas (commits locais, sem publicar)
+## Novidade 23: pacote 2 e fendas (em produção, `20294b3`)
 
 - Pacote 2, chão e construções: `docs/ARTE.md`, seção "Mundo: chão e construções".
 - Fendas: `RiftSystem.ts`. Defeito antigo corrigido: todas as manchas do chão dividiam o mesmo círculo e só a última aparecia.
-- Falta: autorização para enviar e publicar; teste em aparelho físico.
+- Falta: teste em aparelho físico.
 - Próximo comando: `npm run typecheck && npm test`. Próximo teste: `npm run test:e2e`. Depois, pacote 3 (personagens).
