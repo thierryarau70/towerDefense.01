@@ -70,10 +70,29 @@ export function addZone(w: World, kind: Zone['kind'], x: number, z: number, r: n
 const tmp: Actor[] = []
 const tmp2: Actor[] = []
 
+/** O mínimo que um golpe de chefe tira do herói: cresce com a fúria e com as barras de vida, que medem a força dele. */
+function biteOf(w: World, u: Unit, v: number, open: number) {
+  const h = w.hero
+  const P = BALANCE.boss.peril
+  const n = Math.min(P.bite.length, u.boss!.bars - 1)
+  const share = Math.max(BALANCE.boss.bite * furyShare(w), n ? P.bite[n - 1]! : 0)
+  const bite = h.maxHp * share * (Math.max(v, n ? open * P.cards : 0) / u.dmg)
+  if (!n || bite <= 0) return bite
+  // vários golpes juntos não somam uma morte certa
+  const cap = h.maxHp * P.burst
+  h.bitten = Math.max(0, h.bitten - ((w.time - h.bitT) / P.window) * cap)
+  h.bitT = w.time
+  const real = Math.min(bite, cap - h.bitten)
+  h.bitten += real
+  return real
+}
+
 export function damage(w: World, a: Actor, amount: number, src: DamageSource): number {
   if (!a.alive || amount <= 0) return 0
   if (w.godMode && (a === w.castle || a.kind === 'hero')) return 0
   let v = amount
+  /** golpe no herói antes das cartas que o reduzem */
+  let open = 0
   // quem fere a base de longe fica marcado: o exército faz uma investida contra ele
   if (a.team === ALLY && src.from?.kind === 'enemy' && (src.from as Unit).projectile) (src.from as Unit).hotAt = w.time
   if (w.night) {
@@ -94,6 +113,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
     v *= guardHit(w, v, src)
     if (v <= 0) return 0
     h.lastHitT = 0
+    open = v
     if (h.cls === 'guerreiro') {
       const n = w.hash.query(h.x, h.z, 6, FOE, tmp2)
       v *= 1 - Math.min(0.3, Math.floor(n / 3) * 0.1)
@@ -144,12 +164,13 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
 
   const foeBoss = a.kind === 'hero' && !src.dot && src.from?.kind === 'enemy' && (src.from as Unit).boss ? src.from as Unit : null
   // chefe enfurecido, ou com várias barras, fere de verdade mesmo quem tem muita armadura
-  const bite = foeBoss ? a.maxHp * BALANCE.boss.bite * Math.max(furyShare(w), Math.min(1, (foeBoss.boss!.bars - 1) / 3)) * (v / foeBoss.dmg) : 0
+  const bite = foeBoss ? biteOf(w, foeBoss, v, open) : 0
   if (!src.pure) v = (v * BALANCE.combat.armorK) / (BALANCE.combat.armorK + Math.max(0, a.armor))
   v = Math.max(v, bite)
   if (a.kind === 'hero') v = cardSoak(w, v, src)
   if (a.shield > 0) {
-    const s = Math.min(a.shield, v)
+    // contra chefe à altura de um herói forte o escudo ajuda, mas não apaga o golpe
+    const s = Math.min(a.shield, foeBoss && foeBoss.boss!.bars > 1 ? v * BALANCE.boss.peril.shield : v)
     a.shield -= s
     v -= s
     if (a.shield <= 0.01 && a.kind === 'hero' && w.synergies.has('bastiao')) {
@@ -462,7 +483,7 @@ export function heroHit(w: World, a: Actor, mul: number, opts: { type?: DamageTy
   if (s.lifesteal > 0 && dealt > 0) {
     let got = dealt * s.lifesteal * (low > 0.5 && w.synergies.has('sangria') ? 2 : 1)
     if (u.boss || u.tough > 1) {
-      const cap = h.maxHp * (u.boss ? BALANCE.boss.steal : BALANCE.match.steal)
+      const cap = h.maxHp * (u.boss ? BALANCE.boss.steal / (1 + BALANCE.boss.peril.steal * (u.boss.bars - 1)) : BALANCE.match.steal)
       h.sipped = Math.max(0, h.sipped - (w.time - h.sipT) * cap)
       h.sipT = w.time
       got = Math.min(got, cap - h.sipped)

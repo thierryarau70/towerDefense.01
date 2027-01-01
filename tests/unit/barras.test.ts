@@ -110,6 +110,52 @@ describe('barras de vida dos chefes', () => {
   })
 })
 
+describe('perigo à altura do herói forte', () => {
+  /** fração da vida que um golpe comum do chefe tira de um herói de armadura enorme */
+  const bite = (power: number, set: (w: ReturnType<typeof makeWorld>) => void = () => {}) => {
+    const { w, u, s } = duel(power)
+    const h = w.hero
+    h.maxHp = h.hp = 1e5
+    h.armor = 5000
+    set(w)
+    const was = h.hp
+    damage(w, h, u.dmg, { type: 'fisico', from: u })
+    return { lost: (was - h.hp) / h.maxHp, bars: s.bars, w, u }
+  }
+  it('cada barra a mais faz o golpe doer mais, e com uma barra nada muda', () => {
+    const r = [0, 0.051, 0.1001, 0.21, 0.41, 2].map(p => bite(p))
+    expect(r.map(q => q.bars)).toEqual([1, 2, 3, 4, 5, 6])
+    expect(r[0]!.lost).toBeLessThan(0.01)
+    for (let i = 1; i < 6; i++) expect(r[i]!.lost).toBeGreaterThan(r[i - 1]!.lost)
+    expect(r[5]!.lost).toBeGreaterThan(0.2)
+  })
+  it('o escudo segura só metade do golpe', () => {
+    const { lost } = bite(2)
+    expect(bite(2, (w) => { w.hero.shield = 1e9 }).lost).toBeCloseTo(lost / 2, 2)
+    expect(bite(0, (w) => { w.hero.shield = 1e9 }).lost).toBe(0)
+  })
+  it('vários golpes no mesmo instante não matam de vida cheia', () => {
+    const { w, u } = bite(2)
+    w.hero.hp = w.hero.maxHp
+    for (let i = 0; i < 12; i++) damage(w, w.hero, u.dmg * 2.7, { type: 'fisico', from: u })
+    expect(w.hero.alive).toBe(true)
+  })
+  it('golpes especiais trazem uma ou duas marcas no caminho do herói, sempre depois do aviso principal', () => {
+    const marks = (power: number) => {
+      const { w, u, s } = duel(power)
+      w.hero.setPos(u.x - 6, u.z)
+      s.gap = 0
+      s.cds.fill(0)
+      for (let i = 0; i < 60 && !w.telegraphs.some(t => t.owner === u); i++) w.step()
+      const main = w.telegraphs.filter(t => t.owner === u && !t.echo)
+      const extra = w.telegraphs.filter(t => t.owner === u && t.echo && t.effect === 'fogo')
+      for (const t of extra) expect(t.t).toBeGreaterThan(Math.min(...main.map(m => m.t)))
+      return extra.length
+    }
+    expect([0, 0.051, 0.1001, 2].map(marks)).toEqual([0, 0, 1, 2])
+  })
+})
+
 describe('traços e espólio', () => {
   it('herói forte encontra traços antes da wave 100', () => {
     expect([0, 0.03, 0.06, 0.21].map(f => duel(f).s.mods.length)).toEqual([0, 0, 1, 2])

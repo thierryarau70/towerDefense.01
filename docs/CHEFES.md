@@ -55,6 +55,35 @@ Um herói no modo solo da wave 52 (1.965 de dano, 4,3 ataques/s, 90% de crítico
 
 - **Teto** (`endure.most`): a perda de vida nunca passa de 1,7 vez o ritmo sem resistência, por mais dano que venha.
 
+## Perigo contra herói forte
+
+Motivo: com muitas cartas e itens, os chefes duravam, mas não ameaçavam. A mordida tirava 13% da vida por golpe, o roubo de vida devolvia 12% por segundo e o escudo das cartas segurava o resto.
+
+A medida é o número de barras de vida, que já acompanha a força do herói (`BALANCE.boss.peril`). Com uma barra nada muda, então equipamento comum joga como antes.
+
+| Barras | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- |
+| Golpe comum tira ao menos, da vida do herói | 13% | 16% | 20% | 24% | 28% |
+| Roubo de vida, teto por segundo | 8,9% | 7,1% | 5,9% | 5% | 4,4% |
+| Ritmo dos golpes | +7% | +14% | +21% | +28% | +35% |
+| Avisos mais curtos | 4% | 8% | 12% | 16% | 20% |
+| Marcas extras aonde o herói vai estar | 0 | 1 | 1 | 2 | 2 |
+
+- Golpes especiais tiram o mínimo vezes o multiplicador deles. Esse mínimo soma no máximo 65% da vida em 1,5 s: nenhum combo mata de vida cheia só por ele.
+- O escudo segura metade de cada golpe. Cartas que reduzem dano tiram no máximo 30% do mínimo. Defesa erguida, aparada e esquiva valem por inteiro.
+- O dano do chefe em tropas, torres e castelo não mudou por golpe; o ritmo maior também vale para elas.
+
+Simulado (herói de 9.120 de dano, 5,1 golpes/s, 28.577 de vida, 721 de armadura, carta de escudo 3, solo, Inferno, wave 104, contra Mordrak, Darius e Galdor; uma semente por chefe, amostra pequena):
+
+| | Menor vida, antes | Menor vida, agora | Quedas antes → agora |
+| --- | --- | --- | --- |
+| Guerreiro parado, sem desviar | 67 a 71% | 4 a 26% | 0 → 3 de 3 |
+| Arqueiro parado, sem desviar | 2 a 73% | 1 a 9% | 1 → 3 de 3 |
+| Guerreiro que desvia | 86 a 100% | 56 a 82% | 0 → 0 |
+| Arqueiro que desvia | 100% | 82 a 90% | 0 → 0 |
+
+O jogador automático desvia melhor do que uma pessoa. Repetir: `node scripts/perigo.mjs 104 9120 5.1 28577 721`. Falta a avaliação de quem joga.
+
 ## Barras de vida
 
 Motivo: na wave 104, com cerca de 224 mil de dano por segundo, um jogador derrubou o chefe em três golpes.

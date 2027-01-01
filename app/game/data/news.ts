@@ -2,6 +2,13 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 22, title: 'Chefes que dão medo', items: [
+      ['crowned-skull', 'Mais forte você, mais perigoso o chefe', 'Cada barra de vida extra do chefe também aumenta o dano dele em você, mesmo com muita armadura. Escudo segura só metade do golpe e o roubo de vida rende menos nessas lutas.'],
+      ['bullseye', 'Correr em volta não basta', 'Com três barras ou mais, os golpes especiais trazem marcas no chão aonde você está indo, os avisos ficam mais curtos e os ataques vêm mais depressa.'],
+      ['broken-heart', 'Barras de vida bem visíveis', 'As barras do herói, das tropas, dos inimigos e das torres estão maiores, com moldura clara, e crescem quando a câmera se afasta.'],
+    ],
+  },
+  {
     id: 21, title: 'Muralha de pé', items: [
       ['stone-wall', 'O castelo refaz a muralha', 'Cada nível do castelo ergue de novo tudo o que foi destruído na muralha e nos portões. Antes isso parava no nível 5.'],
       ['watchtower', 'E sempre com um reforço', 'Do nível 6 ao 10 a muralha ganha duas torres por nível: arqueiros, gelo, fogo, mágica e elétrica. Depois disso, 10% de resistência por nível.'],

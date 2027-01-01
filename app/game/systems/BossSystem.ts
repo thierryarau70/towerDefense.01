@@ -220,9 +220,9 @@ export function updateBosses(w: World, dt: number) {
     }
 
     const t = pickTarget(w, u)
-    const speed = (s.phase === 3 ? 1.35 : s.phase === 2 ? 1.15 : 1) * frenzy(u)
+    const speed = (s.phase === 3 ? 1.35 : s.phase === 2 ? 1.15 : 1) * frenzy(u) * (1 + B.peril.pace * (s.bars - 1))
     for (let i = 0; i < s.cds.length; i++) s.cds[i]! -= dt * speed
-    s.gap -= dt
+    s.gap -= dt * (1 + B.peril.pace * (s.bars - 1))
     const near = t ?? (edgeDist(u, w.castle) < 12 ? w.castle : w.nearestBuilding(u.x, u.z, 7, b => !b.def.walkable))
     // em dupla, um espera o outro terminar: sempre sobra uma saída
     const busy = w.enemies.some(o => o !== u && o.alive && (o.boss?.mode === 'preparo' || o.boss?.mode === 'execucao'))
@@ -370,7 +370,7 @@ function startCast(w: World, u: Unit, i: number, t: Actor, left?: number) {
   const s = u.boss!
   const a = s.def.abilities[i]!
   const again = left !== undefined
-  const windup = a.windup * (again ? 0.75 : 1) * w.rules.windup
+  const windup = a.windup * (again ? 0.75 : 1) * w.rules.windup * (1 - BALANCE.boss.peril.windup * (s.bars - 1))
   t = aimFor(w, u, a, t)
   const rot = a.back ? u.rot + Math.PI : Math.atan2(t.x - u.x, t.z - u.z)
   const d = Math.min(a.length ?? 22, Math.hypot(t.x - u.x, t.z - u.z))
@@ -385,6 +385,7 @@ function startCast(w: World, u: Unit, i: number, t: Actor, left?: number) {
   if (a.weak) w.sfx('canalizar', u.x, u.z)
   const stand = u.range + 1
   const base = { x: u.x, z: u.z, rot, t: windup, dmg: u.dmg * a.dmg * (s.rageT > 0 ? 1.15 : 1), effect: a.effect ?? 'terra' as const, owner: u, stun: a.stun ?? 0, aiming: !!a.lock }
+  if (a.dmg && !again) hunt(w, u, windup)
   switch (a.kind) {
     case 'circulo': {
       const q = Math.min(stand, d) * 0.7
@@ -410,6 +411,18 @@ function startCast(w: World, u: Unit, i: number, t: Actor, left?: number) {
       break
     }
     default: break
+  }
+}
+
+/** Contra herói forte, cada golpe especial traz marcas aonde ele vai estar: correr em volta do chefe deixa de ser seguro. */
+function hunt(w: World, u: Unit, windup: number) {
+  const P = BALANCE.boss.peril
+  const h = w.hero
+  const n = P.hunt.filter(k => u.boss!.bars >= k).length
+  if (!n || !h.alive || Math.hypot(h.x - u.x, h.z - u.z) > 26) return
+  for (let k = 1; k <= n; k++) {
+    const lead = 0.35 * k
+    addTelegraph(w, { shape: 'circulo', x: h.x + h.vx * lead, z: h.z + h.vz * lead, rot: 0, r: P.mark.r, t: windup + P.mark.after + (k - 1) * P.mark.step, dmg: u.dmg * P.mark.dmg, effect: 'fogo', owner: u, echo: true })
   }
 }
 

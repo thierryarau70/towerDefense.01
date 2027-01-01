@@ -93,6 +93,9 @@ export class Hero extends Actor {
   /** vida roubada de chefes no último segundo e quando foi contada */
   sipped = 0
   sipT = 0
+  /** vida que os golpes mínimos de chefe tiraram há pouco */
+  bitten = 0
+  bitT = 0
   walk = 0
   move = 0
   attackAnim = 0

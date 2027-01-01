@@ -125,6 +125,13 @@ export const BALANCE = {
     endure: { rate: { mini: 0.055, chefe: 0.055, lenda: 0.05 }, window: 2.5, curve: 8, most: 1.7 },
     /** com a fúria no teto, um golpe comum do chefe tira ao menos esta fração da vida do herói; especiais, na proporção deles */
     bite: 0.13,
+    /**
+     * perigo: cada barra de vida extra quer dizer um herói mais forte, e o chefe fere na mesma medida. Tudo é por barra além da primeira.
+     * `bite` é a fração da vida que um golpe comum tira ao menos, com 2, 3, 4, 5 e 6 barras; `burst` é o máximo que esse mínimo soma em `window` segundos, para nunca matar de vida cheia.
+     * `cards` é quanto do golpe as cartas que reduzem dano deixam passar, no mínimo; `shield`, a parte que o escudo consegue segurar; `steal` divide o roubo de vida;
+     * `pace` apressa os golpes e `windup` encurta os avisos. Com `hunt` barras, cada golpe especial traz uma marca a mais aonde o herói vai estar, e com a segunda marca, duas.
+     */
+    peril: { bite: [0.13, 0.16, 0.2, 0.24, 0.28], burst: 0.65, window: 1.5, cards: 0.7, shield: 0.5, steal: 0.35, pace: 0.07, windup: 0.04, hunt: [3, 5], mark: { r: 2.8, dmg: 1.2, after: 0.35, step: 0.45 } },
     /** roubo de vida do herói contra chefe: teto por segundo, em fração da vida */
     steal: 0.12,
     /**

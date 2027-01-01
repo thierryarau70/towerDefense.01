@@ -257,3 +257,9 @@ Duplique este bloco e mantenha o histórico. Só marque uma etapa concluída com
 - Falhas anteriores, regressões e correções
 - Testes físicos ou humanos pendentes
 - Commit local e próxima ação executável
+
+## Novidade 22 e pacote 2 (em andamento)
+
+- Feito, sem publicar: perigo dos chefes por barra de vida (`BALANCE.boss.peril`, `docs/CHEFES.md`) e barras de vida maiores (`OverlayRenderer.ts`).
+- Em andamento: pacote 2, chão e construções (`graphics/models/parts.ts`, `buildings.ts`, `forts.ts`, `TerrainGenerator.ts`).
+- Próximo comando: `npm run gallery`, `?m=construcoes&l=1` e `?m=castelo`. Próximo teste: `npm run typecheck && npm test`.
