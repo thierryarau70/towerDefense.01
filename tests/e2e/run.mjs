@@ -452,6 +452,30 @@ const scenarios = {
       ok(Math.abs(d[0] - Math.cos(a)) < 0.05 && Math.abs(d[1] + Math.sin(a)) < 0.05, `direção ${i} errada: ${d}`)
       await send('touchEnd', [])
     }
+    // o aparelho às vezes não entrega o fim do toque: o dedo seguinte assume o analógico em vez de ser ignorado
+    await p.evaluate(({ x, y }) => document.querySelector('[data-teste=joystick]').dispatchEvent(new PointerEvent('pointerdown', { pointerId: 991, pointerType: 'touch', clientX: x + 40, clientY: y, bubbles: true, cancelable: true })), j)
+    ok(await world(p, (_w, e) => e.input.joy.x > 0.5), 'o toque perdido não foi simulado')
+    await send('touchStart', [j])
+    await send('touchMove', [{ x: j.x, y: j.y - 50 }])
+    ok(await world(p, (_w, e) => e.input.joy.y > 0.9 && Math.abs(e.input.joy.x) < 0.1), 'o analógico ficou preso no toque perdido')
+    await send('touchEnd', [])
+    ok(await world(p, (_w, e) => Math.hypot(e.input.joy.x, e.input.joy.y) === 0), 'o analógico não voltou ao centro')
+    // outro caso: o dedo some e o próximo toque é em outro lugar da tela
+    await p.evaluate(({ x, y }) => document.querySelector('[data-teste=joystick]').dispatchEvent(new PointerEvent('pointerdown', { pointerId: 992, pointerType: 'touch', clientX: x + 40, clientY: y, bubbles: true, cancelable: true })), j)
+    await send('touchStart', [sk])
+    await send('touchEnd', [])
+    ok(await world(p, (_w, e) => Math.hypot(e.input.joy.x, e.input.joy.y) === 0), 'o herói continuou andando sozinho')
+    // subir de nível recolhe o menu de opções, e um toque fora também
+    await p.tap('[data-teste=mais]')
+    await p.waitForSelector('[data-teste=mapa]')
+    await world(p, (w) => { w.pendingLevels = 1 })
+    await p.waitForSelector('[data-teste=carta]')
+    ok(!await p.$('[data-teste=mapa]'), 'o menu continuou aberto sobre as cartas')
+    await until(p, (w, e, s) => { if (w.cardChoices) s.pick(w.cardChoices[0].id); return !w.cardChoices && !e.paused }, 'carta escolhida')
+    await p.tap('[data-teste=mais]')
+    await p.waitForSelector('[data-teste=mapa]')
+    await p.touchscreen.tap(j.x, j.y)
+    await p.waitForSelector('[data-teste=mapa]', { state: 'detached' })
     // segurar o botão de ordens e arrastar escolhe; o outro polegar continua andando
     const o = await mid('[data-teste=ordens]')
     await send('touchStart', [j])

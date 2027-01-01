@@ -61,6 +61,8 @@ Tudo continua gerado por código, sem modelo ou textura baixada.
 
 Todo aviso tem borda acesa e um contorno escuro por dentro, para aparecer em qualquer chão, e nunca fica abaixo da superfície do rio.
 
+O aviso pousa no terreno **desenhado** (`graphics/ground.ts`), não no relevo exato: na Baixa a malha tem placas de 3,75 m e cobria de 1 a 3% do vale. A borda nunca fica mais fina que dois pixels, e cabem 72 avisos ao mesmo tempo (eram 28).
+
 Medição automática (`node scripts/sinais.mjs todos baixa`), qualidade baixa, 8 mapas, dia e noite, 5 elementos, comparando a tela com e sem o aviso ao longo da borda:
 
 | | pior caso |

@@ -5,10 +5,16 @@ defineProps<{ h: Hud }>()
 const g = useGameStore()
 const a = useAccountStore()
 const open = ref(false)
+const root = ref<HTMLElement>()
+// qualquer tela por cima, ou um toque fora, recolhe o menu
+watch(() => !!(g.cards || g.path || g.panel || g.boss || g.cine || g.result), (v) => { if (v) open.value = false })
+const out = (e: PointerEvent) => { if (open.value && !root.value?.contains(e.target as Node)) open.value = false }
+onMounted(() => window.addEventListener('pointerdown', out, true))
+onBeforeUnmount(() => window.removeEventListener('pointerdown', out, true))
 const go = (f: () => void) => { open.value = false; f() }
 </script>
 <template>
-  <div class="relative">
+  <div ref="root" class="relative">
     <button class="selo quadrado pointer-events-auto" style="--d: 2.9rem" :class="open && 'ligado'" aria-label="Mais opções" :aria-expanded="open" data-teste="mais" @click="open = !open"><span class="flex flex-col gap-[.24rem]"><i v-for="i in 3" :key="i" class="block h-[.2rem] w-[1.3rem] rounded bg-osso" /></span><span v-if="h.bag" class="num absolute -right-1.5 -top-2 rounded-md bg-carvao px-1.5 text-[.8rem] text-ouro shadow-[0_0_0_.09rem_#c79a45]">{{ h.bag }}</span></button>
     <div v-if="open" class="placa-ferro pointer-events-auto absolute right-0 top-[3.4rem] z-30 grid w-max grid-cols-1 gap-1 p-1.5">
       <button class="opcao" data-teste="inventario" @click="go(() => g.openPanel('inventario'))"><GIcon name="knapsack" size="1.5rem" />Inventário<b v-if="h.bag" class="num ml-auto text-ouro">{{ h.bag }}</b></button>

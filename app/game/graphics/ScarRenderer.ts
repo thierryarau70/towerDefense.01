@@ -4,6 +4,7 @@ import type { GameEvent } from '../core/events'
 import type { World } from '../core/World'
 import type { Building } from '../entities/Building'
 import type { Unit } from '../entities/Unit'
+import { surface } from './ground'
 import { SHARED, type MaterialSet } from './materials'
 import { bitGeo, projectileGeo } from './models/props'
 import type { QualityDef } from './quality'
@@ -89,7 +90,7 @@ class Patches {
       const lz = (j / n) * 2 - 1
       const wx = x + (lx * c + lz * s) * r
       const wz = z + (lz * c - lx * s) * r
-      P.set([wx, this.w.map.height(wx, wz) + 0.07, wz], k * 3)
+      P.set([wx, surface(this.w.map, wx, wz) + 0.09, wz], k * 3)
       A.set([lx, lz, kind, seed], k * 4)
       T.set([SHARED.uTime.value, life, alpha], k * 3)
     }
@@ -236,7 +237,7 @@ export class ScarRenderer {
       const z = b.z + Math.sin(a) * (b.hd + (inside ? 0 : 0.3)) * k * 1.2
       if (this.wet(x, z)) continue
       E.set(Math.random() * 0.5, Math.random() * 6.28, Math.random() * 0.5)
-      pool.add(M.compose(P.set(x, this.w.map.height(x, z) + 0.04, z), Q.setFromEuler(E), S.setScalar(0.6 + Math.random() * 0.8)), SHARED.uTime.value + this.life)
+      pool.add(M.compose(P.set(x, surface(this.w.map, x, z) + 0.04, z), Q.setFromEuler(E), S.setScalar(0.6 + Math.random() * 0.8)), SHARED.uTime.value + this.life)
     }
   }
 
@@ -304,7 +305,7 @@ export class ScarRenderer {
   private stick(x: number, z: number, rot: number) {
     if (this.wet(x, z)) return
     E.set(0.85 + Math.random() * 0.45, rot, 0)
-    this.arrows.add(M.compose(P.set(x, this.w.map.height(x, z) + 0.28, z), Q.setFromEuler(E), S.setScalar(1)), SHARED.uTime.value + this.life * 0.6)
+    this.arrows.add(M.compose(P.set(x, surface(this.w.map, x, z) + 0.28, z), Q.setFromEuler(E), S.setScalar(1)), SHARED.uTime.value + this.life * 0.6)
   }
 
   dispose() {

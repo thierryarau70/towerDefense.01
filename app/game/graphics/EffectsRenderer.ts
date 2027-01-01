@@ -47,7 +47,7 @@ export class EffectsRenderer {
   readonly mark: Decal
 
   constructor(private parent: THREE.Object3D, private w: World, private mats: MaterialSet, private fx: ParticleManager) {
-    this.tele = new DecalPool(parent, w.map, false)
+    this.tele = new DecalPool(parent, w.map, false, 72)
     this.rings = new DecalPool(parent, w.map, true, 22)
     this.meteor = new InstancedBatch(meteorGeo(), mats.prop, null, 8, false, parent, false)
     this.blades = new InstancedBatch(orbitBladeGeo(), mats.orbit, mats.propDepth, 5, true, parent, false)

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { makeNoise, Rng } from '../core/math'
 import { EXT, type WorldMap } from '../core/WorldMap'
+import { makeSkin } from './ground'
 import { NOISE, SHARED } from './materials'
 import { REACH } from './WaterRenderer'
 
@@ -136,7 +137,8 @@ export function createTerrain(map: WorldMap, texSize: number, step: number) {
   const geo = new THREE.PlaneGeometry(EXT * 2, EXT * 2, n, n)
   geo.rotateX(-Math.PI / 2)
   const pos = geo.getAttribute('position') as THREE.BufferAttribute
-  for (let i = 0; i < pos.count; i++) pos.setY(i, map.groundHeight(pos.getX(i), pos.getZ(i)))
+  const skin = makeSkin(map, n)
+  for (let i = 0; i < pos.count; i++) pos.setY(i, skin.h[i]!)
   geo.computeVertexNormals()
   const tex = paintGround(map, texSize)
   const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.96, metalness: 0 })

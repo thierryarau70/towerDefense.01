@@ -7,7 +7,9 @@ export const NEWS: News[] = [
       ['ice-cube', 'Água de verdade', 'O fundo aparece perto da margem, a água reflete o céu e recebe sombra. Cada terra tem a sua: gelo rachado, lava, lodo, areia movediça, nuvens e vazio. Na areia e no lodo, quem pisa deixa ondas.'],
       ['campfire', 'Fogo que dança', 'Tochas e fogueiras têm chama animada e brasas, e a luz treme no chão à noite.'],
       ['visored-helm', 'Nada esconde seu herói', 'Árvores, tendas e telhados ficam transparentes aos poucos, só onde cobrem o herói.'],
-      ['falling-leaf', 'Imagem mais nítida no celular', 'A qualidade Média ganhou sombra de contato e brilho, e desenha mais detalhe na tela. No Automático, a nitidez sobe quando o aparelho aguenta.'],
+      ['falling-leaf', 'Imagem mais nítida no celular', 'A qualidade Média ganhou sombra de contato e brilho. E a nitidez sobe sozinha quando o aparelho aguenta.'],
+      ['hand', 'Analógico solto e menu no lugar', 'O analógico não fica mais preso quando o celular perde um toque. O menu de opções recolhe quando você sobe de nível ou toca fora dele.'],
+      ['bullseye', 'Avisos no chão mais fortes', 'De longe ou no gráfico baixo, a borda dos ataques fica mais grossa e nenhum morro a cobre. Pegadas e marcas de batalha também aparecem na Baixa.'],
     ],
   },
   {

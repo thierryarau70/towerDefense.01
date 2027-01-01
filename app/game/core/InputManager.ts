@@ -49,7 +49,7 @@ export class InputManager {
       if (this.map.get(e.code) === 'ordens') this.onAction({ a: 'radial', on: false })
     }, o)
     window.addEventListener('blur', () => {
-      this.reset()
+      this.reset(true)
       this.onAction({ a: 'radial', on: false })
     }, o)
     el.addEventListener('contextmenu', e => e.preventDefault(), o)
@@ -81,11 +81,12 @@ export class InputManager {
     this.joy.y = y
   }
 
-  reset() {
+  /** `stick`: mantém o analógico, que sabe sozinho quando o dedo saiu */
+  reset(stick = false) {
     this.keys.clear()
     this.attack = false
     this.block = false
-    this.joy.x = this.joy.y = 0
+    if (!stick) this.joy.x = this.joy.y = 0
     this.orbit = null
     this.pts.clear()
   }
@@ -141,6 +142,8 @@ export class InputManager {
     this.touch = e.pointerType === 'touch'
     if (e.pointerType === 'touch') {
       this.pointer = null
+      // primeiro dedo na tela: o que sobrou de antes é toque cujo fim não chegou
+      if (e.isPrimary) this.pts.clear()
       this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() })
       if (this.pts.size === 2) this.startPinch()
       if (this.placing && this.pts.size === 1) this.onDrag(e.clientX, e.clientY)

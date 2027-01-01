@@ -9,6 +9,7 @@ import type { Unit } from '../entities/Unit'
 import { grounded } from '../entities/Boss'
 import { veiled } from '../systems/BossModSystem'
 import { leaping } from '../systems/MovementSystem'
+import { surface } from './ground'
 import { InstancedBatch } from './InstancedBatch'
 import type { MaterialSet } from './materials'
 import type { SpecId } from '../data/specs'
@@ -169,7 +170,7 @@ export class UnitRenderer {
   }
 
   unitY(w: World, u: Unit, x: number, z: number) {
-    return w.map.height(x, z) + (u.flying || u.boss?.def.flying ? 2.6 : 0)
+    return surface(w.map, x, z) + (u.flying || u.boss?.def.flying ? 2.6 : 0)
   }
 
   update(w: World, a: number, dt: number, tx: number, tz: number, view: number, showHero = true, eye: THREE.Vector3 | null = null, lod = 1) {
@@ -229,20 +230,20 @@ export class UnitRenderer {
       const d2 = (x - tx) ** 2 + (z - tz) ** 2
       if (d2 > view2) continue
       E.set(0, lerpAngle(k.prot, k.rot, a), 0)
-      M.compose(P.set(x, w.map.height(x, z), z), Q.setFromEuler(E), S.setScalar(0.98))
+      M.compose(P.set(x, surface(w.map, x, z), z), Q.setFromEuler(E), S.setScalar(0.98))
       this.batch('construtor', lod2 > 0 && near(x, z)).push(M, lerp(k.pwalk, k.walk, a), k.move, warp(between(k.pswing, k.swing, a), 0.4), 0, 0, 0, 0, 0)
     }
     // feridos no chão, de bruços, tremendo de leve
     for (const q of w.downed) {
       if ((q.x - tx) ** 2 + (q.z - tz) ** 2 > view2) continue
       E.set(-1.45 + Math.sin(w.time * 5 + q.x) * 0.03, q.s.i, 0.2)
-      M.compose(P.set(q.x, w.map.height(q.x, q.z) + 0.14, q.z), Q.setFromEuler(E), S.setScalar(1))
+      M.compose(P.set(q.x, surface(w.map, q.x, q.z) + 0.14, q.z), Q.setFromEuler(E), S.setScalar(1))
       this.batch(q.s.r >= 3 ? `${q.s.d}@${q.s.r}` : q.s.d, lod2 > 0 && near(q.x, q.z)).push(M, 0, -0.6, 0, 0, 0, 0, 0, 0)
     }
     if (w.event?.id === 'mercador') {
       const { x, z } = w.event
       E.set(0, Math.atan2(w.hero.x - x - 1.9, w.hero.z - z - 1.6), 0)
-      M.compose(P.set(x + 1.9, w.map.height(x + 1.9, z + 1.6), z + 1.6), Q.setFromEuler(E), S.setScalar(1))
+      M.compose(P.set(x + 1.9, surface(w.map, x + 1.9, z + 1.6), z + 1.6), Q.setFromEuler(E), S.setScalar(1))
       this.batch('mercador', true).push(M, w.time * 0.7, 0, 0, 2, 0, 0, 0, 0)
     }
 
@@ -277,7 +278,7 @@ export class UnitRenderer {
     b.begin()
     const x = lerp(h.px, h.x, a)
     const z = lerp(h.pz, h.z, a)
-    const y = w.map.height(x, z)
+    const y = surface(w.map, x, z)
     this.heroPos.set(x, y, z)
     this.heroDeath = h.alive ? 0 : this.heroDeath + dt
     if (show && (h.alive || this.heroDeath < 1.8)) {

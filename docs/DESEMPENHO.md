@@ -26,14 +26,13 @@ Vale Esmeralda com mapa fixo, em chamadas e mil triângulos. O lugar e a câmera
 | Castelo | 84 / 370 → 88 / 402 | 73 / 315 → 91 / 321 |
 | Câmera longe | 134 / 803 → 136 / 843 | 110 / 569 → 128 / 578 |
 
-No celular de 393 × 760 a Média passou de 589 × 1140 para 884 × 1710 pontos, 2,25 vezes mais. As 18 chamadas a mais são o acabamento de tela. É o maior custo desta mudança, e o Automático o reduz primeiro.
+As 18 chamadas a mais são o acabamento de tela. Tempo por quadro sem placa de vídeo, tela de 852 × 393 com densidade 3 (só para comparar; não prevê aparelho real): Baixa 76 → 65 ms, Média 340 → 437 ms, Alta 902 → 906 ms.
 
 ## Como se adapta
 
 - **Qualidade** (`graphics/quality.ts`): três níveis de resolução, sombra, partículas, grama, fauna e marcas no chão.
-- **Densidade** (`densityFor`): tela pequena com muitos pixels ganha nitidez até um orçamento por qualidade; tela grande fica na densidade mínima.
+- **Densidade** (`sharpness`): a partida começa na densidade padrão do nível. Com folga de quadros, sobe 12,5% por vez até a densidade do aparelho, dentro de um orçamento de pontos: 2,25 na Média e 2,5 na Alta. Se não segurar, volta e não tenta de novo na sessão. Vale também na qualidade escolhida à mão.
 - **Acabamento de tela** (`post`): Média usa o leve, com menos amostras de sombra de contato e brilho em meia resolução; Alta, o cheio; Baixa, nenhum.
-- **Automático, para cima:** com folga de quadros a resolução sobe até 125%. Se não segurar, o teto desce e vale até o fim da sessão.
 - **Automático, para baixo:** se os quadros caem, a resolução desce até 80%; depois a qualidade desce um nível, sempre entre waves. Abaixo de metade da meta, vai direto a 60%.
 - **Limite de quadros:** 30, 45, 60 ou livre, e economia de bateria.
 - **Malhas:** três por personagem. `lodNear` diz até onde a completa aparece. No menu ela vale a 38% da distância.

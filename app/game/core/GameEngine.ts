@@ -6,7 +6,7 @@ import { WORLD_EVENTS } from '../data/worldEvents'
 import { BOSSES } from '../data/enemies'
 import type { BossId, BuildingId, Cost, SkillSlot } from '../data/types'
 import { GameScene } from '../graphics/SceneManager'
-import { densityFor, guessQuality, QUALITY, type QualityId } from '../graphics/quality'
+import { guessQuality, sharpness, QUALITY, type QualityId } from '../graphics/quality'
 import { Building } from '../entities/Building'
 import type { Unit } from '../entities/Unit'
 import { biomeOf } from '../systems/EraSystem'
@@ -105,8 +105,8 @@ export class GameEngine {
   private times = new Float32Array(240)
   private timeN = 0
   private scale = 1
-  /** até onde a resolução pode subir no Automático; baixa de vez quando o aparelho não aguenta */
-  private top = 1.25
+  /** até onde a resolução pode subir além do padrão; baixa de vez quando o aparelho não aguenta */
+  private top = Infinity
   /** a cena já foi liberada por perda de contexto */
   private gone = false
   private slow = 0
@@ -154,7 +154,7 @@ export class GameEngine {
     }, o)
     document.addEventListener('visibilitychange', () => this.visibility(document.hidden), o)
     // outra janela na frente: a partida segue, mas nenhuma tecla fica presa
-    window.addEventListener('blur', () => this.input.reset(), o)
+    window.addEventListener('blur', () => this.input.reset(true), o)
     window.addEventListener('pagehide', () => this.hooks.save(), o)
     this.ro = new ResizeObserver(() => this.resize())
     this.ro.observe(canvas.parentElement ?? canvas)
@@ -361,7 +361,7 @@ export class GameEngine {
     const p = this.canvas.parentElement ?? this.canvas
     const w = Math.max(1, p.clientWidth)
     const h = Math.max(1, p.clientHeight)
-    const pr = Math.min(window.devicePixelRatio || 1, densityFor(this.quality, w, h, window.devicePixelRatio) * this.scale) * (this.settings.battery ? 0.75 : 1)
+    const pr = Math.min(window.devicePixelRatio || 1, sharpness(this.quality, w, h, window.devicePixelRatio).base * this.scale) * (this.settings.battery ? 0.75 : 1)
     this.renderer.setPixelRatio(pr)
     this.renderer.setSize(w, h, false)
     this.scene?.resize(w, h, pr)
@@ -606,11 +606,14 @@ export class GameEngine {
     d.mem = Math.round(((performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576)
     d.quality = this.quality
     d.scale = this.scale
-    if (this.settings.quality === 'auto' && !this.paused && now > 4000) this.adapt(d.fps)
+    if (!this.paused && now > 4000) this.adapt(d.fps, this.settings.quality === 'auto')
   }
 
-  /** Modo Automático: primeiro reduz a resolução; se não bastar, desce um nível entre as waves. */
-  private adapt(fps: number) {
+  /**
+   * Com folga, a imagem sobe da densidade padrão até a do aparelho. Sem ela, o Automático primeiro reduz a resolução e,
+   * se não bastar, desce um nível entre as waves; na qualidade escolhida à mão só o que subiu volta atrás.
+   */
+  private adapt(fps: number, auto: boolean) {
     const goal = Math.min(48, (this.cap || 60) * 0.9)
     if (fps < goal) {
       // muito abaixo da meta: vai direto à menor resolução em vez de descer aos poucos
@@ -621,23 +624,21 @@ export class GameEngine {
         // subiu e não aguentou: não tenta de novo nesta sessão
         if (this.scale > 1) this.top = this.scale - STEP
         // borrar a tela é o último recurso: antes disso vale descer um nível de qualidade
-        const floor = far || this.quality === 'baixa' ? 0.6 : 0.8
+        const floor = !auto ? 1 : far || this.quality === 'baixa' ? 0.6 : 0.8
         if (this.scale > floor + 0.02) {
-          this.scale = far ? 0.6 : Math.max(floor, this.scale - 0.1)
+          this.scale = far ? floor : Math.max(this.scale > 1 ? 1 : floor, this.scale - 0.125)
           this.resize()
-        } else if (fps < goal * 0.75) {
+        } else if (auto && fps < goal * 0.75) {
           this.wantLower = true
           if (this.mode === 'menu') this.lowerQuality()
         }
       }
     } else {
       this.slow = Math.max(-6, this.slow - 1)
-      // com folga, a imagem fica mais nítida que o padrão do nível, até a densidade do aparelho
-      const top = this.settings.battery ? 1 : this.top
-      const sharp = densityFor(this.quality, this.canvas.clientWidth, this.canvas.clientHeight, window.devicePixelRatio) * this.scale >= window.devicePixelRatio
-      if (this.slow <= -6 && this.scale < top && !(this.scale >= 1 && sharp) && fps > Math.min(goal + 8, (this.cap || 60) * 0.94) && this.diag.p95 < 1500 / (this.cap || 60)) {
+      const top = this.settings.battery ? 1 : Math.min(this.top, sharpness(this.quality, this.canvas.clientWidth, this.canvas.clientHeight, window.devicePixelRatio).peak)
+      if (this.slow <= -6 && this.scale < top && fps > Math.min(goal + 8, (this.cap || 60) * 0.94) && this.diag.p95 < 1500 / (this.cap || 60)) {
         this.slow = 0
-        this.scale = Math.min(this.scale < 1 ? 1 : top, this.scale + STEP)
+        this.scale = Math.min(this.scale < 1 ? Math.min(1, top) : top, this.scale + STEP)
         this.resize()
       }
     }

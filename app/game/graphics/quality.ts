@@ -15,7 +15,7 @@ export interface QualityDef {
   fauna: { flocks: number; birds: number; beasts: number }
 }
 export const QUALITY: Record<QualityId, QualityDef> = {
-  baixa: { post: 'nao', lush: 0.6, pixelRatio: 1, shadow: 0, particles: 0.4, grass: 0, bloom: false, lights: false, ground: 1024, terrainStep: 3.75, antialias: false, lodNear: 0, maxActive: 50, weather: 300, scars: { marks: 20, steps: 0, bits: 14, life: 25 }, fauna: { flocks: 1, birds: 4, beasts: 0 } },
+  baixa: { post: 'nao', lush: 0.6, pixelRatio: 1, shadow: 0, particles: 0.4, grass: 0, bloom: false, lights: false, ground: 1024, terrainStep: 3.75, antialias: false, lodNear: 0, maxActive: 50, weather: 300, scars: { marks: 48, steps: 90, bits: 14, life: 40 }, fauna: { flocks: 1, birds: 4, beasts: 0 } },
   media: { post: 'leve', lush: 0.68, pixelRatio: 1.5, shadow: 1536, particles: 0.75, grass: 26000, bloom: false, lights: true, ground: 2048, terrainStep: 2.5, antialias: true, lodNear: 48, maxActive: 75, weather: 700, scars: { marks: 64, steps: 260, bits: 60, life: 60 }, fauna: { flocks: 2, birds: 6, beasts: 0.7 } },
   alta: { post: 'cheio', lush: 1, pixelRatio: 2, shadow: 3072, particles: 1.15, grass: 60000, bloom: true, lights: true, ground: 4096, terrainStep: 2, antialias: true, lodNear: 78, maxActive: 95, weather: 1400, scars: { marks: 130, steps: 600, bits: 140, life: 120 }, fauna: { flocks: 3, birds: 7, beasts: 1 } },
 }
@@ -24,12 +24,18 @@ export const QUALITY: Record<QualityId, QualityDef> = {
 const BUDGET: Record<QualityId, [pixels: number, max: number]> = { baixa: [0, 1], media: [1.7e6, 2.25], alta: [2.6e6, 2.5] }
 
 /**
- * Densidade de desenho. Tela de celular tem poucos pontos e muitos pixels: ali sobra orçamento para
+ * Densidade mais alta que vale a pena. Tela de celular tem poucos pontos e muitos pixels: ali sobra orçamento para
  * chegar perto da nitidez do aparelho, o que num monitor grande custaria caro demais.
  */
 export function densityFor(q: QualityId, w: number, h: number, dpr: number) {
   const [px, max] = BUDGET[q]
   return Math.min(dpr || 1, Math.max(QUALITY[q].pixelRatio, Math.min(max, Math.sqrt(px / Math.max(1, w * h)))))
+}
+
+/** Densidade em que a partida começa (`base`) e quantas vezes ela pode subir se sobrar folga (`peak`). */
+export function sharpness(q: QualityId, w: number, h: number, dpr: number) {
+  const base = Math.min(dpr || 1, QUALITY[q].pixelRatio)
+  return { base, peak: Math.max(1, densityFor(q, w, h, dpr) / base) }
 }
 
 /** Estimativa inicial para o modo Automático; depois disso a taxa de quadros medida manda. */

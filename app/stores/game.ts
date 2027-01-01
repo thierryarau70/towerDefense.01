@@ -98,6 +98,8 @@ export const useGameStore = defineStore('jogo', () => {
   /** sobe quando o botão recebeu só um toque rápido, sem escolher */
   const radialTap = ref(0)
   watch(radial, (v) => { if (engine.value) engine.value.ordering = !!v })
+  // a tela de cartas ou de evolução cobre as ordens: o dedo que as abriu já não conta
+  watch([cards, path], () => { if (cards.value || path.value) radial.value = null })
   /** ajuste da posição dos controles de toque */
   const padEdit = ref(false)
   let castleHp = 0

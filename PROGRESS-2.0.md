@@ -221,7 +221,7 @@ Encontrado e corrigido:
 - **Partida travada no nível alto:** carta Maestria quando todas estão no máximo. Em produção (`af9dc8f`).
 - **Novidade 18, em produção (`f3a4334`):** traçado de mapa por partida e cenário a cada dez waves (`docs/MUNDO.md`), barras de vida, traços, música e espólio de chefe (`docs/CHEFES.md`), horda à altura do equipamento (`docs/BALANCEAMENTO.md`), 28 cartas e 10 combinações, árvore de habilidades com 131 nós em dez galhos (`legacy.ts`, `utils/arvore.ts`, `LegacyPage.vue`) e herói em 3D na página Heróis.
 - **Novidade 19, em produção (`9fd07db`):** evoluções de classe nos níveis 24, 40 e 60 e ascensão do 100 em diante, carta automática após 10 s, Lâminas Orbitais e Orbe Familiar desenhados (`docs/HEROIS.md`), placa compacta no celular, minimapa de perto com setas na borda e altura corrigida no app do iPhone (`docs/INTERFACE.md`).
-- **Novidade 20, pronta na branch e fora do ar:** pacote Mundo: folhas, água, fogo, transparência e nitidez no celular (`docs/ARTE.md`, `docs/DESEMPENHO.md`). Próximos pacotes combinados: chão e construções; personagens.
+- **Novidade 20, pronta na branch e fora do ar:** pacote Mundo: folhas, água, fogo, transparência e nitidez no celular (`docs/ARTE.md`, `docs/DESEMPENHO.md`); analógico que não prende (`useTouchGuard.ts`), menu de opções que recolhe e avisos no chão legíveis na Baixa. Próximos pacotes combinados: chão e construções; personagens.
 - **Próximo comando:** `node tests/e2e/run.mjs`. **Próximo teste humano:** wave 50 em diante com equipamento forte, escolhendo as três evoluções; conferir se a forma lendária deixa chefe fácil demais.
 - **Vozes pelo HeyGen:** as 106 falas refeitas em português do Brasil pela API, uma voz por personagem (`docs/FALAS.md`).
 

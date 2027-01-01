@@ -4,6 +4,7 @@ import type { BuildingId } from '../data/types'
 import { BALANCE } from '../data/balance'
 import { NIGHT } from '../data/daynight'
 import type { PoiKind } from '../core/WorldMap'
+import { surface } from './ground'
 import { SHARED } from './materials'
 
 const WARM: Partial<Record<BuildingId, [number, string]>> = {
@@ -42,7 +43,7 @@ void main(){ float d = length(vP); if (d > 1.) discard; float f = .86 + .09 * si
     const c = new THREE.Color()
     const put = (x: number, z: number, r: number, color: string) => {
       if (n >= this.cap) return
-      this.mesh.setMatrixAt(n, M.makeScale(r, 1, r).setPosition(x, w.map.height(x, z) + 0.14, z))
+      this.mesh.setMatrixAt(n, M.makeScale(r, 1, r).setPosition(x, surface(w.map, x, z) + 0.14, z))
       this.mesh.setColorAt(n++, c.set(color))
     }
     if (extra) put(extra.x, extra.z, extra.r, '#ffb35c')
