@@ -14,6 +14,10 @@ O jogo continua em Three.js. O que muda é como a cena vira imagem:
 
 Terreno com lajes e tufos chapados, castelo de pedra escura por nível (`KEEP`), árvores mortas e tochas de enfeite na beira da estrada. Regras, `World` e salvamento não mudaram.
 
+## Aparelho lento e economia de bateria
+
+A tela não diminui: quem perde linhas é a cena, até o mínimo de 240 (`blockFor` em `pixel.ts`). Barras, números e interface seguem nítidos. Antes, encolher a tela fazia o bloco cair de 2 para 1 pixel e a cena crescer de 290 para 506 linhas, mais pesada em vez de mais leve. `tests/unit/pixel.test.ts` e o teste de tela garantem que aliviar nunca aumenta a cena.
+
 ## Referências, lidas com o Bright
 
 - [3D Pixel Art Rendering](https://www.davidhol.land/articles/3d-pixel-art-rendering/), David Holland: contorno de um pixel por profundidade, quina clara e câmera presa à grade.

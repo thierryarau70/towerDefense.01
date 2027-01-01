@@ -27,7 +27,7 @@ import { LightingManager, metalEnv } from './LightingManager'
 import { createMaterials, SHARED, type MaterialSet } from './materials'
 import { bridgeGeo, bushGeo, caravanGeo, clutterGeo, flowerGeo, grassGeo, poiGeo, postGeo, rockGeo, ruinGeo, shoreGeo, treeGeo } from './models/props'
 import { OverlayRenderer } from './OverlayRenderer'
-import { blockOf, PIXEL, somber } from './pixel'
+import { blockFor, PIXEL, somber } from './pixel'
 import { PixelPass } from './PixelPass'
 import { ParticleManager } from './ParticleManager'
 import { handheld, QUALITY, type QualityId } from './quality'
@@ -199,6 +199,8 @@ export class GameScene {
       this.composer.addPass(new OutputPass())
       if (PIXEL) {
         this.composer.addPass(this.pixel = new PixelPass())
+        // o compositor nasce com a escala da tela; aqui o tamanho já vem em pixels da arte, e aplicá-la de novo cortaria ou esticaria a cena
+        this.composer.setPixelRatio(1)
         this.overlay.sharp()
       }
     }
@@ -328,9 +330,10 @@ export class GameScene {
     return this.units.setHero(heroLook(w.hero.cls, w.hero.level, w.equipped, w.spec, this.hideHelm, w.evos))
   }
 
-  resize(w: number, h: number, pr: number) {
+  /** `ease` só vale no desenho pixelado: a tela fica do mesmo tamanho e a cena é que tem menos linhas */
+  resize(w: number, h: number, pr: number, ease = 1) {
     this.camera.resize(w, h)
-    if (this.pixel) return this.resizePixel(w, h, pr)
+    if (this.pixel) return this.resizePixel(w, h, pr, ease)
     this.particles.setScale(h * pr, this.camera.cam.fov)
     this.weather.setPixel((h * pr) / 900)
     if (this.composer) {
@@ -340,9 +343,9 @@ export class GameScene {
   }
 
   /** A cena é desenhada pequena, com dois pixels de sobra em cada eixo para o deslize fino da câmera. */
-  private resizePixel(w: number, h: number, pr: number) {
+  private resizePixel(w: number, h: number, pr: number, ease: number) {
     const H = Math.floor(h * pr)
-    const n = this.pixel!.block = blockOf(H)
+    const n = this.pixel!.block = blockFor(H, ease)
     this.lines = Math.ceil(H / n) + 2
     this.particles.setScale(this.lines, this.camera.cam.fov)
     this.weather.setPixel(this.lines / 900)

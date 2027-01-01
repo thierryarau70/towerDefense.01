@@ -7,6 +7,16 @@ export const PIXEL = typeof location !== 'undefined' && new URLSearchParams(loca
 /** Linhas que a cena tem por dentro, antes de ampliar. O tamanho do pixel é sempre um número inteiro de pontos da tela. */
 export const LINES = 380
 export const blockOf = (px: number) => Math.max(1, Math.round(px / LINES))
+/** Em aparelho lento a cena pode ter menos linhas que o normal, até este mínimo: abaixo dele as figuras deixam de ser lidas. */
+const LEAST = 240
+/**
+ * Tamanho do pixel da arte na tela de `px` linhas. `ease` (até 1) alivia o aparelho: o bloco cresce, mesmo quebrado, e a cena encolhe
+ * sempre. Diminuir a tela no lugar faria o bloco inteiro cair de 2 para 1 e a cena ficar maior.
+ */
+export function blockFor(px: number, ease = 1): number {
+  const full = px / blockOf(px)
+  return px / Math.max(Math.min(full, LEAST), full * Math.min(1, ease))
+}
 
 /** Escalas de cor do jogo: cada linha vai da sombra fria à luz quente, mudando também de matiz. */
 export const RAMPS = [

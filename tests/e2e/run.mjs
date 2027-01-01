@@ -3,6 +3,7 @@
  * Uso: npm run generate && npm run test:e2e [nome do cenário]
  * Requer Playwright com Chromium na máquina (não é dependência do projeto).
  */
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { createRequire } from 'node:module'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, cpSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -43,8 +44,12 @@ const wire = async (page, cloud, log = []) => page.route(CLOUD, async (r) => {
   await r.fulfill({ status: a.status, headers: Object.fromEntries(a.headers), body: await a.text() })
 })
 
+/** navegadores abertos por cenário: um que falha no meio fecha os seus, senão eles disputam a máquina com os seguintes */
+const open = new AsyncLocalStorage()
+
 async function boot(url, o = {}) {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+  open.getStore()?.push(browser)
   const ctx = await browser.newContext({ viewport: { width: 1024, height: 576 }, locale: 'pt-BR', serviceWorkers: 'block', ...o })
   const page = await ctx.newPage()
   page.setDefaultTimeout(12000)
@@ -1226,14 +1231,32 @@ const scenarios = {
     }
     ok(await world(p, w => w.wave.n >= 12), `parou na wave ${await world(p, w => w.wave.n)}`)
     ok(await world(p, w => [w.hero.x, w.hero.z, w.hero.hp, ...w.enemies.flatMap(e => [e.x, e.z, e.hp])].every(Number.isFinite)), 'números inválidos na simulação')
+    const cheia = {}
+    // recriar a cena com a resolução já reduzida ou ampliada: a imagem pequena cobre a tela inteira, nem falta nem sobra
+    for (const [q, scale] of [['baixa', 1], ['baixa', 0.875], ['baixa', 0.6], ['media', 1], ['media', 0.75], ['baixa', 1]]) {
+      const m = await world(p, (_w, e, _s, [q, scale]) => {
+        e.scale = scale
+        e.resize()
+        e.setQuality(q)
+        const c = e.renderer.domElement
+        e.scale = scale
+        e.resize()
+        const n = e.scene.pixel.mat.uniforms.uBlock.value
+        return { linhas: e.scene.composer.readBuffer.height, sobraX: e.scene.composer.readBuffer.width - c.width / n, sobraY: e.scene.composer.readBuffer.height - c.height / n }
+      }, [q, scale])
+      cheia[q] ??= m.linhas
+      ok(m.linhas <= 385 && m.linhas >= 230 && (scale === 1 || m.linhas <= cheia[q]), `reduzir a resolução pesou mais: ${JSON.stringify(m)}`)
+      ok(m.sobraX >= 1 && m.sobraX <= 3.5 && m.sobraY >= 1 && m.sobraY <= 3.5, `cena fora da tela em ${q} a ${scale}: ${JSON.stringify(m)}`)
+    }
     // o navegador derruba o WebGL: a partida pausa, salva e volta
     await p.evaluate(() => { const g = document.querySelector('canvas').getContext('webgl2'); window.__x = g.getExtension('WEBGL_lose_context'); window.__x.loseContext() })
     await p.waitForSelector('text=interrompeu os gráficos')
     await p.waitForTimeout(400)
     await p.evaluate(() => window.__x.restoreContext())
     await p.waitForFunction(() => !document.body.textContent.includes('interrompeu os gráficos'))
-    await world(p, (_w, e) => { e.diag.calls = 0 })
-    await until(p, (_w, e) => e.diag.calls > 5 && !e.paused, 'a cena voltar a ser desenhada')
+    // conta quadros de verdade: `diag.calls` é uma amostra e pode cair sempre nos quadros que o teste não desenha
+    const before = await world(p, (_w, e) => e.renderer.info.render.frame)
+    await until(p, (_w, e, _s, n) => e.renderer.info.render.frame > n + 30 && !e.paused, 'a cena voltar a ser desenhada', 12000, before)
     if (shots) await p.screenshot({ path: join(shots, 'contexto.png') })
     t.errors = t.errors.filter(e => !/context (lost|restored)/i.test(e))
     return t
@@ -1249,8 +1272,9 @@ let fails = 0
 await Promise.all(Array.from({ length: Number(process.env.JOBS ?? 3) }, async () => {
   for (let n = queue.shift(); n; n = queue.shift()) {
     const t0 = Date.now()
+    const mine = []
     try {
-      const t = await scenarios[n](url)
+      const t = await open.run(mine, () => scenarios[n](url))
       const e = t.errors
       await t.browser.close()
       ok(!e.length, `erros no console:\n  ${[...new Set(e)].join('\n  ')}`)
@@ -1258,6 +1282,8 @@ await Promise.all(Array.from({ length: Number(process.env.JOBS ?? 3) }, async ()
     } catch (e) {
       fails++
       console.log(`FALHA ${n}: ${e.message.split('\n').slice(0, 12).join('\n')}`)
+    } finally {
+      await Promise.all(mine.map(b => b.close().catch(() => {})))
     }
   }
 }))

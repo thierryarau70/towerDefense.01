@@ -7,6 +7,7 @@ import { BOSSES } from '../data/enemies'
 import type { BossId, BuildingId, Cost, SkillSlot } from '../data/types'
 import { GameScene } from '../graphics/SceneManager'
 import { guessQuality, scaleFloor, sharpness, QUALITY, type QualityId } from '../graphics/quality'
+import { PIXEL } from '../graphics/pixel'
 import { Building } from '../entities/Building'
 import type { Unit } from '../entities/Unit'
 import { biomeOf } from '../systems/EraSystem'
@@ -371,10 +372,12 @@ export class GameEngine {
     const p = this.canvas.parentElement ?? this.canvas
     const w = Math.max(1, p.clientWidth)
     const h = Math.max(1, p.clientHeight)
-    const pr = Math.min(window.devicePixelRatio || 1, sharpness(this.quality, w, h, window.devicePixelRatio).base * this.scale) * (this.settings.battery ? 0.75 : 1)
+    const save = this.settings.battery ? 0.75 : 1
+    // em pixel art quem encolhe é a cena, não a tela: barras e números seguem nítidos
+    const pr = Math.min(window.devicePixelRatio || 1, sharpness(this.quality, w, h, window.devicePixelRatio).base * (PIXEL ? Math.max(1, this.scale) : this.scale)) * (PIXEL ? 1 : save)
     this.renderer.setPixelRatio(pr)
     this.renderer.setSize(w, h, false)
-    this.scene?.resize(w, h, pr)
+    this.scene?.resize(w, h, pr, Math.min(1, this.scale) * save)
     // mudar o tamanho apaga o canvas: redesenha já, para não piscar
     if (!this.pauses.has('contexto')) this.scene?.render(1, 0)
   }
