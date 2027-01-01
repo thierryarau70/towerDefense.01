@@ -246,6 +246,11 @@ export class MeshBuilder {
           U = 2
           V = 0
           sv = e4[1]! < 0 ? -1 : 1
+        } else if (roof && Math.max(ax, az) > ay * 0.2) {
+          // água de telhado pouco inclinada que já vem na forma da peça
+          U = ax > az ? 2 : 0
+          V = ax > az ? 0 : 2
+          sv = (ax > az ? lx : lz) > 0 ? -1 : 1
         }
       } else U = ax > az ? 2 : 0
       if (!upright && dim[U]! > dim[V]!) [U, V] = [V, U]
@@ -308,6 +313,42 @@ export class MeshBuilder {
     const m = Math.min(w, h, d)
     if (this.full && m >= 0.11 && (o.glow ?? 0) < 0.3) return this.add(chamfer(w / 2, h / 2, d / 2, Math.min(0.07, m * 0.16)), o)
     return this.geo(new THREE.BoxGeometry(w, h, d), o)
+  }
+
+  /** Caixa sem chanfro, para peças miúdas e repetidas: ameias, mísulas, cunhais. */
+  brick(w: number, h: number, d: number, o: PartOpts) {
+    return this.geo(new THREE.BoxGeometry(w, h, d), o)
+  }
+
+  /**
+   * Telhado pontudo em fiadas que se sobrepõem, com o beiral mais aberto que o corpo. `n` lados; com 4, `r` é a meia
+   * largura e as faces ficam alinhadas aos eixos. A origem é o centro do beiral.
+   */
+  spire(n: number, r: number, h: number, o: PartOpts, flare = 0.3, rows = 5) {
+    const sides = n === 4 ? 4 : this.full ? Math.max(12, n) : this.mid ? 10 : 7
+    const k = this.full ? rows : this.mid ? 3 : 2
+    const R = n === 4 ? r * Math.SQRT2 : r
+    const lip = this.full ? r * 0.055 : 0
+    const at = (u: number) => R * ((1 - u) * (1 - flare) + flare * (1 - u) ** 3)
+    const P = (j: number, q: number, y: number): V3 => { const a = ((j + 0.5) / sides) * Math.PI * 2; return [Math.sin(a) * q, y, Math.cos(a) * q] }
+    const t: number[] = []
+    for (let i = 0; i < k; i++) {
+      const y0 = (h * i) / k - (i ? lip * 0.9 : 0)
+      const y1 = (h * (i + 1)) / k
+      const r0 = at(i / k) + (i ? lip : 0)
+      const r1 = Math.max(0.01, at((i + 1) / k))
+      for (let j = 0; j < sides; j++) t.push(...P(j, r0, y0), ...P(j + 1, r0, y0), ...P(j + 1, r1, y1), ...P(j, r0, y0), ...P(j + 1, r1, y1), ...P(j, r1, y1))
+    }
+    this.add(t, { ao: 0.28, jitter: 0.03, ...o }, n === 4 ? 0 : R * 0.7)
+    // forro do beiral
+    const f: number[] = []
+    for (let j = 0; j < sides; j++) f.push(...P(j + 1, R, 0), ...P(j, R, 0), ...P(j, R * 0.55, 0.06), ...P(j + 1, R, 0), ...P(j, R * 0.55, 0.06), ...P(j + 1, R * 0.55, 0.06))
+    return this.add(f, { c: '#3a2a1c', p: o.p, r: o.r, s: o.s, ao: 0 })
+  }
+
+  /** Viga reta entre dois pontos: cordas, estacas inclinadas e escoras. */
+  beam(a: V3, b: V3, r: number, o: PartOpts, r2 = r, n = 5) {
+    return this.tube([a, b], [r, r2], n, o)
   }
 
   /** Cilindro/cone facetado; a origem fica no centro. */
