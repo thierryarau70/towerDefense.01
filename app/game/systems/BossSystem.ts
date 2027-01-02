@@ -44,10 +44,9 @@ export interface Telegraph {
   seed: number
 }
 type Optional = 'total' | 'inner' | 'len' | 'angle' | 'aiming' | 'stun' | 'rev' | 'seed' | 'echo'
-let tid = 1
 
 export function addTelegraph(w: World, t: Omit<Telegraph, Optional | 'id'> & Partial<Pick<Telegraph, Optional>>) {
-  const made: Telegraph = { inner: 0, len: 0, angle: 0, aiming: false, stun: 0, rev: 0, echo: false, seed: Math.round(w.time * 30) + w.telegraphs.length, total: t.t, ...t, id: tid++ }
+  const made: Telegraph = { inner: 0, len: 0, angle: 0, aiming: false, stun: 0, rev: 0, echo: false, seed: Math.round(w.time * 30) + w.telegraphs.length, total: t.t, ...t, id: w.serial.next++ }
   w.telegraphs.push(made)
   return made
 }

@@ -321,7 +321,7 @@ function ringTowers(w: World, type: BuildingId, place: (t: BuildingId, cx: numbe
   for (let n = w.buildings.filter(b => b.ring && b.type === type).length; n < want; n++) {
     w.nav.rebuild(w.buildings, w.castle)
     const towers = w.buildings.filter(b => b.def.attack && b !== w.castle)
-    const far = ([cx, cz]: [number, number]) => Math.min(...towers.map(b => (b.cx - cx) ** 2 + (b.cz - cz) ** 2), 1e6)
+    const far = ([cx, cz]: [number, number]) => Math.min(...towers.map(b => Math.pow(b.cx - cx, 2) + Math.pow(b.cz - cz, 2)), 1e6)
     const order = spots.map(s => [far(s), s] as const).sort((a, b) => b[0] - a[0])
     if (!order.some(([, s]) => w.nav.keepsExit(new Set([0, 1].flatMap(i => [0, 1].map(j => cellIndex(s[0] + i, s[1] + j)))), w.castle) && place(type, s[0], s[1]))) return
   }

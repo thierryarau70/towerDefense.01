@@ -19,7 +19,8 @@ export type SfxId =
   | 'confirmar' | 'voltar' | 'compra' | 'pausar' | 'retomar'
 
 /** Eventos emitidos pela simulação e consumidos por gráficos, áudio e interface. */
-export type GameEvent =
+/** `seat`: no cooperativo, de quem é o que aconteceu; ausente, é de todos. */
+export type GameEvent = { seat?: number } & (
   | { t: 'dmg'; x: number; y: number; z: number; v: number; crit: boolean; type: DamageType; team: number; hero: boolean }
   | { t: 'heal'; x: number; z: number; v: number }
   | { t: 'swing'; x: number; z: number; rot: number; r: number; arc: number; color: number; big?: boolean }
@@ -53,3 +54,4 @@ export type GameEvent =
   | { t: 'era'; id: EraId }
   | { t: 'gameover' }
   | { t: 'checkpoint' }
+)

@@ -23,6 +23,11 @@ export const lerpAngle = (a: number, b: number, t: number) => a + wrapAngle(b - 
 /** Ângulo (rotação em Y do Three) cujo "para frente" é +Z. */
 export const angleTo = (dx: number, dz: number) => Math.atan2(dx, dz)
 
+/** Relógio do número de série dos itens; no cooperativo é fixo, para todos sortearem o mesmo. */
+let clock: (() => number) | null = null
+export const stampWith = (f: (() => number) | null) => { clock = f }
+export const stamp = () => (clock ?? Date.now)()
+
 /** Gerador pseudoaleatório serializável (mulberry32). */
 export class Rng {
   state: number

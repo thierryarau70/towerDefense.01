@@ -63,7 +63,7 @@ export class FlowField {
 }
 
 /** Caminhos que dependem de um herói e das ordens dele. */
-class Paths {
+export class Paths {
   readonly toHero = new FlowField()
   readonly toRally = new FlowField()
   /** caminho até o atirador que o exército saiu para caçar */
@@ -224,7 +224,7 @@ export class Navigation {
           const k = cellIndex(nx, nz)
           const c = cost[k]!
           if (c === 0 || c > 40) continue
-          const d = (cellCenter(nx) - x) ** 2 + (cellCenter(nz) - z) ** 2
+          const d = Math.pow(cellCenter(nx) - x, 2) + Math.pow(cellCenter(nz) - z, 2)
           if (d < bd) {
             bd = d
             best = k

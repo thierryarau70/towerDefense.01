@@ -7,7 +7,7 @@ import { bossMats, heartItem, type MatId } from '../data/materials'
 import type { BossId, Cost, EffectKey, Rarity, StatKey } from '../data/types'
 import { RARITIES, RARITY_ORDER } from '../data/upgrades'
 import type { Unit } from '../entities/Unit'
-import type { Rng } from '../core/math'
+import { stamp, type Rng } from '../core/math'
 import { ENEMIES } from '../data/enemies'
 import { spawnPickup } from './EconomySystem'
 import { goblinLoot } from './WorldEventSystem'
@@ -60,7 +60,7 @@ export function makeItem(rng: Rng, ilvl: number, rarity: Rarity, kind?: SlotKind
   const i = rng.int(0, base.names.length - 1)
   const mods = rollMods(rng, k, ilvl, rarity)
   const item: Item = {
-    uid: `${Date.now().toString(36)}${Math.floor(rng.next() * 1e9).toString(36)}`,
+    uid: `${stamp().toString(36)}${Math.floor(rng.next() * 1e9).toString(36)}`,
     kind: k, rarity, ilvl, plus: 0, mods,
     icon: base.icons[i % base.icons.length]!,
     name: `${base.names[i]} ${rng.pick(EPITHETS[rarity])}`,

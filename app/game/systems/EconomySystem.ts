@@ -9,7 +9,6 @@ import { ALLY, type Actor } from '../entities/Actor'
 import { poiIncome } from './PoiSystem'
 
 export interface Pickup { kind: ResourceKey; x: number; z: number; v: number; life: number; fly: number; id: number }
-let pid = 1
 
 export function spawnPickup(w: World, kind: ResourceKey, x: number, z: number, v: number) {
   if (w.pickups.length >= BALANCE.economy.maxPickups) {
@@ -20,7 +19,7 @@ export function spawnPickup(w: World, kind: ResourceKey, x: number, z: number, v
       return
     }
   }
-  w.pickups.push({ kind, x: x + w.rng.range(-0.7, 0.7), z: z + w.rng.range(-0.7, 0.7), v, life: BALANCE.economy.pickupLife, fly: 0, id: pid++ })
+  w.pickups.push({ kind, x: x + w.rng.range(-0.7, 0.7), z: z + w.rng.range(-0.7, 0.7), v, life: BALANCE.economy.pickupLife, fly: 0, id: w.serial.next++ })
 }
 
 export function updatePickups(w: World, dt: number) {
@@ -31,7 +30,7 @@ export function updatePickups(w: World, dt: number) {
   for (const p of w.pickups) {
     p.life -= dt
     if (many) h = nearestHero(w, p.x, p.z)
-    const r2 = h.stats.pickup ** 2
+    const r2 = Math.pow(h.stats.pickup, 2)
     if (h.alive) {
       const dx = h.x - p.x
       const dz = h.z - p.z
@@ -79,7 +78,7 @@ const incomeK = (w: World, r: ResourceKey) => (w.event?.id === 'colheita' ? 3 : 
 function yieldOf(w: World, b: Building, level = b.level): Cost | null {
   const l = Math.pow(level, 1.15) * workShare(w)
   if (b.type === 'mina') {
-    const vein = w.map.pois.some(p => p.kind === 'veio' && (p.x - b.x) ** 2 + (p.z - b.z) ** 2 < 100)
+    const vein = w.map.pois.some(p => p.kind === 'veio' && Math.pow(p.x - b.x, 2) + Math.pow(p.z - b.z, 2) < 100)
     return { gold: 0.5 * l * (vein ? 2 : 1), stone: 0.35 * l }
   }
   if (b.type === 'fazenda') return { wood: 0.75 * l, gold: 0.12 * l }

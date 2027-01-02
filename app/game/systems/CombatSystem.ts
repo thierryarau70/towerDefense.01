@@ -66,10 +66,9 @@ export interface Zone {
   /** jogador que lançou */
   seat: number
 }
-let zoneId = 1
 
 export function addZone(w: World, kind: Zone['kind'], x: number, z: number, r: number, t: number, every: number, dmg: number, type: DamageType) {
-  w.zones.push({ kind, x, z, r, t, total: t, tick: every, every, dmg, type, id: zoneId++, seat: w.seat })
+  w.zones.push({ kind, x, z, r, t, total: t, tick: every, every, dmg, type, id: w.serial.next++, seat: w.seat })
 }
 
 const tmp: Actor[] = []
@@ -610,7 +609,7 @@ export function launch(w: World, p: Projectile, x: number, y: number, z: number,
   p.target = t
   p.t = 0
   aimAt(w, p, t)
-  const d = Math.sqrt((p.tx - x) ** 2 + (p.tz - z) ** 2)
+  const d = Math.sqrt(Math.pow(p.tx - x, 2) + Math.pow(p.tz - z, 2))
   p.dur = Math.max(0.12, d / p.speed)
   if (p.kind === 'pedra' || p.kind === 'bala' || p.kind === 'veneno') {
     p.mode = 'lob'

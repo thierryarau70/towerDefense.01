@@ -51,7 +51,7 @@ export function formationTaken(w: World, u: Unit, src: DamageSource) {
 export function formationCap(w: World, u: Unit, src: DamageSource) {
   if (!src.hero || u.boss || u.camp || u.openT >= w.time) return Infinity
   const k = formationK(w)
-  return k ? u.maxHp * BALANCE.formation.cap ** k : Infinity
+  return k ? u.maxHp * Math.pow(BALANCE.formation.cap, k) : Infinity
 }
 
 /** Torre que o jogador ergueu, ou evoluiu além do que o castelo dá de graça. */
@@ -63,7 +63,7 @@ export function watchOf(w: World, b: Building) {
   const l = w.level
   if (l <= W.from || !garrisoned(w, b)) return { dmg: 1, hp: 1 }
   const { hpScale, dmgScale } = BALANCE.waves
-  return { dmg: (hpScale(l) / hpScale(W.from)) ** W.dmg, hp: (dmgScale(l) / dmgScale(W.from)) ** W.hp }
+  return { dmg: Math.pow(hpScale(l) / hpScale(W.from), W.dmg), hp: Math.pow(dmgScale(l) / dmgScale(W.from), W.hp) }
 }
 
 /** O mesmo para a tropa treinada no quartel; invocados e mercenários de carta ficam de fora. */
@@ -72,7 +72,7 @@ export function drillOf(w: World, s: Unit) {
   const l = w.level
   if (l <= D.from || s.summoned || !hasFury(w)) return { dmg: 1, hp: 1 }
   const { hpScale, dmgScale } = BALANCE.waves
-  return { dmg: (hpScale(l) / hpScale(D.from)) ** D.dmg, hp: (dmgScale(l) / dmgScale(D.from)) ** D.hp }
+  return { dmg: Math.pow(hpScale(l) / hpScale(D.from), D.dmg), hp: Math.pow(dmgScale(l) / dmgScale(D.from), D.hp) }
 }
 
 /** 0 a 1: torres de pé e tropa da casa diante do que o castelo pede para se manter de pé numa luta. */

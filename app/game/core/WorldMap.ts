@@ -468,7 +468,7 @@ export class WorldMap {
       let at = -1
       let best = 1e9
       for (let j = Math.max(0, cz - 30); j < Math.min(GRID, cz + 31); j++) for (let i = Math.max(0, cx - 30); i < Math.min(GRID, cx + 31); i++) {
-        const d = (i - cx) ** 2 + (j - cz) ** 2
+        const d = Math.pow(i - cx, 2) + Math.pow(j - cz, 2)
         if (d < best && seen[cellIndex(i, j)] && (!land || dry(x, z, cellIndex(i, j)))) { best = d; at = cellIndex(i, j) }
       }
       return { at, d: Math.sqrt(best) }

@@ -41,7 +41,7 @@ export function gearDelta(eq: Partial<Record<EquipSlot, Item>>, slot: EquipSlot,
 
 /* ------------------------------------------------------------ custos */
 
-export const dustOf = (it: Item) => Math.round(2 ** rank(it) * (1 + it.plus * 0.25))
+export const dustOf = (it: Item) => Math.round(Math.pow(2, rank(it)) * (1 + it.plus * 0.25))
 export const refineCost = (w: World, it: Item): { res: Cost; mats: Mats } => {
   const d = Math.max(0, w.level - it.ilvl)
   return { res: { gold: Math.round((20 + d * 7) * RARITIES[it.rarity].mult) }, mats: { po: Math.max(1, Math.round((1 + d / 8) * (1 + rank(it) * 0.6))) } }

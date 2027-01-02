@@ -217,6 +217,8 @@ export class World {
   mods: Required<StatMods> = {} as Required<StatMods>
   effects: Partial<Record<EffectKey, number>> = {}
   readonly ids: IdCounter = { next: 1 }
+  /** numeração de golpes no chão, áreas e coisas caídas */
+  readonly serial: IdCounter = { next: 1 }
   /** medição: recebe cada dano aplicado (simulações e testes) */
   probe: ((a: Actor, v: number, src: DamageSource) => void) | null = null
   synergies = new Set<string>()
@@ -306,9 +308,10 @@ export class World {
   /** Roda `fn` com o jogador `i` em foco e devolve o foco a quem estava. */
   as<T>(i: number, fn: () => T): T {
     const was = this.seat
-    if (i === was || !this.seats[i]) return fn()
+    if (!this.seats[i]) return fn()
     this.focus(i)
-    try { return fn() } finally { this.focus(was) }
+    this.own++
+    try { return fn() } finally { this.own--; this.focus(was) }
   }
 
   /** Uma vez para cada jogador em campo: prêmio do grupo, cura geral, relógios de cada um. */
@@ -422,7 +425,12 @@ export class World {
 
   /* ---------------------------------------------------------------- utilidades */
 
+  /** quantos blocos "de um jogador só" estão abertos agora */
+  private own = 0
+
   emit(e: GameEvent) {
+    // aviso pessoal vai só para quem é dele; o do grupo, para todos
+    if (this.own && this.seats.length > 1) e.seat = this.seat
     if (this.events.length < 900) this.events.push(e)
   }
 
@@ -437,6 +445,10 @@ export class World {
   after(t: number, fn: () => void) {
     this.delayed.push({ t, fn, seat: this.seat })
   }
+
+  /** Golpes combinados para daqui a instantes ainda por acontecer. Não cabem num retrato da partida. */
+  get waiting() { return this.delayed.length }
+  dropDelayed() { this.delayed = [] }
 
   effect(k: EffectKey) {
     return this.effects[k] ?? 0

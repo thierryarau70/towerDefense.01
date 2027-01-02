@@ -39,7 +39,7 @@ export function heroPower(w: World) {
   const p = BALANCE.fury.power[w.hero.cls]
   const at = Math.max(0, w.wave.n / 10 - 1)
   const i = Math.min(p.length - 2, Math.floor(at))
-  return mine / (p[i]! * (p[i + 1]! / p[i]!) ** (at - i))
+  return mine / (p[i]! * Math.pow(p[i + 1]! / p[i]!, at - i))
 }
 
 /** Quanto a fúria muda com a wave que acabou. `strong`: herói bem acima do comum; `late`: wave avançada. */
@@ -87,9 +87,9 @@ function matchOf(w: World, lvl: number) {
   const d = ENEMIES.espadachim_ini
   const secs = (d.hp * BALANCE.waves.hpScale(lvl) * foeHp(w.map.def, lvl) * w.rules.hp * f.hp) / Math.max(1, (s.dmg / s.interval) * (1 + Math.min(1, s.crit) * (s.critDmg - 1)))
   const hit = (d.dmg * BALANCE.waves.dmgScale(lvl) * w.rules.dmg * f.dmg * BALANCE.combat.armorK) / (BALANCE.combat.armorK + Math.max(0, s.armor)) / w.hero.maxHp
-  const hp = Math.min(M.max, Math.max(1, (M.secs / secs) ** M.pow))
+  const hp = Math.min(M.max, Math.max(1, Math.pow(M.secs / secs, M.pow)))
   // herói resistente, mas sem força acima do comum, não é tratado como forte demais
-  return { hp, hit: Math.min(M.maxHit, hp ** 1.5, Math.max(1, (M.hit / hit) ** M.pow)) }
+  return { hp, hit: Math.min(M.maxHit, Math.pow(hp, 1.5), Math.max(1, Math.pow(M.hit / hit, M.pow))) }
 }
 
 /** Fúria de 0 a 1. */

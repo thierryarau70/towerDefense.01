@@ -151,7 +151,7 @@ export function endure(u: Unit, v: number): number {
   const from = s.heat + free
   // acima de k cada ponto vale (k / calor)^(c-1); a conta fechada evita depender do tamanho de cada golpe
   // e há um teto: por maior que seja o golpe, a vida não cai mais rápido que isso
-  const heat = Math.max(s.heat, Math.min(k * BALANCE.boss.endure.most, raw > free ? (from ** c + c * k ** (c - 1) * (raw - free)) ** (1 / c) : from))
+  const heat = Math.max(s.heat, Math.min(k * BALANCE.boss.endure.most, raw > free ? Math.pow(Math.pow(from, c) + c * Math.pow(k, c - 1) * (raw - free), 1 / c) : from))
   let real = (heat - s.heat) * life
   const next = (s.def.phases ?? BOSS_PHASES)[s.phase - 1]
   if (next) real = Math.min(real, Math.max(0, u.hp - next.at * u.maxHp + u.maxHp * 1e-6))

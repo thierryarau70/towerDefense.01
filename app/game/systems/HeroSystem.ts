@@ -282,7 +282,7 @@ function strike(w: World) {
     w.hash.query(h.x, h.z, r, FOE, list)
     const max = whirl ? 99 : (h.cls === 'guerreiro' ? 5 : 4) + w.effect('pierce') * 2
     let n = 0
-    for (const a of list.slice().sort((p, q) => (p.x - h.x) ** 2 + (p.z - h.z) ** 2 - (q.x - h.x) ** 2 - (q.z - h.z) ** 2)) {
+    for (const a of list.slice().sort((p, q) => Math.pow(p.x - h.x, 2) + Math.pow(p.z - h.z, 2) - Math.pow(q.x - h.x, 2) - Math.pow(q.z - h.z, 2))) {
       if (n >= max) break
       const ang = Math.atan2(a.x - h.x, a.z - h.z)
       const d = Math.hypot(a.x - h.x, a.z - h.z)
