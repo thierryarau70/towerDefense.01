@@ -1,6 +1,6 @@
 # Eternal Bastion 2.0 • Registro de execução
 
-**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `7a357d8` (novidade 32).
+**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `386b984` (novidade 33).
 
 **Próxima ação** — Não há tarefa de código pendente do roteiro. O que falta depende de pessoas ou de autorização (veja "Pendências que dependem de alguém").
 
@@ -48,7 +48,7 @@
 
 ### Novidade 33 • fantasia sombria, ritmo, exército e som
 
-Visual em pixel art no jogo inteiro (`docs/PIXEL.md`), um minuto entre waves, formação cerrada e guarnição (`docs/BALANCEAMENTO.md`) e mesa de som (`docs/SONS.md`). **Ainda não está em produção:** a publicação espera autorização. Depois dela: o cooperativo, pausado. Falta a avaliação de pessoas ao ouvido, no equilíbrio e em celular físico.
+Visual em pixel art no jogo inteiro (`docs/PIXEL.md`), um minuto entre waves, formação cerrada e guarnição (`docs/BALANCEAMENTO.md`) e mesa de som (`docs/SONS.md`). Publicada com autorização. Próximo: o multiplayer, pausado. Falta a avaliação de pessoas ao ouvido, no equilíbrio e em celular físico.
 
 ### 01/01/2027 • verificação final
 
