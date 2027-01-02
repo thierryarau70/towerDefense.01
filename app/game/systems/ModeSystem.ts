@@ -65,7 +65,7 @@ export function modeBuildings(w: World) {
 /** Inimigo novo com a força da dificuldade. Todos os inimigos da partida nascem aqui. */
 export function newFoe(w: World, id: EnemyId | BossId, lvl: number, boss = false, elite = false): Unit {
   const fury = furyMul(w)
-  const crew = crewFoe(w)
+  const crew = crewFoe(w, lvl)
   const hp = foeHp(w.map.def, lvl) * w.rules.hp * fury.hp * (boss ? crew.boss : crew.hp)
   const u = boss ? makeBoss(id as BossId, lvl, hp) : makeEnemy(id as EnemyId, lvl, hp, elite)
   u.dmg *= w.rules.dmg * fury.dmg * crew.dmg
@@ -102,7 +102,7 @@ export function planNext(w: World, n: number, first = false): WavePlan {
   const ctx = first ? { kinds: [], sides: [], rules: R.rules, alert: 1 } : waveContext(w, n)
   const ch = R.chapter
   const boss = R.mode.hunt ? HUNT[n - 1] ?? null : ch ? (n === ch.waves ? ch.boss : ch.mid?.[0] === n ? ch.mid[1] : null) : undefined
-  const p = planWave(lvl, w.rng, { ...ctx, tweak: { budget: R.budget * (R.mode.hunt ? 0.7 : 1) * curseSize(w, n) * crewFoe(w).budget, elite: R.elite + furyMul(w).elite + crewFoe(w).elite, sides: R.sides, boss } })
+  const p = planWave(lvl, w.rng, { ...ctx, tweak: { budget: R.budget * (R.mode.hunt ? 0.7 : 1) * curseSize(w, n) * crewFoe(w, n).budget, elite: R.elite + furyMul(w).elite + crewFoe(w, n).elite, sides: R.sides, boss } })
   p.wave = n
   return p
 }

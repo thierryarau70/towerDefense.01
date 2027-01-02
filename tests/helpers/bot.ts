@@ -18,6 +18,12 @@ export class Bot {
   constructor(readonly w: World, readonly active = true) {}
 
   step(dt = 1 / 30) {
+    this.think(dt)
+    this.w.step(dt)
+  }
+
+  /** Decide e preenche os comandos do jogador em foco, sem avançar a partida. */
+  think(dt = 1 / 30) {
     const { w } = this
     const h = w.hero
     openCards(w)
@@ -51,7 +57,6 @@ export class Bot {
       const d = Math.hypot(tx - h.x, tz - h.z)
       if (d > 0.5) { inp.mx = (tx - h.x) / d; inp.mz = (tz - h.z) / d }
     }
-    w.step(dt)
   }
 
   manage() {
@@ -67,7 +72,7 @@ export class Bot {
     const order: TroopId[] = ['guarda', 'cavaleiro', 'espadachim', 'arqueiro', 'recruta']
     for (const t of order) if (!troopLock(w, t)) { if (w.rng.chance(0.5)) recruit(w, t); break }
     if (!next || w.res.gold > 500) {
-      const b = w.buildings.filter(x => x !== w.castle && (x.def.attack || x.type === 'quartel') && x.level < maxLevelFor(w, x)).sort((a, c) => a.level - c.level)[0]
+      const b = w.buildings.filter(x => x !== w.castle && w.owns(x) && (x.def.attack || x.type === 'quartel') && x.level < maxLevelFor(w, x)).sort((a, c) => a.level - c.level)[0]
       if (b) upgradeBuilding(w, b.id)
     }
   }

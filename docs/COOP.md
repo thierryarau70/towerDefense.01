@@ -1,8 +1,47 @@
-# Cooperativo para dois jogadores: estudo e protótipo
+# Cooperativo: 2 a 4 jogadores
 
-**Situação: protótipo isolado.** O código fica em `experimentos/coop/`, não entra no aplicativo publicado e nenhum servidor foi contratado. Serve para responder se vale a pena e quanto custaria.
+**Situação em 02/01/2027.** Etapa 1 de 4 pronta: a partida aceita vários heróis, com regras, mapa e dificuldade próprios, e tudo isso roda em teste. **Ainda não dá para jogar com outra pessoa**: não há sala na tela, servidor nem botão no menu, de propósito. O protótipo de rede em `experimentos/coop/` continua isolado e ainda usa o formato antigo, herói e comandante.
 
-## Como funciona
+| Etapa | O que entrega | Situação |
+|---|---|---|
+| 1 | Vários heróis na mesma partida, sem mudar o solo | pronta |
+| 2 | Sala com código, telas, vários heróis desenhados, servidor local para dois aparelhos na mesma rede | próxima |
+| 3 | Servidor na internet | depende de conta e autorização do dono do projeto |
+| 4 | Equilíbrio com pessoas, reconexão, resultado final | depois |
+
+## Regras aprovadas
+
+- **Herói, cartas, nível, itens, recursos e tropa:** de cada um. Prêmio de wave, ouro, experiência e materiais chegam inteiros a todos; cada um recebe o próprio item. Dá para doar recursos.
+- **Castelo:** um só. Caiu, todos perdem. Melhorias dele usam a bolsa de quem pediu.
+- **Construções:** defendem o grupo e qualquer um conserta; só o dono evolui ou vende. O limite de cada tipo é de cada jogador (60% do limite solo). Tipos com limite 1 ou 2 são do reino.
+- **Exército:** cada um treina e comanda o seu. As vagas de cada um são 75%, 66% ou 62% das vagas solo, e o total nunca passa do teto do jogo.
+- **Queda:** um colega de pé a 3,2 m por 3 s levanta o herói com 40% da vida. Sem ajuda, vale o tempo de sempre.
+- **Alvos:** inimigos procuram o mais próximo, como no solo. Chefes revezam entre os heróis por perto, e provocar continua funcionando.
+- **Quem abandona:** obras, tropa e recursos passam para o grupo. A wave seguinte já vem para menos gente.
+- **Quem chega no meio:** começa um nível abaixo da média, com as cartas por escolher.
+- **Mapa:** 400, 460 ou 520 m de lado (o solo tem 300), com mais minas, vilas, acampamentos, santuários e baús na terra nova. A marcha até o castelo acelera na mesma proporção.
+
+## Dificuldade por quantidade de jogadores
+
+Por decisão do dono do projeto, o grupo enfrenta **bem mais** do que a soma dos jogadores. Os valores ficam em `BALANCE.coop` e contam quem está em campo quando a horda é planejada.
+
+@@TAB@@
+
+O aumento começa em 40% e chega inteiro na wave 8: sem isso, o castelo caía na wave 2, antes de haver defesa. Ouro e experiência de cada inimigo comum são divididos pelo tamanho da horda, então cada jogador ganha por wave perto do que ganharia sozinho.
+
+@@SIM@@
+
+## Como o código guarda vários jogadores
+
+- `World.seats` são os assentos. Os campos de `SEAT` (herói, recursos, cartas, ordens, equipamento...) são sempre os do assento em foco. `focus(i)` troca, `as(i, fn)` troca e devolve, `each(fn)` passa por todos. O resto do `World` é do grupo.
+- Sozinho há um assento e nada troca de lugar. Oito partidas solo gravadas antes da mudança saíram idênticas depois dela.
+- `Actor.seat` e `Projectile.seat` dizem de quem é o soldado, a obra, o tiro e a queimadura: `damage` usa as cartas de quem bateu, ou do dono quando o alvo é aliado.
+- `World.size` é o lado do mapa. `useMap`, em `WorldMap.ts`, troca as medidas; `World.step` já faz isso. Quem mexe na partida por fora do passo, em um processo com várias salas, chama `w.bind()` antes.
+- `CrewSystem.ts` reúne as regras de grupo. O salvamento ganhou `seats`, opcional; partida solo não o grava.
+
+**Sincronizado pela rede (etapa 2):** posição, vida e estado de heróis, tropas, inimigos, obras, recursos, wave, avisos de golpe, escolhas e resultado. **Só no aparelho:** câmera, som, qualidade, painéis abertos, construção ainda não confirmada e a previsão do próprio herói.
+
+## Protótipo de rede (formato antigo)
 
 - **Uma pessoa é o herói, a outra é o comandante.** O herói anda, luta e escolhe cartas. O comandante constrói, evolui, recruta e dá ordens. Cada papel só consegue fazer o que é seu.
 - **O servidor manda.** Existe um único `World`, na sala (`sala.ts`). Os aparelhos enviam pedidos ("andar para cá", "erguer torre ali"), nunca resultados. Pedido inválido, fora do papel, atrasado ou em enxurrada é ignorado.

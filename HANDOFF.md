@@ -205,7 +205,7 @@ Sem placa de vídeo os cenários são lentos. Rode no máximo dois ao mesmo temp
 - **Muralha com torres de graça:** a novidade 21 dá dez torres a quem leva o castelo ao nível 10. As tabelas de `docs/BALANCEAMENTO.md` são de antes disso.
 - **Equilíbrio:** da wave 20 em diante foi ajustado com um jogador automático (`docs/BALANCEAMENTO.md`).
 - **Ranking:** é local, por aparelho. O on-line está pronto e desligado: falta autorizar a migração e a função no banco compartilhado (`docs/RANKING.md`).
-- **Cooperativo:** existe só como protótipo isolado em `experimentos/coop/` (`docs/COOP.md`).
+- **Cooperativo:** etapa 1 de 4 pronta (vários heróis no mesmo `World`, mapa maior, dificuldade por jogador). Ainda sem sala, tela ou servidor: não dá para jogar com outra pessoa. Regras, arquitetura e próximos passos em `docs/COOP.md`.
 - **iPhone:** o sistema não permite travar a orientação nem oferecer instalação direta; o jogo mostra um guia.
 - **Integração contínua:** `.github/workflows/testes.yml` roda tipos, testes de unidade e geração a cada push. Os cenários no navegador são rodados à mão.
 

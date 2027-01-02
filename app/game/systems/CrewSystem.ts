@@ -13,10 +13,15 @@ export const mapSize = (players: number) => C.size[Math.min(C.size.length, Math.
 export const crewOf = (w: World) => (w.seats.length < 2 ? 1 : Math.max(1, w.seats.reduce((n, s) => n + (s.gone ? 0 : 1), 0)))
 const at = (t: readonly number[], n: number) => t[Math.min(t.length, n) - 1]!
 
-/** Quanto a horda cresce: quantidade, vida, dano, vida de chefe e elites. */
-export function crewFoe(w: World) {
+const SOLO = { budget: 1, hp: 1, dmg: 1, boss: 1, elite: 0 }
+/** Quanto a horda da wave `wave` cresce: quantidade, vida, dano, vida de chefe e elites. */
+export function crewFoe(w: World, wave = w.level): typeof SOLO {
   const n = crewOf(w)
-  return { budget: at(C.budget, n), hp: at(C.hp, n), dmg: at(C.dmg, n), boss: at(C.boss, n), elite: at(C.elite, n), active: at(C.active, n) }
+  if (n < 2) return SOLO
+  const k = Math.min(1, C.ramp + ((1 - C.ramp) * Math.max(0, wave - 1)) / (C.full - 1))
+  const late = k + Math.min(C.most, Math.max(0, wave - C.full) * C.later)
+  const up = (t: readonly number[], f = late) => 1 + (at(t, n) - 1) * f
+  return { budget: up(C.budget, k), hp: up(C.hp), dmg: up(C.dmg), boss: up(C.boss), elite: at(C.elite, n) * k }
 }
 /** Inimigos em campo ao mesmo tempo. */
 export const maxFoes = (w: World, solo: number = BALANCE.waves.maxActive) => Math.round((w.opts.maxActive ?? solo) * at(C.active, crewOf(w)))

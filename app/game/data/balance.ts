@@ -19,7 +19,11 @@ export const BALANCE = {
    */
   coop: {
     size: [300, 400, 460, 520],
-    budget: [1, 1.7, 2.2, 2.7], hp: [1, 1.5, 2, 2.6], dmg: [1, 1.2, 1.35, 1.5], boss: [1, 2.8, 4.8, 7], elite: [0, 0.03, 0.06, 0.09], active: [1, 1.25, 1.45, 1.6],
+    budget: [1, 2.1, 2.6, 3.2], hp: [1, 3.4, 3.9, 4.9], dmg: [1, 1.75, 1.85, 1.95], boss: [1, 7, 10, 13], elite: [0, 0.06, 0.09, 0.12], active: [1, 1.25, 1.45, 1.6],
+    /** as primeiras waves pegam o grupo sem defesa: o aumento começa nesta fração e chega inteiro na wave `full` */
+    ramp: 0.4, full: 10,
+    /** depois disso o grupo fica forte mais depressa do que a horda: vida e dano seguem subindo esta fração por wave, até `most` */
+    later: 0.07, most: 1.2,
     pop: [1, 0.75, 0.66, 0.62],
     /** construções: fração do limite para cada jogador; tipos com limite até `unique` valem para o reino inteiro */
     limit: 0.6, unique: 2,

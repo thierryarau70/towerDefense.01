@@ -42,7 +42,7 @@ export interface RunSnapshot {
   hero: { x: number; z: number; hp: number; alive: boolean; level: number; xp: number; mana: number; energy: number; cds: World['hero']['cds']; respawnT: number; respawnTotal: number; deaths: number; secondCd: number }
   soldiers: ({ d: TroopId; x: number; z: number; hp: number; l: number; xp: number } & Partial<SoldierData>)[]
   enemies: { d: string; b: boolean; x: number; z: number; hp: number; mx: number; e: boolean; c: number; hx: number; hz: number; w: number; sm: boolean; st?: boolean; lk?: string | null; tg?: number; sg?: number; fl?: boolean; mk?: Unit['mark']; sd?: number; sp?: number; pz?: Unit['prize']; bs?: BossSave }[]
-  buildings: { t: Building['type']; cx: number; cz: number; r: number; l: number; hp: number; b: number; g: boolean; p?: Building['paid'] }[]
+  buildings: { t: Building['type']; cx: number; cz: number; r: number; l: number; hp: number; b: number; g: boolean; p?: Building['paid']; s?: number; cm?: boolean }[]
   wave: { n: number; phase: 'prep' | 'combate'; timer: number; plan: WavePlan; cursor: number; castleHpStart: number }
   pois: World['pois']
   cards: World['cards']
@@ -97,8 +97,16 @@ export interface RunSnapshot {
   sealed?: number
   slain?: Record<string, number>
   report?: World['report']
+  /** cooperativo: os jogadores além do primeiro */
+  seats?: SeatSave[]
+  /** o primeiro jogador saiu de vez */
+  gone?: boolean
   tele?: (Omit<Telegraph, 'id' | 'rev' | 'owner'> & { o: number })[]
 }
+
+/** O que é de cada jogador do cooperativo. */
+export type SeatSave = Pick<RunSnapshot, 'hero' | 'res' | 'cards' | 'synergies' | 'equipped' | 'bag' | 'blessing' | 'pendingLevels' | 'spoils' | 'spoil' | 'choices' | 'command' | 'formation' | 'rally' | 'squads' | 'spec' | 'specWait' | 'evos' | 'runes' | 'autoSell' | 'mats' | 'uniques'>
+  & { cls: WorldOptions['cls']; legacy: WorldOptions['legacy']; gone: boolean }
 
 /** Luta contra o chefe no instante do salvamento: recarregar não repete golpe, fase nem aviso. */
 interface BossSave {
@@ -141,7 +149,7 @@ const savedSoldiers = (w: World) => w.soldiers.filter(s => s.alive && !s.summone
 
 function saveBoss(w: World, u: Unit): BossSave {
   const s = u.boss!
-  const ref = new Map<number, string>([[w.hero.id, 'h']])
+  const ref = new Map<number, string>(w.heroes.map((h, i) => [h.id, i ? `h${i}` : 'h']))
   savedSoldiers(w).forEach((x, i) => ref.set(x.id, `s${i}`))
   w.buildings.filter(b => b.alive).forEach((x, i) => ref.set(x.id, `b${i}`))
   const d = s.dash
@@ -187,21 +195,40 @@ function loadBoss(w: World, u: Unit, b: BossSave | undefined) {
   if (s.def.flying) u.flying = !grounded(s)
   s.cast = b.c ? { ...b.c } : null
   if (b.d) {
-    const list = { s: w.soldiers, b: w.buildings }
-    const hit = b.d.h.map(k => k === 'h' ? w.hero.id : list[k[0] as 's' | 'b']?.[+k.slice(1)]?.id ?? -1)
+    const list = { s: w.soldiers, b: w.buildings, h: w.heroes }
+    const hit = b.d.h.map(k => k === 'h' ? w.heroes[0]!.id : list[k[0] as 's' | 'b' | 'h']?.[+k.slice(1)]?.id ?? -1)
     s.dash = { t: b.d.t, vx: b.d.vx, vz: b.d.vz, dmg: b.d.dmg, radius: b.d.r, hit: new Set(hit) }
   }
 }
 
-export function serialize(w: World): RunSnapshot {
+const saveHero = (h: World['hero']): RunSnapshot['hero'] => ({ x: r2(h.x), z: r2(h.z), hp: h.hp, alive: h.alive, level: h.level, xp: h.xp, mana: h.mana, energy: h.energy, cds: { ...h.cds }, respawnT: h.respawnT, respawnTotal: h.respawnTotal, deaths: h.deaths, secondCd: h.secondCd })
+const saveSeat = (w: World): SeatSave => copy({
+  cls: w.opts.cls, legacy: w.opts.legacy, gone: w.seats[w.seat]!.gone, hero: saveHero(w.hero), res: w.res, cards: w.cards, synergies: [...w.synergies], equipped: w.equipped, bag: w.bag, blessing: w.blessing, pendingLevels: w.pendingLevels,
+  spoils: w.spoils, spoil: w.spoil, choices: w.cardChoices?.map(c => c.id) ?? null, command: w.command, formation: w.formation, rally: w.rally, squads: w.squads, spec: w.spec, specWait: w.specWait, evos: w.evos, runes: w.runes, autoSell: w.autoSell, mats: w.mats, uniques: w.uniques,
+})
+const choicesOf = (l: string[] | null) => { const c = l?.map(i => UPGRADE_MAP[i]).filter(x => !!x); return c?.length ? c : null }
+/** Monta o jogador em foco a partir do que foi salvo; vida e posição vêm depois de `recalc`. */
+function loadSeat(w: World, s: SeatSave) {
+  const { gone, cls: _c, legacy: _l, hero, synergies, choices, ...own } = copy(s)
+  Object.assign(w, own)
+  w.synergies = new Set(synergies)
+  w.cardChoices = choicesOf(choices)
+  w.seats[w.seat]!.gone = gone
+  w.hero.level = hero.level
+}
+
+export function serialize(world: World): RunSnapshot {
+  return world.as(0, () => snapshot(world))
+}
+function snapshot(w: World): RunSnapshot {
   const h = w.hero
   const foes = w.enemies.filter(e => e.alive)
   return {
     v: SAVE_VERSION, savedAt: Date.now(), opts: { ...w.opts, loadout: undefined }, rng: w.rng.state, time: w.time, res: { ...w.res },
-    hero: { x: r2(h.x), z: r2(h.z), hp: h.hp, alive: h.alive, level: h.level, xp: h.xp, mana: h.mana, energy: h.energy, cds: { ...h.cds }, respawnT: h.respawnT, respawnTotal: h.respawnTotal, deaths: h.deaths, secondCd: h.secondCd },
+    hero: saveHero(h),
     soldiers: savedSoldiers(w).map(s => ({ ...packSoldier(s), x: r2(s.x), z: r2(s.z), hp: r2(s.hp) })),
     enemies: foes.map(e => ({ d: e.def, b: !!e.boss, x: r2(e.x), z: r2(e.z), hp: r2(e.hp), mx: e.maxHp, e: e.elite, c: e.camp, hx: e.homeX, hz: e.homeZ, w: e.level, sm: e.summoned, st: e.stray, lk: e.look, fl: e.flee, ...(e.prize ? { pz: e.prize } : {}), ...(e.tough > 1 ? { tg: r2(e.tough), sg: r2(e.sting) } : {}), ...(e.mark ? { mk: e.mark, sd: e.side, sp: r2(e.castCd) } : {}), bs: e.boss ? saveBoss(w, e) : undefined })),
-    buildings: w.buildings.filter(b => b.alive).map(b => ({ t: b.type, cx: b.cx, cz: b.cz, r: b.turn, l: b.level, hp: r2(b.hp), b: r2(b.buildT), g: b.ring, ...(b.buildT > 0 && b.paid ? { p: copy(b.paid) } : {}) })),
+    buildings: w.buildings.filter(b => b.alive).map(b => ({ t: b.type, cx: b.cx, cz: b.cz, r: b.turn, l: b.level, hp: r2(b.hp), b: r2(b.buildT), g: b.ring, ...(b.buildT > 0 && b.paid ? { p: copy(b.paid) } : {}), ...(b.seat ? { s: b.seat } : {}), ...(b.common ? { cm: true } : {}) })),
     wave: { n: w.wave.n, phase: w.wave.phase, timer: w.wave.timer, plan: w.wave.plan, cursor: w.wave.cursor, castleHpStart: w.wave.castleHpStart },
     pois: w.pois.map(p => ({ ...p })), cards: { ...w.cards }, synergies: [...w.synergies], equipped: JSON.parse(JSON.stringify(w.equipped)), bag: JSON.parse(JSON.stringify(w.bag)),
     blessing: w.blessing ? { ...w.blessing } : null, pendingLevels: w.pendingLevels, ...(w.spoils.length ? { spoils: [...w.spoils] } : {}), ...(w.spoil ? { spoil: w.spoil } : {}), choices: w.cardChoices?.map(c => c.id) ?? null,
@@ -212,6 +239,7 @@ export function serialize(w: World): RunSnapshot {
     fort: w.fort, queue: copy(w.queue), auto: { ...w.auto }, repairFirst: w.repairFirst,
     ...(w.goals.length ? { goals: Array.from(w.goals, g => !!g) } : {}), ...(w.sealed ? { sealed: w.sealed } : {}), slain: { ...w.slain }, report: packReport(w.report),
     runes: { ...w.runes }, autoSell: w.autoSell, mats: { ...w.mats }, uniques: [...w.uniques],
+    ...(w.seats.length > 1 ? { gone: w.seats[0]!.gone, seats: w.seats.slice(1).map((_, i) => w.as(i + 1, () => saveSeat(w))) } : {}),
     tele: w.telegraphs.filter(t => t.owner?.alive).map(({ id: _i, rev: _r, owner, ...t }) => ({ ...t, x: r2(t.x), z: r2(t.z), dmg: r2(t.dmg), o: foes.indexOf(owner!) })),
   }
 }
@@ -269,6 +297,8 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   if (s.repairFirst && REPAIR[s.repairFirst]) w.repairFirst = s.repairFirst
   const h = w.hero
   h.level = s.hero.level
+  w.seats[0]!.gone = !!s.gone
+  for (const q of s.seats ?? []) { const i = w.sit({ cls: q.cls, legacy: q.legacy }); w.as(i, () => loadSeat(w, q)) }
   const shift = (GRID - (s.grid ?? 100)) / 2
   w.queue = (s.queue ?? []).filter(q => q.k === 'nivel' || BUILDINGS[q.type]).map(q => ({ ...q, cx: q.cx + shift, cz: q.cz + shift }))
   for (const b of s.buildings) {
@@ -276,6 +306,8 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
     if (n !== w.castle) w.map.clearFor(n.cx, n.cz, n.w, n.d)
     n.level = b.l
     n.ring = b.g
+    n.seat = b.s ?? 0
+    n.common = !!b.cm
     w.addBuilding(n)
     n.buildT = b.b
     n.paid = b.p ?? null
@@ -295,8 +327,12 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   const c = s.buildings.find(b => b.t === 'castelo')!
   w.castle.maxHp = hpOf(w, 'castelo', w.castle.level)
   w.castle.hp = Math.min(w.castle.maxHp, c.hp)
-  Object.assign(h, { xp: s.hero.xp, mana: s.hero.mana, energy: s.hero.energy, cds: { ...s.hero.cds }, respawnT: s.hero.respawnT, respawnTotal: s.hero.respawnTotal, deaths: s.hero.deaths, secondCd: s.hero.secondCd, alive: s.hero.alive })
-  h.hp = Math.min(h.maxHp, s.hero.hp)
+  const restore = (h: World['hero'], q: RunSnapshot['hero']) => {
+    Object.assign(h, { xp: q.xp, mana: q.mana, energy: q.energy, cds: { ...q.cds }, respawnT: q.respawnT ?? Infinity, respawnTotal: q.respawnTotal, deaths: q.deaths, secondCd: q.secondCd, alive: q.alive })
+    h.hp = Math.min(h.maxHp, q.hp)
+  }
+  restore(h, s.hero)
+  s.seats?.forEach((q, i) => w.as(i + 1, () => { w.recalc(); restore(w.hero, q.hero); w.hero.setPos(q.hero.x, q.hero.z) }))
   // o vale antigo tinha outra mata: quem ficou dentro de uma árvore vai para o lado
   const spot = (x: number, z: number, team: number = ALLY) => shift ? w.nav.nearestFree(x, z, team) : { x, z }
   const hp = spot(s.hero.x, s.hero.z)
@@ -339,8 +375,7 @@ export function deserialize(s: RunSnapshot, maxActive?: number): World {
   w.pendingLevels = s.pendingLevels
   w.spoils = (s.spoils ?? []).filter(b => b in BOSSES)
   w.spoil = s.spoil && s.spoil in BOSSES ? s.spoil : null
-  w.cardChoices = s.choices?.map(i => UPGRADE_MAP[i]).filter(x => !!x) ?? null
-  if (w.cardChoices && w.cardChoices.length === 0) w.cardChoices = null
+  w.cardChoices = choicesOf(s.choices)
   for (let i = 0; i < (s.builders ?? 0); i++) addBuilder(w)
   w.rng.state = s.rng
   w.events = []

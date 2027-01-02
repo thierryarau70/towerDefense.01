@@ -338,10 +338,8 @@ export class World {
     return this.seats.length < 2 || b === this.castle || b.ring || b.common || b.seat === this.seat
   }
 
-  /** Mais um herói em campo, com a própria bolsa, cartas e tropa. Devolve o assento. */
-  addSeat(o: SeatOptions): number {
-    this.bind()
-    const was = this.seat
+  /** Acrescenta um lugar vazio, sem reserva nem tropa. */
+  sit(o: SeatOptions): number {
     const i = this.seats.length
     const h = new Hero(o.cls)
     h.seat = i
@@ -351,6 +349,15 @@ export class World {
       blessing: null, pendingLevels: 0, cardChoices: null, spoils: [], spoil: null, runes: {}, autoSell: 0, spec: null, specWait: 0, evos: [], sanctT: 0, rerolls: 1, equipped: {}, bag: [], mats: {}, uniques: [],
       command: 'seguir', formation: 'linha', rally: { x: 0, z: 12 }, squads: newSquads(), army: { hp: 1, dmg: 1, armor: 0, speed: 1, regen: 0 }, sortie: null, sortieT: 0, brokeT: 0, bonds: [], journeySig: '',
     })
+    return i
+  }
+
+  /** Mais um herói em campo, com a própria bolsa, cartas e tropa. Devolve o assento. */
+  addSeat(o: SeatOptions): number {
+    this.bind()
+    const was = this.seat
+    const i = this.sit(o)
+    const h = this.heroes[i]!
     this.focus(i)
     const n = this.endow()
     // quem chega no meio começa perto do nível do grupo, com as cartas por escolher

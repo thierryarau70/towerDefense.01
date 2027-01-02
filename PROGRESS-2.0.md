@@ -2,7 +2,7 @@
 
 **Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `c830028` (novidade 34).
 
-**Próxima ação** — Não há tarefa de código pendente do roteiro. O que falta depende de pessoas ou de autorização (veja "Pendências que dependem de alguém").
+**Próxima ação** — Cooperativo, etapa 2 (`docs/COOP.md`). Do roteiro da 2.0, o que falta depende de pessoas ou de autorização (veja "Pendências que dependem de alguém").
 
 - Próximo comando, se pedirem a publicação: a seção 9 do `HANDOFF.md`.
 - Próximo teste: uma pessoa jogando a prévia em um Android intermediário e em um iPhone, com o F3 ligado.
@@ -45,6 +45,14 @@
 - Retratos de um modelo só: `node scripts/build-images.mjs retratos <filtro>`.
 
 ## Sessões
+
+### Novidade 35 • lugares no mini mapa (não publicada)
+
+Cada lugar do vale tem símbolo e cor no mini mapa e no mapa grande (`app/utils/mapa.ts`, `poiTodo`): dourado quando há o que fazer, vermelho com guardas, verde quando já é do jogador. Os mais próximos fora do recorte aparecem na borda; o mapa grande lista todos com a distância.
+
+### Cooperativo, etapa 1 (sem efeito no jogo publicado)
+
+Assentos no `World`, mapa de 400 a 520 m e dificuldade por jogador em campo (`docs/COOP.md`, `CrewSystem.ts`, `tests/unit/coop-mundo.test.ts`). Próximo comando: `npx vitest run tests/unit/coop-mundo.test.ts tests/unit/coop.test.ts`. Próximo passo: etapa 2, levar `experimentos/coop/` ao formato de assentos e abrir a sala em um servidor local. Próximo teste: dois aparelhos na mesma rede.
 
 ### Novidade 34 • gráfico clássico na partida
 
