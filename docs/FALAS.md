@@ -31,7 +31,9 @@ Personagem novo: acrescente em `SPEAKERS` (`core/falas.ts`) e em `elenco.json`. 
 
 ## Narradora mais séria
 
-A narradora soava brincalhona: a altura da voz ia de 135 Hz numa frase a 345 Hz na outra. `scripts/falas/gravidade.py` refaz a melodia antes do eco, para quem tem `"grave": true` no elenco: grito menos agudo (agora de 148 a 223 Hz), faixa parecida em todas as frases, final que desce e fala 9% mais lenta. Precisa de `praat-parselmouth`; indique o Python com a variável `PYTHON` ao rodar `cortar`. É tratamento das mesmas gravações: regravar com outra interpretação depende da cota de fala do HeyGen, que acabou em 02/01/2027 e volta em 31/01.
+Regravada em 02/01/2027 com a mesma voz (Lucilene), porque soava brincalhona: a altura ia de 135 Hz numa frase a 345 Hz na outra, com emoções como "animada" e "calorosa". Agora pede gravidade e tensão, e só grita nos chamados de batalha, na fenda e na vitória final. Tom -2, ritmo 0,9 e variação de melodia (`variance`) 1,2. A altura típica das frases fica entre 123 e 274 Hz.
+
+A gravação sai pela API (`HEYGEN_API_KEY` do ambiente, paga por uso); a cota grátis do conector é outra conta e pode acabar antes.
 
 ## Falta ouvir
 

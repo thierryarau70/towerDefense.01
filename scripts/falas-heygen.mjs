@@ -6,9 +6,7 @@
  * Só corta quem tem todas as partes: metade de um personagem com cada voz soaria como duas pessoas.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 
 const at = f => new URL(f, import.meta.url).pathname
 const cast = JSON.parse(readFileSync(at('./falas/elenco.json'), 'utf8'))
@@ -83,14 +81,7 @@ for (const [who, c] of Object.entries(cast)) {
     split(new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), p.map(l => l.text)).forEach(([a, z], k) => {
       const from = Math.max(0, a - 0.02)
       const af = [`atrim=${from}:${z + 0.06}`, 'asetpts=PTS-STARTPTS', 'afade=t=in:d=0.01', 'highpass=f=70', 'acompressor=threshold=-20dB:ratio=3:attack=5:release=90', 'apad=pad_dur=0.35', FX[c.fx ?? 'sala'], 'loudnorm=I=-17:TP=-1.5:LRA=7']
-      let src = file(i)
-      if (c.grave) {
-        // melodia da fala refeita antes do eco: python3 com praat-parselmouth
-        src = join(mkdtempSync(join(tmpdir(), 'fala-')), 'f.wav')
-        execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', file(i), '-af', af.shift() + ',' + af.shift(), '-ac', '1', '-ar', String(SR), src])
-        execFileSync(process.env.PYTHON ?? 'python3', ['-I', at('./falas/gravidade.py'), src])
-      }
-      const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', src, '-af', af.join(','), '-ac', '1', '-ar', String(SR), '-c:a', 'libmp3lame', '-b:a', '56k', at(`../public/audio/fala/${p[k].name}.mp3`)])
+      const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', file(i), '-af', af.join(','), '-ac', '1', '-ar', String(SR), '-c:a', 'libmp3lame', '-b:a', '56k', at(`../public/audio/fala/${p[k].name}.mp3`)])
       if (r.status) throw new Error(String(r.stderr))
       console.log(`${p[k].name.padEnd(20)} ${a.toFixed(2)} a ${z.toFixed(2)} s  ${(p[k].text.replace(/[^\p{L}]/gu, '').length / (z - a)).toFixed(0)} letras/s  ${p[k].text}`)
     })
