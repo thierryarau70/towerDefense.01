@@ -1,6 +1,6 @@
 # Handoff do Eternal Bastion
 
-Documento para quem vai assumir o projeto: o que existe, como funciona, como mexer e o que falta. Situação em 01/01/2027: a 2.0 está no ar na versão `386b984` (novidade 33).
+Documento para quem vai assumir o projeto: o que existe, como funciona, como mexer e o que falta. Situação em 01/01/2027: a 2.0 está no ar na versão `c830028` (novidade 34).
 
 - **Jogo:** https://towerdefense01.vercel.app
 - **Código:** `thierryarau70/towerDefense.01`, branch `claude/happy-lovelace-s9okle` (é a branch padrão; não existe `main`). O repositório é público: nunca coloque nele senhas, chaves ou dados de pessoas.

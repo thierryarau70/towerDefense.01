@@ -1,6 +1,6 @@
 # Eternal Bastion 2.0 • Registro de execução
 
-**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `386b984` (novidade 33).
+**Estado** — As doze etapas estão implementadas e testadas por máquina. O trabalho está na branch `claude/happy-lovelace-s9okle`, enviada ao GitHub com permissão do usuário. Produção está em `c830028` (novidade 34).
 
 **Próxima ação** — Não há tarefa de código pendente do roteiro. O que falta depende de pessoas ou de autorização (veja "Pendências que dependem de alguém").
 
@@ -48,7 +48,7 @@
 
 ### Novidade 34 • gráfico clássico na partida
 
-A batalha volta ao desenho clássico por padrão; o pixel art é opção em Configurações (`look`, `setPixel`). Menu e interface seguem em pixel art. Publicação espera autorização.
+A batalha volta ao desenho clássico por padrão; o pixel art é opção em Configurações (`look`, `setPixel`). Menu e interface seguem em pixel art. Publicada com autorização.
 
 ### Novidade 33 • fantasia sombria, ritmo, exército e som
 
