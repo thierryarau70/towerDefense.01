@@ -2,6 +2,11 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 36, title: 'Chefe à vista', items: [
+      ['crowned-skull', 'Vida e nome em cima do chefe', 'Cada chefe anda com a barra de vida, o nome e uma caveira sobre a cabeça, e um círculo roxo no chão em volta dele.'],
+    ],
+  },
+  {
     id: 35, title: 'O vale no mapa', items: [
       ['village', 'Lugares com símbolo no mini mapa', 'Vilas, madeireiras, minas, acampamentos e os outros lugares agora têm símbolo próprio. Dourado: há o que fazer ali. Vermelho: há guardas. Verde: já é seu.'],
       ['gold-mine', 'A direção do que falta', 'Os lugares mais próximos que ainda pedem uma visita aparecem na borda do mini mapa. No mapa grande há uma lista deles, com a distância.'],

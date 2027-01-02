@@ -5,6 +5,7 @@ import type { BarShow, Settings } from '../core/SaveManager'
 import { PALETTES, type PaletteId } from '../data/controls'
 import { lerp } from '../core/math'
 import { SHARED } from './materials'
+import { BossMarks } from './BossMarks'
 
 const BAR_CAP = 640
 const GLYPHS = '0123456789+-!kM'
@@ -34,13 +35,16 @@ export class OverlayRenderer {
   /** cores das barras: aliado, inimigo, elite e herói */
   private cols = ['normal'].map(() => [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()])[0]!
   /** desenhados numa passada própria, fora da imagem em pixel art */
-  sharp() { for (const m of [this.bars, this.nums]) m.layers.set(1) }
+  private own = false
+  private bosses: BossMarks
+  sharp() { this.own = true; for (const m of [this.bars, this.nums]) m.layers.set(1) }
   setPalette(p: PaletteId) {
     const q = PALETTES[p]
     ;[q.ally, q.foe, q.elite, q.hero].forEach((c, i) => this.cols[i]!.set(c).multiplyScalar(1.35))
   }
 
   constructor(private parent: THREE.Object3D) {
+    this.bosses = new BossMarks(parent, this.look.uSize)
     const quad = new THREE.PlaneGeometry(1, 1)
     this.bPos = new THREE.InstancedBufferAttribute(new Float32Array(BAR_CAP * 4), 4)
     this.bDat = new THREE.InstancedBufferAttribute(new Float32Array(BAR_CAP * 4), 4)
@@ -176,6 +180,13 @@ vU = vec2((aB.w + uv.x) / ${GLYPHS.length}., uv.y); vC = vec4(aC.rgb, 1. - smoot
         put(x, w.map.height(x, z) + (u.flying ? 5 : 2.55 * u.scale * SHARED.uBig.value), z, Math.min(3, 1.15 + u.radius * 0.8), u.hp / u.maxHp, u.team === 0 ? 0 : u.elite || u.mark ? 2 : 1, Math.min(1, u.shield / u.maxHp))
       }
     }
+    // chefe: barra larga sobre a cabeça, com o nome em cima
+    this.bosses.update(w, a, this.own)
+    if (show.foes !== 'nunca') for (const u of w.enemies) if (u.boss && u.alive && !u.hid) {
+      const x = lerp(u.px, u.x, a)
+      const z = lerp(u.pz, u.z, a)
+      put(x, BossMarks.top(w, u, x, z), z, 7, u.hp / u.maxHp, 1, Math.min(1, u.shield / u.maxHp), 0.72)
+    }
     // ferido: barra amarela do tempo que resta, com o resgate em branco por cima
     for (const q of w.downed) if ((q.x - tx) ** 2 + (q.z - tz) ** 2 < v2) put(q.x, w.map.height(q.x, q.z) + 1.3, q.z, 1.3, q.t / BALANCE.army.downTime, 2, q.help / BALANCE.army.rescueTime)
     // fenda sendo fechada: barra dourada que enche
@@ -202,5 +213,6 @@ vU = vec2((aB.w + uv.x) / ${GLYPHS.length}., uv.y); vC = vec4(aC.rgb, 1. - smoot
       m.dispose()
     }
     this.tex.dispose()
+    this.bosses.dispose()
   }
 }

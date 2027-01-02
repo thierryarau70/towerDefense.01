@@ -67,7 +67,7 @@ export function heroLook(cls: ClassId, level: number, eq: Partial<Record<EquipSl
 
 /** Desenha herói, soldados, inimigos e chefes com instâncias animadas na GPU. */
 /** O corpo do chefe mostra o estado dele: no ar, caído de joelhos, ofegante ou juntando força. */
-function bossPose(u: Unit, time: number) {
+export function bossPose(u: Unit, time: number) {
   const s = u.boss!
   const k = s.total > 0 ? 1 - s.t / s.total : 0
   // asas rasgadas: o corpo não sai mais do chão
