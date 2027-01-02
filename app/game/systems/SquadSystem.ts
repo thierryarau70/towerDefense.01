@@ -14,4 +14,4 @@ export function orderOf(w: World, u: Unit): Order {
   const own = !!q?.command
   return { command: own ? q!.command! : w.command, formation: q?.formation ?? w.formation, rally: own ? q!.rally : w.rally, squad: own || q?.formation ? u.squad : 0 }
 }
-export const squadCount = (w: World, n: number) => w.soldiers.reduce((t, s) => t + (s.squad === n ? 1 : 0), 0)
+export const squadCount = (w: World, n: number) => w.mine.reduce((t, s) => t + (s.squad === n ? 1 : 0), 0)

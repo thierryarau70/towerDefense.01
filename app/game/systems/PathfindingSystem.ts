@@ -62,6 +62,20 @@ export class FlowField {
   }
 }
 
+/** Caminhos que dependem de um herói e das ordens dele. */
+class Paths {
+  readonly toHero = new FlowField()
+  readonly toRally = new FlowField()
+  /** caminho até o atirador que o exército saiu para caçar */
+  readonly toSortie = new FlowField()
+  heroCell = -1
+  heroT = 0
+  rallyCell = -1
+  sortieCell = -1
+  /** caminho até o posto de cada esquadrão com ordem própria; criado só quando usado */
+  squad: ({ f: FlowField; cell: number } | undefined)[] = []
+}
+
 /** Mantém custos de navegação e os campos compartilhados por exército e inimigos. */
 export class Navigation {
   readonly enemyCost = new Uint8Array(GRID * GRID)
@@ -69,14 +83,13 @@ export class Navigation {
   /** id da construção que ocupa cada célula (0 = livre) */
   readonly occ = new Int32Array(GRID * GRID)
   readonly toCastle = new FlowField()
-  readonly toHero = new FlowField()
-  readonly toRally = new FlowField()
-  private heroCell = -1
-  private heroT = 0
-  private rallyCell = -1
-  /** caminho até o atirador que o exército saiu para caçar */
-  readonly toSortie = new FlowField()
-  private sortieCell = -1
+  /** campos do exército de cada jogador; sozinho, só o primeiro existe */
+  private readonly own: Paths[] = [new Paths()]
+  private me = this.own[0]!
+  /** troca para os campos do jogador `i` */
+  use(i: number) { this.me = this.own[i] ??= new Paths() }
+  get toHero() { return this.me.toHero }
+  get toSortie() { return this.me.toSortie }
   dirty = true
 
   constructor(readonly map: WorldMap) {}
@@ -107,47 +120,45 @@ export class Navigation {
     const goals: number[] = []
     for (let j = 0; j < castle.d; j++) for (let i = 0; i < castle.w; i++) goals.push(cellIndex(castle.cx + i, castle.cz + j))
     this.toCastle.compute(goals, enemyCost)
-    this.heroCell = -1
-    this.rallyCell = -1
-    this.sortieCell = -1
-    for (const q of this.squad) if (q) q.cell = -1
+    for (const o of this.own) {
+      o.heroCell = o.rallyCell = o.sortieCell = -1
+      for (const q of o.squad) if (q) q.cell = -1
+    }
     this.dirty = false
   }
 
   updateHero(x: number, z: number, dt: number) {
-    this.heroT -= dt
-    if (this.heroT > 0) return
-    this.heroT = 0.35
+    this.me.heroT -= dt
+    if (this.me.heroT > 0) return
+    this.me.heroT = 0.35
     const k = cellIndex(toCell(x), toCell(z))
-    if (k === this.heroCell) return
-    this.heroCell = k
-    this.toHero.compute([k], this.allyCost, 700)
+    if (k === this.me.heroCell) return
+    this.me.heroCell = k
+    this.me.toHero.compute([k], this.allyCost, 700)
   }
 
   updateRally(x: number, z: number) {
     const k = cellIndex(toCell(x), toCell(z))
-    if (k === this.rallyCell) return
-    this.rallyCell = k
-    this.toRally.compute([k], this.allyCost)
+    if (k === this.me.rallyCell) return
+    this.me.rallyCell = k
+    this.me.toRally.compute([k], this.allyCost)
   }
 
-  /** caminho até o posto de cada esquadrão com ordem própria; criado só quando usado */
-  private squad: ({ f: FlowField; cell: number } | undefined)[] = []
   updateSquad(n: number, x: number, z: number) {
-    const q = (this.squad[n] ??= { f: new FlowField(), cell: -1 })
+    const q = (this.me.squad[n] ??= { f: new FlowField(), cell: -1 })
     const k = cellIndex(toCell(x), toCell(z))
     if (k === q.cell) return
     q.cell = k
     q.f.compute([k], this.allyCost)
   }
-  rally(n: number) { return (n ? this.squad[n]?.f : null) ?? this.toRally }
+  rally(n: number) { return (n ? this.me.squad[n]?.f : null) ?? this.me.toRally }
 
   updateSortie(x: number, z: number) {
     const p = this.nearestFree(x, z, 0)
     const k = cellIndex(toCell(p.x), toCell(p.z))
-    if (k === this.sortieCell) return
-    this.sortieCell = k
-    this.toSortie.compute([k], this.allyCost)
+    if (k === this.me.sortieCell) return
+    this.me.sortieCell = k
+    this.me.toSortie.compute([k], this.allyCost)
   }
 
   /** Linha reta livre para o time (0 aliados, 1 inimigos)? */

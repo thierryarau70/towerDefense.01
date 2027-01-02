@@ -1,3 +1,4 @@
+import { heroNear } from './CrewSystem'
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
 import { RUNES, type RuneId } from '../data/runes'
@@ -242,7 +243,7 @@ function act(w: World, ev: WorldEventId, o: string) {
     case 'runas:guerra': addBoon(w, 'runas_heroi', { dmgPct: K.runes.hero, ...(w.rules.mode.noArmy ? {} : { armyDmgPct: K.runes.hero }) }, FOREVER); say('A runa de guerra foi gravada', 'epico'); w.sfx('martelo'); break
     case 'runas:pedra': addBoon(w, 'runas_pedra', { castleHpPct: K.runes.wall, ...(w.rules.mode.noBuild ? {} : { towerDmgPct: K.runes.tower }) }, FOREVER); say('A runa de pedra foi gravada', 'epico'); w.sfx('martelo'); break
     case 'mascara:vestir': addBoon(w, 'mascara', { xpPct: K.mask.xp, luck: K.mask.luck, armyDmgPct: K.mask.army, towerDmgPct: K.mask.tower }, FOREVER); say('A máscara não sai mais do rosto', 'epico'); w.sfx('mau_agouro'); break
-    case 'mascara:quebrar': w.gain({ crystals: K.mask.crystals }); say('Os cacos brilham como cristal'); break
+    case 'mascara:quebrar': w.each(() => w.gain({ crystals: K.mask.crystals })); say('Os cacos brilham como cristal'); break
     case 'capitao:deixar': {
       const u = bridgeman(w)!
       const who = displayName(w, u)
@@ -256,7 +257,7 @@ function act(w: World, ev: WorldEventId, o: string) {
     case 'credor:pegar': w.res.gold += at(...K.lender.gold, w); addBoon(w, 'divida', { goldPct: K.lender.pct }, FOREVER); say('O ouro é seu. A dívida também', 'ruim'); w.sfx('moeda'); break
     case 'credor:investir': addBoon(w, 'sociedade', { goldPct: K.lender.back }, FOREVER); say('Vocês agora são sócios'); w.sfx('moeda'); break
     case 'vidente:apostar': w.journey.bet = { w: now + 1, gold: at(...K.seer.stake, w) }; say('Aposta feita: vale para a próxima wave', 'info'); break
-    case 'aliado:suprimentos': w.gain({ wood: at(150, 18, w), stone: at(150, 18, w) }); say('Carroças de suprimentos descarregadas'); break
+    case 'aliado:suprimentos': w.each(() => w.gain({ wood: at(150, 18, w), stone: at(150, 18, w) })); say('Carroças de suprimentos descarregadas'); break
   }
 }
 
@@ -305,16 +306,16 @@ export function questPulse(w: World) {
   if (e.id === 'vila') {
     e.n = 1
     e.t = 0
-    w.gain({ gold: 150 + 25 * n })
+    w.each(() => w.gain({ gold: 150 + 25 * n }))
     addMorale(w, 8)
     let got = 0
     while (got < 2 && w.popUsed < w.popMax) { w.addSoldier('recruta', e.x + got * 2, e.z, w.recruitLevel()); got++ }
     w.notice('A vila está a salvo', 'epico', 'village')
     w.sfx('reforco')
-  } else if (w.hero.alive && Math.hypot(w.hero.x - e.x, w.hero.z - e.z) < 4) {
+  } else if (heroNear(w, e.x, e.z, 4)) {
     e.n = 1
     e.t = 0
-    giveItem(w, makeItem(w.rng, n + 3, rollRarity(w.rng, (w.mods.luck ?? 0) + 3, 'epico')), 'Tesouro enterrado')
+    w.each(() => giveItem(w, makeItem(w.rng, n + 3, rollRarity(w.rng, (w.mods.luck ?? 0) + 3, 'epico')), 'Tesouro enterrado'))
     w.sfx('item')
   }
 }

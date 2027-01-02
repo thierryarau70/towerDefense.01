@@ -47,6 +47,8 @@ export class Projectile {
   steam = false
   effect: DamageType | null = null
   effectPower = 1
+  /** jogador que disparou */
+  seat = 0
   size = 1
   target: Actor | null = null
   source: Actor | null = null

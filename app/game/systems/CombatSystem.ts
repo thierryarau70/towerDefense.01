@@ -63,11 +63,13 @@ export interface Zone {
   dmg: number
   type: DamageType
   id: number
+  /** jogador que lançou */
+  seat: number
 }
 let zoneId = 1
 
 export function addZone(w: World, kind: Zone['kind'], x: number, z: number, r: number, t: number, every: number, dmg: number, type: DamageType) {
-  w.zones.push({ kind, x, z, r, t, total: t, tick: every, every, dmg, type, id: zoneId++ })
+  w.zones.push({ kind, x, z, r, t, total: t, tick: every, every, dmg, type, id: zoneId++, seat: w.seat })
 }
 
 const tmp: Actor[] = []
@@ -92,6 +94,9 @@ function biteOf(w: World, u: Unit, v: number, open: number) {
 
 export function damage(w: World, a: Actor, amount: number, src: DamageSource): number {
   if (!a.alive || amount <= 0) return 0
+  // as cartas e os atributos que contam são os de quem bate, quando o alvo é inimigo, e os do dono, quando o alvo é aliado
+  const seat = a.team === ALLY ? a.seat : src.from?.team === ALLY ? src.from.seat : w.seat
+  if (seat !== w.seat) return w.as(seat, () => damage(w, a, amount, src))
   if (w.godMode && (a === w.castle || a.kind === 'hero')) return 0
   let v = amount
   /** golpe no herói antes das cartas que o reduzem */
@@ -139,7 +144,7 @@ export function damage(w: World, a: Actor, amount: number, src: DamageSource): n
   } else if (a.kind === 'building') {
     v *= (src.siege ?? 1) / watchOf(w, a as Building).hp
     if (a === w.castle) v *= castleHeld(w)
-    if (a === w.castle && besieged(w)) v *= 1 - 0.3 * Math.min(2.5, w.effect('laststand'))
+    if (a === w.castle && besieged(w)) v *= 1 - 0.3 * Math.min(2.5, w.most(() => w.effect('laststand')))
     if ((a as Building).def.walkable) v *= 0.2
   } else {
     const u = a as Unit
@@ -305,7 +310,7 @@ function onEnemyKilled(w: World, u: Unit, src: DamageSource) {
   landDeath(w, u, src.type)
   markDown(w, u, src.type)
   const k = src.tower && !src.hero ? BALANCE.economy.towerXpRatio : 1
-  gainXp(w, u.xpValue * k * (w.night ? NIGHT.loot : 1))
+  w.each(() => gainXp(w, u.xpValue * k * (w.night ? NIGHT.loot : 1)))
   dropLoot(w, u)
   if (src.hero && w.hero.alive) {
     specKill(w, u, !!src.skill, !!src.chain)
@@ -340,14 +345,15 @@ export function gainSoldierXp(w: World, s: Unit, v: number) {
   if (s.xp >= need) {
     s.xp -= need
     s.level++
-    applySoldierStats(s, w.army)
+    applySoldierStats(s, w.armyOf(s))
     s.hp = Math.min(s.maxHp, s.hp + s.maxHp * 0.4)
     w.emit({ t: 'ring', x: s.x, z: s.z, r: 1.8, color: 0xffd76a })
   }
 }
 
-export function heal(w: World, a: Actor, v: number, show = true) {
+export function heal(w: World, a: Actor, v: number, show = true): void {
   if (!a.alive) return
+  if (a.kind === 'hero' && a.seat !== w.seat) return w.as(a.seat, () => heal(w, a, v, show))
   const z = a.kind === 'hero' ? w.effect('zeal') : 0
   if (z) {
     const cap = a.maxHp * 0.2 * z * (w.synergies.has('sangue_santo') ? 2 : 1)
@@ -374,6 +380,7 @@ export function applyEffect(w: World, a: Actor, type: DamageType, power: number,
     return
   }
   const u = a as Unit
+  u.seat = w.seat
   const bossK = u.boss ? 0.45 : 1
   switch (type) {
     case 'fogo':
@@ -483,7 +490,7 @@ export function heroHit(w: World, a: Actor, mul: number, opts: { type?: DamageTy
   const dealt = damage(w, a, v, { type: opts.type ?? 'fisico', from: h, hero: true, skill: opts.skill, crit, melee: false, ox: opts.ox ?? h.x, oz: opts.oz ?? h.z })
   if (crit) {
     w.emit({ t: 'shake', v: 0.06 })
-    if ((opts.type ?? 'fisico') === 'fisico' && u.alive) bleed(u, v)
+    if ((opts.type ?? 'fisico') === 'fisico' && u.alive) { bleed(u, v); u.seat = w.seat }
   }
   if (s.lifesteal > 0 && dealt > 0) {
     let got = dealt * s.lifesteal * (low > 0.5 && w.synergies.has('sangria') ? 2 : 1)
@@ -628,8 +635,10 @@ function aimAt(w: World, p: Projectile, t: Actor) {
 
 export function updateProjectiles(w: World, dt: number) {
   const list: Actor[] = []
+  const was = w.seat
   for (const p of w.projectiles) {
     if (!p.active) continue
+    w.focus(p.seat)
     if (p.mode === 'line') {
       p.x += p.vx * dt
       p.z += p.vz * dt
@@ -669,6 +678,7 @@ export function updateProjectiles(w: World, dt: number) {
       p.active = false
     }
   }
+  w.focus(was)
 }
 
 function impact(w: World, p: Projectile, direct: Actor | null) {
@@ -711,7 +721,9 @@ function impact(w: World, p: Projectile, direct: Actor | null) {
 export function updateZones(w: World, dt: number) {
   if (!w.zones.length) return
   const list: Actor[] = []
+  const was = w.seat
   for (const zn of w.zones) {
+    w.focus(zn.seat)
     zn.t -= dt
     zn.tick -= dt
     if (zn.kind === 'armadilha') {
@@ -758,6 +770,7 @@ export function updateZones(w: World, dt: number) {
       if (zn.kind === 'chuva') w.sfx('flecha_hit', zn.x, zn.z)
     }
   }
+  w.focus(was)
   w.zones = w.zones.filter(z => z.t > 0)
 }
 
@@ -796,29 +809,37 @@ export function updateStatus(w: World, dt: number) {
       else w.emit({ t: 'death', unit: u })
     }
   }
-  const h = w.hero
-  const aura = w.effect('aura')
-  const legion = w.synergies.has('legiao')
-  const auraRegen = aura * (0.8 + h.level * 0.08) * (legion ? 2 : 1)
-  const pal = h.cls === 'paladino' && h.alive
-  for (const u of w.soldiers) {
-    if (!u.alive) continue
-    tick(u)
-    if (!u.alive) continue
-    let r = w.army.regen
-    const dx = u.x - h.x
-    const dz = u.z - h.z
-    const near = dx * dx + dz * dz < 144
-    if (aura && h.alive && (legion || near)) r += auraRegen
-    if (pal && near) r += 1.2 + h.level * 0.12
-    if (w.wave.phase === 'prep' && !u.cold) r += u.maxHp * BALANCE.army.restRegen
-    if (r > 0) u.hp = Math.min(u.maxHp, u.hp + r * dt)
-    u.shield = Math.max(0, u.shield - dt * 4)
+  w.each(() => {
+    const h = w.hero
+    const aura = w.effect('aura')
+    const legion = w.synergies.has('legiao')
+    const auraRegen = aura * (0.8 + h.level * 0.08) * (legion ? 2 : 1)
+    const pal = h.cls === 'paladino' && h.alive
+    for (const u of w.mine) {
+      if (!u.alive) continue
+      tick(u)
+      if (!u.alive) continue
+      let r = w.army.regen
+      const dx = u.x - h.x
+      const dz = u.z - h.z
+      const near = dx * dx + dz * dz < 144
+      if (aura && h.alive && (legion || near)) r += auraRegen
+      if (pal && near) r += 1.2 + h.level * 0.12
+      if (w.wave.phase === 'prep' && !u.cold) r += u.maxHp * BALANCE.army.restRegen
+      if (r > 0) u.hp = Math.min(u.maxHp, u.hp + r * dt)
+      u.shield = Math.max(0, u.shield - dt * 4)
+    }
+  })
+  // o fogo e o veneno contam para quem os pôs
+  for (const u of w.enemies) if (u.alive) {
+    if (u.seat !== w.seat) w.as(u.seat, () => tick(u))
+    else tick(u)
   }
-  for (const u of w.enemies) if (u.alive) tick(u)
-  h.flash = Math.max(0, h.flash - dt * 6)
-  h.hitT = Math.max(0, h.hitT - dt)
-  h.stopT = Math.max(0, h.stopT - dt)
+  for (const h of w.heroes) {
+    h.flash = Math.max(0, h.flash - dt * 6)
+    h.hitT = Math.max(0, h.hitT - dt)
+    h.stopT = Math.max(0, h.stopT - dt)
+  }
 }
 
 export const troopName = (id: TroopId) => TROOPS[id].name

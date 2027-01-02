@@ -240,7 +240,7 @@ const push = (w: World, a: Ask) => {
 const keeps = (a: Ask) => a.k === 'reliquias' || a.k === 'butim'
 function passGold(w: World) {
   const g = at(J.pass, w)
-  w.gain({ gold: g })
+  w.each(() => w.gain({ gold: g }))
   w.notice('A recompensa foi trocada por ouro', 'info', 'coins')
 }
 
@@ -410,13 +410,13 @@ function act(w: World, a: Ask, id: string) {
   switch (`${a.k}:${k}`) {
     case 'inicio:foco': addBoon(w, 'foco', { dmgPct: J.start.dmg }, FOREVER); say('Foco de combate até o fim da partida', 'crossed-swords'); break
     case 'inicio:tropas': swords('espadachim', J.start.troops); say('A escolta chegou', 'swordman'); w.sfx('reforco'); break
-    case 'inicio:suprimentos': w.gain({ gold: J.start.gold, wood: J.start.wood, stone: J.start.stone }); say('Bolsa de viagem entregue', 'backpack'); break
+    case 'inicio:suprimentos': w.each(() => w.gain({ gold: J.start.gold, wood: J.start.wood, stone: J.start.stone })); say('Bolsa de viagem entregue', 'backpack'); break
     case 'destino:elite': ambush(w); break
     case 'destino:mercador': openStall(w); break
     case 'destino:santuario': { const b = SHRINE[x]!; addBoon(w, b.id, b.mods, now + J.shrine.waves); say(`${BOONS[b.id].name}: ${modLine(b.mods)}`, 'prayer', 'epico'); w.sfx('cura'); break }
     case 'destino:descanso':
       w.castle.hp = Math.min(w.castle.maxHp, w.castle.hp + w.castle.maxHp * J.rest.castle)
-      for (const u of [w.hero, ...w.soldiers]) if (u.alive) u.hp = u.maxHp
+      for (const u of [...w.heroes, ...w.soldiers]) if (u.alive) u.hp = u.maxHp
       for (const q of w.downed) q.help = 99
       if (!w.rules.mode.noArmy) addMorale(w, J.rest.morale)
       say('Todos descansaram', 'campfire')
@@ -433,7 +433,7 @@ function act(w: World, a: Ask, id: string) {
       w.sfx('mau_agouro')
       break
     }
-    case 'banca:cura': w.castle.hp = Math.min(w.castle.maxHp, w.castle.hp + w.castle.maxHp * J.stall.castle); if (w.hero.alive) w.hero.hp = w.hero.maxHp; say('Unguentos aplicados', 'hearts'); break
+    case 'banca:cura': w.castle.hp = Math.min(w.castle.maxHp, w.castle.hp + w.castle.maxHp * J.stall.castle); for (const h of w.heroes) if (h.alive) h.hp = h.maxHp; say('Unguentos aplicados', 'hearts'); break
     case 'banca:tropas': swords('espadachim', J.stall.count); say('Mercenários contratados', 'swordman'); break
     case 'banca:madeira': w.res.wood += at(J.stall.amount, w); say('Carga de madeira entregue', 'wood-pile'); break
     case 'banca:pedra': w.res.stone += at(J.stall.amount, w); say('Carga de pedra entregue', 'stone-pile'); break
@@ -499,7 +499,7 @@ function endGoal(w: World, won: boolean) {
   s.nextGoal = w.wave.n + J.goal.rest
   if (!won) return w.notice('O prazo do objetivo acabou', 'info', g.icon)
   s.goals++
-  w.gain({ gold: at(J.goal.gold, w), crystals: need(w) })
+  w.each(() => w.gain({ gold: at(J.goal.gold, w), crystals: need(w) }))
   w.notice(`Objetivo cumprido: +${at(J.goal.gold, w)} de ouro e +${need(w)} ${need(w) === 1 ? 'cristal' : 'cristais'}`, 'epico', g.icon)
   w.sfx('conquista')
 }
@@ -543,9 +543,9 @@ export function journeyWaveEnd(w: World) {
     w.notice(`Desafio vencido: ${d.name}`, 'epico', d.icon)
     w.sfx('conquista')
     if (d.prize === 'reliquia') offerRelics(w, `Desafio ${d.name}`)
-    else if (d.prize === 'carta') w.pendingLevels++
-    else if (d.prize === 'cristais') w.gain({ crystals: at(J.curse.crystals, w) })
-    else giveItem(w, makeItem(w.rng, w.level + 2, rollRarity(w.rng, (w.mods.luck ?? 0) + 2, 'epico')), `Desafio ${d.name}`)
+    else if (d.prize === 'carta') w.each(() => { w.pendingLevels++ })
+    else if (d.prize === 'cristais') w.each(() => w.gain({ crystals: at(J.curse.crystals, w) }))
+    else w.each(() => giveItem(w, makeItem(w.rng, w.level + 2, rollRarity(w.rng, (w.mods.luck ?? 0) + 2, 'epico')), `Desafio ${d.name}`))
   }
   w.recalc()
 }

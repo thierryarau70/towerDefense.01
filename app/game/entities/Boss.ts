@@ -28,6 +28,8 @@ export interface BossCast {
 export interface BossState {
   def: BossDef
   phase: number
+  /** golpes especiais já começados: no cooperativo, decide qual herói é o alvo da vez */
+  turn?: number
   cds: number[]
   mode: BossMode
   /** tempo restante e total do estado atual */

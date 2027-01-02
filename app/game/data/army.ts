@@ -56,5 +56,7 @@ export interface SoldierData {
   /** waves sobrevividas, abates, chefes, patente */
   w: number; k: number; b: number; r: number
   n?: string; t?: TraitId; f?: boolean; q?: number; du?: DutyId
+  /** cooperativo: assento do dono (ausente = 0) */
+  o?: number
 }
 export interface MemorialEntry { n: string; d: TroopId; r: number; w: number; k: number; b: number; wave: number; by: string }

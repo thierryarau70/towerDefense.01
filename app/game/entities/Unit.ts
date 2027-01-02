@@ -64,6 +64,8 @@ export class Unit extends Actor {
   /** marcado pelo Estandarte: sofre mais */
   markT = 0
   tauntT = 0
+  /** assento de quem provocou */
+  taunter = 0
   hasteT = 0
 
   /** cavalaria: tempo restante de investida / recarga */

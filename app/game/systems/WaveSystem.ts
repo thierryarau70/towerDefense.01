@@ -1,3 +1,4 @@
+import { crewFoe, maxFoes } from './CrewSystem'
 import { LATE_BANDS } from '../data/bossLate'
 import { fortWaveCleared } from './FortressSystem'
 import type { World } from '../core/World'
@@ -57,7 +58,7 @@ export function startWave(w: World, early = false) {
   if (early) {
     const g = earlyBonus(w)
     if (g > 0) {
-      w.gain({ gold: g })
+      w.each(() => w.gain({ gold: g }))
       w.stats.earlyWaves++
       w.notice(`+${g} de ouro pela coragem`, 'bom', 'coins')
     }
@@ -87,11 +88,11 @@ function endWave(w: World) {
   const B = BALANCE.waves
   const lvl = w.level
   const gold = B.rewardGold(lvl)
-  w.gain({ gold, wood: B.rewardWood(lvl), stone: B.rewardStone(lvl) })
+  w.each(() => w.gain({ gold, wood: B.rewardWood(lvl), stone: B.rewardStone(lvl) }))
   if (w.castle.hp / w.castle.maxHp >= s.castleHpStart - 0.001) w.stats.perfectWaves++
   s.phase = 'prep'
   landCleared(w, lvl)
-  fortWaveCleared(w, s.n)
+  w.each(() => fortWaveCleared(w, s.n))
   waveSurvived(w)
   eraWaveEnd(w)
   furyEnd(w)
@@ -111,8 +112,8 @@ export function spawnFoe(w: World, id: EnemyId | BossId, x: number, z: number, b
   const lvl = Math.max(1, w.level)
   const u = newFoe(w, id, lvl, boss, elite)
   if (u.boss) {
-    ascend(u, w.hero.level)
-    const n = hasFury(w) ? Math.max(u.boss.late.bars, barsFor(u.boss.def.tier, bossSeconds(u, w.hero.stats))) : 1
+    ascend(u, w.most(() => w.hero.level))
+    const n = hasFury(w) ? Math.max(u.boss.late.bars, barsFor(u.boss.def.tier, -w.most(() => -bossSeconds(u, w.hero.stats)) / crewFoe(w).boss)) : 1
     u.boss.mods = newMods(w, lvl, BALANCE.boss.traits.filter(t => n >= t).length)
     if (u.boss.late.band) {
       lateLife(u)
@@ -150,7 +151,7 @@ export function updateWaves(w: World, dt: number) {
     return
   }
   furyWatch(w)
-  const max = w.opts.maxActive ?? BALANCE.waves.maxActive
+  const max = maxFoes(w)
   let active = waveEnemies(w)
   s.spawnT -= dt
   while (s.cursor < s.plan.spawns.length && s.spawnT <= 0 && active < max) {
@@ -164,7 +165,7 @@ export function updateWaves(w: World, dt: number) {
     // em dupla cada um tem menos vida: a luta é contra os dois juntos
     if (pair || (e.boss && duoFor(w.level, e.id as BossId))) u.hp = u.maxHp = Math.round(u.maxHp * BALANCE.boss.duo)
     s.sinceSpawn = 0
-    s.spawnT += s.plan.spawns[s.cursor]?.delay ?? 0
+    s.spawnT += (s.plan.spawns[s.cursor]?.delay ?? 0) / crewFoe(w).budget
     if (e.boss) {
       w.emit({ t: 'boss', id: e.id as BossId, x: u.x, z: u.z, unit: u })
       w.sfx('chefe')

@@ -22,7 +22,7 @@ export const leaping = (u: Unit) => {
 
 /** Integra a velocidade desejada definida pela IA (u.wpX/wpZ), com separação e colisão. */
 export function moveUnits(w: World, dt: number) {
-  for (const u of w.soldiers) if (u.alive) moveUnit(w, u, dt)
+  w.each(() => { for (const u of w.mine) if (u.alive) moveUnit(w, u, dt) })
   for (const u of w.enemies) if (u.alive) moveUnit(w, u, dt)
 }
 
@@ -58,7 +58,7 @@ function moveUnit(w: World, u: Unit, dt: number) {
       dz /= d
       sp = u.speed * u.slowF * (u.hasteT > 0 ? 1.35 : 1) * (u.chargeT > 0 ? 1.85 : 1)
       const M = BALANCE.map
-      if (u.kind === 'enemy' && !u.camp && u.x * u.x + u.z * u.z > M.marchFrom * M.marchFrom) sp *= M.march
+      if (u.kind === 'enemy' && !u.camp && u.x * u.x + u.z * u.z > M.marchFrom * M.marchFrom) sp *= M.march * (w.size / M.size)
       if (w.night && u.team === 1) sp *= NIGHT.foeSpeed
       sp *= landSpeed(w, u)
       if (u.boss && u.boss.rageT > 0) sp *= 1.35

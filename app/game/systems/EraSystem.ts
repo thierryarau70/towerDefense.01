@@ -1,3 +1,4 @@
+import { heroNear } from './CrewSystem'
 import { biomeAt, dressed } from '../data/biomes'
 import type { MapDef } from '../data/maps'
 import type { World } from '../core/World'
@@ -261,7 +262,7 @@ export function updateEra(w: World, dt: number) {
   const s = w.era
   for (let i = s.rifts.length - 1; i >= 0; i--) {
     const r = s.rifts[i]!
-    const on = w.hero.alive && Math.hypot(w.hero.x - r.x, w.hero.z - r.z) < E.rift.r
+    const on = heroNear(w, r.x, r.z, E.rift.r)
     r.seal = on ? r.seal + dt : Math.max(0, r.seal - dt * 0.5)
     if (r.seal < E.rift.seal) { tearStep(w, r, dt); continue }
     s.rifts.splice(i, 1)
@@ -282,7 +283,7 @@ export function updateEra(w: World, dt: number) {
     for (const a of near) if (!(a as Unit).boss) heal(w, a, a.maxHp * BALANCE.rift.aura.heal * s.tick, false)
   }
   const cold = hasRule(w, 'inverno')
-  for (const a of [w.hero, ...w.soldiers]) a.cold = cold && a.alive && !warm(w, a.x, a.z)
+  for (const a of [...w.heroes, ...w.soldiers]) a.cold = cold && a.alive && !warm(w, a.x, a.z)
   let generals = 0
   for (const u of w.enemies) {
     if (!u.alive) continue
@@ -315,7 +316,7 @@ export function updateEra(w: World, dt: number) {
 
 /** Dragão rasante: uma faixa de fogo atravessa onde há mais aliados. */
 function strafe(w: World) {
-  const list = [w.hero, ...w.soldiers].filter(a => a.alive)
+  const list = [...w.heroes, ...w.soldiers].filter(a => a.alive)
   const t = list.length ? w.rng.pick(list) : w.castle
   const rot = w.rng.range(0, 6.283)
   const P = E.pass

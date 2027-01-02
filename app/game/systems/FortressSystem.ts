@@ -6,7 +6,7 @@ import { FORT_LEVEL, FORTS, QUEUE_MAX, type FortId, type QueueItem } from '../da
 import { RUNES, type RuneId } from '../data/runes'
 import type { BuildingId, Cost, ResourceKey, StatMods } from '../data/types'
 import { type Building, buildingMaxHp, footprint } from '../entities/Building'
-import { buildCost, maxBuildLevel, maxLevelFor, placeBuilding, upCost, upgradeBuilding, validatePlacement } from './ConstructionSystem'
+import { buildCost, maxBuildLevel, maxLevelFor, OTHERS, placeBuilding, upCost, upgradeBuilding, validatePlacement } from './ConstructionSystem'
 
 const F = BALANCE.fortress
 export const fort = (w: World) => (w.fort ? FORTS[w.fort] : null)
@@ -49,7 +49,7 @@ export function fortMods(w: World, add: (m: StatMods, k?: number) => void) {
 
 const WALLS = new Set<BuildingId>(['muralha', 'portao', 'barricada'])
 export function hpOf(w: World, type: BuildingId, level: number) {
-  const base = buildingMaxHp(type, level, w.mods.castleHpPct ?? 0) * (type === 'castelo' ? w.rules.castle : 1)
+  const base = buildingMaxHp(type, level, type === 'castelo' ? w.most(() => w.mods.castleHpPct ?? 0) : 0) * (type === 'castelo' ? w.rules.castle : 1)
   const d = fort(w)
   if (!d || type === 'castelo') return base
   const pct = WALLS.has(type) ? d.wallHp : BUILDINGS[type].attack ? d.towerHp : 0
@@ -111,6 +111,7 @@ export function enqueue(w: World, q: QueueItem): string | null {
     return null
   }
   if (old) return 'Já está na fila'
+  if (w.seat) q.s = w.seat
   w.queue.push(q)
   return null
 }
@@ -146,9 +147,14 @@ export function updateQueue(w: World, dt: number) {
   w.queueT -= dt
   if (w.queueT > 0) return
   w.queueT = 0.5
+  w.each(() => runQueue(w))
+}
+/** As obras que o jogador em foco pediu: cada um paga e espera pelas suas. */
+function runQueue(w: World) {
   automate(w)
   for (let i = 0; i < w.queue.length; i++) {
     const q = w.queue[i]!
+    if ((q.s ?? 0) !== w.seat) continue
     if (q.k === 'nivel') {
       const b = at(w, q)
       if (!b || b.level >= q.to || (b !== w.castle && b.level >= b.def.maxLevel)) { w.queue.splice(i--, 1); continue }
@@ -196,7 +202,7 @@ function automate(w: World) {
 }
 
 /** Iguais que podem subir um nível agora, do mais baixo para o mais alto. */
-export const batchOf = (w: World, b: Building) => w.buildings.filter(x => x.type === b.type && x.buildT <= 0 && x.level < maxLevelFor(w, x)).sort((a, c) => a.level - c.level || a.id - c.id)
+export const batchOf = (w: World, b: Building) => w.buildings.filter(x => x.type === b.type && w.owns(x) && x.buildT <= 0 && x.level < maxLevelFor(w, x)).sort((a, c) => a.level - c.level || a.id - c.id)
 export function batchCost(w: World, b: Building): Cost {
   const sum: Cost = {}
   for (const x of batchOf(w, b)) {
@@ -238,6 +244,7 @@ export function placeLine(w: World, type: BuildingId, from: { cx: number; cz: nu
 export function cancelWork(w: World, id: number): string | null {
   const b = w.buildingById.get(id)
   if (!b || b.buildT <= 0 || !b.paid) return 'Nada para cancelar'
+  if (!w.owns(b)) return OTHERS
   for (const k of Object.keys(b.paid.cost) as ResourceKey[]) w.res[k] += b.paid.cost[k]!
   if (b.paid.fresh) {
     refundMat(w, b)

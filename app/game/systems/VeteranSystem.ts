@@ -1,3 +1,4 @@
+import { heroNear } from './CrewSystem'
 import type { World } from '../core/World'
 import { CAPTAIN, captainCap, LEGEND, LEGEND_CAP, RANKS, soldierName, soldierTrait, TRAITS, type SoldierData, type TraitDef } from '../data/army'
 import { BALANCE } from '../data/balance'
@@ -14,14 +15,14 @@ const A = BALANCE.army
 
 export const packSoldier = (u: Unit): SoldierData => ({
   d: u.def as TroopId, l: u.level, xp: Math.round(u.xp * 100) / 100, i: u.sid, w: u.waves, k: u.kills, b: u.bossKills, r: u.rank,
-  ...(u.name ? { n: u.name } : {}), ...(u.trait ? { t: u.trait } : {}), ...(u.fav ? { f: true } : {}), ...(u.squad ? { q: u.squad } : {}), ...(u.duty !== 'linha' ? { du: u.duty } : {}),
+  ...(u.name ? { n: u.name } : {}), ...(u.trait ? { t: u.trait } : {}), ...(u.fav ? { f: true } : {}), ...(u.squad ? { q: u.squad } : {}), ...(u.duty !== 'linha' ? { du: u.duty } : {}), ...(u.seat ? { o: u.seat } : {}),
 })
 
 /** Devolve o mesmo soldado a campo: número, patente, nome e história continuam. */
 export function unpackSoldier(w: World, s: SoldierData, x: number, z: number): Unit {
-  const u = w.addSoldier(s.d, x, z, 1, s.i)
+  const u = w.as(s.o ?? 0, () => w.addSoldier(s.d, x, z, 1, s.i))
   Object.assign(u, { level: s.l, xp: s.xp, waves: s.w, kills: s.k, bossKills: s.b, rank: s.r, name: s.n ?? '', trait: s.t ?? null, fav: !!s.f, squad: s.q ?? 0, duty: s.du ?? 'linha' })
-  applySoldierStats(u, w.army)
+  applySoldierStats(u, w.armyOf(u))
   u.hp = u.maxHp
   return u
 }
@@ -45,7 +46,7 @@ function promote(w: World, u: Unit, quiet = false) {
     u.name ||= soldierName(w.opts.seed, u.sid)
     u.trait ??= soldierTrait(w.opts.seed, u.sid)
   }
-  applySoldierStats(u, w.army)
+  applySoldierStats(u, w.armyOf(u))
   u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.5)
   w.emit({ t: 'ring', x: u.x, z: u.z, r: 2.2, color: 0xffd76a })
   w.stats.promotions++
@@ -129,7 +130,6 @@ export function reviveFallen(w: World, n: number): SoldierData[] {
 }
 
 export function updateVeterans(w: World, dt: number) {
-  const h = w.hero
   w.morale += Math.sign(A.morale.rest - w.morale) * Math.min(Math.abs(A.morale.rest - w.morale), A.morale.drift * dt)
   for (let i = w.fallen.length - 1; i >= 0; i--) {
     const f = w.fallen[i]!
@@ -140,7 +140,7 @@ export function updateVeterans(w: World, dt: number) {
   for (let i = w.downed.length - 1; i >= 0; i--) {
     const q = w.downed[i]!
     q.t -= dt
-    const near = (h.alive && Math.hypot(h.x - q.x, h.z - q.z) < A.rescueRadius)
+    const near = heroNear(w, q.x, q.z, A.rescueRadius)
       || w.soldiers.some(u => u.alive && (u.ai === 'healer' || u.duty === 'resgate') && Math.hypot(u.x - q.x, u.z - q.z) < A.rescueRadius)
     q.help = near ? q.help + dt : Math.max(0, q.help - dt)
     if (q.help >= A.rescueTime) {

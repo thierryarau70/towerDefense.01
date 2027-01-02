@@ -104,7 +104,7 @@ export function setCommand(w: World, c: World['command'], squad = 0) {
   if (c === 'manter' || c === 'ponto') o.rally = { x: w.hero.x, z: w.hero.z }
   if (c === 'castelo' || c === 'recuar') o.rally = { x: w.castle.x, z: w.castle.z + 11 }
   w.sfx('trombeta', w.hero.x, w.hero.z)
-  for (const s of w.soldiers) {
+  for (const s of w.mine) {
     if (squad && s.squad !== squad) continue
     s.target = null
     s.thinkT = w.rng.range(0, 0.15)
@@ -135,7 +135,7 @@ export function updateFormation(w: World, dt: number) {
   w.soldiers.sort((a, b) => ROLE_ORDER[role(a)] - ROLE_ORDER[role(b)] || a.id - b.id)
   // esquadrões com ordem ou formação própria se arrumam à parte do resto
   const groups: Unit[][] = []
-  for (const u of w.soldiers) (groups[orderOf(w, u).squad] ??= []).push(u)
+  for (const u of w.mine) (groups[orderOf(w, u).squad] ??= []).push(u)
   for (let g = 0; g < groups.length; g++) if (groups[g]?.length) arrange(w, groups[g]!, g)
 }
 

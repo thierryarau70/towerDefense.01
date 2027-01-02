@@ -1,3 +1,5 @@
+import type { Hero } from '../entities/Hero'
+import { heroNear, maxFoes } from './CrewSystem'
 import type { World } from '../core/World'
 import { cellIndex, toCell } from '../core/WorldMap'
 import { BALANCE } from '../data/balance'
@@ -154,7 +156,7 @@ function setCross(w: World, i: number, on: boolean) {
   s.load = 0
   if (s.on === on) return
   s.on = on
-  const lost = on ? [] : [w.hero, ...w.soldiers, ...w.enemies].filter(a => a.alive && !(a as Unit).flying && w.map.inCrossing(c, a.x, a.z))
+  const lost = on ? [] : [...w.heroes, ...w.soldiers, ...w.enemies].filter(a => a.alive && !(a as Unit).flying && w.map.inCrossing(c, a.x, a.z))
   w.map.setCrossing(c, on)
   w.nav.rebuild(w.buildings, w.castle)
   for (const a of lost) plunge(w, a)
@@ -212,11 +214,11 @@ function pulse(w: World) {
       break
     case 'gelo':
       // o frio castiga quem está longe do fogo; inimigos do norte já estão acostumados
-      for (const a of [w.hero, ...w.soldiers]) if (a.alive && !warm(w, a.x, a.z)) chill(w, a)
+      for (const a of [...w.heroes, ...w.soldiers]) if (a.alive && !warm(w, a.x, a.z)) chill(w, a)
       break
     case 'lava': {
       s.tick = L.eruption.every
-      const list: Actor[] = [w.hero, ...w.soldiers, ...w.enemies].filter(a => a.alive)
+      const list: Actor[] = [...w.heroes, ...w.soldiers, ...w.enemies].filter(a => a.alive)
       const a = w.rng.pick(list)
       const x = a.x + w.rng.range(-5, 5)
       const z = a.z + w.rng.range(-5, 5)
@@ -238,7 +240,7 @@ function pulse(w: World) {
     }
     case 'abismo': {
       s.tick = 5
-      for (const q of s.spots) if (w.enemies.length < (w.opts.maxActive ?? BALANCE.waves.maxActive)) {
+      for (const q of s.spots) if (w.enemies.length < maxFoes(w)) {
         const id: EnemyId = w.level >= 12 && w.rng.chance(0.3) ? 'necromante' : 'esqueleto'
         spawnFoe(w, id, q.x, q.z).stray = true
       }
@@ -248,13 +250,15 @@ function pulse(w: World) {
 }
 
 function chill(w: World, a: Actor) {
-  if (a.kind === 'hero') w.hero.chillT = Math.max(w.hero.chillT, 1.2)
+  if (a.kind === 'hero') (a as Hero).chillT = Math.max((a as Hero).chillT, 1.2)
   if (a.hp > a.maxHp * 0.3) damage(w, a, a.maxHp * L.cold, { type: 'gelo', pure: true, dot: true })
 }
 
+/** O herói mais longe de casa. */
+const farthest = (w: World) => w.heroes.reduce((a, b) => (b.alive && (!a.alive || Math.hypot(b.x, b.z) > Math.hypot(a.x, a.z)) ? b : a))
 /** Alcateia: cerca o herói se ele está longe de casa, senão vem pela mata. */
 export function wolves(w: World, n: number, x?: number, z?: number) {
-  const h = w.hero
+  const h = w.heroes.length > 1 ? farthest(w) : w.hero
   const far = h.alive && Math.hypot(h.x - w.castle.x, h.z - w.castle.z) > L.wolfFar
   const s = w.map.spawns[w.rng.int(4, 7)]!
   const a = w.rng.range(0, 6.283)
@@ -303,7 +307,7 @@ export function sap(w: World) {
   while (list.length) {
     const i = list.splice(w.rng.int(0, list.length - 1), 1)[0]!
     const b = w.map.bridges[i]!
-    const on = [w.hero, ...w.soldiers, ...w.enemies].filter(a => a.alive && !(a as Unit).flying && w.map.onBridge(a.x, a.z) === b)
+    const on = [...w.heroes, ...w.soldiers, ...w.enemies].filter(a => a.alive && !(a as Unit).flying && w.map.onBridge(a.x, a.z) === b)
     if (!w.map.setBridge(i, true)) continue
     w.land.down = i
     w.nav.rebuild(w.buildings, w.castle)
@@ -346,7 +350,7 @@ function spots(w: World, dt: number) {
   const s = w.land
   const beat = Math.floor(w.time) !== Math.floor(w.time - dt)
   for (const q of s.spots.slice()) {
-    const byHero = w.hero.alive && Math.hypot(w.hero.x - q.x, w.hero.z - q.z) < q.r * 0.5 + 2.5
+    const byHero = heroNear(w, q.x, q.z, q.r * 0.5 + 2.5)
     if (q.kind === 'fogo') {
       q.t -= dt
       q.r = Math.min(L.fireMax, q.r + dt * 0.35)
@@ -367,7 +371,7 @@ function spots(w: World, dt: number) {
         s.spots.splice(s.spots.indexOf(q), 1)
         w.emit({ t: 'land', on: s.on })
         if (q.seal > L.douse) {
-          w.gain({ wood: 40 + w.level * 4 })
+          w.each(() => w.gain({ wood: 40 + w.level * 4 }))
           w.notice('Incêndio apagado, e a madeira que sobrou é sua', 'bom', 'wood-pile')
         }
       }
@@ -412,7 +416,7 @@ function rift(w: World) {
 /** Lodo envenena, areia só segura. */
 function mire(w: World) {
   if (w.map.def.riverKind !== 'lodo' || Math.floor(w.time * 2) === Math.floor((w.time - BALANCE.tick) * 2)) return
-  for (const a of [w.hero, ...w.soldiers]) if (a.alive && w.map.bed[cellIndex(toCell(a.x), toCell(a.z))]) damage(w, a, a.maxHp * 0.008, { type: 'veneno', pure: true, dot: true })
+  for (const a of [...w.heroes, ...w.soldiers]) if (a.alive && w.map.bed[cellIndex(toCell(a.x), toCell(a.z))]) damage(w, a, a.maxHp * 0.008, { type: 'veneno', pure: true, dot: true })
 }
 
 /** Empurrado com força contra o vão das nuvens: cai. */
@@ -448,6 +452,9 @@ export function landWave(w: World) {
 
 /** Wave vencida: cristal da lua negra e a relíquia da wave 20. */
 export function landCleared(w: World, n: number) {
+  w.each(() => clearedFor(w, n))
+}
+function clearedFor(w: World, n: number) {
   const d = w.map.def
   if (d.land.id === 'lua') w.gain({ crystals: 1 })
   if (n < 20 || w.uniques.includes(d.land.id)) return
@@ -462,7 +469,7 @@ export function landCleared(w: World, n: number) {
 /** No pântano, mortos sem descanso. Fogo e luz sagrada impedem. */
 export function landDeath(w: World, u: Unit, type: string) {
   if (w.map.def.land.id !== 'pantano' || u.boss || u.def === 'esqueleto' || u.look || u.flying || type === 'fogo' || type === 'sagrado' || u.burnT > 0) return
-  if (!w.rng.chance(w.land.on ? L.risePhase : L.rise) || warm(w, u.x, u.z) || w.enemies.length >= (w.opts.maxActive ?? BALANCE.waves.maxActive)) return
+  if (!w.rng.chance(w.land.on ? L.risePhase : L.rise) || warm(w, u.x, u.z) || w.enemies.length >= maxFoes(w)) return
   const { x, z } = u
   w.after(1, () => {
     const e = spawnFoe(w, 'esqueleto', x, z)

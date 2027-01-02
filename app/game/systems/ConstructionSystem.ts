@@ -1,3 +1,4 @@
+import { limitFor, ownLimit } from './CrewSystem'
 import type { World } from '../core/World'
 import { lastStand, tuned } from './CardSystem'
 import { CELL, cellIndex, GRID, HALF, T_FREE } from '../core/WorldMap'
@@ -16,6 +17,7 @@ import { garrisoned, handsOn, watchOf } from './PhalanxSystem'
 import { addZone, applyEffect, chainLightning, damage, launch } from './CombatSystem'
 import { fort, fortTowerDmg, hpFor, inDomain, onBuildingLost, refundMat, workshopFire } from './FortressSystem'
 
+export const OTHERS = 'Esta obra é de um colega'
 export const discount = (w: World) => Math.min(50, w.mods.buildDiscount ?? 0)
 
 /** Preço do próximo nível. A Fortaleza Imperial encarece só o castelo. */
@@ -39,7 +41,7 @@ export function lockedReason(w: World, id: BuildingId): string | null {
   const d = BUILDINGS[id]
   if (w.rules.mode.noBuild) return 'Neste modo só o castelo fica de pé'
   if (w.castle.level < d.castle) return `Requer ${BALANCE.castle.names[d.castle - 1]}`
-  if (d.limit && w.buildings.filter(b => b.type === id).length >= d.limit) return `Limite de ${d.limit}`
+  if (d.limit && w.buildings.filter(b => b.type === id && (!ownLimit(w, d.limit) || b.seat === w.seat)).length >= limitFor(w, d.limit)) return `Limite de ${limitFor(w, d.limit)}`
   if (d.mat && !w.mats[d.mat]) return `Requer ${MATERIALS[d.mat].name}`
   return null
 }
@@ -93,6 +95,7 @@ export function placeBuilding(w: World, id: BuildingId, cx: number, cz: number, 
   if (mat) w.mats[mat]!--
   const b = new Building(id, cx, cz, turn)
   b.level = lv
+  b.seat = w.seat
   b.buildTotal = b.buildT = b.def.buildTime * (1 + (lv - 1) * 0.2)
   w.addBuilding(b)
   b.hp = b.maxHp * 0.3
@@ -112,6 +115,7 @@ export function maxLevelFor(w: World, b: Building) {
 export function upgradeBuilding(w: World, id: number): string | null {
   const b = w.buildingById.get(id)
   if (!b) return 'Construção não encontrada'
+  if (!w.owns(b)) return OTHERS
   if (b.buildT > 0) return 'Ainda em obras'
   if (b.level >= maxLevelFor(w, b)) return b.level >= b.def.maxLevel ? 'Nível máximo' : 'Evolua o castelo primeiro'
   const c = upCost(w, b)
@@ -189,7 +193,8 @@ export function sellValueOf(w: World, b: Building): Cost {
 
 export function sellBuilding(w: World, id: number): string | null {
   const b = w.buildingById.get(id)
-  if (!b || b === w.castle) return 'Não pode ser vendida'
+  if (!b || b === w.castle || (b.ring && w.seats.length > 1)) return 'Não pode ser vendida'
+  if (!w.owns(b)) return OTHERS
   const v = sellValueOf(w, b)
   for (const k of Object.keys(v) as (keyof Cost)[]) w.res[k] += v[k]!
   refundMat(w, b)
@@ -326,10 +331,16 @@ const list: Actor[] = []
 
 /** Obras, torres de defesa, castelo e espinhos. */
 export function updateBuildings(w: World, dt: number) {
-  const towerMul = Math.max(0, 1 + (w.mods.towerDmgPct ?? 0) / 100) * lastStand(w)
+  const mul = () => Math.max(0, 1 + (w.mods.towerDmgPct ?? 0) / 100) * lastStand(w)
+  // torre de jogador usa as cartas do dono; o castelo e o que veio com ele, as melhores do grupo
+  const each = w.seats.length > 1 ? w.seats.map((_, i) => w.as(i, mul)) : null
+  const best = each ? Math.max(...each) : mul()
+  const was = w.seat
   const fire = workshopFire(w)
   const wear = 0.004 / (1 + w.bestLevel('oficina') * BALANCE.fortress.workshopTrap)
   for (const b of w.buildings) {
+    w.focus(b.seat)
+    const towerMul = each && b !== w.castle && !b.ring ? each[b.seat]! : best
     b.flash = Math.max(0, b.flash - dt * 5)
     b.attackAnim = Math.max(0, b.attackAnim - dt * 3)
     if (b.buildT > 0) {
@@ -411,6 +422,7 @@ export function updateBuildings(w: World, dt: number) {
     }
     w.sfx(a.projectile === 'flecha' ? 'besta' : a.projectile === 'bala' ? 'canhao' : a.projectile === 'fogo' ? 'fogo' : a.projectile === 'gelo' ? 'gelo' : a.projectile === 'arcano' ? 'cajado' : 'magia', b.x, b.z)
   }
+  w.focus(was)
 }
 
 /** Prioriza quem está mais perto do castelo, ignorando bandidos parados. */

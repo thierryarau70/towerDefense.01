@@ -1,3 +1,4 @@
+import { maxFoes, nearestHero } from './CrewSystem'
 import { landRange } from './TerritorySystem'
 import type { World } from '../core/World'
 import { cellCenter, cellIndex, GRID, toCell } from '../core/WorldMap'
@@ -48,20 +49,22 @@ function planSortie(w: World) {
 }
 
 export function updateAI(w: World, dt: number) {
-  w.sortieT -= dt
-  if (w.sortieT <= 0 || (w.sortie && !w.sortie.alive)) {
-    w.sortieT = 0.5
-    planSortie(w)
-  }
-  for (const u of w.soldiers) {
-    if (!u.alive) continue
-    u.thinkT -= dt
-    if (u.thinkT <= 0) {
-      u.thinkT = 0.22 + (u.id % 5) * 0.02
-      thinkSoldier(w, u)
+  w.each(() => {
+    w.sortieT -= dt
+    if (w.sortieT <= 0 || (w.sortie && !w.sortie.alive)) {
+      w.sortieT = 0.5
+      planSortie(w)
     }
-    act(w, u, dt)
-  }
+    for (const u of w.mine) {
+      if (!u.alive) continue
+      u.thinkT -= dt
+      if (u.thinkT <= 0) {
+        u.thinkT = 0.22 + (u.id % 5) * 0.02
+        thinkSoldier(w, u)
+      }
+      act(w, u, dt)
+    }
+  })
   for (const u of w.enemies) {
     if (!u.alive || u.boss) continue
     u.thinkT -= dt
@@ -354,7 +357,7 @@ function approach(w: World, u: Unit, t: Actor) {
 
 function thinkEnemy(w: World, u: Unit) {
   if (u.target && !u.target.alive) u.target = null
-  const h = w.hero
+  const h = u.tauntT > 0 ? w.heroes[u.taunter]! : nearestHero(w, u.x, u.z)
   const castle = w.castle
 
   if (u.flee) {
@@ -402,7 +405,7 @@ function thinkEnemy(w: World, u: Unit) {
     if (u.castCd <= 0) {
       let mine = 0
       for (const e of w.enemies) if (e.owner === u.id && e.alive) mine++
-      if (mine < 4 && w.enemies.length < (w.opts.maxActive ?? BALANCE.waves.maxActive) + 20) {
+      if (mine < 4 && w.enemies.length < maxFoes(w) + 20) {
         for (let i = 0; i < 3; i++) {
           const s = spawnFoe(w, 'esqueleto', u.x + w.rng.range(-2, 2), u.z + w.rng.range(-2, 2))
           s.owner = u.id

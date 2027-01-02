@@ -1,3 +1,4 @@
+import { heroNear, maxFoes } from './CrewSystem'
 import type { World } from '../core/World'
 import type { Poi, PoiKind, WorldMap } from '../core/WorldMap'
 import type { Cost, EnemyId, Rarity, ResourceKey } from '../data/types'
@@ -50,7 +51,7 @@ export function region(w: World, p: Poi): Region {
   if (s.gone) return 'neutra'
   const foes = s.guards > 0
   if (s.claimed) return foesNear(w, p, 14) ? 'contestada' : 'aliada'
-  if (foes) return [w.hero, ...w.soldiers].some(a => a.alive && Math.hypot(a.x - p.x, a.z - p.z) < 18) ? 'contestada' : p.kind === 'portal' ? 'corrompida' : 'inimiga'
+  if (foes) return [...w.heroes, ...w.soldiers].some(a => a.alive && Math.hypot(a.x - p.x, a.z - p.z) < 18) ? 'contestada' : p.kind === 'portal' ? 'corrompida' : 'inimiga'
   if (p.kind === 'cemiterio' || w.land.spots.some(q => q.kind === 'fenda' && Math.hypot(q.x - p.x, q.z - p.z) < q.r + 6)) return 'corrompida'
   return 'neutra'
 }
@@ -121,7 +122,7 @@ export function usePoi(w: World, p: Poi, id?: string): string | null {
     case 'mina':
     case 'lenha':
     case 'pedreira':
-      w.gain(p.kind === 'mina' ? { gold: 40 } : p.kind === 'lenha' ? { wood: 50 } : { stone: 40 })
+      w.each(() => w.gain(p.kind === 'mina' ? { gold: 40 } : p.kind === 'lenha' ? { wood: 50 } : { stone: 40 }))
       won(`${p.name}: produção garantida até o fim da partida`, p.kind === 'mina' ? 'gold-mine' : p.kind === 'lenha' ? 'wood-pile' : 'stone-pile')
       break
     case 'vila': won(`${p.name} sob sua proteção: produz recursos e manda um voluntário a cada quatro waves`, 'village'); break
@@ -138,9 +139,8 @@ export function usePoi(w: World, p: Poi, id?: string): string | null {
       break
     case 'santuario': {
       const b = w.rng.pick(['furia', 'vida', 'vento'] as const)
-      w.blessing = { id: b, t: 60 }
       s.readyWave = n + 3
-      w.recalc()
+      w.each(() => { w.blessing = { id: b, t: 60 }; w.recalc() })
       beam(3, 0x9fe6ff)
       w.notice(b === 'furia' ? 'Bênção da Fúria: +30% de dano por 60 s' : b === 'vida' ? 'Bênção da Vida: regeneração por 60 s' : 'Bênção do Vento: +20% de velocidade por 60 s', 'epico', 'sun-radiations')
       w.sfx('cura')
@@ -149,17 +149,18 @@ export function usePoi(w: World, p: Poi, id?: string): string | null {
     case 'bau':
       s.readyWave = n + 8
       w.stats.chests++
-      w.gain({ gold: 25 + lv * 9, wood: 15 + lv * 2 })
-      giveItem(w, makeItem(w.rng, lv + 1, rollRarity(w.rng, (w.mods.luck ?? 0) + 2, 'incomum')), 'Baú do vale')
+      w.each(() => {
+        w.gain({ gold: 25 + lv * 9, wood: 15 + lv * 2 })
+        giveItem(w, makeItem(w.rng, lv + 1, rollRarity(w.rng, (w.mods.luck ?? 0) + 2, 'incomum')), 'Baú do vale')
+      })
       beam(1.4, 0xffd76a)
       break
     case 'templo':
       s.readyWave = n + 5
-      for (const a of [h, ...w.soldiers]) if (a.alive) a.hp = a.maxHp
+      for (const a of [...w.heroes, ...w.soldiers]) if (a.alive) a.hp = a.maxHp
       for (const q of w.downed) q.help = 99
       addMorale(w, 20)
-      w.blessing = { id: 'vida', t: 45 }
-      w.recalc()
+      w.each(() => { w.blessing = { id: 'vida', t: 45 }; w.recalc() })
       beam(4, 0xfff0b0)
       w.notice('O templo respondeu: exército curado e moral mais alta', 'epico', 'greek-temple')
       w.sfx('cura')
@@ -183,8 +184,10 @@ export function usePoi(w: World, p: Poi, id?: string): string | null {
       break
     case 'tumba': {
       s.readyWave = n + 9
-      giveItem(w, makeItem(w.rng, lv + 3, rollRarity(w.rng, (w.mods.luck ?? 0) + 3, 'epico')), 'Tumba real')
-      w.gain({ gold: 120 + lv * 20 })
+      w.each(() => {
+        giveItem(w, makeItem(w.rng, lv + 3, rollRarity(w.rng, (w.mods.luck ?? 0) + 3, 'epico')), 'Tumba real')
+        w.gain({ gold: 120 + lv * 20 })
+      })
       const k = 4 + Math.min(6, Math.floor(lv / 8))
       for (let i = 0; i < k; i++) spawnFoe(w, i ? 'esqueleto' : 'necromante', p.x + Math.cos(i) * 4, p.z + Math.sin(i) * 4).stray = true
       w.notice('Os guardiões da tumba acordaram', 'ruim', 'egyptian-temple')
@@ -206,8 +209,10 @@ export function usePoi(w: World, p: Poi, id?: string): string | null {
     case 'fortaleza':
       if (o.id === 'demolir') {
         s.gone = true
-        w.gain({ gold: 150 + lv * 30, stone: 120 + lv * 10, wood: 120 + lv * 10 })
-        giveItem(w, makeItem(w.rng, lv + 3, rollRarity(w.rng, (w.mods.luck ?? 0) + 3, 'epico')), p.name)
+        w.each(() => {
+          w.gain({ gold: 150 + lv * 30, stone: 120 + lv * 10, wood: 120 + lv * 10 })
+          giveItem(w, makeItem(w.rng, lv + 3, rollRarity(w.rng, (w.mods.luck ?? 0) + 3, 'epico')), p.name)
+        })
         w.emit({ t: 'boom', x: p.x, z: p.z, r: 8, type: 'fisico' })
         w.emit({ t: 'land', on: w.land.on })
         w.sfx('destruir', p.x, p.z)
@@ -230,7 +235,7 @@ export function usePoi(w: World, p: Poi, id?: string): string | null {
 export function refreshCamps(w: World) {
   for (const p of w.map.pois) {
     const s = st(w, p.id)
-    if (!s.seen && w.hero.alive && Math.hypot(w.hero.x - p.x, w.hero.z - p.z) < 42) s.seen = true
+    if (!s.seen && heroNear(w, p.x, p.z, 42)) s.seen = true
     const g = GUARDS[p.kind]
     if (!g || s.claimed || s.won || s.gone || w.level < g.from || w.wave.n < s.readyWave || s.guards > 0) continue
     const n = Math.min(g.max, g.n + Math.floor(w.level / g.per))
@@ -262,7 +267,7 @@ export function refreshCamps(w: World) {
 
 /** Cemitério não purificado solta mortos à noite. */
 function haunt(w: World) {
-  if (!w.night || w.level < 5 || w.enemies.length >= (w.opts.maxActive ?? 120) || !w.rng.chance(0.03)) return
+  if (!w.night || w.level < 5 || w.enemies.length >= maxFoes(w) || !w.rng.chance(0.03)) return
   for (const p of w.map.pois) if (p.kind === 'cemiterio' && !st(w, p.id).claimed) spawnFoe(w, 'esqueleto', p.x, p.z).stray = true
 }
 
@@ -275,9 +280,11 @@ export function checkCamps(w: World) {
     s.guards = 0
     s.readyWave = w.wave.n + g.rest
     w.stats.camps++
-    w.gain({ gold: 60 + w.level * 14, wood: 40, stone: 30, crystals: 1 })
-    if (g.rarity) giveItem(w, makeItem(w.rng, w.level + 2, rollRarity(w.rng, (w.mods.luck ?? 0) + 2, g.rarity)), p.name)
-    if (p.kind === 'caverna') w.mats.po = (w.mats.po ?? 0) + 6
+    w.each(() => {
+      w.gain({ gold: 60 + w.level * 14, wood: 40, stone: 30, crystals: 1 })
+      if (g.rarity) giveItem(w, makeItem(w.rng, w.level + 2, rollRarity(w.rng, (w.mods.luck ?? 0) + 2, g.rarity)), p.name)
+      if (p.kind === 'caverna') w.mats.po = (w.mats.po ?? 0) + 6
+    })
     if (p.kind === 'fortaleza') s.won = true
     if (p.kind === 'portal') s.claimed = true
     w.emit({ t: 'land', on: w.land.on })

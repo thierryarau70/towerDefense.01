@@ -20,12 +20,16 @@ const MODES = ['sobrevivencia', 'hardcore', 'comandante', 'solo']
 export const hasFury = (w: World) => MODES.includes(w.rules.mode.id) && w.rules.diff.id !== 'aventureiro'
 const castleHurt = (w: World) => Object.values(w.report.castle).reduce((a, b) => a + b, 0)
 
+/** O herói mais ferido e as quedas de todos: a fúria mede o grupo. */
+const lowest = (w: World) => w.heroes.reduce((v, h) => (h.alive ? Math.min(v, h.hp / h.maxHp) : v), 1)
+const falls = (w: World) => w.heroes.reduce((n, h) => n + h.deaths, 0)
+
 export function furyStart(w: World) {
-  Object.assign(w.fury, { low: w.hero.alive ? w.hero.hp / w.hero.maxHp : 1, castle: castleHurt(w), deaths: w.hero.deaths })
+  Object.assign(w.fury, { low: lowest(w), castle: castleHurt(w), deaths: falls(w) })
 }
 
 export function furyWatch(w: World) {
-  if (w.hero.alive) w.fury.low = Math.min(w.fury.low, w.hero.hp / w.hero.maxHp)
+  w.fury.low = Math.min(w.fury.low, lowest(w))
 }
 
 /** Força do herói diante do comum naquela wave: 1 é o esperado, 2 é o dobro. */
@@ -51,7 +55,7 @@ export function furyEnd(w: World) {
   if (!hasFury(w) || w.wave.n < BALANCE.fury.from) return
   const f = w.fury
   const was = f.n
-  f.n = Math.max(0, Math.min(BALANCE.fury.max, was + furyStep((castleHurt(w) - f.castle) / w.castle.maxHp, f.low, w.hero.deaths > f.deaths, heroPower(w) >= BALANCE.fury.strong, w.wave.n >= BALANCE.fury.late)))
+  f.n = Math.max(0, Math.min(BALANCE.fury.max, was + furyStep((castleHurt(w) - f.castle) / w.castle.maxHp, f.low, falls(w) > f.deaths, w.most(() => heroPower(w)) >= BALANCE.fury.strong, w.wave.n >= BALANCE.fury.late)))
   if (f.n > was && (was === 0 || Math.floor(f.n / 5) > Math.floor(was / 5))) w.notice(was ? `A fúria da horda chegou a ${f.n}: inimigos mais fortes, mais ouro` : 'Vitórias fáceis enfurecem a horda: inimigos mais fortes, mais ouro', 'ruim', 'flame')
   else if (f.n < was && Math.floor(f.n / 5) < Math.floor(was / 5)) w.notice('A horda perdeu o ímpeto', 'bom', 'flame')
 }
@@ -68,6 +72,14 @@ export function furyMul(w: World) {
  * 1 e 1 com equipamento comum. Vale na hora, sem esperar a fúria subir.
  */
 export function foeMatch(w: World, lvl = Math.max(1, w.level)) {
+  if (w.seats.length < 2) return matchOf(w, lvl)
+  // em grupo vale a média: um herói muito forte não faz a horda esmagar os colegas
+  const sum = { hp: 0, hit: 0 }
+  let n = 0
+  w.each(() => { const m = matchOf(w, lvl); sum.hp += m.hp; sum.hit += m.hit; n++ })
+  return { hp: sum.hp / Math.max(1, n), hit: sum.hit / Math.max(1, n) }
+}
+function matchOf(w: World, lvl: number) {
   if (!hasFury(w) || w.wave.n < BALANCE.fury.from) return { hp: 1, hit: 1 }
   const M = BALANCE.match
   const f = furyMul(w)

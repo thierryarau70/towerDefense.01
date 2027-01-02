@@ -104,8 +104,9 @@ function pulse(w: World, e: WorldEventState) {
     const f = foes.length && w.rng.chance(0.75) ? w.rng.pick(foes) : null
     const a = w.rng.range(0, 6.283)
     const r = w.rng.range(14, 46)
-    const x = f ? f.x + w.rng.range(-2, 2) : w.hero.x + Math.cos(a) * r
-    const z = f ? f.z + w.rng.range(-2, 2) : w.hero.z + Math.sin(a) * r
+    const h = w.heroes.length > 1 ? w.rng.pick(w.heroes) : w.hero
+    const x = f ? f.x + w.rng.range(-2, 2) : h.x + Math.cos(a) * r
+    const z = f ? f.z + w.rng.range(-2, 2) : h.z + Math.sin(a) * r
     addZone(w, 'meteoro', x, z, 3.2, 1.1, 9, 1.6, 'fogo')
     if (w.rng.chance(0.13)) w.after(1.2, () => spawnPickup(w, 'crystals', x, z, 1))
   } else if (e.id === 'tempestade') {

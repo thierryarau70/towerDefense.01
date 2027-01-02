@@ -60,7 +60,8 @@ export type RepairPriority = 'perigo' | 'castelo' | 'muros' | 'torres'
 export const REPAIR: Record<RepairPriority, string> = { perigo: 'Mais danificado', castelo: 'Castelo', muros: 'Muros e portões', torres: 'Torres' }
 
 /** Obra à espera de recursos. Construções são achadas pela célula, que não muda com o salvamento. */
+/** `s`: assento de quem pediu e vai pagar, no cooperativo */
 export type QueueItem =
-  | { k: 'nivel'; cx: number; cz: number; to: number }
-  | { k: 'obra'; type: import('./types').BuildingId; cx: number; cz: number; turn: number; level: number; ring?: boolean }
+  | { k: 'nivel'; cx: number; cz: number; to: number; s?: number }
+  | { k: 'obra'; type: import('./types').BuildingId; cx: number; cz: number; turn: number; level: number; ring?: boolean; s?: number }
 export const QUEUE_MAX = 24

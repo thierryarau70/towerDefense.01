@@ -1,3 +1,4 @@
+import { nearestHero, workShare } from './CrewSystem'
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
 import type { Cost, ResourceKey } from '../data/types'
@@ -24,11 +25,13 @@ export function spawnPickup(w: World, kind: ResourceKey, x: number, z: number, v
 
 export function updatePickups(w: World, dt: number) {
   if (!w.pickups.length) return
-  const h = w.hero
-  const r2 = h.stats.pickup ** 2
+  let h = w.hero
+  const many = w.heroes.length > 1
   let coins = 0
   for (const p of w.pickups) {
     p.life -= dt
+    if (many) h = nearestHero(w, p.x, p.z)
+    const r2 = h.stats.pickup ** 2
     if (h.alive) {
       const dx = h.x - p.x
       const dz = h.z - p.z
@@ -40,7 +43,8 @@ export function updatePickups(w: World, dt: number) {
         p.x += (dx / d) * s
         p.z += (dz / d) * s
         if (d < 1.1) {
-          w.gain({ [p.kind]: p.v })
+          // o que um apanha é de todos
+          w.each(() => w.gain({ [p.kind]: p.v }))
           p.life = -99
           coins++
         }
@@ -49,7 +53,7 @@ export function updatePickups(w: World, dt: number) {
     }
     if (p.life <= 0) {
       // os aldeões recolhem o que ficou para trás, com perda
-      w.gain({ [p.kind]: p.v * BALANCE.economy.autoCollectRatio })
+      w.each(() => w.gain({ [p.kind]: p.v * BALANCE.economy.autoCollectRatio }))
       p.life = -99
     }
   }
@@ -73,7 +77,7 @@ const incomeK = (w: World, r: ResourceKey) => (w.event?.id === 'colheita' ? 3 : 
 
 /** Produção básica por segundo de uma construção, antes dos bônus do reino. */
 function yieldOf(w: World, b: Building, level = b.level): Cost | null {
-  const l = Math.pow(level, 1.15)
+  const l = Math.pow(level, 1.15) * workShare(w)
   if (b.type === 'mina') {
     const vein = w.map.pois.some(p => p.kind === 'veio' && (p.x - b.x) ** 2 + (p.z - b.z) ** 2 < 100)
     return { gold: 0.5 * l * (vein ? 2 : 1), stone: 0.35 * l }
@@ -95,8 +99,7 @@ export function updateEconomy(w: World, dt: number) {
   if (w.econT < 0.5) return
   const t = w.econT
   w.econT = 0
-  const inc = income(w)
-  w.gain(inc, t)
+  w.each(() => w.gain(income(w), t))
   for (const b of w.buildings) {
     if (b.type === 'hospital' && b.ready) {
       const n = w.hash.query(b.x, b.z, 13 + b.level, ALLY, list)

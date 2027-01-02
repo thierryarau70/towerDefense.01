@@ -1,3 +1,4 @@
+import { crewFoe } from './CrewSystem'
 import { journeyBoss } from './JourneySystem'
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
@@ -182,15 +183,18 @@ export function dropLoot(w: World, u: Unit) {
     w.stats.bosses++
     const n = mini ? 1 : 2
     const names: string[] = []
-    const reward = (it: Item) => { names.push(it.name); giveItem(w, it, u.boss!.def.name) }
-    for (let i = 0; i < n; i++) reward(makeItem(rng, w.level, rollRarity(rng, luck + 3, mini ? 'incomum' : 'raro')))
     const mats = bossMats(u.def as BossId, u.boss.def.tier)
-    for (const k of Object.keys(mats) as MatId[]) w.mats[k] = (w.mats[k] ?? 0) + mats[k]!
-    if (u.def === 'ignarys' && !w.uniques.includes('coracao')) {
-      w.uniques.push('coracao')
-      reward(heartItem(`coracao-${w.opts.seed}-${w.wave.n}`, w.level))
-    }
-    w.spoils.push(u.def as BossId)
+    const reward = (it: Item) => { names.push(it.name); giveItem(w, it, u.boss!.def.name) }
+    // cada jogador recebe o próprio espólio: ninguém disputa item
+    w.each(() => {
+      for (let i = 0; i < n; i++) reward(makeItem(rng, w.level, rollRarity(rng, (w.mods.luck ?? 0) + 3, mini ? 'incomum' : 'raro')))
+      for (const k of Object.keys(mats) as MatId[]) w.mats[k] = (w.mats[k] ?? 0) + mats[k]!
+      if (u.def === 'ignarys' && !w.uniques.includes('coracao')) {
+        w.uniques.push('coracao')
+        reward(heartItem(`coracao-${w.opts.seed}-${w.wave.n}`, w.level))
+      }
+      w.spoils.push(u.def as BossId)
+    })
     journeyBoss(w, u.def as BossId)
     w.emit({ t: 'bossdown', id: u.def as BossId, items: names, mats })
     w.emit({ t: 'shake', v: 1 })
@@ -199,9 +203,12 @@ export function dropLoot(w: World, u: Unit) {
     return
   }
   if (u.elite) w.journey.elites++
-  if (u.prize) giveItem(w, makeItem(rng, w.level + 2, rollRarity(rng, luck + 2, u.prize)), enemyName(u))
-  const chance = BALANCE.economy.itemDropChance * (1 + luck * 0.1) * (u.elite ? 5 : 1)
-  if (rng.chance(chance)) giveItem(w, makeItem(rng, w.level, rollRarity(rng, luck + (u.elite ? 1.5 : 0))), u.elite ? `${enemyName(u)} de elite` : enemyName(u))
+  w.each(() => {
+    const luck = w.mods.luck ?? 0
+    if (u.prize) giveItem(w, makeItem(rng, w.level + 2, rollRarity(rng, luck + 2, u.prize)), enemyName(u))
+    const chance = BALANCE.economy.itemDropChance * (1 + luck * 0.1) * (u.elite ? 5 : 1) / crewFoe(w).budget
+    if (rng.chance(chance)) giveItem(w, makeItem(rng, w.level, rollRarity(rng, luck + (u.elite ? 1.5 : 0))), u.elite ? `${enemyName(u)} de elite` : enemyName(u))
+  })
   if (u.elite && rng.chance(0.12)) spawnPickup(w, 'crystals', u.x, u.z, 1)
   else if (rng.chance(0.08)) spawnPickup(w, rng.chance(0.6) ? 'wood' : 'stone', u.x, u.z, 4 + w.level * 0.5)
 }

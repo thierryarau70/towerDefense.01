@@ -3,12 +3,21 @@ import type { LandShape, MapDef } from '../data/maps'
 import { clamp, dist, makeNoise, Rng, smoothstep } from './math'
 
 export const CELL = BALANCE.map.cell
-export const GRID = BALANCE.map.size / CELL
-export const HALF = BALANCE.map.size / 2
+/** Lado do mapa da partida em uso. O cooperativo joga em um vale maior; quem troca é `useMap`, chamado pelo `World`. */
+export let GRID = BALANCE.map.size / CELL
+export let HALF = BALANCE.map.size / 2
 /** Alcance do mapa de alturas (o terreno visual ultrapassa a área jogável). */
-export const EXT = HALF + 54
+export let EXT = HALF + 54
 const HRES = 1.5
-const HN = Math.round((EXT * 2) / HRES) + 1
+let HN = Math.round((EXT * 2) / HRES) + 1
+/** Passa a valer o mapa deste lado, em metros. Um processo pode ter partidas de tamanhos diferentes. */
+export function useMap(size: number) {
+  if (size === HALF * 2) return
+  GRID = size / CELL
+  HALF = size / 2
+  EXT = HALF + 54
+  HN = Math.round((EXT * 2) / HRES) + 1
+}
 
 export const T_FREE = 0
 export const T_WATER = 1
@@ -408,6 +417,17 @@ export class WorldMap {
     place('fortaleza', 'Forte Carmesim', 88, far, 26, 8)
     place('fortaleza', 'Forte das Cinzas', 88, far, 26, 8)
     for (const [kind, name, n] of this.def.land.extra) for (let i = 0; i < n; i++) place(kind, name, 44, far, 16, 5)
+    // vale ampliado do cooperativo: a terra nova também tem o que explorar
+    const old = BALANCE.map.size / 2 - 18
+    for (let k = Math.round((HALF * 2 - BALANCE.map.size) / 50); k > 0; k--) {
+      place('mina', 'Mina abandonada', old, far)
+      place(k % 2 ? 'lenha' : 'pedreira', k % 2 ? 'Acampamento de lenhadores' : 'Pedreira antiga', old, far)
+      place('acampamento', 'Acampamento de bandidos', old, far, 26, 6)
+      for (let i = 0; i < 3; i++) place('bau', 'Baú esquecido', old, far + 8, 18, 2.5)
+      if (k % 2) place('santuario', 'Santuário das ruínas', old, far, 17, 6)
+      if (k % 3 === 1) place('caverna', 'Caverna funda', old, far, 18, 6)
+      if (k % 3 === 2) place('vila', 'Vila da Fronteira', old, far, 20, 7)
+    }
   }
 
   /** Bolsões cercados por árvores ou rochas viram sólidos: toda célula livre alcança o castelo. */

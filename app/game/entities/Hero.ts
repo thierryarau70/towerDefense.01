@@ -89,6 +89,8 @@ export class Hero extends Actor {
   /** segundos restantes do Embalo */
   rushT = 0
   respawnT = 0
+  /** segundos que um colega já passou ao lado para levantá-lo */
+  helpT = 0
   respawnTotal = 1
   deaths = 0
   lastHitT = 99

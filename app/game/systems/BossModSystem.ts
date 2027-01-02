@@ -1,3 +1,5 @@
+import type { Hero } from '../entities/Hero'
+import { nearestHero } from './CrewSystem'
 import type { World } from '../core/World'
 import { BALANCE } from '../data/balance'
 import type { BossModId } from '../data/bossMods'
@@ -35,7 +37,7 @@ export function modImpact(w: World, t: Telegraph, hit: Actor[]) {
   const u = t.owner
   if (!u?.boss) return
   if (has(u, 'glacial')) for (const a of hit) {
-    if (a.kind === 'hero') w.hero.chillT = M.chill
+    if (a.kind === 'hero') (a as Hero).chillT = M.chill
     else if (a.kind === 'soldier') {
       const s = a as Unit
       s.slowT = Math.max(s.slowT, M.chill)
@@ -63,7 +65,8 @@ export function updateBossMods(w: World, u: Unit, dt: number) {
   // caído ou mudando de fase ele não comanda nada
   if (s.mode === 'quebrado' || s.mode === 'transicao') return
   if (has(u, 'tempestuoso') && every(M.stormEvery)) {
-    const c = w.hero.alive && Math.hypot(w.hero.x - u.x, w.hero.z - u.z) < 22 ? w.hero : u
+    const h = nearestHero(w, u.x, u.z)
+    const c = h.alive && Math.hypot(h.x - u.x, h.z - u.z) < 22 ? h : u
     for (let i = 0; i < 3; i++) {
       const a = w.rng.range(0, 6.283)
       const q = i === 0 ? 0 : w.rng.range(5, 9)

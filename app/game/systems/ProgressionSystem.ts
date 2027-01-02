@@ -66,7 +66,7 @@ export function cardPool(w: World, only?: Rarity[]): UpgradeDef[] {
   // as cartas do caminho só entram depois da escolha; a da suprema, depois que ela evolui
   const own = SPEC_CARDS.filter(u => u.spec === w.spec && (u.id !== specCard(w.spec!, 2) || ultEvolved(w)))
   return [...UPGRADES, ...own].filter(u => (!only || only.includes(u.rarity)) && (w.cards[u.id] ?? 0) < capOf(u) && suits(w, u)
-    && (u.effect !== 'lonely' || w.soldiers.filter(s => s.alive && !s.summoned).length < 10)
+    && (u.effect !== 'lonely' || w.mine.filter(s => s.alive && !s.summoned).length < 10)
     && (u.instant !== 'golem' && u.instant !== 'soldado' && u.instant !== 'soldados3' && u.instant !== 'cavaleiros' || w.soldiers.length < BALANCE.army.hardCap))
 }
 

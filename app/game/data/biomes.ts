@@ -1,5 +1,5 @@
 import { Rng } from '../core/math'
-import { WorldMap } from '../core/WorldMap'
+import { HALF, WorldMap } from '../core/WorldMap'
 import { MAPS, type LandShape, type MapDef } from './maps'
 
 const KINDS = ['vale', 'serpente', 'abraco', 'dois_rios', 'lagos'] as const
@@ -28,7 +28,7 @@ const lands = new Map<string, MapDef>()
 /** Terreno próprio de uma partida: outros rios, pontes, estradas, lagos, morros, mata e locais. Sem semente, o desenho original do mapa. */
 export function landOf(def: MapDef, land?: number): MapDef {
   if (!land) return def
-  const key = `${def.id}:${land}`
+  const key = `${def.id}:${land}:${HALF}`
   let m = lands.get(key)
   if (!m) {
     const r = new Rng(land)

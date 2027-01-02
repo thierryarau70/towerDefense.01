@@ -1,3 +1,4 @@
+import { bossHero } from './CrewSystem'
 import type { World } from '../core/World'
 import type { SfxId } from '../core/events'
 import { BALANCE } from '../data/balance'
@@ -317,7 +318,7 @@ function breakPoise(w: World, u: Unit) {
 
 /** Golpes de alcance buscam o herói mesmo fora do corpo a corpo: é ele quem precisa se mexer. */
 function aimFor(w: World, u: Unit, a: BossAbility, t: Actor): Actor {
-  const h = w.hero
+  const h = bossHero(w, u)
   const d = Math.hypot(h.x - u.x, h.z - u.z)
   if (!h.alive || (a.kind !== 'salto' && a.kind !== 'pouso' && a.kind !== 'chuva') || d > (a.length ?? 20) || d < 2) return t
   return h
@@ -325,7 +326,7 @@ function aimFor(w: World, u: Unit, a: BossAbility, t: Actor): Actor {
 
 /** Herói por perto (ou que provocou), depois a tropa mais próxima ao alcance. */
 function pickTarget(w: World, u: Unit): Actor | null {
-  const h = w.hero
+  const h = bossHero(w, u)
   const d = Math.hypot(h.x - u.x, h.z - u.z)
   let t: Actor | null = null
   if (h.alive && (d < 15 || (u.tauntT > 0 && d < 26))) t = h
@@ -380,6 +381,7 @@ function startCast(w: World, u: Unit, i: number, t: Actor, left?: number) {
   if (!a.back) u.rot = rot
   u.windup = -1
   u.hasWp = false
+  if (!again) s.turn = (s.turn ?? 0) + 1
   setMode(s, 'preparo', windup)
   w.emit({ t: 'cast', name: a.name })
   if (a.weak) w.sfx('canalizar', u.x, u.z)
@@ -428,7 +430,7 @@ function startCast(w: World, u: Unit, i: number, t: Actor, left?: number) {
 /** Contra herói forte, cada golpe especial traz marcas aonde ele vai estar: correr em volta do chefe deixa de ser seguro. */
 function hunt(w: World, u: Unit, windup: number) {
   const P = BALANCE.boss.peril
-  const h = w.hero
+  const h = bossHero(w, u)
   const n = P.hunt.filter(k => u.boss!.bars >= k).length + (u.boss!.late.band >= BALANCE.boss.late.mark ? 1 : 0)
   if (!n || !h.alive || Math.hypot(h.x - u.x, h.z - u.z) > 26) return
   for (let k = 1; k <= n; k++) {

@@ -2,18 +2,18 @@ import type { Actor } from '../entities/Actor'
 import { HALF } from './WorldMap'
 
 const SIZE = 4
-const N = Math.ceil((HALF * 2 + 40) / SIZE)
-const OFF = HALF + 20
 
 /** Hash espacial reconstruído a cada passo: consultas de vizinhança em O(k). */
 export class SpatialHash {
-  private head = new Int32Array(N * N).fill(-1)
+  private readonly off = HALF + 20
+  private readonly n = Math.ceil((HALF * 2 + 40) / SIZE)
+  private head = new Int32Array(this.n * this.n).fill(-1)
   private next = new Int32Array(1024)
   private items: Actor[] = []
 
   private cell(v: number) {
-    const c = ((v + OFF) / SIZE) | 0
-    return c < 0 ? 0 : c >= N ? N - 1 : c
+    const c = ((v + this.off) / SIZE) | 0
+    return c < 0 ? 0 : c >= this.n ? this.n - 1 : c
   }
 
   clear() {
@@ -28,7 +28,7 @@ export class SpatialHash {
       n.set(this.next)
       this.next = n
     }
-    const k = this.cell(a.z) * N + this.cell(a.x)
+    const k = this.cell(a.z) * this.n + this.cell(a.x)
     this.items.push(a)
     this.next[i] = this.head[k]!
     this.head[k] = i
@@ -44,7 +44,7 @@ export class SpatialHash {
     const z1 = this.cell(z + pad)
     for (let cz = z0; cz <= z1; cz++) {
       for (let cx = x0; cx <= x1; cx++) {
-        let i = this.head[cz * N + cx]!
+        let i = this.head[cz * this.n + cx]!
         while (i !== -1) {
           const a = this.items[i]!
           i = this.next[i]!
@@ -68,7 +68,7 @@ export class SpatialHash {
     const z1 = this.cell(z + r)
     for (let cz = z0; cz <= z1; cz++) {
       for (let cx = x0; cx <= x1; cx++) {
-        let i = this.head[cz * N + cx]!
+        let i = this.head[cz * this.n + cx]!
         while (i !== -1) {
           const a = this.items[i]!
           i = this.next[i]!

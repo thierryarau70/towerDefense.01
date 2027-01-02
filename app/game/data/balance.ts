@@ -12,6 +12,21 @@ export const BALANCE = {
   /** `marchFrom`/`march`: longe do castelo a horda corre, para o vale grande não alongar a espera */
   map: { size: 300, cell: 2, baseRadius: 25, marchFrom: 88, march: 1.8 },
 
+  /**
+   * cooperativo (CrewSystem), por quantidade de jogadores em campo: 1, 2, 3 e 4.
+   * A horda cresce bem mais que o grupo: com dois, cada um enfrenta mais do que enfrentaria sozinho, e a diferença aumenta a cada herói.
+   * O ouro e a experiência de cada inimigo se dividem pelo `budget`, então cada jogador ganha por wave perto do que ganharia sozinho.
+   */
+  coop: {
+    size: [300, 400, 460, 520],
+    budget: [1, 1.7, 2.2, 2.7], hp: [1, 1.5, 2, 2.6], dmg: [1, 1.2, 1.35, 1.5], boss: [1, 2.8, 4.8, 7], elite: [0, 0.03, 0.06, 0.09], active: [1, 1.25, 1.45, 1.6],
+    pop: [1, 0.75, 0.66, 0.62],
+    /** construções: fração do limite para cada jogador; tipos com limite até `unique` valem para o reino inteiro */
+    limit: 0.6, unique: 2,
+    /** levantar um colega: distância, segundos ao lado e vida com que ele volta */
+    help: { r: 3.2, time: 3, hp: 0.4 },
+  },
+
   start: { gold: 150, wood: 120, stone: 60, crystals: 0, soldiers: 3 },
 
   combat: {

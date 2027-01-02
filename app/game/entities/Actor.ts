@@ -16,6 +16,8 @@ export class Actor {
   id = newId()
   kind: ActorKind = 'enemy'
   team = FOE
+  /** jogador dono, pelo assento; sozinho é sempre 0. Em um inimigo, quem o queimou, envenenou ou provocou por último */
+  seat = 0
   x = 0
   z = 0
   /** posição no passo anterior, usada na interpolação visual */

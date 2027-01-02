@@ -1,3 +1,4 @@
+import { helpUp } from './CrewSystem'
 import { landEnergy, landSpeed } from './TerritorySystem'
 import type { World } from '../core/World'
 import { angleTo, clamp, lerpAngle, wrapAngle } from '../core/math'
@@ -30,6 +31,7 @@ export function updateHero(w: World, dt: number) {
   for (const k of ['q', 'e', 'c', 'r'] as SkillSlot[]) h.cds[k] = Math.max(0, h.cds[k] - dt)
   h.secondCd = Math.max(0, h.secondCd - dt)
   if (!h.alive) {
+    if (helpUp(w, dt)) return
     h.respawnT -= dt
     if (h.respawnT <= 0) respawn(w)
     return
@@ -494,7 +496,7 @@ export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: num
       break
     case 'provocacao':
       w.hash.query(h.x, h.z, 12, FOE, list)
-      for (const a of list) (a as Unit).tauntT = 4
+      for (const a of list) { (a as Unit).tauntT = 4; (a as Unit).taunter = w.seat }
       h.shield = Math.max(h.shield, h.maxHp * 0.3 * st.skill)
       if (pair) banner(w)
       w.emit({ t: 'ring', x: h.x, z: h.z, r: 12, color: 0xff7a5a })

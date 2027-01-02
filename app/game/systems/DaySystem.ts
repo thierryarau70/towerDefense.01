@@ -1,3 +1,4 @@
+import { maxFoes } from './CrewSystem'
 import type { World } from '../core/World'
 import { NIGHT } from '../data/daynight'
 import type { EnemyId } from '../data/types'
@@ -46,8 +47,10 @@ export function updateDay(w: World, dt: number) {
     } else {
       w.stats.nights++
       for (const s of w.soldiers) if (s.alive) heal(w, s, s.maxHp * 0.3, false)
-      if (w.hero.alive) heal(w, w.hero, w.hero.maxHp * 0.3)
-      w.gain({ gold: 30 + w.level * 8 })
+      w.each(() => {
+        if (w.hero.alive) heal(w, w.hero, w.hero.maxHp * 0.3)
+        w.gain({ gold: 30 + w.level * 8 })
+      })
       w.sfx('amanhecer')
     }
   }
@@ -77,7 +80,7 @@ export function updateDay(w: World, dt: number) {
   w.strayT -= dt * (w.event?.id === 'lua' ? 2 : 1)
   if (w.strayT > 0) return
   w.strayT = NIGHT.strayEvery
-  if (w.enemies.length >= (w.opts.maxActive ?? 120)) return
+  if (w.enemies.length >= maxFoes(w)) return
   const n = Math.min(7, 2 + Math.floor(w.level / 7))
   const s = w.map.spawns[w.rng.int(4, 7)]!
   for (let i = 0; i < n; i++) {

@@ -20,6 +20,8 @@ export class Building extends Actor {
   hd: number
   aim = 0
   ring = false
+  /** cooperativo: era de quem saiu, e agora qualquer um evolui ou vende */
+  common = false
   attackAnim = 0
   prodT = 0
   /** o que foi pago pela obra em andamento: permite cancelar sem perda */

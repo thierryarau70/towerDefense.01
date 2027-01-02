@@ -47,7 +47,7 @@ export function recruit(w: World, id: TroopId): string | null {
 }
 
 export function dismiss(w: World, u: Unit) {
-  if (!u.alive || u.summoned) return
+  if (!u.alive || u.summoned || u.seat !== w.seat) return
   const c = scaleCost(TROOPS[u.def as TroopId].cost, BALANCE.army.refund)
   for (const k of Object.keys(c) as (keyof Cost)[]) w.res[k] += c[k]!
   u.alive = false
