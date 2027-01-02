@@ -88,6 +88,12 @@ export function poiOptions(w: World, p: Poi): PoiOption[] {
 /** Rótulo da interação disponível, ou null se não houver nada a fazer. */
 export const poiAction = (w: World, p: Poi): string | null => poiOptions(w, p)[0]?.label ?? null
 
+/** Vale a visita agora? `fazer`: há o que tomar, abrir ou usar. `lutar`: há guardas a derrotar. Base de quem já conhece o lugar. */
+export function poiTodo(w: World, p: Poi): 'fazer' | 'lutar' | null {
+  if (st(w, p.id).guards > 0) return 'lutar'
+  return p.kind !== 'portal' && poiOptions(w, p).length ? 'fazer' : null
+}
+
 /** O ponto está "ativo" (baú fechado, santuário aceso, guardas presentes)? */
 export function poiActive(w: World, p: Poi) {
   const s = st(w, p.id)

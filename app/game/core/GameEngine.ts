@@ -19,7 +19,7 @@ import { buildCost, createCastleRing, maxBuildLevel, placeBuilding, snap, valida
 import { overlapsQueue, placeLine, queueBuild } from '../systems/FortressSystem'
 import { SQUADS, squadCount } from '../systems/SquadSystem'
 import { COMMANDS, FORMATIONS, setCommand, setFormation, type FormationId } from '../systems/FormationSystem'
-import { skillReady } from '../systems/HeroSystem'
+import { autoSkill, skillReady } from '../systems/HeroSystem'
 import { openCards } from '../systems/ProgressionSystem'
 import { choiceReady } from '../systems/SpecSystem'
 import { poiOptions, usePoi } from '../systems/PoiSystem'
@@ -712,22 +712,29 @@ export class GameEngine {
     // com ataque automático ligado, o mouse só mira enquanto o botão está pressionado
     w.input.aim = p && !this.build && (hold || !this.settings.autoAttack || this.castAim > 0) ? this.pick(p.x, p.y, w.map.height(w.hero.x, w.hero.z)) : null
     this.castAim = Math.max(0, this.castAim - dt)
-    if (this.settings.autoSkills && w.hero.alive && w.time % 0.5 < dt) this.autoSkill()
+    if (this.settings.autoSkills && !this.build) this.autoSkill(dt)
   }
 
   private castAim = 0
   touchAttack = false
   touchBlock = false
 
-  private autoSkill() {
-    const w = this.world!
-    if (!w.hash.nearest(w.hero.x, w.hero.z, 8, 1)) return
-    for (const s of ['q', 'e', 'c'] as SkillSlot[]) {
-      if (skillReady(w, s) === 'ok' && w.hero.mana > w.hero.stats.mana * 0.35) {
-        w.input.skills.push(s)
-        return
-      }
-    }
+  /** tempo até a próxima tentativa de habilidade automática */
+  private autoT = 0
+  private autoAim: { x: number; z: number } | null = null
+  private autoSkill(dt: number) {
+    const { input } = this.world!
+    // em tela rápida há quadros sem passo da simulação: a mira espera junto com a habilidade
+    if (this.autoAim && input.skills.length) { input.aim = this.autoAim; return }
+    this.autoAim = null
+    this.autoT -= dt
+    if (this.autoT > 0) return
+    this.autoT = 0.3
+    const q = autoSkill(this.world!)
+    if (!q) return
+    input.skills.push(q.slot)
+    // a mira é o inimigo, e não onde o mouse ficou parado
+    input.aim = this.autoAim = { x: q.x, z: q.z }
   }
 
   /** menu de ordens aberto com a câmera lenta ligada */

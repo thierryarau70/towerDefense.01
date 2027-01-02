@@ -2,6 +2,13 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 35, title: 'O vale no mapa', items: [
+      ['village', 'Lugares com símbolo no mini mapa', 'Vilas, madeireiras, minas, acampamentos e os outros lugares agora têm símbolo próprio. Dourado: há o que fazer ali. Vermelho: há guardas. Verde: já é seu.'],
+      ['gold-mine', 'A direção do que falta', 'Os lugares mais próximos que ainda pedem uma visita aparecem na borda do mini mapa. No mapa grande há uma lista deles, com a distância.'],
+      ['fireball', 'Habilidades automáticas corrigidas', 'Com a opção ligada em Configurações, as habilidades voltaram a sair sozinhas, na direção do inimigo, também no arqueiro e no mago. A suprema espera chefe, elite ou grupo.'],
+    ],
+  },
+  {
     id: 34, title: 'Escolha o seu gráfico', items: [
       ['castle', 'Gráfico clássico de volta', 'A batalha voltou ao visual de antes. Quem gostou do pixel art pode ligar em Configurações, Gráficos, Estilo da partida, até no meio da luta.'],
     ],

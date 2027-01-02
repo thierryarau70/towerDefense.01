@@ -2,11 +2,55 @@ import { GRID, HALF } from '~/game/core/WorldMap'
 import { biomeOf, lookOf } from '~/game/systems/EraSystem'
 import type { World } from '~/game/core/World'
 import { PALETTES, type PaletteId } from '~/game/data/controls'
-import { poiActive, poiKnown, region } from '~/game/systems/PoiSystem'
+import { poiKnown, poiTodo, region } from '~/game/systems/PoiSystem'
+import type { Poi, PoiKind } from '~/game/core/WorldMap'
+import { ICONS } from './icons'
 
 export const REGION_TONE = { neutra: '#e8dcc0', aliada: '#7fe08a', inimiga: '#ff6a3a', contestada: '#ffd23a', corrompida: '#c98aff' } as const
 const TONE = REGION_TONE
-const MARKED = new Set(['vila', 'fortaleza', 'portal', 'acampamento', 'ninho', 'caverna', 'cemiterio', 'mina', 'lenha', 'pedreira'])
+
+/** Símbolo de cada lugar no mapa. */
+export const PLACE_ICON: Partial<Record<PoiKind, string>> = {
+  mina: 'gold-mine', lenha: 'wood-pile', pedreira: 'stone-pile', vila: 'village', fortaleza: 'guarded-tower', acampamento: 'campfire', caverna: 'cave-entrance', ninho: 'wolf-head', portal: 'portal',
+  cemiterio: 'graveyard', observatorio: 'observatory', santuario: 'sun-radiations', templo: 'greek-temple', forja: 'anvil', oasis: 'palm-tree', tumba: 'egyptian-temple', altar: 'sacrificial-dagger', fogueira: 'campfire', bau: 'locked-chest',
+}
+/** dourado: há o que fazer. vermelho: há guardas. verde: já é seu. apagado: nada por enquanto. */
+export const PLACE_TONE = { fazer: '#ffd23a', lutar: '#ff6a4a', seu: '#7fe08a', nada: '#8d8266' } as const
+export type PlaceTone = keyof typeof PLACE_TONE
+export const placeTone = (w: World, p: Poi): PlaceTone => (!poiKnown(w, p) ? 'nada' : poiTodo(w, p) ?? (region(w, p) === 'aliada' ? 'seu' : 'nada'))
+
+const medals = new Map<string, HTMLCanvasElement>()
+/** Medalha redonda com o símbolo, desenhada uma vez por tamanho e cor. */
+function medal(icon: string, tone: PlaceTone, r: number) {
+  const key = `${icon}:${tone}:${r}`
+  let c = medals.get(key)
+  if (c) return c
+  c = document.createElement('canvas')
+  c.width = c.height = r * 2 + 4
+  const x = c.getContext('2d')!
+  x.translate(r + 2, r + 2)
+  x.beginPath()
+  x.arc(0, 0, r, 0, 6.3)
+  x.fillStyle = tone === 'nada' ? '#2b2a2c' : PLACE_TONE[tone]
+  x.fill()
+  x.lineWidth = Math.max(2, r * 0.18)
+  x.strokeStyle = '#160d06'
+  x.stroke()
+  x.fillStyle = tone === 'nada' ? '#b9ad8e' : '#1d1007'
+  if (icon) {
+    const k = (r * 1.45) / 512
+    x.scale(k, k)
+    x.translate(-256, -256)
+    for (const m of (ICONS[icon] ?? '').matchAll(/ d="([^"]+)"/g)) x.fill(new Path2D(m[1]!))
+  } else {
+    x.font = `700 ${Math.round(r * 1.5)}px sans-serif`
+    x.textAlign = 'center'
+    x.textBaseline = 'middle'
+    x.fillText('?', 0, r * 0.1)
+  }
+  medals.set(key, c)
+  return c
+}
 
 /** Desenho do vale visto de cima, usado pelo minimapa e pelo mapa grande. `view` (metros) mostra só o que está em volta do herói e prende na borda o que ficou de fora. */
 export function mapDrawer(S: number, view = 0) {
@@ -81,6 +125,21 @@ function keepIcon(x: CanvasRenderingContext2D, a: number, b: number) {
   x.fillRect(-2, 1, 4, 6)
   x.restore()
 }
+/** lugares de `view` para fora que ainda pedem uma visita: os mais próximos aparecem na borda, na direção deles */
+function guide(w: World, x: CanvasRenderingContext2D) {
+  const h = w.hero
+  const used: number[] = []
+  const list = w.map.pois.filter(p => p.kind !== 'bau' && p.kind !== 'veio' && p.kind !== 'fogueira' && poiKnown(w, p) && poiTodo(w, p))
+    .map(p => ({ p, d: Math.hypot(p.x - h.x, p.z - h.z) })).filter(q => q.d >= view * 0.9).sort((a, b) => a.d - b.d)
+  for (const { p } of list) {
+    const a = Math.atan2(p.z - h.z, p.x - h.x)
+    if (used.some(u => Math.abs(Math.atan2(Math.sin(u - a), Math.cos(u - a))) < 0.4)) continue
+    const r = Math.round(10.5 * U)
+    const c = medal(PLACE_ICON[p.kind]!, placeTone(w, p), r)
+    x.drawImage(c, S / 2 + Math.cos(a) * (S / 2 - r - 3 * U) - c.width / 2, S / 2 + Math.sin(a) * (S / 2 - r - 3 * U) - c.height / 2)
+    if (used.push(a) === 4) break
+  }
+}
 /** o que importa e está fora do recorte vira seta na borda: castelo, chefe, entrada da horda e o grosso dos inimigos */
 function rim(w: World, x: CanvasRenderingContext2D) {
   const h = w.hero
@@ -154,18 +213,33 @@ function draw(w: World, x: CanvasRenderingContext2D, pal = PALETTES.normal as (t
     if (view) x.fillRect(X(b.x - b.hw), Z(b.z - b.hd), Math.max(3 * U, b.hw * 2 * K), Math.max(3 * U, b.hd * 2 * K))
     else x.fillRect(X(b.x - b.hw), Z(b.z - b.hd), Math.max(2, b.hw), Math.max(2, b.hd))
   }
-  for (const p of w.map.pois) if (p.kind === 'bau' && poiActive(w, p)) dot(p.x, p.z, 2, '#ffd23a')
-  // regiões: aliada, inimiga, contestada e corrompida; o que ainda não foi reconhecido aparece apagado
+  // lugares do vale: medalha com o símbolo, acesa e com um anel pulsando quando há o que fazer ali; o que não foi reconhecido fica com uma interrogação
+  const beat = (Math.sin(performance.now() / 260) + 1) / 2
   for (const p of w.map.pois) {
-    if (p.kind === 'veio' || p.kind === 'bau') continue
-    const k = poiKnown(w, p)
-    const r = k ? region(w, p) : 'neutra'
-    if (k && r !== 'neutra' && MARKED.has(p.kind)) {
-      x.globalAlpha = r === 'contestada' ? 0.35 + Math.sin(performance.now() / 160) * 0.2 : 0.28
-      dot(p.x, p.z, p.kind === 'fortaleza' || p.kind === 'portal' ? 13 : 9, TONE[r])
+    if (p.kind === 'veio') continue
+    const t = placeTone(w, p)
+    const small = p.kind === 'bau' || p.kind === 'fogueira'
+    if (small && t === 'nada') continue
+    const known = poiKnown(w, p)
+    const lit = t === 'fazer' || t === 'lutar'
+    const r = Math.round((small ? 7 : lit ? (view ? 12 : 10) : known ? 8 : 6) * (view ? U : z * 0.62))
+    if (view && Math.hypot(p.x - w.hero.x, p.z - w.hero.z) > view * 0.9) continue
+    const q = known ? region(w, p) : 'neutra'
+    if (q === 'contestada') {
+      x.globalAlpha = 0.35 + beat * 0.3
+      dot(p.x, p.z, (r * 1.7) / big, TONE[q])
+      x.globalAlpha = 1
+    } else if (lit && !small) {
+      x.globalAlpha = 0.75 - beat * 0.55
+      x.strokeStyle = PLACE_TONE[t]
+      x.lineWidth = 2.5 * (view ? U : z * 0.62)
+      x.beginPath()
+      x.arc(X(p.x), Z(p.z), r * (1.15 + beat * 0.45), 0, 6.3)
+      x.stroke()
       x.globalAlpha = 1
     }
-    dot(p.x, p.z, k ? 3 : 1.8, k ? TONE[r] : '#8d8266')
+    const c = medal(known ? PLACE_ICON[p.kind] ?? '' : '', t, r)
+    x.drawImage(c, X(p.x) - c.width / 2, Z(p.z) - c.height / 2)
   }
   for (const q of w.land.spots) {
     x.globalAlpha = 0.5
@@ -198,6 +272,7 @@ function draw(w: World, x: CanvasRenderingContext2D, pal = PALETTES.normal as (t
   }
   const h = w.hero
   if (view) {
+    guide(w, x)
     rim(w, x)
     keepIcon(x, X(w.castle.x), Z(w.castle.z))
   }

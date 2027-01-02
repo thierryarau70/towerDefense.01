@@ -396,6 +396,40 @@ function mendAlly(w: World, a: Actor, v: number) {
   if (bl && a.kind !== 'building') a.shield = Math.max(a.shield, a.maxHp * 0.1 * bl)
 }
 
+/** Distância em que a habilidade automática faz sentido; o que não está aqui usa o alcance do ataque. */
+const AUTO_REACH: Record<string, number> = { investida: 9, provocacao: 10, grito: 12, terremoto: 7, armadilha: 9, congelar: 6.5, luz: 6.5, protecao: 10, teleporte: 4.5 }
+
+/** Habilidades automáticas: qual lançar agora e para onde, ou null. Cura e ressurreição esperam quem precise; a suprema, um alvo que valha. */
+export function autoSkill(w: World): { slot: SkillSlot; x: number; z: number } | null {
+  const h = w.hero
+  if (!h.alive || h.dashT > 0 || h.blocking) return null
+  const reach = h.def.attack.kind === 'melee' ? h.stats.range + 2.6 : h.stats.range
+  const near = w.hash.nearest(h.x, h.z, Math.max(12, reach), FOE)
+  for (const slot of ['r', 'c', 'e', 'q'] as SkillSlot[]) {
+    if (skillReady(w, slot) !== 'ok') continue
+    const { id } = h.def.skills.find(s => s.slot === slot)!
+    if (id === 'ressurreicao') {
+      if (!w.fallen.length && !w.downed.length) continue
+    } else if (id === 'cura') {
+      const hurt = (a: { alive: boolean; hp: number; maxHp: number; x: number; z: number }, k: number) => a.alive && a.hp < a.maxHp * k && Math.hypot(a.x - h.x, a.z - h.z) < 10
+      if (!hurt(h, 0.7) && w.soldiers.filter(s => hurt(s, 0.6)).length < 3) continue
+    } else {
+      if (!near) continue
+      const r = AUTO_REACH[id] ?? reach
+      if (Math.hypot(near.x - h.x, near.z - h.z) - near.radius > r) continue
+      if (slot === 'r') {
+        const foes: Actor[] = []
+        w.hash.query(h.x, h.z, Math.max(10, r), FOE, foes)
+        if (foes.length < 4 && !foes.some(f => (f as Unit).boss || (f as Unit).elite)) continue
+      }
+      // o salto do mago serve para sair de perto, não para entrar no meio da horda
+      if (id === 'teleporte') return { slot, x: h.x * 2 - near.x, z: h.z * 2 - near.z }
+    }
+    return { slot, x: near?.x ?? h.x, z: near?.z ?? h.z }
+  }
+  return null
+}
+
 /** Lança uma habilidade. `target` é o ponto mirado ou o inimigo mais próximo. */
 export function castSkill(w: World, slot: SkillSlot, target: { x: number; z: number } | null) {
   const h = w.hero
