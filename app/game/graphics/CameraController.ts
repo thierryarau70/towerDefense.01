@@ -14,8 +14,8 @@ export class CameraController {
   ground?: (x: number, z: number) => number
   yaw = 0
   yawGoal = 0
-  zoom = 32
-  zoomGoal = 32
+  zoom = 42
+  zoomGoal = 42
   minZoom = 14
   maxZoom = 110
   pitch = 0.74

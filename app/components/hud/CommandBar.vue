@@ -10,7 +10,7 @@ const side = computed(() => { const p = pos('tropas'); return [p && p[0] > 0.5 ?
 watch(() => g.radialTap, () => { open.value = !open.value })
 </script>
 <template>
-  <div class="pointer-events-auto flex items-end gap-1.5">
+  <div class="pointer-events-auto flex items-end gap-1.5" data-teste="barra-ordens">
     <button class="selo quadrado" style="--d: 3.5rem; --k: var(--color-mana)" aria-label="Exército" data-teste="exercito" v-dica="{ title: 'Exército', text: 'Recrute tropas, contrate construtores e escolha a formação.', rows: [['Tecla', tecla('tropas')]] }" @click="g.openPanel('exercito')">
       <GIcon name="rally-the-troops" size="66%" /><span class="num absolute -right-1.5 -top-2 rounded-md bg-carvao px-1.5 text-[.8rem] text-ouro shadow-[0_0_0_.09rem_#c79a45]">{{ h.army.used }}/{{ h.army.max }}</span><span v-if="h.army.down" class="num absolute -left-1.5 -top-2 rounded-md bg-[#5a1512] px-1.5 text-[.8rem] text-[#ffd9c0] shadow-[0_0_0_.09rem_#d8322a]" :aria-label="`${h.army.down} feridos no chão`">{{ h.army.down }}</span><span class="tecla">{{ tecla('tropas') }}</span>
     </button>

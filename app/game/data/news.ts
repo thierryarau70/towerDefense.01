@@ -2,6 +2,13 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 39, title: 'Aprender, olhar e reposicionar', items: [
+      ['watchtower', 'Torres mudam de lugar', 'Toque em uma torre ou braseiro e escolha Mover de lugar. É de graça, entre uma horda e outra.'],
+      ['treasure-map', 'Câmera mais alta e botões de zoom', 'A partida começa mostrando mais do vale. Os botões − e + abaixo do minimapa aproximam e afastam.'],
+      ['scroll-unfurled', 'Guia completo para quem começa', 'A primeira partida agora apresenta zoom, esquiva, torres, ordens, mapa, mochila e recursos, passo a passo. Para rever: Ajuda, Fazer o tutorial.'],
+    ],
+  },
+  {
     id: 38, title: 'Tiro solto, mapa em ordem', items: [
       ['crossed-swords', 'Ataque sem precisar mirar', 'O ataque automático agora vem ligado: o herói acerta o inimigo ou o chefe mais próximo, olhe você para onde olhar. Com o botão segurado apontando para o vazio, o golpe vai no inimigo também. Dá para desligar no botão Auto.'],
       ['treasure-map', 'Mapa do vale arrumado', 'A janela do mapa ficou larga: a lista de lugares e os botões não se espremem mais ao lado do desenho.'],

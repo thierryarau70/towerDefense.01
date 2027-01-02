@@ -17,7 +17,7 @@ import { channeling, grounded, enduring } from '../entities/Boss'
 import { veiled } from '../systems/BossModSystem'
 import { bossPhases } from '../systems/BossSystem'
 import { LATE_BANDS } from '../data/bossLate'
-import { buildCost, createCastleRing, maxBuildLevel, placeBuilding, snap, validatePlacement } from '../systems/ConstructionSystem'
+import { buildCost, createCastleRing, maxBuildLevel, moveBlocked, moveBuilding, placeBuilding, snap, validateMove, validatePlacement } from '../systems/ConstructionSystem'
 import { overlapsQueue, placeLine, queueBuild } from '../systems/FortressSystem'
 import { SQUADS, squadCount } from '../systems/SquadSystem'
 import { COMMANDS, FORMATIONS, setCommand, setFormation, type FormationId } from '../systems/FormationSystem'
@@ -85,7 +85,7 @@ export class GameEngine {
   quality: QualityId
   settings: Settings
   /** `line` liga o modo em linha; `from` é a ponta já marcada */
-  build: { type: BuildingId; level: number; turn: number; cx: number; cz: number; err: string | null; line: boolean; from: { cx: number; cz: number } | null } | null = null
+  build: { type: BuildingId; level: number; turn: number; cx: number; cz: number; err: string | null; line: boolean; from: { cx: number; cz: number } | null; move?: number } | null = null
   hooks: EngineHooks
   private scoreKey = ''
   /** câmera lenta do golpe final, silêncio da trilha e espera do espólio, em segundos reais */
@@ -378,7 +378,8 @@ export class GameEngine {
       n.zoomGoal = n.zoom = keep.z
       n.yawGoal = n.yaw = keep.y
     }
-    if (b) this.beginBuild(b.type, b.level)
+    if (b?.move !== undefined) this.beginMove(b.move)
+    else if (b) this.beginBuild(b.type, b.level)
   }
 
   resize() {
@@ -953,6 +954,10 @@ export class GameEngine {
     }
   }
 
+  /** Botões de aproximar (abaixo de 1) e afastar a câmera. */
+  get zoomGoal() { return this.scene?.camera.zoomGoal ?? 0 }
+  addZoom(k: number) { if (this.mode === 'jogo') this.scene?.camera.addZoom(k) }
+
   /* ------------------------------------------------------------ construção */
 
   beginBuild(type: BuildingId, level = 1) {
@@ -979,6 +984,20 @@ export class GameEngine {
     this.hooks.hud()
   }
 
+  /** Pega uma torre já erguida para pousar em outro lugar. */
+  beginMove(id: number) {
+    const w = this.world
+    const o = w?.buildingById.get(id)
+    if (!w || !o) return
+    const err = moveBlocked(w, o)
+    if (err) { this.audio.play('erro'); w.notice(err, 'ruim', 'hammer-nails'); return }
+    this.build = { type: o.type, level: o.level, turn: o.turn, cx: o.cx, cz: o.cz, err: null, line: false, from: null, move: id }
+    this.input.placing = true
+    this.input.attack = false
+    this.checkBuild()
+    this.hooks.hud()
+  }
+
   private dragBuild(x: number, y: number) {
     if (!this.build) return
     // no toque, a construção aparece acima do dedo
@@ -997,7 +1016,10 @@ export class GameEngine {
   checkBuild() {
     const b = this.build
     if (!b || !this.world || !this.scene) return
-    b.err = validatePlacement(this.world, b.type, b.cx, b.cz, b.turn) ?? (overlapsQueue(this.world, b.type, b.cx, b.cz, b.turn) ? 'Já existe uma obra na fila aqui' : null)
+    const o = b.move === undefined ? null : this.world.buildingById.get(b.move)
+    // a torre que estava sendo movida caiu
+    if (b.move !== undefined && !o) return this.cancelBuild()
+    b.err = (o ? validateMove(this.world, o, b.cx, b.cz, b.turn) : validatePlacement(this.world, b.type, b.cx, b.cz, b.turn)) ?? (overlapsQueue(this.world, b.type, b.cx, b.cz, b.turn) ? 'Já existe uma obra na fila aqui' : null)
     this.scene.ghost = { ...b, ok: !b.err }
   }
 
@@ -1012,8 +1034,10 @@ export class GameEngine {
     if (!b || !this.world) return false
     const w = this.world
     this.checkBuild()
+    if (!this.build) return false
     let err: string | null
-    if (b.line && b.from) {
+    if (b.move !== undefined) err = b.err ?? moveBuilding(w, b.move, b.cx, b.cz, b.turn)
+    else if (b.line && b.from) {
       // o primeiro toque marca a ponta; o segundo ergue tudo entre as duas
       const r = placeLine(w, b.type, b.from, b, b.level)
       err = r.n ? null : r.err ?? 'Escolha a outra ponta da linha'
@@ -1033,7 +1057,7 @@ export class GameEngine {
       return false
     }
     // muralhas continuam em mãos para erguer uma linha inteira
-    if (b.type === 'muralha' || b.type === 'espinhos' || b.type === 'barricada') this.checkBuild()
+    if (b.move === undefined && (b.type === 'muralha' || b.type === 'espinhos' || b.type === 'barricada')) this.checkBuild()
     else this.cancelBuild()
     this.hooks.hud()
     return true

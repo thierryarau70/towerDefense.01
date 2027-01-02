@@ -19,7 +19,7 @@ import type { Building } from '../entities/Building'
 import { hireBuilder } from '../systems/BuilderSystem'
 import { answer } from '../systems/ChoiceSystem'
 import { donate } from '../systems/CrewSystem'
-import { buildCost, placeBuilding, repairAll, repairBuilding, sellBuilding, upgradeBuilding } from '../systems/ConstructionSystem'
+import { buildCost, moveBuilding, placeBuilding, repairAll, repairBuilding, sellBuilding, upgradeBuilding } from '../systems/ConstructionSystem'
 import { trade } from '../systems/EconomySystem'
 import { evolve } from '../systems/EvolutionSystem'
 import { carveRune, crownItem, dismantle, fuseItem, pullRune, refineItem, reforgeItem, setRune } from '../systems/ForgeSystem'
@@ -64,6 +64,7 @@ export const ORDENS = {
     if (r.n && r.err) w.notice(`${r.n} erguidas. ${r.err}`, 'info', 'hammer-nails')
     return r.n ? null : r.err ?? 'Escolha a outra ponta da linha'
   },
+  mover: (w: World, id: number, cx: number, cz: number, turn: number): Out => (cell(cx) && cell(cz) && int(turn, 0, 3) ? moveBuilding(w, id, cx, cz, turn) : BAD),
   evoluir: (w: World, id: number): Out => upgradeBuilding(w, id),
   evoluirTodas: (w: World, id: number): Out => work(w, id, b => (upgradeBatch(w, b) ? null : 'Recursos insuficientes')),
   porNaFila: (w: World, id: number): Out => work(w, id, b => queueUpgrade(w, b)),

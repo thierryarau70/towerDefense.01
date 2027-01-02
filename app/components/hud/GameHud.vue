@@ -34,7 +34,13 @@ const clean = computed(() => g.ui.touch && a.settings.cleanHud)
           <template v-else><button v-dica="{ title: 'Velocidade', text: 'Alterna entre 1x, 1,5x, 2x e 3x.', rows: [['Tecla', tecla('velocidade')]] }" class="selo quadrado" style="--d: 2.7rem" :class="h.speed > 1 && 'ligado'" aria-label="Velocidade do jogo" @click="g.toggleSpeed()"><span class="num text-[1rem]">{{ dec(h.speed) }}x</span></button>
           <button class="selo quadrado" style="--d: 2.7rem" :class="a.settings.autoAttack && 'ligado'" aria-label="Ataque automático" :aria-pressed="a.settings.autoAttack" v-dica="{ title: 'Ataque automático', text: 'O herói ataca sozinho o inimigo mais próximo.', rows: [['Tecla', tecla('auto')]] }" @click="g.toggleAuto()"><span class="titulo text-[.78rem]">Auto</span></button></template>
         </div>
-        <MiniMap v-if="a.settings.minimap || !g.ui.touch" :slim="clean" />
+        <div class="flex flex-col items-center gap-2">
+          <MiniMap v-if="a.settings.minimap || !g.ui.touch" :slim="clean" />
+          <div class="pointer-events-auto flex gap-3" data-teste="zoom" role="group" aria-label="Zoom da câmera">
+            <button class="selo quadrado" style="--d: 2.5rem" aria-label="Afastar a câmera" data-teste="zoom-menos" v-dica="{ title: 'Afastar', text: 'Mostra mais do vale. Também com a roda do mouse ou juntando dois dedos.' }" @click="g.engine?.addZoom(1.2)"><span class="num text-[1.4rem] leading-none">−</span></button>
+            <button class="selo quadrado" style="--d: 2.5rem" aria-label="Aproximar a câmera" data-teste="zoom-mais" v-dica="{ title: 'Aproximar', text: 'Chega perto do herói. Também com a roda do mouse ou abrindo dois dedos.' }" @click="g.engine?.addZoom(0.83)"><span class="num text-[1.4rem] leading-none">+</span></button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -64,7 +70,7 @@ const clean = computed(() => g.ui.touch && a.settings.cleanHud)
 
       <!-- barra de combate no computador -->
       <div v-if="!g.ui.touch" class="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-end gap-3">
-        <button class="selo pointer-events-auto" style="--d: 3.4rem; --k: var(--color-musgo)" :class="!h.hero.canDodge && 'opacity-60'" aria-label="Esquivar" v-dica="{ title: 'Esquivar', text: 'Rolamento rápido que atravessa inimigos e evita dano. Gasta energia.', art: `esquiva-${g.engine!.world!.hero.cls}`, tags: [['ghost', 'Atravessa'], ['shield', 'Sem dano']], key: tecla('esquiva'), stats: [{ icon: 'running-ninja', v: `${BALANCE.hero.dodgeCost} de energia`, bad: !h.hero.canDodge }] }" @click="g.engine?.dodge()"><GIcon name="dodging" size="62%" /><span class="tecla">{{ tecla('esquiva') }}</span></button>
+        <button class="selo pointer-events-auto" style="--d: 3.4rem; --k: var(--color-musgo)" :class="!h.hero.canDodge && 'opacity-60'" aria-label="Esquivar" data-teste="esquivar" v-dica="{ title: 'Esquivar', text: 'Rolamento rápido que atravessa inimigos e evita dano. Gasta energia.', art: `esquiva-${g.engine!.world!.hero.cls}`, tags: [['ghost', 'Atravessa'], ['shield', 'Sem dano']], key: tecla('esquiva'), stats: [{ icon: 'running-ninja', v: `${BALANCE.hero.dodgeCost} de energia`, bad: !h.hero.canDodge }] }" @click="g.engine?.dodge()"><GIcon name="dodging" size="62%" /><span class="tecla">{{ tecla('esquiva') }}</span></button>
         <button v-if="h.hero.block" class="selo pointer-events-auto" style="--d: 3.4rem; --k: var(--color-mana)" :class="h.hero.blocking && 'ligado'" aria-label="Bloquear com o escudo" v-dica="{ title: 'Bloquear', text: `Segure para erguer o escudo: só passa ${BALANCE.hero.guard.through * 100}% do dano que vem da frente. Erguer no instante do golpe apara tudo e libera um contra-ataque.`, rows: [['Tecla', tecla('bloqueio')]] }" @pointerdown.prevent="g.engine!.touchBlock = true" @pointerup="g.engine!.touchBlock = false" @pointerleave="g.engine!.touchBlock = false"><GIcon name="shield" size="60%" /><span class="tecla">{{ tecla('bloqueio') }}</span></button>
         <SkillButton v-for="s in h.skills" :key="s.slot" :s="s" :size="s.slot === 'r' ? '4.7rem' : '4.1rem'" />
       </div>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BALANCE } from '~/game/data/balance'
 import { FORT_IDS, FORT_LEVEL } from '~/game/data/fortress'
-import { maxLevelFor, repairBuilding, repairCost, sellBuilding, sellValueOf, upCost, upgradeBuilding } from '~/game/systems/ConstructionSystem'
+import { maxLevelFor, movable, repairBuilding, repairCost, sellBuilding, sellValueOf, upCost, upgradeBuilding } from '~/game/systems/ConstructionSystem'
 import { perMinute, trade, tradeMax, tradePrice } from '~/game/systems/EconomySystem'
 import { batchCost, batchOf, cancelWork, dequeue, fort, queuedAt, queueUpgrade, upgradeBatch } from '~/game/systems/FortressSystem'
 import { isLit, towerRange } from '~/game/systems/DaySystem'
@@ -25,6 +25,7 @@ const info = computed(() => {
     dmg: a ? [dmg(x.level), dmg(x.level + 1)] : null, range: a ? towerRange(w.value, x).toFixed(1) : null, dark: !!a && w.value.night && !isLit(w.value, x),
     pop: castle ? [BALANCE.castle.pop(x.level), BALANCE.castle.pop(x.level + 1)] : x.type === 'quartel' ? [x.level * 3, x.level * 3 + 3] : x.type === 'fazenda' || x.type === 'quartel_elite' ? [x.level * 2, x.level * 2 + 2] : null,
     make: perMinute(w.value, x), makeUp: perMinute(w.value, x, x.level + 1), cancel: !!x.paid && x.buildT > 0, queued: queuedAt(w.value, x.cx, x.cz), batch: castle ? 0 : batchOf(w.value, x).length,
+    move: movable(w.value, x) && w.value.owns(x), moveNow: w.value.wave.phase === 'prep' && x.buildT <= 0,
     fort: castle ? fort(w.value) : null, canFort: castle && x.level >= FORT_LEVEL && !w.value.fort,
     gift: castle && !w.value.rules.mode.noBuild ? ringGift(x.level + 1) : null,
     grow: castle && x.level < 5 ? side(x.level + 1) - side(x.level) : 0,
@@ -53,6 +54,11 @@ const offers = computed(() => {
 function upgrade() {
   g.act(() => upgradeBuilding(w.value, b.value!.id))
   g.engine?.select(b.value?.id ?? null)
+}
+function move() {
+  const id = b.value!.id
+  g.closePanel()
+  g.engine!.beginMove(id)
 }
 function sell() {
   if (!sure.value) { sure.value = true; return }
@@ -97,6 +103,7 @@ function sell() {
           <button class="btn btn-azul flex-1 flex-col !gap-0 text-[.9rem]" :disabled="!info.rep" @click="g.act(() => repairBuilding(w, b!.id), 'Reparo concluído')"><span>Reparar</span><CostTag v-if="info.rep" :cost="info.rep" :have="g.hud!.res" /></button>
           <button v-if="info.sell" class="btn btn-rubro flex-1 flex-col !gap-0 text-[.9rem]" @click="sell()"><span>{{ sure ? 'Confirmar venda' : 'Vender' }}</span><CostTag :cost="info.sell" /></button>
         </div>
+        <button v-if="info.move" class="btn w-full" data-teste="mover" :disabled="!info.moveNow" @click="move()"><GIcon name="hand" />{{ info.moveNow ? 'Mover de lugar' : info.busy ? 'Mover: espere a obra terminar' : 'Mover: só entre as waves' }}</button>
         <BuilderCard v-if="info.castle" slim />
         <button v-if="info.castle" class="btn w-full" @click="g.openPanel('exercito')"><GIcon name="rally-the-troops" />Recrutar tropas</button>
         <button v-if="b!.type === 'ferreiro'" class="btn w-full" @click="g.forge = true; g.openPanel('inventario')"><GIcon name="hammer-nails" />Abrir a forja</button>

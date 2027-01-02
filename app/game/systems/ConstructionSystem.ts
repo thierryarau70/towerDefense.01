@@ -55,8 +55,9 @@ export function snap(id: BuildingId, turn: number, x: number, z: number) {
   }
 }
 
-export function validatePlacement(w: World, id: BuildingId, cx: number, cz: number, turn: number): string | null {
-  const locked = lockedReason(w, id)
+export function validatePlacement(w: World, id: BuildingId, cx: number, cz: number, turn: number, own?: ReadonlySet<number>): string | null {
+  // mudar de lugar não cria obra nova: limites e requisitos não contam, e o espaço que ela ocupa está livre para ela
+  const locked = own ? null : lockedReason(w, id)
   if (locked) return locked
   const [fw, fd] = footprint(id, turn)
   const mx = (cx + fw / 2) * CELL - HALF
@@ -70,7 +71,7 @@ export function validatePlacement(w: World, id: BuildingId, cx: number, cz: numb
       if (x < 1 || z < 1 || x >= GRID - 1 || z >= GRID - 1) return 'Fora do mapa'
       const k = cellIndex(x, z)
       if (w.map.terrain[k] !== T_FREE || w.map.bed[k] || w.map.treeCell[k]) return 'Terreno bloqueado'
-      if (w.nav.occ[k]) return 'Espaço ocupado'
+      if (w.nav.occ[k] && !own?.has(k)) return 'Espaço ocupado'
       cells.add(k)
     }
   }
@@ -81,6 +82,42 @@ export function validatePlacement(w: World, id: BuildingId, cx: number, cz: numb
     if (w.enemies.some(e => !e.flying && Math.abs(e.x - mx) < hw + e.radius && Math.abs(e.z - mz) < hd + e.radius)) return 'Inimigos no local'
     if (!BUILDINGS[id].gate && !w.nav.keepsExit(cells, w.castle)) return 'Fecharia todas as saídas do castelo'
   }
+  return null
+}
+
+/** Torres e braseiros mudam de lugar, de graça, entre uma horda e outra. Devolve por que não dá agora. */
+export const movable = (w: World, b: Building) => b !== w.castle && b.def.cat === 'defesa'
+export function moveBlocked(w: World, b: Building): string | null {
+  if (!movable(w, b)) return 'Esta construção não sai do lugar'
+  if (!w.owns(b)) return OTHERS
+  if (w.wave.phase !== 'prep') return 'Só entre as waves'
+  if (b.buildT > 0) return 'Ainda em obras'
+  return null
+}
+export function validateMove(w: World, b: Building, cx: number, cz: number, turn: number): string | null {
+  const own = new Set<number>()
+  for (let j = 0; j < b.d; j++) for (let i = 0; i < b.w; i++) own.add(cellIndex(b.cx + i, b.cz + j))
+  return moveBlocked(w, b) ?? validatePlacement(w, b.type, cx, cz, turn, own)
+}
+export function moveBuilding(w: World, id: number, cx: number, cz: number, turn: number): string | null {
+  const b = w.buildingById.get(id)
+  if (!b) return 'Construção não encontrada'
+  const err = validateMove(w, b, cx, cz, turn)
+  if (err) return err
+  // a evolução que esperava na fila acompanha a torre
+  for (const q of w.queue) if (q.k === 'nivel' && q.cx === b.cx && q.cz === b.cz) { q.cx = cx; q.cz = cz }
+  w.emit({ t: 'dust', x: b.x, z: b.z, n: 8 })
+  const [fw, fd] = footprint(b.type, turn)
+  b.cx = cx
+  b.cz = cz
+  b.turn = turn
+  b.hw = (fw * CELL) / 2
+  b.hd = (fd * CELL) / 2
+  b.setPos(cx * CELL - HALF + b.hw, cz * CELL - HALF + b.hd)
+  b.rot = b.prot = (turn * Math.PI) / 2
+  w.nav.rebuild(w.buildings, w.castle)
+  w.sfx('construir', b.x, b.z)
+  w.emit({ t: 'dust', x: b.x, z: b.z, n: 10 })
   return null
 }
 

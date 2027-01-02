@@ -667,7 +667,9 @@ const scenarios = {
       await tap('[data-teste=proximo-tutorial]')
       await title('Ande')
       if (mobile) await world(p, (w) => { w.hero.setPos(w.hero.x + 6, w.hero.z) })
-      else { await p.keyboard.down('d'); await title('Ataque'); await p.keyboard.up('d') }
+      else { await p.keyboard.down('d'); await title('Aproxime'); await p.keyboard.up('d') }
+      await title('Aproxime')
+      await tap('[data-teste=zoom-menos]')
       await title('Ataque')
       const atk = mobile ? await p.locator('[data-teste=atacar]').boundingBox() : { x: 500, y: 330, width: 60, height: 60 }
       if (mobile) await p.locator('[data-teste=atacar]').dispatchEvent('pointerdown')
@@ -676,6 +678,8 @@ const scenarios = {
       if (mobile) await p.locator('[data-teste=atacar]').dispatchEvent('pointerup')
       else await p.mouse.up()
       await tap('[data-teste=habilidade-q]')
+      await title('Desvie')
+      await tap('[data-teste=esquivar]')
       await title('Erga')
       await tap('[data-teste=construir]')
       await p.waitForFunction(() => document.querySelector('[data-teste=tutorial] p')?.textContent.includes('Torre de Arqueiros'))
@@ -695,14 +699,38 @@ const scenarios = {
           if (await world(p, (_w, e) => e.build && !e.build.err)) { await p.mouse.click(x, y); break }
         }
       }
+      await title('Melhore')
+      // a torre erguida muda de lugar entre as waves, de graça
+      await world(p, w => { for (const b of w.buildings) b.buildT = 0 })
+      const tower = await world(p, (w, _e, s) => { const t = w.buildings.filter(b => b.type === 'torre_arqueiros').at(-1); s.openBuilding(t.id); return { id: t.id, cx: t.cx, cz: t.cz, gold: w.res.gold } })
+      await tap('[data-teste=mover]')
+      await until(p, (_w, e) => e.build?.move !== undefined, 'torre na mão')
+      for (const [dx, dz] of [[3, 0], [-3, 0], [0, 3], [0, -3], [5, 5], [-5, -5]]) {
+        await world(p, (_w, e, _s, [x, z]) => { e.build.cx = x; e.build.cz = z; e.checkBuild() }, [tower.cx + dx, tower.cz + dz])
+        if (await world(p, (_w, e) => !e.build.err && e.confirmBuild())) break
+      }
+      ok(await world(p, (w, e, _s, t) => { const b = w.buildingById.get(t.id); return !e.build && (b.cx !== t.cx || b.cz !== t.cz) && w.res.gold >= t.gold }, tower), 'a torre não mudou de lugar')
+      await tap('[data-teste=proximo-tutorial]')
       await title('Conheça')
       ok(Math.abs(await world(p, w => w.wave.timer) - timer) < 0.01, 'a horda não esperou o tutorial')
       await tap('[data-teste=exercito]')
       await until(p, (_w, _e, s) => s.panel.value === 'exercito', 'painel do exército')
       await p.waitForTimeout(400)
       await world(p, (_w, _e, s) => s.openPanel('exercito'))
+      await title('Dê ordens')
+      await tap('[data-teste=proximo-tutorial]')
+      await title('Explore')
+      await tap('[data-teste=minimapa]')
+      await until(p, (_w, _e, s) => s.panel.value === 'mapa', 'mapa aberto')
+      await world(p, (_w, _e, s) => s.openPanel('mapa'))
+      await title('Equipe')
+      await tap('[data-teste=proximo-tutorial]')
+      await title('Seus recursos')
+      await tap('[data-teste=proximo-tutorial]')
       await title('Chame')
       await tap('[data-teste=chamar-wave]')
+      await title('Agora')
+      await tap('[data-teste=proximo-tutorial]')
       await p.waitForSelector('[data-teste=tutorial]', { state: 'detached' })
       ok(await world(p, w => !w.hold && w.wave.phase === 'combate'), 'a wave não começou depois do tutorial')
       // na segunda partida não aparece; pela ajuda volta, e Pular encerra na hora
