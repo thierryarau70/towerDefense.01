@@ -7,6 +7,7 @@ const { px, pos, place } = usePads()
 const quiet = computed(() => !!g.boss || g.cine)
 /** celular com a tela limpa: o que é pouco usado vai para o menu recolhido */
 const clean = computed(() => g.ui.touch && a.settings.cleanHud)
+const map = computed(() => a.settings.minimap || !g.ui.touch)
 </script>
 <template>
   <div v-if="h" class="pointer-events-none absolute inset-0 transition-opacity duration-300" :class="quiet && 'opacity-0'">
@@ -34,11 +35,12 @@ const clean = computed(() => g.ui.touch && a.settings.cleanHud)
           <template v-else><button v-dica="{ title: 'Velocidade', text: 'Alterna entre 1x, 1,5x, 2x e 3x.', rows: [['Tecla', tecla('velocidade')]] }" class="selo quadrado" style="--d: 2.7rem" :class="h.speed > 1 && 'ligado'" aria-label="Velocidade do jogo" @click="g.toggleSpeed()"><span class="num text-[1rem]">{{ dec(h.speed) }}x</span></button>
           <button class="selo quadrado" style="--d: 2.7rem" :class="a.settings.autoAttack && 'ligado'" aria-label="Ataque automático" :aria-pressed="a.settings.autoAttack" v-dica="{ title: 'Ataque automático', text: 'O herói ataca sozinho o inimigo mais próximo.', rows: [['Tecla', tecla('auto')]] }" @click="g.toggleAuto()"><span class="titulo text-[.78rem]">Auto</span></button></template>
         </div>
-        <div class="flex flex-col items-center gap-2">
-          <MiniMap v-if="a.settings.minimap || !g.ui.touch" :slim="clean" />
-          <div class="pointer-events-auto flex gap-3" data-teste="zoom" role="group" aria-label="Zoom da câmera">
-            <button class="selo quadrado" style="--d: 2.5rem" aria-label="Afastar a câmera" data-teste="zoom-menos" v-dica="{ title: 'Afastar', text: 'Mostra mais do vale. Também com a roda do mouse ou juntando dois dedos.' }" @click="g.engine?.addZoom(1.2)"><span class="num text-[1.4rem] leading-none">−</span></button>
-            <button class="selo quadrado" style="--d: 2.5rem" aria-label="Aproximar a câmera" data-teste="zoom-mais" v-dica="{ title: 'Aproximar', text: 'Chega perto do herói. Também com a roda do mouse ou abrindo dois dedos.' }" @click="g.engine?.addZoom(0.83)"><span class="num text-[1.4rem] leading-none">+</span></button>
+        <!-- o − e o + ficam nos cantos vazios do minimapa redondo, longe dos botões de habilidade -->
+        <div class="relative flex flex-col items-end">
+          <MiniMap v-if="map" :slim="clean" />
+          <div class="flex" :class="map ? 'absolute inset-x-[-.3rem] bottom-[-.5rem] justify-between' : 'pointer-events-auto gap-3'" data-teste="zoom" role="group" aria-label="Zoom da câmera">
+            <button class="selo quadrado pointer-events-auto" style="--d: 2.3rem" aria-label="Afastar a câmera" data-teste="zoom-menos" v-dica="{ title: 'Afastar', text: 'Mostra mais do vale. Também com a roda do mouse ou juntando dois dedos.' }" @click="g.engine?.addZoom(1.2)"><span class="num text-[1.4rem] leading-none">−</span></button>
+            <button class="selo quadrado pointer-events-auto" style="--d: 2.3rem" aria-label="Aproximar a câmera" data-teste="zoom-mais" v-dica="{ title: 'Aproximar', text: 'Chega perto do herói. Também com a roda do mouse ou abrindo dois dedos.' }" @click="g.engine?.addZoom(0.83)"><span class="num text-[1.4rem] leading-none">+</span></button>
           </div>
         </div>
       </div>
