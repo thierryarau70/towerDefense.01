@@ -43,6 +43,8 @@ import { WeatherManager } from './WeatherManager'
 
 export interface Ghost { type: BuildingId; cx: number; cz: number; turn: number; level: number; ok: boolean }
 
+/** maior força de um ponto na conta do brilho; fogo e magia ficam por volta de 2 a 4 */
+const BLOOM_TOP = '6.0'
 /** chefes cuja aura é de sombra; a dos outros é de brasa */
 const DARK = new Set(['corvo', 'ossario', 'valthor', 'aetherion'])
 const GLOOM = new THREE.Color('#2a2233')
@@ -190,6 +192,10 @@ export class GameScene {
       this.depth = new DepthPass(this.camera.cam, light ? 7 : 12)
       this.composer.addPass(this.depth)
       this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.38, 0.55, 0.92)
+      // teto por ponto: sem ele, um único reflexo fortíssimo (até 65504) vira um clarão que cobre a tela inteira
+      const pass = this.bloom.materialHighPassFilter
+      pass.fragmentShader = pass.fragmentShader.replace('65504.0', BLOOM_TOP)
+      if (!pass.fragmentShader.includes(BLOOM_TOP)) console.warn('teto do brilho não aplicado')
       if (light) {
         // o brilho é borrado de qualquer jeito: metade do tamanho custa um quarto
         const size = this.bloom.setSize.bind(this.bloom)

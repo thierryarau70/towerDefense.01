@@ -2,6 +2,11 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 37, title: 'Brilho no lugar', items: [
+      ['sun-radiations', 'Clarão que cobria a tela', 'Um único reflexo forte podia deixar a tela toda branca, principalmente à noite. Agora o brilho tem limite.'],
+    ],
+  },
+  {
     id: 36, title: 'Chefe à vista', items: [
       ['crowned-skull', 'Vida e nome em cima do chefe', 'Cada chefe anda com a barra de vida, o nome e uma caveira sobre a cabeça, e um círculo roxo no chão em volta dele.'],
     ],
