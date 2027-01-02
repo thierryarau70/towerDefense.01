@@ -29,6 +29,10 @@ node scripts/falas-heygen.mjs cortar brakk
 
 Personagem novo: acrescente em `SPEAKERS` (`core/falas.ts`) e em `elenco.json`. O teste `falas.test.ts` acusa fala sem gravação.
 
+## Narradora mais séria
+
+A narradora soava brincalhona: a altura da voz ia de 135 Hz numa frase a 345 Hz na outra. `scripts/falas/gravidade.py` refaz a melodia antes do eco, para quem tem `"grave": true` no elenco: grito menos agudo (agora de 148 a 223 Hz), faixa parecida em todas as frases, final que desce e fala 9% mais lenta. Precisa de `praat-parselmouth`; indique o Python com a variável `PYTHON` ao rodar `cortar`. É tratamento das mesmas gravações: regravar com outra interpretação depende da cota de fala do HeyGen, que acabou em 02/01/2027 e volta em 31/01.
+
 ## Falta ouvir
 
 Os cortes foram conferidos pelo tempo de cada trecho. Nenhuma fala foi ouvida por quem desenvolveu: pronúncia, emoção e se a voz combina com cada personagem são de quem joga.
