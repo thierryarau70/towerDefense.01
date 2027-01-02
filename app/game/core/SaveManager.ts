@@ -71,6 +71,8 @@ export interface Settings {
   shakeK: number
   numbers: boolean
   autoAttack: boolean
+  /** o tiro automático já passou a vir ligado para este jogador */
+  autoDefault: boolean
   autoSkills: boolean
   /** escolhe a carta sozinho quando o jogador demora */
   autoCard: boolean
@@ -136,7 +138,7 @@ export interface Settings {
   skipScenes: boolean
 }
 export const DEFAULT_SETTINGS: Settings = {
-  quality: 'auto', look: 'classico', music: 0.6, sfx: 0.8, ui: 0.8, softSound: false, ambient: 0.8, voice: 0.9, captions: true, shake: true, shakeK: 1, numbers: true, autoAttack: false, autoSkills: false, autoCard: true, dayNight: true, weather: true, fps: 0, battery: false, hideHelm: false, autoSell: 0, plans: [null, null, null], leftHanded: false, hudScale: 1,
+  quality: 'auto', look: 'classico', music: 0.6, sfx: 0.8, ui: 0.8, softSound: false, ambient: 0.8, voice: 0.9, captions: true, shake: true, shakeK: 1, numbers: true, autoAttack: true, autoDefault: true, autoSkills: false, autoCard: true, dayNight: true, weather: true, fps: 0, battery: false, hideHelm: false, autoSell: 0, plans: [null, null, null], leftHanded: false, hudScale: 1,
   joystick: 'fixo', cleanHud: true, minimap: true, landscape: true, news: 0, favBuild: [],
   keys: {}, padSize: 1, padAlpha: 1, joySens: 1, padPos: {}, slowOrders: true, calm: false, palette: 'normal', plainFont: false, barSize: 1, barHero: 'auto', barAllies: 'auto', barFoes: 'auto', barWorks: 'auto', barMarks: false, numSize: 1, contrast: false, heroMark: true, edgeAlerts: true, menuMap: '', menuClock: 'auto', menuStill: false, skipScenes: false,
 }
@@ -260,7 +262,7 @@ export class SaveManager {
   async loadSettings(): Promise<Settings> {
     const s = await this.get<Partial<Settings>>('ajustes')
     const old = s?.data as (Partial<Settings> & { fps30?: boolean }) | undefined
-    return { ...DEFAULT_SETTINGS, ...(matchMedia?.('(pointer: coarse)').matches ? { autoAttack: true } : {}), ...(old?.fps30 && old.fps === undefined ? { fps: 30 as const } : {}), ...(old ?? {}) }
+    return { ...DEFAULT_SETTINGS, ...(old?.fps30 && old.fps === undefined ? { fps: 30 as const } : {}), ...(old ?? {}), ...(old && !old.autoDefault ? { autoAttack: true, autoDefault: true } : {}) }
   }
 
   async loadCloud(): Promise<CloudMeta | null> {

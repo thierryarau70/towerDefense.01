@@ -10,6 +10,8 @@ import { guessQuality, scaleFloor, sharpness, QUALITY, type QualityId } from '..
 import { PIXEL, setPixel } from '../graphics/pixel'
 import { Building } from '../entities/Building'
 import type { Unit } from '../entities/Unit'
+import { FOE, type Actor } from '../entities/Actor'
+import { wrapAngle } from './math'
 import { biomeOf } from '../systems/EraSystem'
 import { channeling, grounded, enduring } from '../entities/Boss'
 import { veiled } from '../systems/BossModSystem'
@@ -710,9 +712,19 @@ export class GameEngine {
     w.input.autoAttack = this.settings.autoAttack && !this.build
     const p = this.input.pointer
     // com ataque automático ligado, o mouse só mira enquanto o botão está pressionado
-    w.input.aim = p && !this.build && (hold || !this.settings.autoAttack || this.castAim > 0) ? this.pick(p.x, p.y, w.map.height(w.hero.x, w.hero.z)) : null
+    const aim = p && !this.build && (hold || !this.settings.autoAttack || this.castAim > 0) ? this.pick(p.x, p.y, w.map.height(w.hero.x, w.hero.z)) : null
+    w.input.aim = aim && this.settings.autoAttack && this.castAim <= 0 && this.wasted(aim) ? null : aim
     this.castAim = Math.max(0, this.castAim - dt)
     if (this.settings.autoSkills && !this.build) this.autoSkill(dt)
+  }
+
+  /** Com o tiro automático, apontar para o vazio tendo inimigo por perto não desperdiça golpe: vale o mais próximo. */
+  private wasted(aim: { x: number; z: number }) {
+    const h = this.world!.hero
+    const to = Math.atan2(aim.x - h.x, aim.z - h.z)
+    const l: Actor[] = []
+    this.world!.hash.query(h.x, h.z, h.stats.range + (h.def.attack.kind === 'melee' ? 4.1 : 1.5), FOE, l)
+    return l.length > 0 && !l.some(a => Math.abs(wrapAngle(Math.atan2(a.x - h.x, a.z - h.z) - to)) < 0.4)
   }
 
   private castAim = 0

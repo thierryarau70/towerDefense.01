@@ -56,10 +56,10 @@ function draw() {
 onMounted(draw)
 </script>
 <template>
-  <Janela title="Mapa do vale" @close="g.closePanel()">
+  <Janela title="Mapa do vale" wide @close="g.closePanel()">
     <div class="flex items-start gap-4 portrait:flex-col">
-      <button class="moldura relative block shrink-0 cursor-crosshair !rounded-lg portrait:w-full" aria-label="Toque em um ponto do mapa" data-teste="mapa-grande" @click="tap"><canvas ref="cv" :width="S" :height="S" class="block aspect-square w-[min(68dvh,52vw)] portrait:w-full" /></button>
-      <div class="flex min-w-0 flex-1 flex-col gap-3">
+      <button class="moldura relative block shrink-0 cursor-crosshair !rounded-lg portrait:w-full" aria-label="Toque em um ponto do mapa" data-teste="mapa-grande" @click="tap"><canvas ref="cv" :width="S" :height="S" class="block aspect-square w-[min(68dvh,52vw,40rem)] portrait:w-full" /></button>
+      <div class="flex min-w-0 flex-1 flex-col gap-3 landscape:min-w-[14rem] portrait:w-full">
         <div class="flex flex-wrap gap-3"><button class="btn btn-peq btn-azul" data-teste="ver-castelo" @click="look(w.castle.x, w.castle.z + 5, 20)"><GIcon name="castle" size="1.2rem" />Ver o castelo</button><button class="btn btn-peq btn-azul" @click="g.closePanel(); g.engine!.lookAt(null)"><GIcon name="person" size="1.2rem" />Voltar ao herói</button></div>
         <section class="papel p-3"><template v-if="pick"><h3 class="m-0 text-[1.1rem]">{{ pick.name }}</h3><p class="num m-0 text-[.98rem]">{{ pick.state }}. A {{ pick.m }} m de você.</p><p v-if="pick.act" class="m-0 text-[.98rem] font-bold">{{ pick.act }}</p></template><p v-else class="m-0">{{ spot.on ? 'Terreno aberto.' : 'Toque em um ponto para saber o que há ali.' }}</p>
           <button v-if="spot.on" class="btn btn-peq btn-verde mt-2.5" data-teste="ver-ponto" @click="look(spot.x, spot.z)">Ver de perto</button></section>

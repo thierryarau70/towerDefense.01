@@ -2,6 +2,13 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 38, title: 'Tiro solto, mapa em ordem', items: [
+      ['crossed-swords', 'Ataque sem precisar mirar', 'O ataque automático agora vem ligado: o herói acerta o inimigo ou o chefe mais próximo, olhe você para onde olhar. Com o botão segurado apontando para o vazio, o golpe vai no inimigo também. Dá para desligar no botão Auto.'],
+      ['treasure-map', 'Mapa do vale arrumado', 'A janela do mapa ficou larga: a lista de lugares e os botões não se espremem mais ao lado do desenho.'],
+      ['shouting', 'Narradora mais séria', 'As falas da narradora foram gravadas de novo, com mais peso e sem tom de brincadeira.'],
+    ],
+  },
+  {
     id: 37, title: 'Brilho no lugar', items: [
       ['sun-radiations', 'Clarão que cobria a tela', 'Um único reflexo forte podia deixar a tela toda branca, principalmente à noite. Agora o brilho tem limite.'],
     ],
