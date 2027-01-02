@@ -7,7 +7,7 @@ import { BOSSES } from '../data/enemies'
 import type { BossId, BuildingId, Cost, SkillSlot } from '../data/types'
 import { GameScene } from '../graphics/SceneManager'
 import { guessQuality, scaleFloor, sharpness, QUALITY, type QualityId } from '../graphics/quality'
-import { PIXEL } from '../graphics/pixel'
+import { PIXEL, setPixel } from '../graphics/pixel'
 import { Building } from '../entities/Building'
 import type { Unit } from '../entities/Unit'
 import { biomeOf } from '../systems/EraSystem'
@@ -182,6 +182,8 @@ export class GameEngine {
     }
   }
 
+  private get pixelWanted() { return this.mode === 'menu' || this.settings.look === 'pixel' }
+
   private setWorld(w: World) {
     if (!this.gone) {
       this.keepShaders()
@@ -191,6 +193,9 @@ export class GameEngine {
     this.scene = null
     this.world = w
     this.renderer.shadowMap.enabled = QUALITY[this.quality].shadow > 0
+    setPixel(this.pixelWanted)
+    // a página inteira amplia sem borrar; no desenho clássico a tela precisa da suavização
+    this.canvas.style.imageRendering = PIXEL ? '' : 'auto'
     this.scene = new GameScene(this.renderer, w, this.quality)
     this.build = null
     this.input.placing = false
@@ -337,7 +342,13 @@ export class GameEngine {
       this.eased = 0
       this.setQuality(q)
     }
-    else if (saver && sc) this.resize()
+    else if (sc && this.pixelWanted !== PIXEL) {
+      // estilos têm pesos diferentes: a resolução volta a ser medida do começo
+      this.top = Infinity
+      this.eased = 0
+      this.scale = 1
+      this.rebuildScene()
+    } else if (saver && sc) this.resize()
   }
 
   setQuality(q: QualityId) {

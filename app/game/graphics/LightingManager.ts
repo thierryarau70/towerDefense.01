@@ -9,15 +9,12 @@ import { SkyDome } from './SkyDome'
 const C = (h: string) => new THREE.Color(h)
 /** meia largura da área com sombras: de muito longe elas cobrem só o centro, sem perder definição */
 const clampExt = (zoom: number) => Math.min(84, Math.max(24, zoom * 1.05))
-const NIGHT_SUN = C(PIXEL ? SKY.moon : '#7f9dff')
-const NIGHT_SKY = C(PIXEL ? SKY.nightHemi : '#2a4596')
-const NIGHT_FOG = C(PIXEL ? SKY.nightFog : '#0f1830')
-const NIGHT_GROUND = C(PIXEL ? SKY.nightGround : '#0d1120')
-const NIGHT_HIGH = C(PIXEL ? SKY.nightHigh : '#070c1e')
 const BLOOD = C('#ff5a48')
 const BLOOD_FOG = C('#2a0f18')
-const DUSK = C(PIXEL ? SKY.dusk : '#ff9a55')
-const DUSK_FOG = C(PIXEL ? SKY.duskFog : '#c98a68')
+/** cores da noite e do entardecer de cada estilo */
+const tones = () => PIXEL
+  ? { sun: C(SKY.moon), sky: C(SKY.nightHemi), fog: C(SKY.nightFog), ground: C(SKY.nightGround), high: C(SKY.nightHigh), dusk: C(SKY.dusk), duskFog: C(SKY.duskFog) }
+  : { sun: C('#7f9dff'), sky: C('#2a4596'), fog: C('#0f1830'), ground: C('#0d1120'), high: C('#070c1e'), dusk: C('#ff9a55'), duskFog: C('#c98a68') }
 
 /** Sol, lua, céu, neblina e sombras. A hora vem do relógio da simulação (data/daynight.ts). */
 export class LightingManager {
@@ -27,6 +24,7 @@ export class LightingManager {
   readonly baseLight: THREE.PointLight | null = null
   readonly fog = new THREE.Fog('#a9bcae', 60, 160)
   private bg = new THREE.Color()
+  private tone = tones()
   private base: { sun: THREE.Color; sky: THREE.Color; fog: THREE.Color; ground: THREE.Color }
   cycle = true
   /** 0..1 durante a Lua de Sangue */
@@ -102,16 +100,16 @@ export class LightingManager {
     this.night = night
     SHARED.uNight.value = PIXEL ? Math.max(SKY.lamps, night) : night
     const b = this.base
-    this.sun.color.copy(b.sun).lerp(DUSK, dusk * 0.75).lerp(NIGHT_SUN, night).lerp(this.era, this.ek * 0.55 * (1 - night * 0.5)).lerp(BLOOD, this.blood * 0.75)
+    this.sun.color.copy(b.sun).lerp(this.tone.dusk, dusk * 0.75).lerp(this.tone.sun, night).lerp(this.era, this.ek * 0.55 * (1 - night * 0.5)).lerp(BLOOD, this.blood * 0.75)
     this.sun.intensity = lerp(PIXEL ? SKY.sunK : 3.9, PIXEL ? SKY.moonK : 0.85, night) * (1 - haze * 0.45)
-    this.hemi.color.copy(b.sky).lerp(DUSK, dusk * 0.25).lerp(NIGHT_SKY, night * 0.85).lerp(this.era, this.ek * 0.5 * (1 - night * 0.6))
-    this.hemi.groundColor.copy(b.ground).lerp(NIGHT_GROUND, night * 0.8)
+    this.hemi.color.copy(b.sky).lerp(this.tone.dusk, dusk * 0.25).lerp(this.tone.sky, night * 0.85).lerp(this.era, this.ek * 0.5 * (1 - night * 0.6))
+    this.hemi.groundColor.copy(b.ground).lerp(this.tone.ground, night * 0.8)
     this.hemi.intensity = lerp(PIXEL ? SKY.hemiK : 0.98, PIXEL ? SKY.nightHemiK : 0.72, night) + haze * 0.3
     if (this.flashT > 0) {
       this.flashT -= dt
       this.hemi.intensity += Math.max(0, Math.sin(this.flashT * 40)) * 3
     }
-    this.fog.color.copy(b.fog).lerp(DUSK_FOG, dusk * 0.5).lerp(NIGHT_FOG, night * 0.94).lerp(this.era, this.ek * 0.6 * (1 - night * 0.8)).lerp(BLOOD_FOG, this.blood * 0.8)
+    this.fog.color.copy(b.fog).lerp(this.tone.duskFog, dusk * 0.5).lerp(this.tone.fog, night * 0.94).lerp(this.era, this.ek * 0.6 * (1 - night * 0.8)).lerp(BLOOD_FOG, this.blood * 0.8)
     this.bg.copy(this.fog.color)
     this.fog.near = zoom + lerp(34, 10, haze)
     this.fog.far = zoom + lerp(135, 62, haze)
@@ -122,8 +120,8 @@ export class LightingManager {
     const r = 95
     const k = this.sky.u
     k.uLow.value.copy(this.fog.color)
-    k.uHigh.value.copy(b.sky).multiplyScalar(0.62).lerp(NIGHT_HIGH, night)
-    if (PIXEL) k.uHigh.value.copy(C(SKY.high)).lerp(NIGHT_HIGH, night)
+    k.uHigh.value.copy(b.sky).multiplyScalar(0.62).lerp(this.tone.high, night)
+    if (PIXEL) k.uHigh.value.copy(C(SKY.high)).lerp(this.tone.high, night)
     k.uDisc.value.copy(this.sun.color)
     k.uDir.value.set(Math.sin(a) * Math.cos(el), Math.sin(el) * 0.6, Math.cos(a) * Math.cos(el))
     const c = this.sun.shadow.camera

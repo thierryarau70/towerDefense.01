@@ -396,6 +396,13 @@ const scenarios = {
     await p.click('[data-teste=calma]')
     await p.click('[data-teste=letra]')
     await p.click('[data-teste=cores-verde]')
+    // estilo da partida: começa no clássico, muda na hora e volta, com a mesma batalha
+    ok(await world(p, (_w, e) => !e.scene.pixel && e.canvas.style.imageRendering === 'auto'), 'a partida não começou no gráfico clássico')
+    await world(p, (w) => { window.__mesmo = w })
+    await p.click('[data-teste=estilo-pixel]')
+    await until(p, (w, e) => !!e.scene.pixel && e.canvas.style.imageRendering === '' && w === window.__mesmo, 'o pixel art ligar')
+    await p.click('[data-teste=estilo-classico]')
+    await until(p, (w, e) => !e.scene.pixel && w === window.__mesmo, 'o clássico voltar')
     await p.click('[data-teste=leitura-facil]')
     await p.click('[data-teste=barFoes-sempre]')
     await p.click('[data-teste=barWorks-nunca]')
@@ -1231,6 +1238,7 @@ const scenarios = {
     }
     ok(await world(p, w => w.wave.n >= 12), `parou na wave ${await world(p, w => w.wave.n)}`)
     ok(await world(p, w => [w.hero.x, w.hero.z, w.hero.hp, ...w.enemies.flatMap(e => [e.x, e.z, e.hp])].every(Number.isFinite)), 'números inválidos na simulação')
+    await world(p, (_w, e) => e.applySettings({ ...e.settings, look: 'pixel' }))
     const cheia = {}
     // recriar a cena com a resolução já reduzida ou ampliada: a imagem pequena cobre a tela inteira, nem falta nem sobra
     for (const [q, scale] of [['baixa', 1], ['baixa', 0.875], ['baixa', 0.6], ['media', 1], ['media', 0.75], ['baixa', 1]]) {

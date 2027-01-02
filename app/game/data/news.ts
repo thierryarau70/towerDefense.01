@@ -2,6 +2,11 @@
 export interface News { id: number; title: string; items: [icon: string, name: string, text: string][] }
 export const NEWS: News[] = [
   {
+    id: 34, title: 'Escolha o seu gráfico', items: [
+      ['castle', 'Gráfico clássico de volta', 'A batalha voltou ao visual de antes. Quem gostou do pixel art pode ligar em Configurações, Gráficos, Estilo da partida, até no meio da luta.'],
+    ],
+  },
+  {
     id: 33, title: 'Fantasia sombria', items: [
       ['castle', 'Tudo em pixel art', 'Mapas, castelo, tropas, inimigos, chefes, cartas e menus ganharam um visual novo, escuro e pixelado. As regras de combate não dependem dele.'],
       ['hourglass', 'Um minuto entre as waves', 'Mais tempo para construir, treinar e escolher. Da wave 21 em diante a pausa encurta aos poucos, até 35 segundos, e nunca menos de 45 antes de um chefe. Há aviso aos 20 e aos 10 segundos.'],

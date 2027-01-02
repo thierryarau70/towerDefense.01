@@ -401,7 +401,7 @@ void ebPose(inout vec3 p, inout vec3 n){
 }
 `
 
-const FRAG_PARS = /* glsl */`
+const fragPars = () => /* glsl */`
 varying vec2 vMat;
 varying vec3 vWorldP;
 uniform float uNight;
@@ -483,7 +483,7 @@ wp = instanceMatrix * wp;
 #endif
 vWorldP = (modelMatrix * wp).xyz; }`)
     }
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_PARS}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${fragPars()}`)
     const cut = /* glsl */`
 vec2 ebC = eCut(vSurf); float ebA = ebC.x;
 #ifdef EB_ANIM
@@ -571,7 +571,7 @@ if (vFx.w > 0.) totalEmissiveRadiance += (vFx.w > 2.5 ? vec3(.12,.3,.7) : vFx.w 
       s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a = .5;')
     }
   }
-  m.customProgramCacheKey = () => `eb-${anim}-${occlude}-${depth}-${fixed}-${detail}-${soft}-${mark}`
+  m.customProgramCacheKey = () => `eb-${anim}-${occlude}-${depth}-${fixed}-${detail}-${soft}-${mark}-${PIXEL}`
 }
 
 export interface MaterialSet {

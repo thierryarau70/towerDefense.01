@@ -1,8 +1,12 @@
 import * as THREE from 'three'
 import type { MapDef } from '../data/maps'
 
-/** Fantasia sombria em pixel art, o visual do jogo. `?arte=classica` no endereço mostra o desenho anterior, para comparar. */
-export const PIXEL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('arte') !== 'classica'
+/**
+ * Desenho da cena montada agora. O jogador escolhe o da partida nas Configurações (`look`); o menu é sempre em pixel art.
+ * Muda só por `setPixel`, antes de montar uma cena: materiais, modelos e luz são feitos para um dos dois. Em Node é falso.
+ */
+export let PIXEL = typeof location !== 'undefined'
+export const setPixel = (on: boolean) => { PIXEL = on && typeof location !== 'undefined' }
 
 /** Linhas que a cena tem por dentro, antes de ampliar. O tamanho do pixel é sempre um número inteiro de pontos da tela. */
 export const LINES = 380

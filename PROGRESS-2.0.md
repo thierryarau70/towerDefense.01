@@ -46,6 +46,10 @@
 
 ## Sessões
 
+### Novidade 34 • gráfico clássico na partida
+
+A batalha volta ao desenho clássico por padrão; o pixel art é opção em Configurações (`look`, `setPixel`). Menu e interface seguem em pixel art. Publicação espera autorização.
+
 ### Novidade 33 • fantasia sombria, ritmo, exército e som
 
 Visual em pixel art no jogo inteiro (`docs/PIXEL.md`), um minuto entre waves, formação cerrada e guarnição (`docs/BALANCEAMENTO.md`) e mesa de som (`docs/SONS.md`). Publicada com autorização. Próximo: o multiplayer, pausado. Falta a avaliação de pessoas ao ouvido, no equilíbrio e em celular físico.

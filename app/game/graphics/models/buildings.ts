@@ -10,10 +10,8 @@ import {
   ROOF_B, ROOF_R, roundTower, saddle, stall, STONE, STONE2, STONE3, stones, tent, THATCH, torch, type V3, windowArch, windowLit, WOOD, WOOD2, yard,
 } from './parts'
 
-if (PIXEL) {
-  registerSurfaces(SURF.pedra, ...KEEP.map(k => k.stone))
-  registerSurfaces(SURF.telha, ...KEEP.map(k => k.roof))
-}
+registerSurfaces(SURF.pedra, ...KEEP.map(k => k.stone))
+registerSurfaces(SURF.telha, ...KEEP.map(k => k.roof))
 const IRON = '#4a4a50'
 const roofOf = (t: number) => (t <= 1 ? THATCH : t === 2 ? ROOF_R : ROOF_B)
 

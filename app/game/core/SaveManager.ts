@@ -52,6 +52,8 @@ export interface BattlePlan { command: string; formation: string; squads: { comm
 export type BarShow = 'auto' | 'sempre' | 'nunca'
 export interface Settings {
   quality: 'auto' | 'baixa' | 'media' | 'alta'
+  /** desenho da partida; menu e interface não mudam */
+  look: 'classico' | 'pixel'
   music: number
   sfx: number
   /** botões, cartas e confirmações */
@@ -134,7 +136,7 @@ export interface Settings {
   skipScenes: boolean
 }
 export const DEFAULT_SETTINGS: Settings = {
-  quality: 'auto', music: 0.6, sfx: 0.8, ui: 0.8, softSound: false, ambient: 0.8, voice: 0.9, captions: true, shake: true, shakeK: 1, numbers: true, autoAttack: false, autoSkills: false, autoCard: true, dayNight: true, weather: true, fps: 0, battery: false, hideHelm: false, autoSell: 0, plans: [null, null, null], leftHanded: false, hudScale: 1,
+  quality: 'auto', look: 'classico', music: 0.6, sfx: 0.8, ui: 0.8, softSound: false, ambient: 0.8, voice: 0.9, captions: true, shake: true, shakeK: 1, numbers: true, autoAttack: false, autoSkills: false, autoCard: true, dayNight: true, weather: true, fps: 0, battery: false, hideHelm: false, autoSell: 0, plans: [null, null, null], leftHanded: false, hudScale: 1,
   joystick: 'fixo', cleanHud: true, minimap: true, landscape: true, news: 0, favBuild: [],
   keys: {}, padSize: 1, padAlpha: 1, joySens: 1, padPos: {}, slowOrders: true, calm: false, palette: 'normal', plainFont: false, barSize: 1, barHero: 'auto', barAllies: 'auto', barFoes: 'auto', barWorks: 'auto', barMarks: false, numSize: 1, contrast: false, heroMark: true, edgeAlerts: true, menuMap: '', menuClock: 'auto', menuStill: false, skipScenes: false,
 }

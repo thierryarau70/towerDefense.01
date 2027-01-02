@@ -53,7 +53,13 @@ function zoom(f: number, px = dim.w / 2, py = dim.h / 2, soft = true) {
 const on = new Map<number, { x: number; y: number }>()
 let moved = 0
 const at = (e: { clientX: number; clientY: number }) => { const r = box.value!.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
-function down(e: PointerEvent) { if (!on.size) moved = 0; on.set(e.pointerId, at(e)) }
+/** nó em que o toque começou: se a tela engasgar e ele sair de baixo do dedo, o toque ainda vale para ele */
+let held: string | null = null
+function down(e: PointerEvent) {
+  if (!on.size) moved = 0
+  held = (e.target as HTMLElement).closest<HTMLElement>('[data-no]')?.dataset.no ?? null
+  on.set(e.pointerId, at(e))
+}
 function move(e: PointerEvent) {
   const o = on.get(e.pointerId)
   if (!o) return
@@ -67,7 +73,10 @@ function move(e: PointerEvent) {
   if (other) zoom(Math.hypot(n.x - other.x, n.y - other.y) / Math.max(1, Math.hypot(o.x - other.x, o.y - other.y)), (n.x + other.x) / 2, (n.y + other.y) / 2, false)
   on.set(e.pointerId, n)
 }
-const up = (e: PointerEvent) => on.delete(e.pointerId)
+const up = (e: PointerEvent) => {
+  if (on.delete(e.pointerId) && e.type === 'pointerup' && held && moved <= 6) sel.value = held
+  held = null
+}
 function wheel(e: WheelEvent) { const q = at(e); zoom(e.deltaY < 0 ? 1.15 : 0.87, q.x, q.y, false) }
 
 const sel = ref<string | null>(null)
@@ -106,7 +115,7 @@ const sector = (i: number) => { const t = T.titles[i]!; const r = S - 30; const 
           </svg>
           <div class="absolute grid size-[8.5rem] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[radial-gradient(circle_at_40%_30%,#5d4a78,#1a120a_80%)] text-ouro shadow-[0_0_0_.25rem_#c79a45,0_0_2rem_#000]"><GIcon name="laurels" size="60%" /></div>
           <div v-for="t in T.titles" :key="t.b.id" class="titulo pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-md bg-[#150e22f0] px-2 text-[1.15rem] font-bold" :style="{ left: `${t.x}px`, top: `${t.y}px`, color: `color-mix(in srgb, ${t.b.color}, #fff 50%)`, boxShadow: `0 0 0 .1rem ${t.b.color}` }">{{ t.b.name }}</div>
-          <button v-for="q in T.nodes" :key="q.n.id" class="absolute flex w-[7rem] flex-col items-center border-0 bg-transparent p-0 text-center" :style="{ left: `${q.x - 56}px`, top: `${q.y - 32}px` }" :aria-label="`${q.n.name}, nível ${has(q.n.id)} de ${q.n.max}`" :aria-pressed="sel === q.n.id" :data-teste="`legado-${q.n.id}`" @click="pick(q)" @focus="focus(q, $event)">
+          <button v-for="q in T.nodes" :key="q.n.id" class="absolute flex w-[7rem] flex-col items-center border-0 bg-transparent p-0 text-center" :style="{ left: `${q.x - 56}px`, top: `${q.y - 32}px` }" :aria-label="`${q.n.name}, nível ${has(q.n.id)} de ${q.n.max}`" :aria-pressed="sel === q.n.id" :data-teste="`legado-${q.n.id}`" :data-no="q.n.id" @click="pick(q)" @focus="focus(q, $event)">
             <span class="relative grid size-[4rem] place-items-center rounded-full text-osso" :class="a.legacyState(q.n.id) === 'bloqueado' && 'opacity-55 grayscale'" :style="{ background: `radial-gradient(circle at 40% 30%, ${q.color}, #1a120a ${has(q.n.id) ? 95 : 70}%)`, boxShadow: sel === q.n.id ? '0 0 0 .3rem #fff' : a.legacyState(q.n.id) === 'max' ? '0 0 0 .25rem #ffd870, 0 0 1rem #ffd870' : a.legacyState(q.n.id) === 'ok' ? `0 0 0 .2rem #fff, 0 0 1rem ${q.color}` : '0 0 0 .15rem var(--color-ouro-velho)' }"><GIcon :name="q.n.icon" size="62%" /><span class="num absolute -bottom-1.5 rounded bg-[#150e22] px-1.5 text-[.8rem] leading-tight text-ouro-claro">{{ has(q.n.id) }}/{{ q.n.max }}</span></span>
             <span v-show="v.k > 0.48" class="mt-2 max-w-[6rem] text-[.8rem] leading-[1.05] text-osso [text-shadow:0_0_.3rem_#000,0_0_.2rem_#000]">{{ q.n.name }}</span>
           </button>

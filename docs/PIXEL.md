@@ -1,6 +1,6 @@
 # Fantasia sombria em pixel art
 
-**Estado:** aprovada e aplicada ao jogo inteiro. É o visual padrão; `?arte=classica` no endereço mostra o antigo, só para comparar.
+**Estado:** menu e interface usam este estilo sempre. Na partida é uma opção, em Configurações, Gráficos, Estilo da partida: o padrão é o desenho clássico, por pedido do dono do projeto (novidade 34). A troca vale na hora e não mexe na batalha. O interruptor é `setPixel`, em `pixel.ts`, chamado antes de montar cada cena.
 
 ## Como funciona
 

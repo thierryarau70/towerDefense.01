@@ -8,6 +8,7 @@ import { buildUnit, heroModel, type HeroLook } from './models/units'
 
 /** Herói em 3D numa tela pequena, com contexto próprio que é liberado ao fechar. Só desenha enquanto algo se move. */
 export function createPreview(canvas: HTMLCanvasElement) {
+  canvas.style.imageRendering = PIXEL ? '' : 'auto'
   const r = new THREE.WebGLRenderer({ canvas, antialias: !PIXEL, alpha: true, powerPreference: 'low-power' })
   r.toneMapping = THREE.ACESFilmicToneMapping
   r.toneMappingExposure = 1.15
